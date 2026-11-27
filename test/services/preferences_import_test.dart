@@ -66,12 +66,4 @@ void main() {
       expect(storage.getTimetableSectionHeight(), 72.0);
     },
   );
-
-  test('course cache keys preserve distinct course codes', () async {
-    await initStorage({});
-    await storage.setResourceCourseCache('A/B', 'slash');
-    await storage.setResourceCourseCache('A_B', 'underscore');
-    expect(storage.getResourceCourseCache('A/B'), 'slash');
-    expect(storage.getResourceCourseCache('A_B'), 'underscore');
-  });
 }

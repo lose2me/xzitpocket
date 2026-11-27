@@ -195,11 +195,6 @@ class ToolsDataManager extends ChangeNotifier {
       forceProfileUpdate: true,
     );
     if (generation != _dataGeneration) return;
-    if (_featureEnabled(AppServiceFeature.learning, prefs) &&
-        ControlService.instance.isConfigured) {
-      await _loadLearningBanks();
-    }
-
     talker.info('[ACTION] 后台数据加载\n完成');
   }
 
@@ -1070,22 +1065,4 @@ class ToolsDataManager extends ChangeNotifier {
 
   bool _featureEnabled(AppServiceFeature feature, PreferencesStorage prefs) =>
       !prefs.getHiddenServiceFeatures().contains(feature.storageValue);
-
-  Future<void> _loadLearningBanks() async {
-    final prefs = _savedPrefs;
-    if (prefs == null) return;
-    // Once a cache exists the foreground LearningRepository owns refreshes;
-    // a background write here could race and overwrite a newer snapshot.
-    if (prefs.getLearningQuestionBankCache()?.isNotEmpty ?? false) return;
-    try {
-      final banks = await ControlService.instance.syncLearningQuestionBanks(
-        const {},
-      );
-      await prefs.setLearningQuestionBankCache(
-        jsonEncode([for (final bank in banks) bank.toJson()]),
-      );
-    } catch (error, stackTrace) {
-      talker.warning('学习中心后台加载失败', error, stackTrace);
-    }
-  }
 }

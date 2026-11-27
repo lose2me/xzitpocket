@@ -6,11 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 
 import '../../models/book_list.dart';
-import '../../providers/config_provider.dart';
-import '../../providers/schedule_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/cas_service.dart';
-import '../../services/course_upload.dart';
 import '../../services/preferences_storage.dart';
 import '../../services/talker.dart';
 import '../../ui/app_components.dart';
@@ -44,31 +41,7 @@ class _BookListPageState extends ConsumerState<BookListPage> {
   void initState() {
     super.initState();
     _restoreCache();
-    unawaited(_maybeUpload());
     unawaited(_load(showError: false));
-  }
-
-  /// Uploads course + book data when the current semester's list is shown, so
-  /// opening or refreshing the book page also refreshes control. Content-hash
-  /// dedup keeps it a no-op when nothing changed.
-  bool _isCurrentSemester() {
-    final selected = _selectedSemester;
-    if (selected == null || _semesterOptions.isEmpty) return false;
-    return selected.key == _semesterOptions.first.key;
-  }
-
-  Future<void> _maybeUpload() async {
-    final result = _result;
-    if (result == null || !_isCurrentSemester()) return;
-    final courses = ref.read(scheduleProvider).value ?? const [];
-    if (courses.isEmpty) return;
-    final config = ref.read(configProvider);
-    await uploadCoursesAndBooks(
-      courses: courses,
-      books: result,
-      studentId: config.studentId,
-      collegeName: config.collegeName,
-    );
   }
 
   void _restoreCache() {
@@ -170,7 +143,6 @@ class _BookListPageState extends ConsumerState<BookListPage> {
         _result = result;
       });
       await _saveCache();
-      unawaited(_maybeUpload());
     } on AuthException catch (error, stackTrace) {
       talker.error('教材查询失败', error, stackTrace);
       if (mounted && showError) {

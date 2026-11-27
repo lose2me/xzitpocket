@@ -152,7 +152,6 @@ void main() {
     tester,
   ) async {
     await preferences.setSchoolCalendarUpdateNotice(true);
-    await preferences.setResourceUploadStatsCache('{"student_id":"20260001"}');
     semesterCalendar.setCalendarUpdateNotice(true);
     addTearDown(() => semesterCalendar.setCalendarUpdateNotice(false));
     await tester.runAsync(
@@ -161,8 +160,6 @@ void main() {
     expect(preferences.getSchoolCalendarUpdateNotice(), isFalse);
     expect(semesterCalendar.calendarUpdateNotice, isFalse);
     expect(container.read(configProvider).studentId, isNull);
-    expect(preferences.getResourceUploadStatsCache(), isNull);
-    expect(preferences.getResourceUploadStatsCacheTime(), isNull);
   });
 
   testWidgets(

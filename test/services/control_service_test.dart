@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -66,7 +65,7 @@ void main() {
     },
   );
 
-  test('all control reports and uploads use the authenticated student', () async {
+  test('control requests use the authenticated student', () async {
     await service.initialize();
     await login();
     // Typing another candidate must not relabel an existing session's reports.
@@ -76,53 +75,13 @@ void main() {
       switch (options.uri.path) {
         case '/api/v1/share-codes':
           return _json({'code': '123456'});
-        case '/api/v1/resource-center/submissions':
-          return _json({
-            'id': 'ticket',
-            'files': [
-              {
-                'id': 'file',
-                'name': 'test.pdf',
-                'upload_url': 'https://cos.example/file',
-              },
-            ],
-          });
         default:
           return _json({});
       }
     };
     await service.track('foreground');
-    expect(
-      await service.uploadCourses(items: [(code: 'C1', name: '课程', books: [])]),
-      isTrue,
-    );
-    await service.reportErrorLog(
-      eventId: 'e1',
-      occurredAt: DateTime.now(),
-      title: '',
-      message: '',
-      error: '',
-      stackTrace: '',
-      appVersion: '2.2.0',
-      platform: 'android',
-    );
     await service.createShareCode(suffix: '1', data: {});
     await service.redeemLibraryCdk('test', 'QB1');
-    await service.createResourceUploadTicket(
-      kind: 'resource',
-      courseCode: 'C1',
-      name: 'test',
-      files: [
-        const ResourceUploadFile(
-          name: 'test.pdf',
-          format: 'pdf',
-          md5: 'md5',
-          sizeBytes: 1,
-        ),
-      ],
-    );
-    await service.completeResourceUpload('ticket');
-    await service.abortResourceUpload('ticket');
     await service.logout();
     expect(
       adapter.requests.map(
@@ -130,13 +89,8 @@ void main() {
       ),
       containsAll([
         'POST /api/v1/telemetry/events',
-        'POST /api/v1/courses',
-        'POST /api/v1/error-reports',
         'POST /api/v1/share-codes',
         'POST /api/v1/library/cdks/redeem',
-        'POST /api/v1/resource-center/submissions',
-        'POST /api/v1/resource-center/submissions/ticket/complete',
-        'DELETE /api/v1/resource-center/submissions/ticket',
         'POST /api/v1/auth/revoke',
       ]),
     );
@@ -176,20 +130,6 @@ void main() {
       );
     },
   );
-
-  test('COS direct uploads do not disclose control identity headers', () async {
-    final directory = await Directory.systemTemp.createTemp('control_upload_');
-    addTearDown(() => directory.delete(recursive: true));
-    final file = await File('${directory.path}/test.pdf').writeAsBytes([1]);
-    adapter.handler = (_) => ResponseBody.fromString('', 200);
-    await service.uploadToSignedUrl(
-      'https://cos.example/file',
-      filePath: file.path,
-      sizeBytes: 1,
-    );
-    expect(adapter.requests.single.headers, isNot(contains('X-Student-ID')));
-    expect(adapter.requests.single.headers, isNot(contains('Authorization')));
-  });
 
   for (final (status, code) in [
     (401, 'unauthorized'),
@@ -369,78 +309,6 @@ void main() {
     expect(second.locked, isTrue);
     expect(second.questions, hasLength(1));
   });
-
-  for (final textbook in [false, true]) {
-    test(
-      'replacement ${textbook ? 'textbook' : 'resource'} bypasses signed URL cache',
-      () async {
-        await service.initialize();
-        await login();
-        var version = 'original';
-        var requests = 0;
-        final path = textbook
-            ? '/api/v1/textbooks/file-1/url'
-            : '/api/v1/resources/file-1/url';
-        adapter.handler = (options) {
-          if (options.uri.path != path) return null;
-          requests++;
-          return _json({
-            'url': 'https://dl.xuda.live/$version.pdf?sign=a',
-            'file_version': version,
-            'expires_at': DateTime.now()
-                .toUtc()
-                .add(const Duration(minutes: 30))
-                .toIso8601String(),
-          });
-        };
-        Future<String> fetch(String expected) => textbook
-            ? service.fetchTextbookURL('file-1', fileVersion: expected)
-            : service.fetchResourceURL('file-1', fileVersion: expected);
-
-        expect(await fetch('original'), contains('/original.pdf'));
-        version = 'replacement';
-        expect(await fetch('replacement'), contains('/replacement.pdf'));
-        expect(await fetch('replacement'), contains('/replacement.pdf'));
-        expect(requests, 2);
-      },
-    );
-
-    test(
-      'stale ${textbook ? 'textbook' : 'resource'} metadata cannot download a replacement',
-      () async {
-        await service.initialize();
-        await login();
-        final path = textbook
-            ? '/api/v1/textbooks/file-1/url'
-            : '/api/v1/resources/file-1/url';
-        adapter.handler = (options) => options.uri.path == path
-            ? _json({
-                'url': 'https://dl.xuda.live/new.pdf',
-                'file_version': 'replacement',
-                'expires_at': DateTime.now()
-                    .toUtc()
-                    .add(const Duration(minutes: 15))
-                    .toIso8601String(),
-              })
-            : null;
-        Future<String> fetch(String expected) => textbook
-            ? service.fetchTextbookURL('file-1', fileVersion: expected)
-            : service.fetchResourceURL('file-1', fileVersion: expected);
-
-        await expectLater(
-          fetch('original'),
-          throwsA(
-            isA<ControlApiException>().having(
-              (e) => e.code,
-              'code',
-              'resource_changed',
-            ),
-          ),
-        );
-        expect(await fetch('replacement'), contains('/new.pdf'));
-      },
-    );
-  }
 
   group('login gate', () {
     test('blocks all background communication while logged out', () async {

@@ -31,16 +31,13 @@ dependencies:
   image_picker: ^1.2.3
   file_selector: ^1.1.0
   image: ^4.9.1
-  talker_flutter:
-    path: third_party/talker_flutter
-  talker_dio_logger: ^5.1.20
+  talker: ^5.1.21
   material_ui: ^1.8.0
   forui: ^0.27.6
   path_provider: ^2.1.6
   image_gallery_saver_plus: ^5.1.1
   two_dimensional_scrollables: ^0.5.5
   pinyin_pro_flutter: ^1.0.3
-  pdfrx: ^2.10.1
 
 dev_dependencies:
   flutter_test:

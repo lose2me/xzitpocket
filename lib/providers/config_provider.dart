@@ -8,7 +8,6 @@ import '../services/course_storage.dart';
 import '../services/credential_storage.dart';
 import '../services/control_service.dart';
 import '../services/preferences_storage.dart';
-import '../services/resource_center_cache.dart';
 import '../services/tools_data_manager.dart';
 import 'app_settings_provider.dart';
 
@@ -63,9 +62,8 @@ class ConfigNotifier extends Notifier<UserConfig> {
     if (previousStudentId != null && previousStudentId != studentId) {
       ToolsDataManager.instance.clear();
       await Future.wait([
-        _storage.clearUserToolCaches(),
+        _storage.clearUserAccountCaches(),
         _storage.clearPowerCache(),
-        ResourceCoverCache.instance.clear(),
       ]);
     }
     await Future.wait([
@@ -104,7 +102,6 @@ class ConfigNotifier extends Notifier<UserConfig> {
       _storage.setSchoolCalendarUpdateNotice(false),
       _storage.clearStudentInfo(),
       _storage.clearSavedPowerRoomId(),
-      // 只清账号/个人信息相关的缓存；资源中心与已下载文件保留。
       _storage.clearUserAccountCaches(),
       _storage.clearPowerCache(),
       CredentialStorage.clearPassword(),

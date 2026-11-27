@@ -1,14 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:talker_flutter/talker_flutter.dart';
 
 import 'constants/semester_config.dart';
-import 'models/book_list.dart';
 import 'pages/home_page.dart';
 import 'pages/timetable/timetable_page.dart';
 import 'providers/app_settings_provider.dart';
@@ -19,7 +16,6 @@ import 'providers/secondary_schedule_provider.dart';
 import 'services/course_storage.dart';
 import 'services/preferences_storage.dart';
 import 'services/control_service.dart';
-import 'services/course_upload.dart';
 import 'services/talker.dart';
 import 'services/tools_data_manager.dart';
 import 'services/widget_service.dart';
@@ -47,7 +43,6 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_syncCoursesToControl());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybePromptUpdate());
       unawaited(_finishStartup());
@@ -181,7 +176,6 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       TimetablePage.globalKey.currentState?.refreshForResume();
       unawaited(ToolsDataManager.instance.checkCampusNetwork(force: true));
       unawaited(_refreshSchoolCalendarAndWidget());
-      unawaited(_syncCoursesToControl());
       unawaited(ControlService.instance.track('foreground'));
       unawaited(_maybePromptUpdate());
       unawaited(_reconnectAndCheckAccount());
@@ -204,33 +198,6 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     ref.read(authProvider.notifier).reset();
     if (!mounted) return;
     showAppSnackBar(context, reason, severity: ToastSeverity.error);
-  }
-
-  /// Pushes the timetable and the cached book list to control when the app
-  /// returns to the foreground, so the console stays current without a fresh
-  /// OA login. The server deduplicates by course code.
-  Future<void> _syncCoursesToControl() async {
-    final courses = ref.read(scheduleProvider).value ?? const [];
-    if (courses.isEmpty) return;
-    final prefs = ref.read(preferencesStorageProvider);
-    BookListResult? books;
-    final cached = prefs.getBookCache();
-    if (cached != null && cached.isNotEmpty) {
-      try {
-        books = BookListPageResult.fromJson(
-          jsonDecode(cached) as Map<String, dynamic>,
-        ).books;
-      } catch (error, stackTrace) {
-        talker.debug('书单缓存解析失败', error, stackTrace);
-      }
-    }
-    final config = ref.read(configProvider);
-    await uploadCoursesAndBooks(
-      courses: courses,
-      books: books,
-      studentId: config.studentId,
-      collegeName: config.collegeName,
-    );
   }
 
   Future<void> _refreshSchoolCalendarAndWidget() async {
@@ -303,7 +270,6 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       darkTheme: darkTheme.toApproximateMaterialTheme(),
       themeMode: settings.themePreference.themeMode,
       themeAnimationDuration: Duration.zero,
-      navigatorObservers: [TalkerRouteObserver(talker)],
       builder: (context, child) {
         final theme = Theme.of(context).brightness == Brightness.dark
             ? darkTheme
@@ -319,9 +285,8 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         // The app always ignores the system text scale so its own layout
         // metrics stay consistent across devices.
         final themed = MediaQuery.withNoTextScaling(child: transition);
-        // Vendored talker_flutter (and other legacy packages) still use
-        // package:flutter/material.dart. Bridge their theme and localizations
-        // until those dependencies move to package:material_ui.
+        // Provide Material theme and localizations to dependencies that use
+        // package:flutter/material.dart.
         // ignore: deprecated_member_use
         return MaterialUiCompatibilityBridge(child: themed);
       },

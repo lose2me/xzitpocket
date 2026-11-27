@@ -45,7 +45,6 @@ class AppearanceSettingsPage extends ConsumerWidget {
     AppServiceFeature.academic => FLucideIcons.graduationCap,
     AppServiceFeature.network => FLucideIcons.wifi,
     AppServiceFeature.repair => FLucideIcons.wrench,
-    AppServiceFeature.learning => FLucideIcons.layoutGrid,
     AppServiceFeature.calendar => FLucideIcons.calendarDays,
     AppServiceFeature.teacherEvaluation => FLucideIcons.messageSquareMore,
   };

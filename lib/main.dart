@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
-import 'package:talker_flutter/talker_flutter.dart';
 
 import 'app.dart';
 import 'models/school_calendar.dart';
@@ -13,7 +12,6 @@ import 'services/course_storage.dart';
 import 'services/control_service.dart';
 import 'services/preferences_storage.dart';
 import 'services/talker.dart';
-import 'services/talker_network_reporter.dart';
 import 'services/tools_data_manager.dart';
 import 'utils/orientation_lock.dart';
 
@@ -30,9 +28,6 @@ void main() async {
     );
     await applyOrientationPolicy(logicalSize);
   }
-
-  await setupErrorHooks(talker);
-  TalkerNetworkReporter.instance.initialize();
 
   final courseStorage = CourseStorage();
   final preferencesStorage = PreferencesStorage();

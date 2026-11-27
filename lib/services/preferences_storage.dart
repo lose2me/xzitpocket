@@ -1230,68 +1230,6 @@ class PreferencesStorage {
   Future<void> setNetauthCache(String json) =>
       _setCache('netauth_cache', 'netauth_cache_time', json);
 
-  // ── Resource centre cache ──
-
-  String? getResourceCenterCache() => _prefs.getString('resource_center_cache');
-
-  Future<void> setResourceCenterCache(String json) =>
-      _prefs.setString('resource_center_cache', json);
-
-  String? getResourceCourseCache(String code) =>
-      _prefs.getString('resource_course_cache_${Uri.encodeComponent(code)}');
-
-  Future<void> setResourceCourseCache(String code, String json) => _prefs
-      .setString('resource_course_cache_${Uri.encodeComponent(code)}', json);
-
-  // ── Resource upload page cache ──
-
-  String? getResourceUploadTextbooksCache() =>
-      _prefs.getString('resource_upload_textbooks_cache');
-  int? getResourceUploadTextbooksCacheTime() =>
-      _prefs.getInt('resource_upload_textbooks_cache_time');
-  Future<void> setResourceUploadTextbooksCache(String json) => _setCache(
-    'resource_upload_textbooks_cache',
-    'resource_upload_textbooks_cache_time',
-    json,
-  );
-
-  String? getResourceUploadStatsCache() =>
-      _prefs.getString('resource_upload_stats_cache');
-  int? getResourceUploadStatsCacheTime() =>
-      _prefs.getInt('resource_upload_stats_cache_time');
-  Future<void> setResourceUploadStatsCache(String json) => _setCache(
-    'resource_upload_stats_cache',
-    'resource_upload_stats_cache_time',
-    json,
-  );
-
-  Future<void> clearResourceCenterCaches() async {
-    final keys = _prefs
-        .getKeys()
-        .where(
-          (key) =>
-              key == 'resource_center_cache' ||
-              key.startsWith('resource_course_cache_'),
-        )
-        .toList();
-    for (final key in keys) {
-      await _prefs.remove(key);
-    }
-  }
-
-  Future<void> clearResourceUploadCaches() async {
-    await Future.wait([
-      _clearCache(
-        'resource_upload_textbooks_cache',
-        'resource_upload_textbooks_cache_time',
-      ),
-      _clearCache(
-        'resource_upload_stats_cache',
-        'resource_upload_stats_cache_time',
-      ),
-    ]);
-  }
-
   // ── Learning center cache ──
 
   String? getLearningQuestionBankCache() =>
@@ -1337,15 +1275,7 @@ class PreferencesStorage {
     }
   }
 
-  Future<void> clearUserToolCaches() async {
-    await Future.wait([
-      ..._accountCacheClearances(),
-      clearResourceCenterCaches(),
-    ]);
-  }
-
   /// 退出登录用：只清空与账号/个人信息相关的缓存。
-  /// 资源中心（课程、试卷、封面、已下载文件）与样式无关，保留下来。
   Future<void> clearUserAccountCaches() async {
     await Future.wait(_accountCacheClearances());
   }
@@ -1360,7 +1290,6 @@ class PreferencesStorage {
     _clearCache('ykt_cache', 'ykt_cache_time'),
     _clearCache('netauth_cache', 'netauth_cache_time'),
     _clearRepairDetailCaches(),
-    clearResourceUploadCaches(),
     clearLearningCache(),
     _prefs.remove('update_prompted_version'),
     // 分享码属于账号，换账号后不能再显示上一个人的码。

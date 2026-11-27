@@ -160,7 +160,6 @@ enum AppServiceFeature {
   academic('academic', '学业情况'),
   network('network', '网络管理'),
   repair('repair', '极速报修'),
-  learning('learning', '资源中心'),
   calendar('calendar', '学校校历'),
   teacherEvaluation('teacher_evaluation', '教师评价');
 
@@ -544,8 +543,7 @@ class AppSettings {
           timetableLegacyRemoveLocationAt ??
           this.timetableLegacyRemoveLocationAt,
       timetableLegacyCourseTextScale:
-          timetableLegacyCourseTextScale ??
-          this.timetableLegacyCourseTextScale,
+          timetableLegacyCourseTextScale ?? this.timetableLegacyCourseTextScale,
       timetableDashedBorderDensity:
           timetableDashedBorderDensity ?? this.timetableDashedBorderDensity,
       timetableHideSectionTime:
@@ -671,7 +669,9 @@ class AppSettings {
 
   /// 锁定后模板由旧版开关实时生成；否则用用户写的模板。
   String get effectiveCourseTextTemplate => timetableCourseTextLegacy
-      ? legacyCourseTextOptions.toTemplate(scale: timetableLegacyCourseTextScale)
+      ? legacyCourseTextOptions.toTemplate(
+          scale: timetableLegacyCourseTextScale,
+        )
       : timetableCourseTextTemplate;
 
   String? timetableBackgroundFor(Brightness brightness) {

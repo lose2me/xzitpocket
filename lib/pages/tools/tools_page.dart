@@ -8,7 +8,6 @@ import '../../providers/config_provider.dart';
 import '../../providers/schedule_provider.dart';
 import '../../models/academic.dart';
 import '../../models/app_settings.dart';
-import '../../models/resource_center.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../services/credential_storage.dart';
 import '../../services/talker.dart';
@@ -17,7 +16,6 @@ import '../../services/tools_data_manager.dart';
 import '../../utils/exam_utils.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../ui/app_components.dart';
-import '../../services/learning_repository.dart';
 import '../../services/control_service.dart';
 import 'exam_query_page.dart';
 import 'grade_query_page.dart';
@@ -28,7 +26,6 @@ import 'repair_page.dart';
 import 'teacher_evaluation_page.dart';
 import 'school_calendar_page.dart';
 import 'book_list_page.dart';
-import 'resource_center_page.dart';
 
 class ToolsPage extends ConsumerStatefulWidget {
   const ToolsPage({super.key});
@@ -228,50 +225,6 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     ),
   );
 
-  Future<void> _openLearningCenter() async {
-    final control = ControlService.instance;
-    if (!control.isConfigured) {
-      if (mounted) {
-        showAppSnackBar(context, '资源中心服务未配置', severity: ToastSeverity.warning);
-      }
-      return;
-    }
-    final repository = LearningRepository(
-      preferencesStorage: ref.read(preferencesStorageProvider),
-      bankFetcher: control.isConfigured
-          ? control.fetchLearningQuestionBanks
-          : null,
-      cdkRedeemer: control.isConfigured ? control.redeemLibraryCdk : null,
-      bankSyncFetcher: control.isConfigured
-          ? control.syncLearningQuestionBanks
-          : null,
-    );
-    if (!mounted) return;
-    final localCourses = <ResourceCourse>[];
-    final seenCodes = <String>{};
-    for (final course in ref.read(scheduleProvider).value ?? const []) {
-      final code = course.courseId.trim();
-      if (code.isEmpty || !seenCodes.add(code)) continue;
-      localCourses.add(ResourceCourse(code: code, name: course.title));
-    }
-    unawaited(
-      control.track(
-        'library_open',
-        properties: const {'screen': 'learning_center'},
-      ),
-    );
-    Navigator.of(context).push(
-      appRoute(
-        name: AppRouteNames.learning,
-        builder: (_) => ResourceCenterPage(
-          repository: repository,
-          preferencesStorage: ref.read(preferencesStorageProvider),
-          localCourses: localCourses,
-        ),
-      ),
-    );
-  }
-
   Future<void> _openNetAuth() => _openTool(
     loading: _manager.netAuthLoading,
     logLabel: '打开网络管理',
@@ -322,7 +275,6 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     }
     final creds = await _ensureCredentials();
     if (creds == null || !mounted) return;
-    _trackServiceOpen('book_list');
     await Navigator.of(context).push(
       appRoute(
         name: AppRouteNames.bookList,
@@ -417,7 +369,6 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     final roomId = ref.watch(savedRoomIdProvider);
     final hasRoom = roomId != null && roomId.isNotEmpty;
     final config = ref.watch(configProvider);
-    final learningLoggedIn = config.studentId?.isNotEmpty == true;
 
     ref.listen(savedRoomIdProvider, (prev, next) {
       _manager.clearPower();
@@ -491,17 +442,6 @@ class ToolsPageState extends ConsumerState<ToolsPage>
           icon: FLucideIcons.wrench,
           title: '极速报修',
           onTap: _manager.repairLoading ? null : _openRepair,
-        ),
-      );
-    }
-    if (visible(AppServiceFeature.learning)) {
-      addCard(
-        _buildSimpleCard(
-          theme,
-          icon: FLucideIcons.graduationCap,
-          title: '资源中心',
-          // 未登录也要有可见提示，不再静默禁用。
-          onTap: learningLoggedIn ? _openLearningCenter : _requireLogin,
         ),
       );
     }

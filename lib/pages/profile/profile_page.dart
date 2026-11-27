@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:talker_flutter/talker_flutter.dart';
 
 import '../../models/app_settings.dart';
 import '../../providers/app_settings_provider.dart';
@@ -271,12 +270,6 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.bug,
-                title: '调试模式',
-                value: talker.settings.enabled ? '已开启' : '关闭',
-                onTap: _openDebugLogs,
-              ),
-              ProfileSettingsTile(
                 icon: FLucideIcons.fileText,
                 title: '开源许可证',
                 onTap: () => Navigator.of(context).push(
@@ -341,25 +334,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                   },
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                // 登录页底部的低调入口：常见问题 / 调试模式。
-                // 免责声明仅在首次安装时弹出，不提供常设入口。
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildSubtleEntry(
-                      theme,
-                      icon: FLucideIcons.circleHelp,
-                      label: '常见问题',
-                      onTap: _openFaq,
-                    ),
-                    _buildSubtleEntry(
-                      theme,
-                      icon: FLucideIcons.bug,
-                      label: '调试模式',
-                      onTap: _openDebugLogs,
-                    ),
-                  ],
-                ),
+                _buildFaqEntry(theme),
               ],
             ),
           ),
@@ -372,16 +347,9 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     setState(() => _currentPage = page);
   }
 
-  /// Shared low-key icon+text entry so the three login-page shortcuts keep an
-  /// identical style.
-  Widget _buildSubtleEntry(
-    FThemeData theme, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildFaqEntry(FThemeData theme) {
     return FTappable(
-      onPress: onTap,
+      onPress: _openFaq,
       behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -391,10 +359,14 @@ class ProfilePageState extends ConsumerState<ProfilePage>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: theme.colors.mutedForeground),
+            Icon(
+              FLucideIcons.circleHelp,
+              size: 14,
+              color: theme.colors.mutedForeground,
+            ),
             const SizedBox(width: AppSpacing.xs),
             Text(
-              label,
+              '常见问题',
               style: theme.typography.bodySmall.copyWith(
                 color: theme.colors.mutedForeground,
               ),
@@ -411,23 +383,6 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     ).push(appRoute(name: AppRouteNames.faq, builder: (_) => const FaqPage()));
     // 返回登录页后不聚焦任何输入框，避免键盘自动弹出。
     if (mounted) FocusManager.instance.primaryFocus?.unfocus();
-  }
-
-  Future<void> _openDebugLogs() async {
-    await Navigator.of(context).push(
-      appRoute(
-        name: AppRouteNames.debugLogs,
-        builder: (context) => TalkerScreen(
-          talker: talker,
-          appBarTitle: '调试日志',
-          isLogOrderReversed: true,
-          isLogsExpanded: false,
-        ),
-      ),
-    );
-    // 返回登录页后不聚焦任何输入框，避免键盘自动弹出。
-    if (mounted) FocusManager.instance.primaryFocus?.unfocus();
-    if (mounted) setState(() {});
   }
 
   Widget _buildAccessActions(bool isLoading) {
@@ -1017,7 +972,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     final confirmed = await showAppConfirmDialog(
       context: context,
       title: '退出登录？',
-      message: '本地课表数据和个性化样式会被清除，资源中心与已下载文件保留。',
+      message: '本地课表数据和个性化样式会被清除。',
       confirmLabel: '退出',
       destructive: true,
     );

@@ -9,7 +9,6 @@ import '../models/app_settings.dart';
 import 'app_settings_provider.dart';
 import 'config_provider.dart';
 import '../services/auth_service.dart';
-import '../services/course_upload.dart';
 import '../services/cas_service.dart';
 import '../services/control_service.dart';
 import '../services/preferences_storage.dart';
@@ -90,15 +89,6 @@ class AuthNotifier extends Notifier<AuthState> {
         cacheWrites.add(_storage.setBookCache(jsonEncode(bookPage.toJson())));
       }
       await Future.wait(cacheWrites);
-      // Course + book upload runs after each sync and never blocks login.
-      unawaited(
-        uploadCoursesAndBooks(
-          courses: login.courses,
-          books: bookPage?.books,
-          studentId: login.studentId,
-          collegeName: login.collegeName,
-        ),
-      );
       state = AuthState(
         status: AuthStatus.success,
         courses: login.courses,

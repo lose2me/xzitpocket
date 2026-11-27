@@ -99,7 +99,7 @@ void main() {
     });
   });
 
-  group('resource centre and update prompt caches', () {
+  group('update prompt cache', () {
     late PreferencesStorage storage;
 
     setUp(() async {
@@ -108,19 +108,13 @@ void main() {
       await storage.init();
     });
 
-    test('clears the course list, course details and prompt version', () async {
-      await storage.setResourceCenterCache('{"version":"v1","courses":[]}');
-      await storage.setResourceCourseCache('C1', '{"version":"v1"}');
+    test('clears the prompt version', () async {
       await storage.setUpdatePromptedVersion('2.2.0');
 
-      expect(storage.getResourceCenterCache(), isNotNull);
-      expect(storage.getResourceCourseCache('C1'), isNotNull);
       expect(storage.getUpdatePromptedVersion(), '2.2.0');
 
-      await storage.clearUserToolCaches();
+      await storage.clearUserAccountCaches();
 
-      expect(storage.getResourceCenterCache(), isNull);
-      expect(storage.getResourceCourseCache('C1'), isNull);
       expect(storage.getUpdatePromptedVersion(), isNull);
     });
   });

@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'app_tokens.dart';
 
 abstract final class AppRouteNames {
-  static const debugLogs = '/about/debug-logs';
   static const licenses = '/about/licenses';
   static const disclaimer = '/about/disclaimer';
   static const faq = '/about/faq';
@@ -21,13 +20,10 @@ abstract final class AppRouteNames {
   static const repair = '/tools/repair';
   static const repairDetail = '/tools/repair/detail';
   static const newRepair = '/tools/repair/new';
-  static const learning = '/tools/learning';
-  static const resourceUpload = '/tools/learning/upload';
   static const learningQuestionBank = '/tools/learning/questions';
   static const learningWrongQuestions = '/tools/learning/wrong';
   static const learningFavorites = '/tools/learning/favorites';
   static const learningQuiz = '/tools/learning/quiz';
-  static const pdfViewer = '/tools/learning/pdf';
   static const addCourse = '/timetable/course/add';
   static const editCourse = '/timetable/course/edit';
   static const timetableSettings = '/timetable/settings';

@@ -68,6 +68,21 @@ void main() {
     });
   }
 
+  testWidgets('services offer textbook lookup', (tester) async {
+    await _pumpApp(
+      tester,
+      bottomInset: 34,
+      height: 1500,
+      personalization: {'last_run_version': '2.2.0'},
+    );
+    await tester.tap(find.text('服务'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('教材查询'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   for (final height in [480.0, 844.0]) {
     testWidgets('login and reset fields clear the keyboard at height $height', (
       tester,
