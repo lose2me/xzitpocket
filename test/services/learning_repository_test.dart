@@ -236,9 +236,8 @@ void main() {
       expect(bank.questions[1].correctOptionIds, {'A', 'C'});
       expect(bank.questions[2].correctOptionIds, {'正确'});
       expect(bank.questions[3].correctOptionIds, {'1024'});
-      expect(bank.courseCodes, ['C1', 'C2']);
       final cached = bank.toJson()['questionBank'] as Map<String, dynamic>;
-      expect(cached['courseCodes'], ['C1', 'C2']);
+      expect(cached.containsKey('courseCodes'), isFalse);
     },
   );
 
