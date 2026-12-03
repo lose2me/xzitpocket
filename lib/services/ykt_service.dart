@@ -108,11 +108,23 @@ class YktDetailResult {
 }
 
 class YktService {
+  YktService({CasService? casService})
+    : _casService = casService ?? CasService();
+
+  static const _casServiceUrl = 'http://myu.xzit.edu.cn/yikat-detail';
+  final CasService _casService;
+
   Future<CasSession> _login(String username, String password) {
-    return CasService().loginCas(
+    // CAS issues tickets for the registered HTTP service identifier. Send
+    // API requests directly over HTTPS so the session cookie is attached.
+    return _casService.loginCas(
       username,
       password,
-      serviceUrl: '$myuBaseUrl/yikat-detail',
+      serviceUrl: _casServiceUrl,
+      httpsRedirectHosts: {
+        Uri.parse(casBaseUrl).host,
+        Uri.parse(myuBaseUrl).host,
+      },
     );
   }
 
@@ -179,14 +191,10 @@ class YktService {
             validateStatus: (s) => s != null && s < 500,
           ),
         );
-        talker.debug('[NET] 一卡通流水\nstatus=${tr.statusCode}');
-        talker.debug('[NET] 一卡通流水\ndata=${tr.data}');
-        txnError = 'HTTP ${tr.statusCode}: ${tr.data}';
-        if (tr.statusCode == 200 && tr.data is Map<String, dynamic>) {
-          final trData = tr.data as Map<String, dynamic>;
-          final dataMap = trData['data'] as Map<String, dynamic>? ?? {};
-          final trItems = (dataMap['items'] as List?) ?? [];
-          if (trItems.isNotEmpty) txnError = null;
+        final payload = tr.data;
+        final page = payload is Map ? payload['data'] : null;
+        final trItems = page is Map ? page['items'] : null;
+        if (tr.statusCode == 200 && trItems is List) {
           for (final item in trItems) {
             if (item is Map<String, dynamic>) {
               transactions.add(
@@ -209,10 +217,12 @@ class YktService {
               );
             }
           }
+        } else {
+          txnError = '交易流水查询失败 (HTTP ${tr.statusCode})';
         }
       } catch (e, stackTrace) {
-        talker.error('一卡通流水异常', e, stackTrace);
-        txnError = '$e';
+        talker.error('一卡通流水异常', e.runtimeType, stackTrace);
+        txnError = '交易流水查询失败';
       }
 
       return YktDetailResult(

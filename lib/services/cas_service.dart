@@ -50,16 +50,27 @@ class CasService {
     String username,
     String password, {
     String? serviceUrl,
+    Set<String> httpsRedirectHosts = const {},
   }) async {
     if (serviceUrl != null && _restAvailable != false) {
       try {
-        return await _restLogin(username, password, serviceUrl: serviceUrl);
+        return await _restLogin(
+          username,
+          password,
+          serviceUrl: serviceUrl,
+          httpsRedirectHosts: httpsRedirectHosts,
+        );
       } on _RestUnavailableException {
         _restAvailable = false;
         talker.info('[AUTH] CAS REST\n不可用, 回退HTML');
       }
     }
-    return _performCasLogin(username, password, serviceUrl: serviceUrl);
+    return _performCasLogin(
+      username,
+      password,
+      serviceUrl: serviceUrl,
+      httpsRedirectHosts: httpsRedirectHosts,
+    );
   }
 
   Future<CasSession> loginJw(String username, String password) async {
@@ -84,6 +95,7 @@ class CasService {
     String username,
     String password, {
     required String serviceUrl,
+    required Set<String> httpsRedirectHosts,
   }) async {
     talker.info('[AUTH] CAS REST\n用户: $username, 服务: $serviceUrl');
     final jar = CookieJar();
@@ -93,7 +105,11 @@ class CasService {
       final tgtUrl = await _restGetTgt(dio, username, password);
       final st = await _restGetSt(dio, tgtUrl, serviceUrl);
       final sep = serviceUrl.contains('?') ? '&' : '?';
-      await followRedirectsManually(dio, '$serviceUrl${sep}ticket=$st');
+      await followRedirectsManually(
+        dio,
+        '$serviceUrl${sep}ticket=$st',
+        httpsRedirectHosts: httpsRedirectHosts,
+      );
       _restAvailable = true;
       talker.info('[AUTH] CAS REST\n登录成功: $username');
       return CasSession(dio, jar);
@@ -183,11 +199,20 @@ class CasService {
 
     if (resp.statusCode == 201) {
       final location = resp.headers.value('location');
-      if (location != null && location.isNotEmpty) return location;
       final body = resp.data?.toString() ?? '';
-      final match = RegExp(r'action="([^"]*)"').firstMatch(body);
-      if (match != null) return match.group(1)!;
-      throw _RestUnavailableException();
+      final reference = location?.isNotEmpty == true
+          ? location
+          : RegExp(r'action="([^"]*)"').firstMatch(body)?.group(1);
+      if (reference == null || reference.isEmpty) {
+        throw _RestUnavailableException();
+      }
+      final issuer = Uri.parse(casBaseUrl);
+      final ticketUrl = resp.realUri.resolve(reference);
+      if (ticketUrl.host != issuer.host) throw _RestUnavailableException();
+      // CAS can return an HTTP Location for the HTTPS REST ticket endpoint.
+      return ticketUrl
+          .replace(scheme: issuer.scheme, port: issuer.port)
+          .toString();
     }
 
     if (resp.statusCode == 400) {
@@ -263,6 +288,7 @@ class CasService {
     String password, {
     String? serviceUrl,
     String logLabel = 'CAS',
+    Set<String> httpsRedirectHosts = const {},
   }) async {
     const maxAttempts = 3;
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -314,7 +340,11 @@ class CasService {
       if (resp.statusCode == 302) {
         final loc = resp.headers.value('location');
         if (loc != null && loc.isNotEmpty) {
-          await followRedirectsManually(dio, loc);
+          await followRedirectsManually(
+            dio,
+            _resolveRedirect(loginUrl, loc),
+            httpsRedirectHosts: httpsRedirectHosts,
+          );
         }
         talker.info('[AUTH] $logLabel 登录成功\n$username');
         return CasSession(dio, jar);
@@ -393,9 +423,17 @@ Future<Response<String>> followRedirectsManually(
   Dio dio,
   String url, {
   int maxRedirects = 10,
+  Set<String> httpsRedirectHosts = const {},
 }) async {
   var currentUrl = url;
   for (var i = 0; i < maxRedirects; i++) {
+    if (httpsRedirectHosts.isNotEmpty) {
+      final current = Uri.parse(currentUrl);
+      if (current.scheme == 'http' &&
+          httpsRedirectHosts.contains(current.host)) {
+        currentUrl = current.replace(scheme: 'https', port: 443).toString();
+      }
+    }
     final resp = await dio.get<String>(
       currentUrl,
       options: Options(

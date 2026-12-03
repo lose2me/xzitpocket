@@ -1,8 +1,68 @@
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/pages/tools/campus_card_page.dart';
+import 'package:xzitpocket/services/cas_service.dart';
 import 'package:xzitpocket/services/ykt_service.dart';
 
 void main() {
+  test(
+    'uses the registered CAS service and queries both endpoints over HTTPS',
+    () async {
+      final cas = _TestCasService();
+      final result = await YktService(casService: cas)
+          .getDetail('student', 'password');
+
+      expect(cas.service, 'http://myu.xzit.edu.cn/yikat-detail');
+      expect(cas.httpsRedirectHosts, {'ca.xzit.edu.cn', 'myu.xzit.edu.cn'});
+      expect(cas.requests, [
+        'GET https://myu.xzit.edu.cn/api/yikat/info',
+        'POST https://myu.xzit.edu.cn/api/yikat/consumerList',
+      ]);
+      expect(result.balance.balance, '21.00');
+      expect(result.transactions, isEmpty);
+      expect(result.txnError, isNull);
+    },
+  );
+
+  test(
+    'upgrades both the campus-card ticket callback and its redirect',
+    () async {
+      final dio = Dio();
+      addTearDown(dio.close);
+      final requests = <Uri>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) {
+            requests.add(request.uri);
+            final redirect = request.uri.path == '/callback';
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                statusCode: redirect ? 302 : 200,
+                headers: Headers.fromMap({
+                  if (redirect)
+                    'location': ['http://myu.xzit.edu.cn/yikat-detail'],
+                }),
+                data: '',
+              ),
+            );
+          },
+        ),
+      );
+
+      await followRedirectsManually(
+        dio,
+        'http://myu.xzit.edu.cn/callback?ticket=test',
+        httpsRedirectHosts: {'myu.xzit.edu.cn'},
+      );
+      expect(requests.map((uri) => uri.toString()), [
+        'https://myu.xzit.edu.cn/callback?ticket=test',
+        'https://myu.xzit.edu.cn/yikat-detail',
+      ]);
+    },
+  );
+
   test('sums transfers that are still waiting for a card write', () {
     // 账号 25130100255：余额 9.48，待圈存 10.00。
     YktTransaction txn(String amount, String balance, String terminal) =>
@@ -93,4 +153,42 @@ void main() {
   test('falls back to the centre balance without transactions', () {
     expect(yktCardBalance('35.34', const []), '35.34');
   });
+}
+
+class _TestCasService extends CasService {
+  String? service;
+  Set<String> httpsRedirectHosts = {};
+  final requests = <String>[];
+
+  @override
+  Future<CasSession> loginCas(
+    String username,
+    String password, {
+    String? serviceUrl,
+    Set<String> httpsRedirectHosts = const {},
+  }) async {
+    service = serviceUrl;
+    this.httpsRedirectHosts = httpsRedirectHosts;
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          requests.add('${request.method} ${request.uri}');
+          final data = request.uri.path.endsWith('/info')
+              ? {
+                  'data': [
+                    {'ye': '21.00', 'kh': 'test'},
+                  ],
+                }
+              : {
+                  'data': {'items': <Object>[]},
+                };
+          handler.resolve(
+            Response(requestOptions: request, statusCode: 200, data: data),
+          );
+        },
+      ),
+    );
+    return CasSession(dio, CookieJar());
+  }
 }

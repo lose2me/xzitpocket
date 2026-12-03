@@ -9,7 +9,7 @@ const findPwdUrl = '$imBaseUrl/V3/securitycenter/findPwd/';
 const jwBaseUrl = 'http://jwglxt.xzit.edu.cn/jwglxt';
 const jwSsoUrl = 'http://jwglxt.xzit.edu.cn/sso/zfiotlogin';
 
-const myuBaseUrl = 'http://myu.xzit.edu.cn';
+const myuBaseUrl = 'https://myu.xzit.edu.cn';
 
 const aggBaseUrl8080 = 'http://pgzlbz.xzit.edu.cn:8080';
 const aggBaseUrl8070 = 'http://pgzlbz.xzit.edu.cn:8070';
