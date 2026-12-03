@@ -15,6 +15,8 @@ DateTime studentHistoryStartDate(String? studentId, {DateTime? today}) {
   return admissionStart.isAfter(currentDate) ? currentDate : admissionStart;
 }
 
+/// The latest month starts at the bottom. Scroll up for earlier months and
+/// tap any two dates to choose the ordered range.
 class AppDateRangeCalendarPage extends StatefulWidget {
   const AppDateRangeCalendarPage({
     super.key,
@@ -33,88 +35,35 @@ class AppDateRangeCalendarPage extends StatefulWidget {
 class _AppDateRangeCalendarPageState extends State<AppDateRangeCalendarPage> {
   late final DateTime _today = _date(DateTime.now());
   late final DateTime _minimum = _earlier(_date(widget.minDate), _today);
-  late DateTime _start = _clamp(
-    _earlier(_date(widget.initial.$1), _date(widget.initial.$2)),
+  late (DateTime, DateTime) _range = _ordered(
+    _clamp(widget.initial.$1),
+    _clamp(widget.initial.$2),
   );
-  late DateTime _end = _clamp(
-    _later(_date(widget.initial.$1), _date(widget.initial.$2)),
-  );
-  int _editing = 0;
-  DateTime? _calendarAnchor;
+  DateTime? _pendingStart;
 
   static DateTime _date(DateTime date) =>
       DateTime(date.year, date.month, date.day);
   static DateTime _earlier(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
-  static DateTime _later(DateTime a, DateTime b) => a.isAfter(b) ? a : b;
-  DateTime _clamp(DateTime date) => _earlier(_later(date, _minimum), _today);
-  DateTime get _selectedDate => _editing == 0 ? _start : _end;
+  static (DateTime, DateTime) _ordered(DateTime a, DateTime b) =>
+      a.isAfter(b) ? (b, a) : (a, b);
 
-  void _changeDate(DateTime date, {bool jumpToMonth = false}) {
+  DateTime _clamp(DateTime value) {
+    final date = _date(value);
+    return date.isBefore(_minimum) ? _minimum : _earlier(date, _today);
+  }
+
+  void _selectDay(DateTime day) {
     setState(() {
-      if (jumpToMonth) _calendarAnchor = date;
-      if (_editing == 0) {
-        _start = date;
-        _end = _later(date, _end);
-      } else {
-        _end = date;
-        _start = _earlier(date, _start);
-      }
+      final first = _pendingStart;
+      _range = first == null ? (day, day) : _ordered(first, day);
+      _pendingStart = first == null ? day : null;
     });
   }
 
   void _selectAll() => setState(() {
-    _start = _minimum;
-    _end = _today;
-    _calendarAnchor = _selectedDate;
+    _pendingStart = null;
+    _range = (_minimum, _today);
   });
-
-  String _label(DateTime date) => '${date.year}/${date.month}/${date.day}';
-
-  Future<void> _showMonthPicker() async {
-    final selected = _selectedDate;
-    final count =
-        (_today.year - _minimum.year) * 12 + _today.month - _minimum.month;
-    var month =
-        (selected.year - _minimum.year) * 12 + selected.month - _minimum.month;
-    DateTime dateFor(int index) =>
-        DateTime(_minimum.year, _minimum.month + index);
-    final picked = await showAppDialog<DateTime>(
-      context: context,
-      title: '选择月份',
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            MiuixNumberPicker(
-              value: month,
-              max: count,
-              label: (index) =>
-                  '${dateFor(index).year}年${dateFor(index).month}月',
-              onValueChanged: (value) => setDialogState(() => month = value),
-            ),
-            AppButton(
-              onPress: () {
-                final target = dateFor(month);
-                final lastDay = DateTime(target.year, target.month + 1, 0).day;
-                Navigator.pop(
-                  dialogContext,
-                  _clamp(
-                    DateTime(
-                      target.year,
-                      target.month,
-                      selected.day.clamp(1, lastDay),
-                    ),
-                  ),
-                );
-              },
-              child: const Text('确定'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (mounted && picked != null) _changeDate(picked, jumpToMonth: true);
-  }
 
   @override
   Widget build(BuildContext context) => AppPage(
@@ -139,7 +88,7 @@ class _AppDateRangeCalendarPageState extends State<AppDateRangeCalendarPage> {
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: AppButton(
-                onPress: () => Navigator.pop(context, (_start, _end)),
+                onPress: () => Navigator.pop(context, _range),
                 child: const Text('确定'),
               ),
             ),
@@ -147,35 +96,192 @@ class _AppDateRangeCalendarPageState extends State<AppDateRangeCalendarPage> {
         ),
       ),
     ),
-    child: AppPageListView(
+    child: AppContentFrame(
       maxWidth: AppLayout.formMaxWidth,
-      children: [
-        MiuixTabRow(
-          tabs: const ['开始日期', '结束日期'],
-          selectedTabIndex: _editing,
-          onTabSelected: (index) => setState(() {
-            _editing = index;
-            _calendarAnchor = null;
-          }),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        MiuixCard(
-          child: MiuixBasicComponent(
-            title: '${_label(_start)} – ${_label(_end)}',
+      topPadding: 0,
+      bottomPadding: 0,
+      child: ListView.builder(
+        reverse: true,
+        primary: false,
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        itemCount:
+            (_today.year - _minimum.year) * 12 +
+            _today.month -
+            _minimum.month +
+            1,
+        itemBuilder: (context, index) => Padding(
+          padding: EdgeInsets.only(bottom: index == 0 ? 0 : AppSpacing.md),
+          child: _CalendarMonth(
+            month: DateTime(_today.year, _today.month - index),
+            minimum: _minimum,
+            today: _today,
+            range: _range,
+            onSelect: _selectDay,
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        MiuixDatePicker(
-          key: ValueKey((_editing, _calendarAnchor)),
-          initialDate: _calendarAnchor ?? _selectedDate,
-          currentDate: _today,
-          firstDate: _minimum,
-          lastDate: _today,
-          showOutOfMonthDays: false,
-          onDateChanged: _changeDate,
-          onHeaderTap: _showMonthPicker,
-        ),
-      ],
+      ),
     ),
   );
+}
+
+class _CalendarMonth extends StatelessWidget {
+  const _CalendarMonth({
+    required this.month,
+    required this.minimum,
+    required this.today,
+    required this.range,
+    required this.onSelect,
+  });
+
+  final DateTime month;
+  final DateTime minimum;
+  final DateTime today;
+  final (DateTime, DateTime) range;
+  final ValueChanged<DateTime> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final styles = MiuixTheme.of(context).textStyles;
+    final colors = MiuixDatePickerColors.defaultColors(context);
+    final leadingDays = month.weekday - DateTime.monday;
+    final days = DateTime(month.year, month.month + 1, 0).day;
+    final weeks = (leadingDays + days + 6) ~/ 7;
+    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    return MiuixCard(
+      insideMargin: MiuixDatePickerDefaults.insideMargin,
+      child: Column(
+        children: [
+          SizedBox(
+            height: MiuixDatePickerDefaults.headerHeight,
+            child: Center(
+              child: MiuixText(
+                '${month.year}年${month.month}月',
+                style: styles.title4,
+                color: colors.headerColor,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: MiuixDatePickerDefaults.weekdayRowHeight,
+            child: Row(
+              children: [
+                for (final (index, day) in weekdays.indexed)
+                  Expanded(
+                    child: Center(
+                      child: MiuixText(
+                        day,
+                        style: styles.footnote1,
+                        color: index >= 5
+                            ? colors.weekendWeekdayColor
+                            : colors.weekdayColor,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          for (var week = 0; week < weeks; week++)
+            SizedBox(
+              height: MiuixDatePickerDefaults.cellHeight,
+              child: Row(
+                children: [
+                  for (var column = 0; column < 7; column++)
+                    Expanded(
+                      child: _buildCell(
+                        context,
+                        week * 7 + column + 1 - leadingDays,
+                        days,
+                        colors,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCell(
+    BuildContext context,
+    int day,
+    int days,
+    MiuixDatePickerColors colors,
+  ) {
+    if (day < 1 || day > days) return const SizedBox.shrink();
+    final date = DateTime(month.year, month.month, day);
+    final enabled = !date.isBefore(minimum) && !date.isAfter(today);
+    final start = date == range.$1;
+    final end = date == range.$2;
+    final endpoint = start || end;
+    final selected = !date.isBefore(range.$1) && !date.isAfter(range.$2);
+    final isToday = date == today;
+    final color = endpoint
+        ? colors.selectedDayTextColor
+        : !enabled
+        ? colors.disabledDayColor
+        : date.weekday >= DateTime.saturday
+        ? colors.weekendDayColor
+        : colors.dayColor;
+    final onTap = enabled ? () => onSelect(date) : null;
+    const circleSize = MiuixDatePickerDefaults.cellHeight - 8;
+    final text = MiuixText(
+      '$day',
+      style: MiuixTheme.of(context).textStyles.body1,
+      color: color,
+      fontWeight: endpoint ? FontWeight.bold : FontWeight.w500,
+    );
+    return Semantics(
+      label: '${month.year}年${month.month}月$day日',
+      button: true,
+      enabled: enabled,
+      selected: selected,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (selected && !(start && end))
+            Align(
+              alignment: start
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.centerStart,
+              child: FractionallySizedBox(
+                widthFactor: endpoint ? 0.5 : 1,
+                child: SizedBox(
+                  height: circleSize,
+                  child: ColoredBox(
+                    color: colors.selectedDayColor.withValues(alpha: 0.18),
+                  ),
+                ),
+              ),
+            ),
+          MiuixPressable(
+            enabled: enabled,
+            onPressed: onTap,
+            borderRadius: BorderRadius.circular(
+              MiuixDatePickerDefaults.cellCornerRadius,
+            ),
+            child: Center(
+              child: endpoint || isToday
+                  ? Container(
+                      width: circleSize,
+                      height: circleSize,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: endpoint ? colors.selectedDayColor : null,
+                        border: endpoint
+                            ? null
+                            : Border.all(color: colors.todayBorderColor),
+                      ),
+                      child: text,
+                    )
+                  : text,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
