@@ -4,7 +4,8 @@ publish_to: 'none'
 version: 2.2.0+2200
 
 environment:
-  sdk: ^3.13.0
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
@@ -17,13 +18,15 @@ dependencies:
   pointycastle: ^4.0.0
   crypto: ^3.0.7
   hive_ce: ^2.22.0
-  hive_ce_flutter: ^2.5.0
+  # 2.6.0 uses native assets and needs MSVC on Windows for `flutter test`.
+  # Bump back to ^2.6.0 once Visual Studio Build Tools (Desktop C++) exists.
+  hive_ce_flutter: ">=2.5.0 <2.6.0"
   shared_preferences: ^2.5.5
   flutter_secure_storage: ^11.0.0
   connectivity_plus: ^7.3.1
   package_info_plus: ^10.2.1
   url_launcher: ^6.3.2
-  home_widget: ^0.9.3
+  home_widget: ^0.10.0
   html: ^0.15.6
   path: ^1.9.1
   sqflite: ^2.4.3
@@ -33,7 +36,7 @@ dependencies:
   image: ^4.9.1
   talker: ^5.1.21
   material_ui: ^1.8.0
-  forui: ^0.27.6
+  forui: ^0.28.0
   path_provider: ^2.1.6
   image_gallery_saver_plus: ^5.1.1
   two_dimensional_scrollables: ^0.5.5

@@ -58,6 +58,13 @@ android {
             )
         }
     }
+
+    // AGP 9.3.x K2 lint crashes (JavaDocParser NoSuchMethodError) on some
+    // Flutter plugins; release APKs still get `flutter analyze` in CI.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
 }
 
 kotlin {
