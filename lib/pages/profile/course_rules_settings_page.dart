@@ -1,6 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/course.dart';
 import '../../models/school_calendar.dart';
@@ -42,7 +46,7 @@ class _CourseRulesSettingsPageState
           ProfileSettingsGroup(
             children: [
               ProfileSettingsExpandableTile(
-                icon: FLucideIcons.history,
+                icon: LucideIcons.history,
                 title: '本地课程规则',
                 value: original.isEmpty
                     ? '暂无基线'
@@ -63,14 +67,14 @@ class _CourseRulesSettingsPageState
           const ProfileSectionLabel(title: '云端规则'),
           ProfileSettingsGroup(
             children: [
-              ProfileSettingsCheckboxTile(
-                icon: FLucideIcons.cloud,
+              ProfileSettingsSwitchTile(
+                icon: LucideIcons.cloud,
                 title: '启用云端课程规则',
                 value: settings.useCloudTimetableAdjustments,
                 onChange: _setCloudAdjustmentsEnabled,
               ),
               ProfileSettingsExpandableTile(
-                icon: FLucideIcons.cloud,
+                icon: LucideIcons.cloud,
                 title: '云端课程规则',
                 value: '${cloudAdjustments.length} 条规则',
                 expanded: cloudAdjustments.isNotEmpty && _cloudExpanded,
@@ -247,7 +251,7 @@ class _CourseRulesSettingsPageState
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (var index = 0; index < rows.length; index++) ...[
-        if (index > 0) const FDivider(),
+        if (index > 0) const MiuixHorizontalDivider(),
         _buildAdjustmentRow(rows[index]),
       ],
     ],
@@ -260,9 +264,9 @@ class _CourseRulesSettingsPageState
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
         child: Text(
           adjustment.operation,
-          style: context.theme.typography.caption.copyWith(
+          style: context.theme.textStyles.footnote1.copyWith(
             color: adjustment.operation == '清空'
-                ? context.theme.colors.destructive
+                ? context.theme.colors.error
                 : context.theme.colors.primary,
           ),
         ),
@@ -280,9 +284,7 @@ class _CourseRulesSettingsPageState
 
   Widget _dateOperationLabel(DateTime date) => Text(
     '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
-    style: context.theme.typography.bodySmall.copyWith(
-      fontWeight: FontWeight.w600,
-    ),
+    style: context.theme.textStyles.body2.copyWith(fontWeight: FontWeight.w600),
   );
 
   String _dateKey(DateTime date) =>

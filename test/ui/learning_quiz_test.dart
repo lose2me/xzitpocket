@@ -1,12 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xzitpocket/models/learning_question.dart';
 import 'package:xzitpocket/pages/tools/learning_quiz_page.dart';
 import 'package:xzitpocket/services/learning_repository.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/ui/app_theme.dart';
+import 'package:flutter/widgets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,13 +33,7 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(size: Size(390, 844)),
-        child: MaterialApp(
-          localizationsDelegates: FLocalizations.localizationsDelegates,
-          supportedLocales: FLocalizations.supportedLocales,
-          builder: (context, child) => FTheme(
-            data: AppTheme.light,
-            child: FToaster(child: FTooltipGroup(child: child!)),
-          ),
+        child: AppView(
           home: LearningQuizPage(
             repository: repository,
             questionIds: ids,
@@ -169,7 +162,7 @@ void main() {
     final repository = await createRepository([fill, second]);
     await pumpQuiz(tester, repository, const ['fill', 'q2']);
 
-    await tester.enterText(find.byType(TextField), 'Java');
+    await tester.enterText(find.byType(EditableText), 'Java');
     await tester.tap(find.text('下一题'));
     await tester.pumpAndSettle();
 
@@ -187,13 +180,7 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(size: Size(390, 844)),
-        child: MaterialApp(
-          localizationsDelegates: FLocalizations.localizationsDelegates,
-          supportedLocales: FLocalizations.supportedLocales,
-          builder: (context, child) => FTheme(
-            data: AppTheme.light,
-            child: FToaster(child: FTooltipGroup(child: child!)),
-          ),
+        child: AppView(
           home: LearningQuizPage(
             repository: repository,
             questionIds: const ['q1', 'q2'],

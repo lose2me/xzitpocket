@@ -1,6 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import 'app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../services/control_service.dart';
 import '../services/update_service.dart';
@@ -107,8 +111,8 @@ class _AppUpdatePageState extends State<AppUpdatePage> {
             Text(
               versionLine,
               textAlign: TextAlign.center,
-              style: theme.typography.bodySmall.copyWith(
-                color: theme.colors.mutedForeground,
+              style: theme.textStyles.body2.copyWith(
+                color: theme.colors.onSurfaceSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -116,20 +120,18 @@ class _AppUpdatePageState extends State<AppUpdatePage> {
           Row(
             children: [
               Expanded(
-                child: FButton(
+                child: AppButton(
                   onPress: _downloading ? null : _download,
                   prefix: _downloading
-                      ? const FCircularProgress(
-                          size: FCircularProgressSizeVariant.sm,
-                        )
-                      : const Icon(FLucideIcons.download),
+                      ? const MiuixCircularProgressIndicator(size: 20)
+                      : const Icon(LucideIcons.download),
                   child: Text(_downloading ? '下载中…' : '下载并安装'),
                 ),
               ),
               if (_downloading) ...[
                 const SizedBox(width: AppSpacing.sm),
-                FButton(
-                  variant: FButtonVariant.outline,
+                AppButton(
+                  variant: AppButtonVariant.outline,
                   mainAxisSize: MainAxisSize.min,
                   onPress: _cancelDownload,
                   child: const Text('取消'),
@@ -140,17 +142,17 @@ class _AppUpdatePageState extends State<AppUpdatePage> {
           if (_downloading || progress != null) ...[
             const SizedBox(height: AppSpacing.md),
             if (progress?.progress case final value?)
-              FDeterminateProgress(value: value)
+              MiuixLinearProgressIndicator(progress: value)
             else
-              const FProgress(),
+              const MiuixLinearProgressIndicator(),
             if (progress != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              Text(progress.message, style: theme.typography.bodySmall),
+              Text(progress.message, style: theme.textStyles.body2),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 _progressLine(progress),
-                style: theme.typography.caption.copyWith(
-                  color: theme.colors.mutedForeground,
+                style: theme.textStyles.footnote1.copyWith(
+                  color: theme.colors.onSurfaceSecondary,
                 ),
               ),
             ],
@@ -160,20 +162,18 @@ class _AppUpdatePageState extends State<AppUpdatePage> {
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: theme.typography.bodySmall.copyWith(
-                color: theme.colors.destructive,
-              ),
+              style: theme.textStyles.body2.copyWith(color: theme.colors.error),
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
           // ── 更新日志模块 ──
-          Text('更新日志', style: theme.typography.tileTitle),
+          Text('更新日志', style: theme.textStyles.title4),
           const SizedBox(height: AppSpacing.md),
           if (changelog.isEmpty)
             Text(
               '暂无更新日志',
-              style: theme.typography.bodySmall.copyWith(
-                color: theme.colors.mutedForeground,
+              style: theme.textStyles.body2.copyWith(
+                color: theme.colors.onSurfaceSecondary,
               ),
             )
           else

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
 
 import '../../ui/app_components.dart';
 
@@ -63,33 +65,25 @@ class _SingleWheelSheetState<T> extends State<SingleWheelSheet<T>> {
                 child: Text(
                   widget.title,
                   textAlign: TextAlign.center,
-                  style: theme.typography.tileTitle,
+                  style: theme.textStyles.title4,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                height: 190,
-                child: FPicker(
-                  control: FPickerControl.lifted(
-                    indexes: [_index],
-                    onChange: (indexes) =>
-                        setState(() => _index = indexes.first),
-                  ),
-                  children: [
-                    FPickerWheel(
-                      semanticsLabel: widget.title,
-                      children: [
-                        for (final choice in widget.choices) Text(choice.label),
-                      ],
-                    ),
-                  ],
+
+              if (widget.choices.isNotEmpty)
+                MiuixNumberPicker(
+                  value: _index,
+                  max: widget.choices.length - 1,
+                  label: (value) => widget.choices[value].label,
+                  onValueChanged: (value) => setState(() => _index = value),
                 ),
-              ),
               const SizedBox(height: AppSpacing.md),
               SizedBox(
                 width: double.infinity,
-                child: FButton(
-                  onPress: () => Navigator.pop(context, widget.choices[_index]),
+                child: AppButton(
+                  onPress: widget.choices.isEmpty
+                      ? null
+                      : () => Navigator.pop(context, widget.choices[_index]),
                   child: const Text('确定'),
                 ),
               ),

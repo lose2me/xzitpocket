@@ -1,8 +1,10 @@
-import 'dart:ui' show ImageFilter;
+import 'package:flutter_miuix/miuix.dart';
+
+import 'app_theme.dart';
 
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
 
+import 'app_controls.dart';
 import 'app_tokens.dart';
 
 class AppStateView extends StatelessWidget {
@@ -22,7 +24,7 @@ class AppStateView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.theme.colors;
-    final color = destructive ? colors.destructive : colors.mutedForeground;
+    final color = destructive ? colors.error : colors.onSurfaceSecondary;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -34,8 +36,8 @@ class AppStateView extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: context.theme.typography.tileTitle.copyWith(
-                color: destructive ? colors.destructive : colors.foreground,
+              style: context.theme.textStyles.title4.copyWith(
+                color: destructive ? colors.error : colors.onSurface,
               ),
             ),
             if (description != null) ...[
@@ -43,8 +45,8 @@ class AppStateView extends StatelessWidget {
               Text(
                 description!,
                 textAlign: TextAlign.center,
-                style: context.theme.typography.bodySmall.copyWith(
-                  color: colors.mutedForeground,
+                style: context.theme.textStyles.body2.copyWith(
+                  color: colors.onSurfaceSecondary,
                 ),
               ),
             ],
@@ -55,211 +57,54 @@ class AppStateView extends StatelessWidget {
   }
 }
 
-class AppSheetSurface extends StatelessWidget {
-  final Widget child;
-
-  const AppSheetSurface({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.theme.colors.card,
-        border: Border(top: BorderSide(color: context.theme.colors.border)),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-      ),
-      child: child,
-    ),
-  );
-}
-
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   double? maxHeightRatio,
-}) => showFSheet<T>(
+}) => showGeneralDialog<T>(
   context: context,
-  side: FLayout.btt,
-  style: const FModalSheetStyleDelta.delta(
-    barrierFilter: FModalSheetStyle.defaultBarrierFilter,
+  barrierColor: const Color(0x00000000),
+  transitionDuration: Duration.zero,
+  pageBuilder: (context, _, _) => MiuixScaffold(
+    containerColor: const Color(0x00000000),
+    content: (_) => MiuixOverlayBottomSheet(
+      show: true,
+      renderInRootScaffold: false,
+      onDismissRequest: () => Navigator.pop(context),
+      content: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight:
+              MediaQuery.sizeOf(context).height * (maxHeightRatio ?? 0.85),
+        ),
+        child: Builder(builder: builder),
+      ),
+    ),
   ),
-  useSafeArea: true,
-  mainAxisMaxRatio: maxHeightRatio,
-  builder: (context) => AppSheetSurface(child: builder(context)),
 );
 
-/// Shared white card used by every centered dialog.
-FDialogStyleDelta appDialogStyle(BuildContext context) {
-  final colors = context.theme.colors;
-  return FDialogStyleDelta.delta(
-    insetPadding: const EdgeInsetsGeometryDelta.value(
-      EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+Future<T?> showAppDialog<T>({
+  required BuildContext context,
+  required String title,
+  String? message,
+  bool dismissible = true,
+  required WidgetBuilder builder,
+}) => showGeneralDialog<T>(
+  context: context,
+  barrierColor: const Color(0x00000000),
+  transitionDuration: Duration.zero,
+  pageBuilder: (context, _, _) => MiuixScaffold(
+    containerColor: const Color(0x00000000),
+    content: (_) => MiuixOverlayDialog(
+      show: true,
+      renderInRootScaffold: false,
+      title: title,
+      summary: message,
+      onDismissRequest: dismissible ? () => Navigator.pop(context) : null,
+      content: Builder(builder: builder),
     ),
-    decoration: DecorationDelta.shapeDelta(
-      color: colors.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-    ),
-  );
-}
-
-/// Soft blurred scrim behind every centered dialog.
-FDialogRouteStyleDelta appDialogRouteStyle() => FDialogRouteStyleDelta.delta(
-  barrierFilter: () =>
-      (context, animation) => ImageFilter.compose(
-        outer: ImageFilter.blur(sigmaX: animation * 4, sigmaY: animation * 4),
-        inner: ColorFilter.mode(
-          context.theme.colors.barrier.withValues(alpha: animation * 0.30),
-          BlendMode.srcOver,
-        ),
-      ),
+  ),
 );
 
-abstract final class AppDialogMetrics {
-  static const double radius = 20;
-  static const double maxWidth = 320;
-  static const double actionHeight = 50;
-}
-
-class AppDialogDivider extends StatelessWidget {
-  final bool vertical;
-
-  const AppDialogDivider({super.key, this.vertical = false});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: vertical ? 1 : null,
-    height: vertical ? null : 1,
-    color: context.theme.colors.border.withValues(alpha: 0.55),
-  );
-}
-
-/// Text action used by the split footer of a confirmation dialog.
-class AppDialogTextAction extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPress;
-  final Color? color;
-  final Color? background;
-  final bool emphasized;
-
-  const AppDialogTextAction({
-    super.key,
-    required this.label,
-    required this.onPress,
-    this.color,
-    this.background,
-    this.emphasized = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    final background = this.background;
-    final text = Center(
-      child: Text(
-        label,
-        style: theme.typography.bodyText.copyWith(
-          color: color ?? theme.colors.primary,
-          fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
-        ),
-      ),
-    );
-    return FTappable(
-      onPress: onPress,
-      child: background == null
-          ? text
-          : ColoredBox(color: background, child: text),
-    );
-  }
-}
-
-/// Centered title + optional description shared by every dialog.
-class AppDialogHeader extends StatelessWidget {
-  final String title;
-  final String? message;
-
-  const AppDialogHeader({super.key, required this.title, this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    final message = this.message;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: theme.typography.pageTitle.copyWith(height: 1.3),
-        ),
-        if (message != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: theme.typography.bodySmall.copyWith(
-              height: 20 / 14,
-              color: theme.colors.mutedForeground,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Split text footer shared by every dialog.
-class AppDialogFooter extends StatelessWidget {
-  final String cancelLabel;
-  final String confirmLabel;
-  final VoidCallback onCancel;
-  final VoidCallback onConfirm;
-  final bool destructive;
-
-  const AppDialogFooter({
-    super.key,
-    required this.cancelLabel,
-    required this.confirmLabel,
-    required this.onCancel,
-    required this.onConfirm,
-    this.destructive = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.theme.colors;
-    final accent = destructive ? colors.destructive : colors.primary;
-    // FDialog already clips its child to the card shape, so the tinted cell can
-    // be a plain rectangle and still follow the rounded bottom corners.
-    return SizedBox(
-      height: AppDialogMetrics.actionHeight,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: AppDialogTextAction(
-              label: cancelLabel,
-              color: colors.mutedForeground,
-              onPress: onCancel,
-            ),
-          ),
-          const AppDialogDivider(vertical: true),
-          Expanded(
-            child: AppDialogTextAction(
-              label: confirmLabel,
-              emphasized: true,
-              color: accent,
-              background: accent.withValues(alpha: 0.10),
-              onPress: onConfirm,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Confirmation dialog with a split text footer.
 Future<bool> showAppConfirmDialog({
   required BuildContext context,
   required String title,
@@ -268,35 +113,31 @@ Future<bool> showAppConfirmDialog({
   String cancelLabel = '取消',
   bool destructive = false,
 }) async {
-  final result = await showFDialog<bool>(
+  final result = await showAppDialog<bool>(
     context: context,
-    barrierDismissible: !destructive,
-    routeStyle: appDialogRouteStyle(),
-    style: appDialogStyle(context),
-    builder: (context, style, animation) => FDialog(
-      animation: animation,
-      clipBehavior: Clip.antiAlias,
-      constraints: const BoxConstraints(
-        minWidth: 280,
-        maxWidth: AppDialogMetrics.maxWidth,
-      ),
-      builder: (context, style) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
-            child: AppDialogHeader(title: title, message: message),
+    title: title,
+    message: message,
+    dismissible: !destructive,
+    builder: (context) => Row(
+      children: [
+        Expanded(
+          child: AppButton(
+            variant: AppButtonVariant.secondary,
+            onPress: () => Navigator.pop(context, false),
+            child: Text(cancelLabel),
           ),
-          const AppDialogDivider(),
-          AppDialogFooter(
-            cancelLabel: cancelLabel,
-            confirmLabel: confirmLabel,
-            destructive: destructive,
-            onCancel: () => Navigator.pop(context, false),
-            onConfirm: () => Navigator.pop(context, true),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: AppButton(
+            variant: destructive
+                ? AppButtonVariant.destructive
+                : AppButtonVariant.primary,
+            onPress: () => Navigator.pop(context, true),
+            child: Text(confirmLabel),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
   return result ?? false;

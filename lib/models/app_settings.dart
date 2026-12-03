@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 import '../utils/course_text_template.dart';
 
@@ -28,13 +28,11 @@ enum AppThemePreference {
 
   String get storageValue => name;
 
-  ThemeMode get themeMode {
-    return switch (this) {
-      AppThemePreference.system => ThemeMode.system,
-      AppThemePreference.light => ThemeMode.light,
-      AppThemePreference.dark => ThemeMode.dark,
-    };
-  }
+  Brightness resolve(Brightness platformBrightness) => switch (this) {
+    AppThemePreference.system => platformBrightness,
+    AppThemePreference.light => Brightness.light,
+    AppThemePreference.dark => Brightness.dark,
+  };
 
   static AppThemePreference fromStorage(String? value) {
     return AppThemePreference.values.firstWhere(
@@ -45,6 +43,7 @@ enum AppThemePreference {
 }
 
 enum AppThemeColor {
+  miuix(Color(0xFF3482FF), Color(0xFF277AF7), 'Miuix 默认'),
   blue(Color(0xFF2563EB), Color(0xFF8AB4FF), '海蓝'),
   rose(Color(0xFFBE185D), Color(0xFFFF8DB7), '玫红'),
   green(Color(0xFF15803D), Color(0xFF7BE495), '翠绿'),
@@ -69,7 +68,7 @@ enum AppThemeColor {
   static AppThemeColor fromStorage(String? value) {
     return AppThemeColor.values.firstWhere(
       (item) => item.storageValue == value,
-      orElse: () => AppThemeColor.teal,
+      orElse: () => AppThemeColor.miuix,
     );
   }
 }
@@ -274,7 +273,7 @@ class AppSettings {
 
   const AppSettings({
     this.themePreference = AppThemePreference.system,
-    this.themeColor = AppThemeColor.teal,
+    this.themeColor = AppThemeColor.miuix,
     this.customThemeColor,
     this.lastCustomThemeColor,
     this.customPageBackgroundColor,
@@ -360,7 +359,7 @@ class AppSettings {
     this.showNonCurrentWeekCourses = false,
     this.useCloudTimetableAdjustments = true,
     this.hiddenServiceFeatures = const {},
-    this.forceSystemFont = true,
+    this.forceSystemFont = false,
   });
 
   static const _unset = Object();

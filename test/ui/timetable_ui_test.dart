@@ -1,12 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
 import 'package:xzitpocket/models/course.dart';
 import 'package:xzitpocket/models/school_calendar.dart';
 import 'package:xzitpocket/pages/timetable/course_form_page.dart';
 import 'package:xzitpocket/pages/timetable/course_picker_sheet.dart';
 import 'package:xzitpocket/pages/timetable/timetable_grid.dart';
 import 'package:xzitpocket/ui/app_theme.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void main() {
   testWidgets('preview mode disables long-press day dragging', (tester) async {
@@ -30,7 +31,7 @@ void main() {
             courses: [course],
             week: 1,
             calendar: semesterCalendar,
-            borderColor: AppTheme.light.colors.border,
+            borderColor: AppTheme.light.colors.dividerLine,
             suppressDayDrop: true,
           ),
         ),
@@ -72,7 +73,7 @@ void main() {
     expect(find.text('地点'), findsOneWidget);
     expect(find.text('校区'), findsOneWidget);
     expect(find.text('周次'), findsOneWidget);
-    expect(find.byIcon(FLucideIcons.trash2), findsNothing);
+    expect(find.byIcon(LucideIcons.trash2), findsNothing);
     expect(tester.getSize(find.byType(ListView)).height, greaterThan(300));
   });
 
@@ -85,20 +86,9 @@ void main() {
       ),
     );
 
-    expect(
-      tester
-          .widget<FPicker>(find.byType(FPicker))
-          .children
-          .whereType<FPickerWheel>(),
-      hasLength(3),
-    );
+    expect(find.byType(MiuixNumberPicker), findsNWidgets(3));
     expect(find.byType(GridView), findsOneWidget);
   });
 }
 
-Widget _testApp(Widget home) => MaterialApp(
-  localizationsDelegates: FLocalizations.localizationsDelegates,
-  supportedLocales: FLocalizations.supportedLocales,
-  builder: (context, child) => FTheme(data: AppTheme.light, child: child!),
-  home: home,
-);
+Widget _testApp(Widget home) => AppView(home: home);

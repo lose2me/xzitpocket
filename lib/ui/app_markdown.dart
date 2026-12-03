@@ -1,98 +1,31 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:forui/forui.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+import 'package:flutter_miuix/miuix.dart';
+import 'package:markdown/markdown.dart' as md;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'app_theme.dart';
 import 'app_tokens.dart';
 
-/// 统一的 GitHub Release 风格 Markdown 渲染组件。
-///
-/// 更新页（发布更新日志）、绑定运营商教程、新建报修教程共用本组件，
-/// 保证三处渲染样式一致（需求 20）。
 class AppMarkdown extends StatelessWidget {
+  const AppMarkdown({super.key, required this.data, this.selectable = true});
+
   final String data;
   final bool selectable;
 
-  const AppMarkdown({super.key, required this.data, this.selectable = true});
-
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
-    final foreground = theme.colors.foreground;
-    final muted = theme.colors.mutedForeground;
-    return MarkdownBody(
-      data: withLatinBreaks(data),
-      selectable: selectable,
-      onTapLink: (text, href, title) {
-        final uri = href == null ? null : Uri.tryParse(href);
-        if (uri != null && uri.hasScheme) {
-          unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
-        }
-      },
-      styleSheet: MarkdownStyleSheet(
-        p: theme.typography.bodyText.copyWith(color: foreground),
-        h1: theme.typography.pageTitle.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w700,
-        ),
-        // GitHub Release 风格：二级标题带下划分隔线。
-        h2: theme.typography.tileTitle.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w700,
-        ),
-        h2Padding: const EdgeInsets.only(
-          top: AppSpacing.lg,
-          bottom: AppSpacing.xs,
-        ),
-        h3: theme.typography.sectionTitle.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w600,
-        ),
-        h4: theme.typography.bodyText.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w600,
-        ),
-        a: theme.typography.bodyText.copyWith(color: theme.colors.primary),
-        listBullet: theme.typography.bodyText.copyWith(color: foreground),
-        blockquote: theme.typography.bodySmall.copyWith(color: muted),
-        blockquoteDecoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(color: theme.colors.border, width: 3),
-          ),
-        ),
-        blockquotePadding: const EdgeInsets.only(left: AppSpacing.md),
-        code: theme.typography.body.sm.copyWith(
-          color: foreground,
-          fontFamily: 'monospace',
-          backgroundColor: theme.colors.muted,
-        ),
-        codeblockDecoration: BoxDecoration(
-          color: theme.colors.muted,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        codeblockPadding: const EdgeInsets.all(AppSpacing.md),
-        horizontalRuleDecoration: BoxDecoration(
-          border: Border(top: BorderSide(color: theme.colors.border)),
-        ),
-        tableBody: theme.typography.bodySmall.copyWith(color: foreground),
-        tableHead: theme.typography.bodySmall.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w600,
-        ),
-        tableBorder: TableBorder.all(color: theme.colors.border),
-        tableCellsPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xs,
-        ),
-      ),
-      // GitHub 风格：无序列表按嵌套层级用 实心圆 / 空心圆 / 方块。
-      bulletBuilder: (parameters) => _buildBullet(
-        parameters,
-        theme.typography.bodyText.copyWith(color: foreground),
-      ),
-    );
+    final document = md.Document(extensionSet: md.ExtensionSet.gitHubFlavored);
+    final content = _MarkdownContent(context.theme)
+        .blocks(document.parse(withLatinBreaks(data)));
+    return selectable
+        ? SelectableRegion(
+            selectionControls: cupertinoTextSelectionControls,
+            child: content,
+          )
+        : content;
   }
 
   static bool _isLatinLetter(int c) =>
@@ -164,20 +97,196 @@ class AppMarkdown extends StatelessWidget {
     }
     return out.toString();
   }
+}
 
-  Widget _buildBullet(MarkdownBulletParameters parameters, TextStyle style) {
-    if (parameters.style == BulletStyle.orderedList) {
-      return Text(
-        '${parameters.index + 1}.',
-        textAlign: TextAlign.right,
-        style: style,
-      );
+class _MarkdownContent {
+  const _MarkdownContent(this.theme);
+  final MiuixThemeData theme;
+
+  Widget blocks(List<md.Node> nodes, {int depth = 0}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 0; i < nodes.length; i++) ...[
+        if (i > 0) const SizedBox(height: AppSpacing.md),
+        _block(nodes[i], depth),
+      ],
+    ],
+  );
+
+  Widget _block(md.Node node, int depth) {
+    if (node is! md.Element) return Text(node.textContent);
+    final children = node.children ?? const <md.Node>[];
+    final styles = theme.textStyles;
+    final colors = theme.colors;
+    switch (node.tag) {
+      case 'hr':
+        return const MiuixHorizontalDivider();
+      case 'blockquote':
+        return MiuixCard(
+          insideMargin: MiuixBasicComponentDefaults.insideMargin,
+          child: blocks(children, depth: depth + 1),
+        );
+      case 'pre':
+        return MiuixCard(
+          insideMargin: MiuixBasicComponentDefaults.insideMargin,
+          child: Text(
+            node.textContent.trimRight(),
+            style: styles.body2.copyWith(fontFamily: 'monospace'),
+          ),
+        );
+      case 'ul':
+      case 'ol':
+        final start = int.tryParse(node.attributes['start'] ?? '') ?? 1;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < children.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 28,
+                      child: Text(
+                        node.tag == 'ol'
+                            ? '${start + i}.'
+                            : ['•', '◦', '▪'][depth.clamp(0, 2)],
+                        textAlign: TextAlign.center,
+                        style: styles.body1,
+                      ),
+                    ),
+                    Expanded(
+                      child: blocks(
+                        children[i] is md.Element
+                            ? _listItemContent(children[i] as md.Element)
+                            : [children[i]],
+                        depth: depth + 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      case 'table':
+        final rows = [
+          for (final section in children.whereType<md.Element>())
+            ...?section.children?.whereType<md.Element>(),
+        ];
+        return Table(
+          border: TableBorder.all(color: colors.dividerLine),
+          children: [
+            for (final row in rows)
+              TableRow(
+                children: [
+                  for (final cell
+                      in (row.children ?? const []).whereType<md.Element>())
+                    Padding(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: _paragraph(
+                        cell.children ?? const [],
+                        styles.body2.copyWith(
+                          fontWeight: cell.tag == 'th' ? FontWeight.w600 : null,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        );
+      default:
+        return _paragraph(children, switch (node.tag) {
+          'h1' => styles.title2,
+          'h2' => styles.title3,
+          'h3' || 'h4' || 'h5' || 'h6' => styles.title4,
+          _ => styles.paragraph,
+        });
     }
-    final marker = switch (parameters.nestLevel) {
-      0 => '•',
-      1 => '◦',
-      _ => '▪',
-    };
-    return Text(marker, textAlign: TextAlign.center, style: style);
+  }
+
+  List<md.Node> _listItemContent(md.Element item) {
+    final blocks = <md.Node>[];
+    final inline = <md.Node>[];
+    for (final child in item.children ?? const <md.Node>[]) {
+      if (child is md.Element &&
+          const {'p', 'ul', 'ol', 'pre', 'blockquote'}.contains(child.tag)) {
+        if (inline.isNotEmpty) {
+          blocks.add(md.Element('p', List.of(inline)));
+          inline.clear();
+        }
+        blocks.add(child);
+      } else {
+        inline.add(child);
+      }
+    }
+    if (inline.isNotEmpty) blocks.add(md.Element('p', inline));
+    return blocks;
+  }
+
+  Widget _paragraph(List<md.Node> nodes, TextStyle style) =>
+      Text.rich(TextSpan(children: nodes.map(_inline).toList(), style: style));
+
+  InlineSpan _inline(md.Node node) {
+    if (node is! md.Element) return TextSpan(text: node.textContent);
+    final colors = theme.colors;
+    final children = node.children ?? const <md.Node>[];
+    switch (node.tag) {
+      case 'a':
+        final uri = Uri.tryParse(node.attributes['href'] ?? '');
+        final link =
+            uri != null &&
+            const {'https', 'http', 'mailto'}.contains(uri.scheme);
+        if (!link) return TextSpan(text: node.textContent);
+        return WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: MiuixPressable(
+            semanticLabel: node.textContent,
+            onPressed: () =>
+                unawaited(launchUrl(uri, mode: LaunchMode.externalApplication)),
+            child: Text(
+              node.textContent,
+              style: TextStyle(
+                color: colors.primary,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        );
+      case 'br':
+        return const TextSpan(text: '\n');
+      case 'code':
+        return TextSpan(
+          text: node.textContent,
+          style: TextStyle(
+            fontFamily: 'monospace',
+            backgroundColor: colors.secondaryContainer,
+          ),
+        );
+      case 'img':
+        final uri = Uri.tryParse(node.attributes['src'] ?? '');
+        if (uri != null && const {'https', 'http'}.contains(uri.scheme)) {
+          return WidgetSpan(
+            child: Image.network(
+              uri.toString(),
+              semanticLabel: node.attributes['alt'],
+              errorBuilder: (_, _, _) => Text(node.attributes['alt'] ?? ''),
+            ),
+          );
+        }
+        return TextSpan(text: node.attributes['alt']);
+      default:
+        return TextSpan(
+          children: children.map(_inline).toList(),
+          style: switch (node.tag) {
+            'strong' => const TextStyle(fontWeight: FontWeight.w700),
+            'em' => const TextStyle(fontStyle: FontStyle.italic),
+            'del' => const TextStyle(decoration: TextDecoration.lineThrough),
+            _ => null,
+          },
+        );
+    }
   }
 }

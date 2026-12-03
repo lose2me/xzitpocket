@@ -1,7 +1,11 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/learning_question.dart';
 import '../../services/learning_repository.dart';
@@ -103,12 +107,12 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
       actions: [
         if (widget.kind != LearningListKind.bank)
           AppIconButton(
-            icon: FLucideIcons.trash2,
+            icon: LucideIcons.trash2,
             onPress: _clearData,
             tooltip: widget.kind == LearningListKind.wrong ? '清空错题集' : '清空收藏集',
           ),
         AppIconButton(
-          icon: FLucideIcons.settings,
+          icon: LucideIcons.settings,
           onPress: _openModeSettings,
           tooltip: '刷题设置',
         ),
@@ -118,9 +122,9 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
           : questions.isEmpty
           ? AppStateView(
               icon: switch (widget.kind) {
-                LearningListKind.bank => FLucideIcons.fileQuestion,
-                LearningListKind.wrong => FLucideIcons.circleAlert,
-                LearningListKind.favorite => FLucideIcons.bookmark,
+                LearningListKind.bank => LucideIcons.fileQuestion,
+                LearningListKind.wrong => LucideIcons.circleAlert,
+                LearningListKind.favorite => LucideIcons.bookmark,
               },
               title: widget.kind == LearningListKind.bank ? '题库为空' : '这里还没有题目',
               description: widget.kind == LearningListKind.bank
@@ -136,13 +140,13 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
                 return switch (row.type) {
                   _QuestionRowType.count => Text(
                     '${questions.length} 道题目',
-                    style: theme.typography.bodySmall.copyWith(
-                      color: theme.colors.mutedForeground,
+                    style: theme.textStyles.body2.copyWith(
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                   ),
                   _QuestionRowType.heading => Text(
                     row.heading!,
-                    style: theme.typography.sectionTitle,
+                    style: theme.textStyles.subtitle,
                   ),
                   _QuestionRowType.card => _buildQuestionCard(
                     theme,
@@ -253,22 +257,22 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
           AppOption(
             value: LearningQuizMode.normal,
             title: '顺序刷题',
-            icon: FLucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered,
           ),
           AppOption(
             value: LearningQuizMode.random,
             title: '随机刷题',
-            icon: FLucideIcons.shuffle,
+            icon: LucideIcons.shuffle,
           ),
           AppOption(
             value: LearningQuizMode.memorize,
             title: '背题模式',
-            icon: FLucideIcons.bookOpen,
+            icon: LucideIcons.bookOpen,
           ),
           AppOption(
             value: LearningQuizMode.memorizeFlow,
             title: '背题模式【瀑布式】',
-            icon: FLucideIcons.rows3,
+            icon: LucideIcons.rows3,
           ),
         ],
       ),
@@ -294,7 +298,7 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
   }
 
   Widget _buildQuestionCard(
-    FThemeData theme,
+    MiuixThemeData theme,
     List<LearningQuestion> questionSet,
     LearningQuestion question,
     int index,
@@ -304,9 +308,9 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
     final correct = judged && repository.isCorrect(question.id);
     final markerColor = judged
         ? correct
-              ? theme.colors.semantic.success
-              : theme.colors.destructive
-        : theme.colors.mutedForeground;
+              ? theme.semantic.success
+              : theme.colors.error
+        : theme.colors.onSurfaceSecondary;
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
       onPress: () => Navigator.of(context).push(
@@ -330,31 +334,35 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
               children: [
                 Text(
                   '${widget.kind == LearningListKind.wrong ? '[错题] ' : ''}${question.questionNumber ?? index + 1}.${question.questionText}',
-                  style: theme.typography.bodySmall,
+                  style: theme.textStyles.body2,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Row(
                   children: [
-                    _buildTag(theme, question.typeLabel, theme.colors.muted),
+                    _buildTag(
+                      theme,
+                      question.typeLabel,
+                      theme.colors.secondaryContainer,
+                    ),
                     if (judged) ...[
                       const SizedBox(width: AppSpacing.xs),
                       _buildTag(
                         theme,
                         correct ? '已答对' : '待复习',
                         correct
-                            ? theme.colors.semantic.successContainer
-                            : theme.colors.semantic.warningContainer,
+                            ? theme.semantic.successContainer
+                            : theme.semantic.warningContainer,
                         textColor: correct
-                            ? theme.colors.semantic.onSuccessContainer
-                            : theme.colors.semantic.onWarningContainer,
+                            ? theme.semantic.onSuccessContainer
+                            : theme.semantic.onWarningContainer,
                       ),
                     ],
                     if (repository.isFavorite(question.id)) ...[
                       const SizedBox(width: AppSpacing.xs),
                       Icon(
-                        FLucideIcons.bookmark,
+                        LucideIcons.bookmark,
                         size: 16,
                         color: theme.colors.primary,
                       ),
@@ -365,14 +373,14 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Icon(FLucideIcons.chevronRight, color: markerColor),
+          Icon(LucideIcons.chevronRight, color: markerColor),
         ],
       ),
     );
   }
 
   Widget _buildTag(
-    FThemeData theme,
+    MiuixThemeData theme,
     String text,
     Color background, {
     Color? textColor,
@@ -387,8 +395,8 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
     ),
     child: Text(
       text,
-      style: theme.typography.badge.copyWith(
-        color: textColor ?? theme.colors.mutedForeground,
+      style: theme.textStyles.footnote2.copyWith(
+        color: textColor ?? theme.colors.onSurfaceSecondary,
       ),
     ),
   );

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
 
 import '../../ui/app_components.dart';
 
@@ -64,44 +66,44 @@ class _CourseWheelPickerSheetState extends State<CourseWheelPickerSheet> {
               child: Text(
                 widget.title,
                 textAlign: TextAlign.center,
-                style: context.theme.typography.tileTitle,
+                style: context.theme.textStyles.title4,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
             _PickerColumnLabels(columns: widget.columns),
             const SizedBox(height: AppSpacing.xs),
-            SizedBox(
-              height: 180,
-              child: FPicker(
-                control: FPickerControl.lifted(
-                  indexes: _indexes,
-                  onChange: (indexes) => setState(() => _indexes = indexes),
-                ),
-                children: [
-                  for (final column in widget.columns)
-                    FPickerWheel(
-                      flex: column.flex,
-                      semanticsLabel: column.label,
-                      children: [
-                        for (final option in column.options) Text(option),
-                      ],
+
+            Row(
+              children: [
+                for (var index = 0; index < widget.columns.length; index++)
+                  Expanded(
+                    flex: widget.columns[index].flex,
+                    child: Semantics(
+                      label: widget.columns[index].label,
+                      child: MiuixNumberPicker(
+                        value: _indexes[index],
+                        max: widget.columns[index].options.length - 1,
+                        label: (value) => widget.columns[index].options[value],
+                        onValueChanged: (value) =>
+                            setState(() => _indexes[index] = value),
+                      ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
             if (!valid) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
                 widget.invalidMessage,
-                style: context.theme.typography.caption.copyWith(
-                  color: context.theme.colors.destructive,
+                style: context.theme.textStyles.footnote1.copyWith(
+                  color: context.theme.colors.error,
                 ),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
             SizedBox(
               width: double.infinity,
-              child: FButton(
+              child: AppButton(
                 onPress: valid
                     ? () => Navigator.pop(context, List<int>.from(_indexes))
                     : null,
@@ -179,44 +181,44 @@ class _CourseWeekPickerSheetState extends State<CourseWeekPickerSheet> {
               child: Text(
                 '选择周次',
                 textAlign: TextAlign.center,
-                style: context.theme.typography.tileTitle,
+                style: context.theme.textStyles.title4,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
             _PickerColumnLabels(columns: columns),
             const SizedBox(height: AppSpacing.xs),
-            SizedBox(
-              height: 180,
-              child: FPicker(
-                control: FPickerControl.lifted(
-                  indexes: _indexes,
-                  onChange: (indexes) => setState(() => _indexes = indexes),
-                ),
-                children: [
-                  for (final column in columns)
-                    FPickerWheel(
-                      flex: column.flex,
-                      semanticsLabel: column.label,
-                      children: [
-                        for (final option in column.options) Text(option),
-                      ],
+
+            Row(
+              children: [
+                for (var index = 0; index < columns.length; index++)
+                  Expanded(
+                    flex: columns[index].flex,
+                    child: Semantics(
+                      label: columns[index].label,
+                      child: MiuixNumberPicker(
+                        value: _indexes[index],
+                        max: columns[index].options.length - 1,
+                        label: (value) => columns[index].options[value],
+                        onValueChanged: (value) =>
+                            setState(() => _indexes[index] = value),
+                      ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
             if (custom) ...[
               const SizedBox(height: AppSpacing.md),
               SizedBox(
                 height: (() {
                   final rows = (widget.maxWeek / 5).ceil();
-                  return (rows * 36.0 + (rows - 1) * AppSpacing.sm)
+                  return (rows * 44.0 + (rows - 1) * AppSpacing.sm)
                       .clamp(44.0, 220.0)
                       .toDouble();
                 })(),
                 child: GridView.builder(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 5,
-                    mainAxisExtent: 36,
+                    mainAxisExtent: 44,
                     crossAxisSpacing: AppSpacing.sm,
                     mainAxisSpacing: AppSpacing.sm,
                   ),
@@ -224,11 +226,11 @@ class _CourseWeekPickerSheetState extends State<CourseWeekPickerSheet> {
                   itemBuilder: (context, index) {
                     final week = index + 1;
                     final selected = _customWeeks.contains(week);
-                    return FButton(
-                      size: FButtonSizeVariant.xs,
+                    return AppButton(
+                      size: AppButtonSize.xs,
                       variant: selected
-                          ? FButtonVariant.primary
-                          : FButtonVariant.outline,
+                          ? AppButtonVariant.primary
+                          : AppButtonVariant.outline,
                       onPress: () => setState(() {
                         if (selected) {
                           _customWeeks.remove(week);
@@ -246,15 +248,15 @@ class _CourseWeekPickerSheetState extends State<CourseWeekPickerSheet> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 '请至少选择一个周次',
-                style: context.theme.typography.caption.copyWith(
-                  color: context.theme.colors.destructive,
+                style: context.theme.textStyles.footnote1.copyWith(
+                  color: context.theme.colors.error,
                 ),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
             SizedBox(
               width: double.infinity,
-              child: FButton(
+              child: AppButton(
                 onPress: valid
                     ? () => Navigator.pop(context, selectedWeeks)
                     : null,
@@ -315,8 +317,8 @@ class _PickerColumnLabels extends StatelessWidget {
             child: Text(
               column.label,
               textAlign: TextAlign.center,
-              style: context.theme.typography.caption.copyWith(
-                color: context.theme.colors.mutedForeground,
+              style: context.theme.textStyles.footnote1.copyWith(
+                color: context.theme.colors.onSurfaceSecondary,
               ),
             ),
           ),

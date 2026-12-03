@@ -1,10 +1,15 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:forui/forui.dart';
 
 import '../../services/cas_service.dart';
 import '../../services/repair_service.dart';
@@ -18,12 +23,14 @@ class RepairFormPage extends StatefulWidget {
   final String studentId;
   final String password;
   final RepairUserInfo userInfo;
+  final RepairService? service;
 
   const RepairFormPage({
     super.key,
     required this.studentId,
     required this.password,
     required this.userInfo,
+    this.service,
   });
 
   @override
@@ -53,7 +60,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
     RepairItem(id: 'B49F4623369E56BD', name: '其他'),
     RepairItem(id: '82BCA37174827C3E', name: '刷卡机'),
   ];
-  final _service = RepairService();
+  late final _service = widget.service ?? RepairService();
   final _picker = ImagePicker();
   final _addressCtrl = TextEditingController();
   final _contentCtrl = TextEditingController();
@@ -330,16 +337,16 @@ class _RepairFormPageState extends State<RepairFormPage> {
           ],
         ),
         const SizedBox(height: AppSpacing.xxl),
-        FButton(
+        AppButton(
           onPress: _submitDisabled ? null : _submit,
           prefix: _sessionLoading || _submitting
-              ? const FCircularProgress(size: FCircularProgressSizeVariant.sm)
-              : const Icon(FLucideIcons.send),
+              ? const MiuixCircularProgressIndicator(size: 20)
+              : const Icon(LucideIcons.send),
           child: const Text('提交报修'),
         ),
         if (_tutorial != null && _tutorial!.trim().isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xxl),
-          const FDivider(),
+          const MiuixHorizontalDivider(),
           const SizedBox(height: AppSpacing.lg),
           AppMarkdown(data: _tutorial!),
         ],
@@ -349,10 +356,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
       title: '新建报修',
       actions: [
         if (_sessionLoading)
-          const FHeaderAction(
-            icon: FCircularProgress(size: FCircularProgressSizeVariant.sm),
-            onPress: null,
-          ),
+          const Center(child: MiuixCircularProgressIndicator(size: 20)),
       ],
       child: content,
     );
@@ -370,11 +374,10 @@ class _RepairFormPageState extends State<RepairFormPage> {
       readOnly: true,
       enabled: !_editingDisabled,
       onTap: onTap,
-      suffix: const Icon(FLucideIcons.chevronDown),
     );
   }
 
-  Widget _buildImageTile(FThemeData theme, int index) {
+  Widget _buildImageTile(MiuixThemeData theme, int index) {
     return SizedBox(
       width: 90,
       height: 90,
@@ -393,11 +396,11 @@ class _RepairFormPageState extends State<RepairFormPage> {
             top: 2,
             right: 2,
             child: AppIconButton(
-              icon: FLucideIcons.x,
+              icon: LucideIcons.x,
               onPress: () => setState(() => _images.removeAt(index)),
               tooltip: '删除图片',
-              variant: FButtonVariant.destructive,
-              size: FButtonSizeVariant.xs,
+              variant: AppButtonVariant.destructive,
+              size: AppButtonSize.xs,
             ),
           ),
         ],
@@ -405,17 +408,17 @@ class _RepairFormPageState extends State<RepairFormPage> {
     );
   }
 
-  Widget _buildAddImageTile(FThemeData theme) {
-    return FTappable(
-      onPress: _editingDisabled ? null : _pickImage,
+  Widget _buildAddImageTile(MiuixThemeData theme) {
+    return MiuixPressable(
+      onPressed: _editingDisabled ? null : _pickImage,
       child: SizedBox(
         width: 90,
         height: 90,
-        child: FCard(
+        child: MiuixCard(
           child: Icon(
-            FLucideIcons.imagePlus,
+            LucideIcons.imagePlus,
             size: 32,
-            color: theme.colors.mutedForeground,
+            color: theme.colors.onSurfaceSecondary,
           ),
         ),
       ),

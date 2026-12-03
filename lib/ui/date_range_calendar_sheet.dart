@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 import 'app_components.dart';
 
@@ -15,315 +15,167 @@ DateTime studentHistoryStartDate(String? studentId, {DateTime? today}) {
   return admissionStart.isAfter(currentDate) ? currentDate : admissionStart;
 }
 
-/// Date-range selector shared by detail pages that query a server-side range.
-/// Months are displayed vertically so the complete history can be browsed on
-/// one full-screen page. Tap once for the start, then again for the end.
-class AppDateRangeCalendarSheet extends StatefulWidget {
-  final (DateTime, DateTime) initial;
-  final DateTime minDate;
-
-  AppDateRangeCalendarSheet({
-    super.key,
-    required this.initial,
-    DateTime? minDate,
-  }) : minDate = minDate ?? DateTime(2000, 1, 1);
-
-  @override
-  State<AppDateRangeCalendarSheet> createState() =>
-      _AppDateRangeCalendarSheetState();
-}
-
-/// Full-screen date-range picker used by detail pages with longer histories.
-class AppDateRangeCalendarPage extends StatelessWidget {
-  final (DateTime, DateTime) initial;
-  final DateTime minDate;
-
+class AppDateRangeCalendarPage extends StatefulWidget {
   const AppDateRangeCalendarPage({
     super.key,
     required this.initial,
     required this.minDate,
   });
 
+  final (DateTime, DateTime) initial;
+  final DateTime minDate;
+
   @override
-  Widget build(BuildContext context) => AppPage(
-    title: '选择日期范围',
-    child: AppDateRangeCalendarSheet(initial: initial, minDate: minDate),
-  );
+  State<AppDateRangeCalendarPage> createState() =>
+      _AppDateRangeCalendarPageState();
 }
 
-class _AppDateRangeCalendarSheetState extends State<AppDateRangeCalendarSheet> {
-  late final DateTime _today;
-  late final DateTime _calendarStart;
-  late final List<DateTime> _months;
-  late final List<FGridSplitCalendarController> _calendarControllers;
-  final _scrollController = ScrollController();
-  late (DateTime, DateTime) _range;
-  DateTime? _pendingStart;
+class _AppDateRangeCalendarPageState extends State<AppDateRangeCalendarPage> {
+  late final DateTime _today = _date(DateTime.now());
+  late final DateTime _minimum = _earlier(_date(widget.minDate), _today);
+  late DateTime _start = _clamp(
+    _earlier(_date(widget.initial.$1), _date(widget.initial.$2)),
+  );
+  late DateTime _end = _clamp(
+    _later(_date(widget.initial.$1), _date(widget.initial.$2)),
+  );
+  int _editing = 0;
+  DateTime? _calendarAnchor;
 
-  @override
-  void initState() {
-    super.initState();
-    final now = DateTime.now();
-    _today = DateTime.utc(now.year, now.month, now.day);
-    final minimum = DateTime.utc(
-      widget.minDate.year,
-      widget.minDate.month,
-      widget.minDate.day,
-    );
-    _calendarStart = minimum.isAfter(_today) ? _today : minimum;
-    var start = _normalize(widget.initial.$1);
-    var end = _normalize(widget.initial.$2);
-    if (end.isBefore(start)) (start, end) = (end, start);
-    if (start.isBefore(_calendarStart)) start = _calendarStart;
-    if (end.isAfter(_today)) end = _today;
-    if (end.isBefore(start)) end = start;
-    _range = (start, end);
-    _months = [
-      for (
-        var month = DateTime.utc(_calendarStart.year, _calendarStart.month);
-        !month.isAfter(DateTime.utc(_today.year, _today.month));
-        month = DateTime.utc(month.year, month.month + 1)
-      )
-        month,
-    ];
-    _calendarControllers = [
-      for (final month in _months)
-        FGridSplitCalendarController(
-          start: _calendarStart,
-          today: _today,
-          initial: month,
-          end: _today,
-        ),
-    ];
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+  static DateTime _date(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
+  static DateTime _earlier(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
+  static DateTime _later(DateTime a, DateTime b) => a.isAfter(b) ? a : b;
+  DateTime _clamp(DateTime date) => _earlier(_later(date, _minimum), _today);
+  DateTime get _selectedDate => _editing == 0 ? _start : _end;
+
+  void _changeDate(DateTime date, {bool jumpToMonth = false}) {
+    setState(() {
+      if (jumpToMonth) _calendarAnchor = date;
+      if (_editing == 0) {
+        _start = date;
+        _end = _later(date, _end);
+      } else {
+        _end = date;
+        _start = _earlier(date, _start);
+      }
     });
   }
 
-  @override
-  void dispose() {
-    for (final controller in _calendarControllers) {
-      controller.dispose();
-    }
-    _scrollController.dispose();
-    super.dispose();
-  }
+  void _selectAll() => setState(() {
+    _start = _minimum;
+    _end = _today;
+    _calendarAnchor = _selectedDate;
+  });
 
-  DateTime _normalize(DateTime value) =>
-      DateTime.utc(value.year, value.month, value.day);
+  String _label(DateTime date) => '${date.year}/${date.month}/${date.day}';
 
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.lg,
-          AppSpacing.lg,
-          AppSpacing.md,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  Future<void> _showMonthPicker() async {
+    final selected = _selectedDate;
+    final count =
+        (_today.year - _minimum.year) * 12 + _today.month - _minimum.month;
+    var month =
+        (selected.year - _minimum.year) * 12 + selected.month - _minimum.month;
+    DateTime dateFor(int index) =>
+        DateTime(_minimum.year, _minimum.month + index);
+    final picked = await showAppDialog<DateTime>(
+      context: context,
+      title: '选择月份',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: AppSpacing.sm),
-            Expanded(
-              child: ListView(
-                controller: _scrollController,
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                children: [
-                  for (var index = 0; index < _months.length; index++) ...[
-                    _buildMonth(
-                      context,
-                      _months[index],
-                      _calendarControllers[index],
-                    ),
-                    if (index != _months.length - 1)
-                      const SizedBox(height: AppSpacing.lg),
-                  ],
-                ],
-              ),
+            MiuixNumberPicker(
+              value: month,
+              max: count,
+              label: (index) =>
+                  '${dateFor(index).year}年${dateFor(index).month}月',
+              onValueChanged: (value) => setDialogState(() => month = value),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: FButton(
-                    variant: .outline,
-                    onPress: _selectAll,
-                    child: const Text('选择全部'),
+            AppButton(
+              onPress: () {
+                final target = dateFor(month);
+                final lastDay = DateTime(target.year, target.month + 1, 0).day;
+                Navigator.pop(
+                  dialogContext,
+                  _clamp(
+                    DateTime(
+                      target.year,
+                      target.month,
+                      selected.day.clamp(1, lastDay),
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: FButton(
-                    onPress: () => Navigator.pop(context, _range),
-                    child: const Text('确定'),
-                  ),
-                ),
-              ],
+                );
+              },
+              child: const Text('确定'),
             ),
           ],
         ),
       ),
     );
-  }
-
-  Widget _buildMonth(
-    BuildContext context,
-    DateTime month,
-    FGridSplitCalendarController controller,
-  ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const spacing = 2.0;
-        final calendarPadding = context.theme.calendarStyle.padding.resolve(
-          Directionality.of(context),
-        );
-        final size =
-            ((constraints.maxWidth - calendarPadding.horizontal - spacing * 6) /
-                    7)
-                .clamp(32.0, 44.0)
-                .toDouble();
-        return FCalendar.splitGrid(
-          control: FGridSplitCalendarControl(controller: controller),
-          fixedWeeks: false,
-          dayScrollPhysics: const NeverScrollableScrollPhysics(),
-          selectionControl: FDateSelectionControl.liftedRange(
-            value: _range,
-            onChange: (_) {},
-          ),
-          style: FCalendarStyleDelta.delta(
-            dayPickerStyle: FCalendarDayPickerStyleDelta.delta(
-              daySize: Size.square(size),
-              daySpacing: spacing,
-            ),
-          ),
-          headerBuilder: (context, _, _, _) => Center(
-            child: Text(
-              '${month.year}年${month.month}月',
-              style: context.theme.typography.tileTitle.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          onDayPress: (date) => _selectDay(date, controller),
-          dayBuilder: (context, styles, localizations, date, variants) {
-            if (variants.contains(FCalendarDayVariant.adjacent)) {
-              return const SizedBox.shrink();
-            }
-            final style = styles.resolve(variants);
-            final endpoint =
-                variants.contains(FCalendarDayVariant.single) ||
-                variants.contains(FCalendarDayVariant.start) ||
-                variants.contains(FCalendarDayVariant.end);
-            final start = variants.contains(FCalendarDayVariant.start);
-            final end = variants.contains(FCalendarDayVariant.end);
-            final middle = variants.contains(FCalendarDayVariant.middle);
-            final textStyle = style.textStyle.copyWith(
-              color: endpoint
-                  ? context.theme.colors.primaryForeground
-                  : style.textStyle.color,
-              decoration: TextDecoration.none,
-            );
-            return SizedBox.expand(
-              child: CustomPaint(
-                painter: _RangeSelectionDayPainter(
-                  barColor: context.theme.colors.secondary,
-                  circleColor: context.theme.colors.primary,
-                  middle: middle,
-                  start: start,
-                  end: end,
-                  single: variants.contains(FCalendarDayVariant.single),
-                ),
-                child: Center(child: Text('${date.day}', style: textStyle)),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _selectDay(DateTime date, FGridSplitCalendarController controller) {
-    final currentMonth = controller.currentMonth;
-    if (date.year != currentMonth.year || date.month != currentMonth.month) {
-      return;
-    }
-    final day = _normalize(date);
-    final first = _pendingStart;
-    if (first == null) {
-      setState(() {
-        _pendingStart = day;
-        _range = (day, day);
-      });
-      return;
-    }
-    final start = day.isBefore(first) ? day : first;
-    final end = day.isBefore(first) ? first : day;
-    setState(() {
-      _pendingStart = null;
-      _range = (start, end);
-    });
-  }
-
-  void _selectAll() {
-    setState(() {
-      _pendingStart = null;
-      _range = (_calendarStart, _today);
-    });
-  }
-}
-
-class _RangeSelectionDayPainter extends CustomPainter {
-  final Color barColor;
-  final Color circleColor;
-  final bool middle;
-  final bool start;
-  final bool end;
-  final bool single;
-
-  const _RangeSelectionDayPainter({
-    required this.barColor,
-    required this.circleColor,
-    required this.middle,
-    required this.start,
-    required this.end,
-    required this.single,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final barPaint = Paint()..color = barColor;
-    if (middle) {
-      canvas.drawRect(Offset.zero & size, barPaint);
-    } else if (start) {
-      canvas.drawRect(
-        Rect.fromLTRB(size.width / 2, 0, size.width, size.height),
-        barPaint,
-      );
-    } else if (end) {
-      canvas.drawRect(
-        Rect.fromLTRB(0, 0, size.width / 2, size.height),
-        barPaint,
-      );
-    }
-
-    if (single || start || end) {
-      canvas.drawCircle(
-        size.center(Offset.zero),
-        size.shortestSide / 2,
-        Paint()..color = circleColor,
-      );
-    }
+    if (mounted && picked != null) _changeDate(picked, jumpToMonth: true);
   }
 
   @override
-  bool shouldRepaint(covariant _RangeSelectionDayPainter oldDelegate) =>
-      oldDelegate.barColor != barColor ||
-      oldDelegate.circleColor != circleColor ||
-      oldDelegate.middle != middle ||
-      oldDelegate.start != start ||
-      oldDelegate.end != end ||
-      oldDelegate.single != single;
+  Widget build(BuildContext context) => AppPage(
+    title: '选择日期范围',
+    footer: SafeArea(
+      top: false,
+      child: Padding(
+        padding: AppLayout.pagePadding(
+          context,
+          top: AppSpacing.sm,
+          bottom: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                variant: AppButtonVariant.secondary,
+                onPress: _selectAll,
+                child: const Text('选择全部'),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: AppButton(
+                onPress: () => Navigator.pop(context, (_start, _end)),
+                child: const Text('确定'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+    child: AppPageListView(
+      maxWidth: AppLayout.formMaxWidth,
+      children: [
+        MiuixTabRow(
+          tabs: const ['开始日期', '结束日期'],
+          selectedTabIndex: _editing,
+          onTabSelected: (index) => setState(() {
+            _editing = index;
+            _calendarAnchor = null;
+          }),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        MiuixCard(
+          child: MiuixBasicComponent(
+            title: '${_label(_start)} – ${_label(_end)}',
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        MiuixDatePicker(
+          key: ValueKey((_editing, _calendarAnchor)),
+          initialDate: _calendarAnchor ?? _selectedDate,
+          currentDate: _today,
+          firstDate: _minimum,
+          lastDate: _today,
+          showOutOfMonthDays: false,
+          onDateChanged: _changeDate,
+          onHeaderTap: _showMonthPicker,
+        ),
+      ],
+    ),
+  );
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
+
+import '../../ui/app_theme.dart';
 
 import '../../constants/time_slots.dart';
-import '../../ui/app_tokens.dart';
 
 class TimeColumn extends StatelessWidget {
   final double cellHeight;
@@ -48,7 +48,7 @@ class TimeColumn extends StatelessWidget {
               highlightColor != null && highlightedSlots.contains(slot.index);
           final color = highlighted
               ? highlightColor!
-              : (textColor ?? theme.colors.mutedForeground).withValues(
+              : (textColor ?? theme.colors.onSurfaceSecondary).withValues(
                   alpha: textOpacity,
                 );
           return DecoratedBox(
@@ -66,7 +66,7 @@ class TimeColumn extends StatelessWidget {
                   children: [
                     Text(
                       '${slot.index}',
-                      style: theme.typography.caption.copyWith(
+                      style: theme.textStyles.footnote1.copyWith(
                         fontSize: textSize,
                         height: 4 / 3,
                         fontWeight: highlighted
@@ -78,7 +78,7 @@ class TimeColumn extends StatelessWidget {
                     if (!hideSectionTime) ...[
                       Text(
                         slot.start,
-                        style: theme.typography.caption.copyWith(
+                        style: theme.textStyles.footnote1.copyWith(
                           fontSize: textSize,
                           height: 14 / 11,
                           color: color,
@@ -86,7 +86,7 @@ class TimeColumn extends StatelessWidget {
                       ),
                       Text(
                         slot.end,
-                        style: theme.typography.caption.copyWith(
+                        style: theme.textStyles.footnote1.copyWith(
                           fontSize: textSize,
                           height: 14 / 11,
                           color: color,

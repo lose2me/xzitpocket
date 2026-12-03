@@ -1,8 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xzitpocket/app.dart';
 import 'package:xzitpocket/models/app_settings.dart';
@@ -12,6 +10,9 @@ import 'package:xzitpocket/pages/timetable/time_column.dart';
 import 'package:xzitpocket/providers/config_provider.dart';
 import 'package:xzitpocket/services/course_storage.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
+import 'package:xzitpocket/ui/app_controls.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -88,7 +89,7 @@ void main() {
       tester,
     ) async {
       await _pumpApp(tester, bottomInset: 34, height: height, loggedIn: false);
-      final navigation = find.byType(FBottomNavigationBar);
+      final navigation = find.byType(MiuixNavigationBar);
       final navRect = tester.getRect(navigation);
       const keyboardHeight = 260.0;
       Future<void> showKeyboard(Finder field) async {
@@ -124,7 +125,7 @@ void main() {
       await tester.pump();
       expect(find.text('验证码'), findsOneWidget);
       expect(find.text('输入手机收到的六位验证码'), findsNothing);
-      await showKeyboard(find.byType(FOtpField));
+      await showKeyboard(find.byType(AppCodeField));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

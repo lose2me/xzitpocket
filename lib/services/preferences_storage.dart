@@ -683,7 +683,7 @@ class PreferencesStorage {
   Future<void> setToastOpacity(double value) =>
       _prefs.setDouble('toast_opacity', value.clamp(0.0, 1.0).toDouble());
 
-  bool getForceSystemFont() => _prefs.getBool('force_system_font') ?? true;
+  bool getForceSystemFont() => _prefs.getBool('force_system_font') ?? false;
 
   Future<void> setForceSystemFont(bool value) =>
       _prefs.setBool('force_system_font', value);

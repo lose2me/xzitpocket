@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
+
+import '../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/school_calendar.dart';
 import '../ui/app_components.dart';
@@ -11,6 +14,8 @@ class WeekHeader extends StatelessWidget {
   final VoidCallback? onJumpToCurrentWeek;
   final int? currentWeek;
   final VoidCallback? onToggleSchedule;
+  final Widget? refreshAction;
+  final Widget? notice;
   final bool showingSecondarySchedule;
   final String secondaryScheduleTitle;
 
@@ -24,6 +29,8 @@ class WeekHeader extends StatelessWidget {
     this.onJumpToCurrentWeek,
     this.currentWeek,
     this.onToggleSchedule,
+    this.refreshAction,
+    this.notice,
     this.showingSecondarySchedule = false,
     this.secondaryScheduleTitle = '正在预览第二课表',
     this.showWeekNumber = true,
@@ -40,61 +47,67 @@ class WeekHeader extends StatelessWidget {
       safeArea: false,
       topPadding: AppSpacing.xs,
       bottomPadding: AppSpacing.xs,
-      child: ConstrainedBox(
+      child: SizedBox(
         // Keep the header height stable whether or not the optional week
         // buttons are visible; the timetable height depends on it.
-        constraints: const BoxConstraints(minHeight: 44),
+        height: MediaQuery.textScalerOf(context).scale(44),
         child: Row(
           children: [
             Expanded(
-              child: showingSecondarySchedule
-                  ? Text(
-                      secondaryScheduleTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.typography.tileTitle.copyWith(
-                        color: theme.colors.foreground,
-                      ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${today.year}/${today.month}/${today.day}',
-                          style: theme.typography.pageTitle.copyWith(
-                            color: theme.colors.foreground,
+              child:
+                  notice ??
+                  (showingSecondarySchedule
+                      ? Text(
+                          secondaryScheduleTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textStyles.title4.copyWith(
+                            color: theme.colors.onSurface,
                           ),
-                        ),
-                        if (showWeekNumber) ...[
-                          const SizedBox(height: AppSpacing.micro),
-                          Text(
-                            beforeStart ? '未开学' : '第$selectedWeek周',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.typography.caption.copyWith(
-                              color: theme.colors.mutedForeground,
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${today.year}/${today.month}/${today.day}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textStyles.title3.copyWith(
+                                color: theme.colors.onSurface,
+                              ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
+                            if (showWeekNumber) ...[
+                              const SizedBox(height: AppSpacing.micro),
+                              Text(
+                                beforeStart ? '未开学' : '第$selectedWeek周',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textStyles.footnote1.copyWith(
+                                  color: theme.colors.onSurfaceSecondary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        )),
             ),
             if (currentWeek != null &&
                 currentWeek != selectedWeek &&
                 onJumpToCurrentWeek != null)
               AppIconButton(
                 icon: selectedWeek < currentWeek!
-                    ? FLucideIcons.arrowRight
-                    : FLucideIcons.arrowLeft,
+                    ? LucideIcons.arrowRight
+                    : LucideIcons.arrowLeft,
                 onPress: onJumpToCurrentWeek,
                 tooltip: '回到当前周',
               ),
             if (onToggleSchedule != null)
               AppIconButton(
-                icon: FLucideIcons.arrowLeftRight,
+                icon: LucideIcons.arrowLeftRight,
                 onPress: onToggleSchedule,
                 tooltip: showingSecondarySchedule ? '切换到主课表' : '切换到第二课表',
               ),
+            ?refreshAction,
           ],
         ),
       ),

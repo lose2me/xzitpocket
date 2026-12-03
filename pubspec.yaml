@@ -11,16 +11,16 @@ dependencies:
   flutter:
     sdk: flutter
 
-  flutter_riverpod: ^3.4.2
+  flutter_localizations:
+    sdk: flutter
+
+  flutter_riverpod: '>=3.4.2 <3.5.0'
   dio: ^5.11.0
   cookie_jar: ^4.0.9
   dio_cookie_manager: ^3.5.0
   pointycastle: ^4.0.0
   crypto: ^3.0.7
   hive_ce: ^2.22.0
-  # 2.6.0 uses native assets and needs MSVC on Windows for `flutter test`.
-  # Bump back to ^2.6.0 once Visual Studio Build Tools (Desktop C++) exists.
-  hive_ce_flutter: ">=2.5.0 <2.6.0"
   shared_preferences: ^2.5.5
   flutter_secure_storage: ^11.0.0
   connectivity_plus: ^7.3.1
@@ -30,13 +30,13 @@ dependencies:
   html: ^0.15.6
   path: ^1.9.1
   sqflite: ^2.4.3
-  flutter_markdown_plus: ^1.0.12
+  markdown: ^7.3.1
   image_picker: ^1.2.3
   file_selector: ^1.1.0
   image: ^4.9.1
   talker: ^5.1.21
-  material_ui: ^1.8.0
-  forui: ^0.28.0
+  flutter_miuix: ^1.4.0
+  lucide_icons_flutter: ^4.0.5
   path_provider: ^2.1.6
   image_gallery_saver_plus: ^5.1.1
   two_dimensional_scrollables: ^0.5.5
@@ -48,6 +48,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  # flutter_miuix uses these glyphs for its date picker navigation.
   uses-material-design: true
   assets:
     - fmd/power/room.db

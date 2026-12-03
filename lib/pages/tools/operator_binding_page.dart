@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter_miuix/miuix.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:forui/forui.dart';
 
 import '../../services/cas_service.dart';
 import '../../services/netauth_service.dart';
@@ -105,23 +107,14 @@ class _OperatorBindingPageState extends State<OperatorBindingPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 与「学业情况」一致的 FTabs 样式（需求 22）；提交中不允许切换。
     return AppPage(
       title: '绑定运营商',
-      child: FTabs(
-        expands: true,
-        // 只允许点击切换 Tab，不支持左右滑动（保留切换动画）。
-        contentPhysics: const NeverScrollableScrollPhysics(),
-        control: FTabControl.lifted(
-          index: _selectedIndex,
-          onChange: _loading ? (_) {} : _switchCarrier,
-        ),
+      child: AppTabs(
+        index: _selectedIndex,
+        onChanged: _loading ? (_) {} : _switchCarrier,
         children: [
           for (var index = 0; index < _carriers.length; index++)
-            FTabEntry(
-              label: Text(_carriers[index]),
-              child: _buildCarrierForm(index),
-            ),
+            AppTab(label: _carriers[index], child: _buildCarrierForm(index)),
         ],
       ),
     );
@@ -137,14 +130,14 @@ class _OperatorBindingPageState extends State<OperatorBindingPage> {
         AppTextField(
           controller: _acctCtrl,
           label: '宽带账号',
-          prefix: const Icon(FLucideIcons.userRound),
+          prefix: const Icon(LucideIcons.userRound),
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: AppSpacing.lg),
         AppTextField(
           controller: _pwdCtrl,
           label: '宽带密码',
-          prefix: const Icon(FLucideIcons.lockKeyhole),
+          prefix: const Icon(LucideIcons.lockKeyhole),
           obscureText: true,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) {
@@ -152,16 +145,16 @@ class _OperatorBindingPageState extends State<OperatorBindingPage> {
           },
         ),
         const SizedBox(height: AppSpacing.xl),
-        FButton(
+        AppButton(
           onPress: _loading ? null : _submit,
           prefix: _loading
-              ? const FCircularProgress(size: FCircularProgressSizeVariant.sm)
+              ? const MiuixCircularProgressIndicator(size: 20)
               : null,
           child: const Text('绑定'),
         ),
         if (tutorial != null && tutorial.trim().isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xxl),
-          const FDivider(),
+          const MiuixHorizontalDivider(),
           const SizedBox(height: AppSpacing.lg),
           AppMarkdown(data: tutorial),
         ],

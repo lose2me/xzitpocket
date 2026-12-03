@@ -1,13 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xzitpocket/pages/about/disclaimer_page.dart';
 import 'package:xzitpocket/providers/config_provider.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/ui/app_theme.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 void main() {
   late PreferencesStorage prefs;
@@ -23,10 +23,7 @@ void main() {
 
   Widget host(Widget page) => ProviderScope(
     overrides: [preferencesStorageProvider.overrideWithValue(prefs)],
-    child: FTheme(
-      data: AppTheme.light,
-      child: MaterialApp(home: page),
-    ),
+    child: AppView(home: page),
   );
 
   testWidgets('accepting the disclaimer persists the flag permanently', (
@@ -35,7 +32,12 @@ void main() {
     await tester.pumpWidget(host(const DisclaimerPage()));
     expect(find.text('免责声明'), findsOneWidget);
     // 左上角没有返回按钮。
-    expect(find.byType(FHeaderAction), findsNothing);
+    expect(
+      tester
+          .widget<MiuixSmallTopAppBar>(find.byType(MiuixSmallTopAppBar))
+          .navigationIcon,
+      isNull,
+    );
 
     await tester.tap(find.text('同意并继续'));
     await tester.pumpAndSettle();

@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/app_settings.dart';
@@ -104,8 +105,7 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
           _storage.getTimetableCourseTextTemplate() ??
           kDefaultCourseTextTemplate,
       timetableCourseTextLegacy: _storage.getTimetableCourseTextLegacy(),
-      timetableLegacyShowStartTime:
-          _storage.getTimetableLegacyShowStartTime(),
+      timetableLegacyShowStartTime: _storage.getTimetableLegacyShowStartTime(),
       timetableLegacyHideLocation: _storage.getTimetableLegacyHideLocation(),
       timetableLegacyHideTeacher: _storage.getTimetableLegacyHideTeacher(),
       timetableLegacyHideTeacherBrackets: _storage

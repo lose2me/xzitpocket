@@ -1,9 +1,8 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 @immutable
-class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
-  final Color controlBorder;
+class AppSemanticColors {
   final Color success;
   final Color successContainer;
   final Color onSuccessContainer;
@@ -21,7 +20,6 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final Color timetableMutedForeground;
 
   const AppSemanticColors({
-    required this.controlBorder,
     required this.success,
     required this.successContainer,
     required this.onSuccessContainer,
@@ -38,109 +36,45 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.timetableForeground,
     required this.timetableMutedForeground,
   });
-
-  @override
-  AppSemanticColors copyWith({
-    Color? controlBorder,
-    Color? success,
-    Color? successContainer,
-    Color? onSuccessContainer,
-    Color? warning,
-    Color? warningContainer,
-    Color? onWarningContainer,
-    Color? info,
-    Color? infoContainer,
-    Color? onInfoContainer,
-    Color? holidayBackground,
-    Color? holidayForeground,
-    Color? makeupBackground,
-    Color? makeupForeground,
-    Color? timetableForeground,
-    Color? timetableMutedForeground,
-  }) => AppSemanticColors(
-    controlBorder: controlBorder ?? this.controlBorder,
-    success: success ?? this.success,
-    successContainer: successContainer ?? this.successContainer,
-    onSuccessContainer: onSuccessContainer ?? this.onSuccessContainer,
-    warning: warning ?? this.warning,
-    warningContainer: warningContainer ?? this.warningContainer,
-    onWarningContainer: onWarningContainer ?? this.onWarningContainer,
-    info: info ?? this.info,
-    infoContainer: infoContainer ?? this.infoContainer,
-    onInfoContainer: onInfoContainer ?? this.onInfoContainer,
-    holidayBackground: holidayBackground ?? this.holidayBackground,
-    holidayForeground: holidayForeground ?? this.holidayForeground,
-    makeupBackground: makeupBackground ?? this.makeupBackground,
-    makeupForeground: makeupForeground ?? this.makeupForeground,
-    timetableForeground: timetableForeground ?? this.timetableForeground,
-    timetableMutedForeground:
-        timetableMutedForeground ?? this.timetableMutedForeground,
-  );
-
-  @override
-  AppSemanticColors lerp(covariant AppSemanticColors? other, double t) {
-    if (other == null) return this;
-    return AppSemanticColors(
-      controlBorder: Color.lerp(controlBorder, other.controlBorder, t)!,
-      success: Color.lerp(success, other.success, t)!,
-      successContainer: Color.lerp(
-        successContainer,
-        other.successContainer,
-        t,
-      )!,
-      onSuccessContainer: Color.lerp(
-        onSuccessContainer,
-        other.onSuccessContainer,
-        t,
-      )!,
-      warning: Color.lerp(warning, other.warning, t)!,
-      warningContainer: Color.lerp(
-        warningContainer,
-        other.warningContainer,
-        t,
-      )!,
-      onWarningContainer: Color.lerp(
-        onWarningContainer,
-        other.onWarningContainer,
-        t,
-      )!,
-      info: Color.lerp(info, other.info, t)!,
-      infoContainer: Color.lerp(infoContainer, other.infoContainer, t)!,
-      onInfoContainer: Color.lerp(onInfoContainer, other.onInfoContainer, t)!,
-      holidayBackground: Color.lerp(
-        holidayBackground,
-        other.holidayBackground,
-        t,
-      )!,
-      holidayForeground: Color.lerp(
-        holidayForeground,
-        other.holidayForeground,
-        t,
-      )!,
-      makeupBackground: Color.lerp(
-        makeupBackground,
-        other.makeupBackground,
-        t,
-      )!,
-      makeupForeground: Color.lerp(
-        makeupForeground,
-        other.makeupForeground,
-        t,
-      )!,
-      timetableForeground: Color.lerp(
-        timetableForeground,
-        other.timetableForeground,
-        t,
-      )!,
-      timetableMutedForeground: Color.lerp(
-        timetableMutedForeground,
-        other.timetableMutedForeground,
-        t,
-      )!,
-    );
-  }
 }
 
-extension AppColorsExtension on FColors {
-  AppSemanticColors get semantic => extension<AppSemanticColors>();
+extension AppSemanticTheme on MiuixThemeData {
+  AppSemanticColors get semantic =>
+      brightness == Brightness.dark ? _dark : _light;
 }
+
+const _light = AppSemanticColors(
+  success: Color(0xFF15803D),
+  successContainer: Color(0xFFDCFCE7),
+  onSuccessContainer: Color(0xFF14532D),
+  warning: Color(0xFFA16207),
+  warningContainer: Color(0xFFFEF3C7),
+  onWarningContainer: Color(0xFF78350F),
+  info: Color(0xFF1D4ED8),
+  infoContainer: Color(0xFFE0ECFF),
+  onInfoContainer: Color(0xFF173B7A),
+  holidayBackground: Color(0xFFE8F7ED),
+  holidayForeground: Color(0xFF176B38),
+  makeupBackground: Color(0xFFFFF1E6),
+  makeupForeground: Color(0xFF9A3412),
+  timetableForeground: Color(0xFF172033),
+  timetableMutedForeground: Color(0xFF475569),
+);
+
+const _dark = AppSemanticColors(
+  success: Color(0xFF4ADE80),
+  successContainer: Color(0xFF14532D),
+  onSuccessContainer: Color(0xFFDCFCE7),
+  warning: Color(0xFFFBBF24),
+  warningContainer: Color(0xFF451A03),
+  onWarningContainer: Color(0xFFFEF3C7),
+  info: Color(0xFF60A5FA),
+  infoContainer: Color(0xFF182B4D),
+  onInfoContainer: Color(0xFFC8DCFF),
+  holidayBackground: Color(0xFF143A27),
+  holidayForeground: Color(0xFF8BE0A8),
+  makeupBackground: Color(0xFF482415),
+  makeupForeground: Color(0xFFFFB27A),
+  timetableForeground: Color(0xFFE5E7EB),
+  timetableMutedForeground: Color(0xFF94A3B8),
+);

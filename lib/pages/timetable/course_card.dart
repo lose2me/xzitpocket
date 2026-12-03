@@ -1,7 +1,8 @@
 import 'dart:ui' as ui;
 
+import '../../ui/app_theme.dart';
+
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
 
 import '../../constants/time_slots.dart';
 import '../../models/course.dart';
@@ -84,7 +85,7 @@ class CourseCard extends StatelessWidget {
       '校区': course.campus.trim(),
       '时间': _startTime(course.startSession),
     }).where((line) => !line.skip).toList();
-    final brightness = context.theme.colors.brightness;
+    final brightness = context.theme.brightness;
     // 加粗片段使用“标题”观感，普通片段使用旧版明细行观感，
     // 保证默认模板与旧默认展示一致。
     final boldStyle = TextStyle(

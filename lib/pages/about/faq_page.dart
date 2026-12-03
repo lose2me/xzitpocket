@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
-
 import '../../ui/app_components.dart';
 import 'about_markdown.dart';
+
+import 'package:flutter/widgets.dart';
 
 /// Static FAQ page. Deliberately has no in-page action buttons; navigation
 /// back happens through the AppBar back action or the system back gesture.

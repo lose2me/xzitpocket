@@ -1,8 +1,14 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../models/app_settings.dart';
@@ -55,7 +61,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
 
   // Password reset
   final _phoneCtrl = TextEditingController();
-  final _codeCtrl = FOtpController(children: appOtpChildren());
+  final _codeCtrl = TextEditingController();
   final _newPwdCtrl = TextEditingController();
   final _newPwd2Ctrl = TextEditingController();
   final _codeFocusNode = FocusNode();
@@ -113,10 +119,15 @@ class ProfilePageState extends ConsumerState<ProfilePage>
 
     if (!isLoggedIn || _isLoggingIn) {
       return AppPage(
+        title: switch (_currentPage) {
+          0 => '掌上徐工',
+          1 => '找回密码',
+          _ => '设置新密码',
+        },
         root: true,
         // Home provides only the keyboard overlap below this root viewport.
         resizeToAvoidBottomInset: true,
-        child: SafeArea(child: _buildLoginForm(theme)),
+        child: _buildLoginForm(theme),
       );
     }
 
@@ -149,12 +160,12 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           ProfileSettingsGroup(
             children: [
               ProfileSettingsTile(
-                icon: FLucideIcons.building2,
+                icon: LucideIcons.building2,
                 title: '学院',
                 value: config.collegeName ?? '',
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.userRound,
+                icon: LucideIcons.userRound,
                 title: '用户',
                 value: [config.className, config.studentName]
                     .whereType<String>()
@@ -162,7 +173,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                     .join(' '),
               ),
               ProfileSettingsInlineControlTile(
-                icon: FLucideIcons.building2,
+                icon: LucideIcons.building2,
                 title: '宿舍号',
                 onTap: _roomIdFocusNode.requestFocus,
                 child: SizedBox(
@@ -170,26 +181,15 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: theme.colors.border),
+                        bottom: BorderSide(color: theme.colors.dividerLine),
                       ),
                     ),
                     child: AppTextField(
                       controller: _roomIdController,
                       focusNode: _roomIdFocusNode,
                       hint: '如 7B216',
-                      size: FTextFieldSizeVariant.sm,
-                      style: FTextFieldStyleDelta.delta(
-                        color: FVariantsValueDelta.delta([
-                          FVariantValueDeltaOperation.all(Colors.transparent),
-                        ]),
-                        constraints: const BoxConstraints.tightFor(height: 32),
-                        contentPadding: const EdgeInsetsGeometryDelta.value(
-                          EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-                        ),
-                        border: FVariantsValueDelta.delta([
-                          FVariantValueDeltaOperation.all(InputBorder.none),
-                        ]),
-                      ),
+                      size: AppFieldSize.sm,
+                      inline: true,
                       textCapitalization: TextCapitalization.characters,
                       textAlign: TextAlign.start,
                       onSubmitted: (_) => _roomIdFocusNode.unfocus(),
@@ -204,7 +204,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           ProfileSettingsGroup(
             children: [
               ProfileSettingsTile(
-                icon: FLucideIcons.palette,
+                icon: LucideIcons.palette,
                 title: '个性化设置',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -214,7 +214,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.bell,
+                icon: LucideIcons.bell,
                 title: '课程提醒',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -224,7 +224,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.history,
+                icon: LucideIcons.history,
                 title: '课程规则',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -234,7 +234,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.settings,
+                icon: LucideIcons.settings,
                 title: '功能启用',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -244,7 +244,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.share2,
+                icon: LucideIcons.share2,
                 title: '分享码',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -260,7 +260,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           ProfileSettingsGroup(
             children: [
               ProfileSettingsTile(
-                icon: FLucideIcons.files,
+                icon: LucideIcons.files,
                 title: '附加页面',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -270,7 +270,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.fileText,
+                icon: LucideIcons.fileText,
                 title: '开源许可证',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -282,12 +282,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
             ],
           ),
           const SizedBox(height: AppSpacing.xxl),
-          FButton(
-            variant: FButtonVariant.primary,
-            onPress: () => _logout(context),
-            prefix: const Icon(FLucideIcons.logOut),
-            child: const Text('退出登录'),
-          ),
+          MiuixTextButton('退出登录', onPressed: () => _logout(context)),
         ],
       ),
     );
@@ -295,51 +290,31 @@ class ProfilePageState extends ConsumerState<ProfilePage>
 
   // ── Login form ──
 
-  Widget _buildLoginForm(FThemeData theme) {
+  Widget _buildLoginForm(MiuixThemeData theme) {
     final authState = ref.watch(authProvider);
     final isLoading = _isLoggingIn || authState.status == AuthStatus.loading;
     final buttons = _buildAccessActions(isLoading);
 
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(
-          AppLayout.pageGutter(context),
-          AppSpacing.lg,
-          AppLayout.pageGutter(context),
-          AppSpacing.xxl,
+    return AppPageListView(
+      maxWidth: AppLayout.formMaxWidth,
+      topPadding: AppSpacing.md,
+      showScrollbar: false,
+      children: [
+        if (_currentPage == 0) ...[
+          _buildVersionLine(theme),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        MiuixCard(
+          insideMargin: MiuixBasicComponentDefaults.insideMargin,
+          child: switch (_currentPage) {
+            0 => _buildLoginPanel(theme, isLoading, buttons),
+            1 => _buildVerifyPanel(theme, buttons),
+            _ => _buildPasswordPanel(theme, buttons),
+          },
         ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: (constraints.maxHeight - AppSpacing.spacious).clamp(
-              0.0,
-              double.infinity,
-            ),
-          ),
-          child: Transform.translate(
-            offset: const Offset(0, -40),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildOpenSourceInfo(theme),
-                const SizedBox(height: AppSpacing.xxl),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppLayout.formMaxWidth,
-                  ),
-                  child: switch (_currentPage) {
-                    0 => _buildLoginPanel(theme, isLoading, buttons),
-                    1 => _buildVerifyPanel(theme, buttons),
-                    _ => _buildPasswordPanel(theme, buttons),
-                  },
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                _buildFaqEntry(theme),
-              ],
-            ),
-          ),
-        ),
-      ),
+        const SizedBox(height: AppSpacing.md),
+        Center(child: _buildFaqEntry()),
+      ],
     );
   }
 
@@ -347,35 +322,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     setState(() => _currentPage = page);
   }
 
-  Widget _buildFaqEntry(FThemeData theme) {
-    return FTappable(
-      onPress: _openFaq,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              FLucideIcons.circleHelp,
-              size: 14,
-              color: theme.colors.mutedForeground,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              '常见问题',
-              style: theme.typography.bodySmall.copyWith(
-                color: theme.colors.mutedForeground,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildFaqEntry() => MiuixTextButton('常见问题', onPressed: _openFaq);
 
   Future<void> _openFaq() async {
     await Navigator.of(
@@ -406,24 +353,28 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     return Row(
       children: [
         Expanded(
-          child: FButton(
-            variant: onReset ? FButtonVariant.outline : FButtonVariant.primary,
+          child: AppButton(
+            variant: onReset
+                ? AppButtonVariant.outline
+                : AppButtonVariant.primary,
             onPress: onReset
                 ? (_resetLoading ? null : () => _switchPage(0))
                 : (isLoading ? null : _login),
             prefix: leftLoading
-                ? const FCircularProgress(size: FCircularProgressSizeVariant.sm)
+                ? const MiuixCircularProgressIndicator(size: 20)
                 : null,
             child: const Text('登录'),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: FButton(
-            variant: onReset ? FButtonVariant.primary : FButtonVariant.outline,
+          child: AppButton(
+            variant: onReset
+                ? AppButtonVariant.primary
+                : AppButtonVariant.outline,
             onPress: rightAction,
             prefix: rightLoading
-                ? const FCircularProgress(size: FCircularProgressSizeVariant.sm)
+                ? const MiuixCircularProgressIndicator(size: 20)
                 : null,
             child: Text(rightLabel),
           ),
@@ -432,21 +383,22 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     );
   }
 
-  Widget _buildLoginPanel(FThemeData theme, bool isLoading, Widget buttons) {
+  Widget _buildLoginPanel(
+    MiuixThemeData theme,
+    bool isLoading,
+    Widget buttons,
+  ) {
     return Form(
       key: _formKey,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('统一身份认证', style: theme.typography.pageTitle),
-          const SizedBox(height: AppSpacing.xxl),
           AppTextFormField(
             controller: _sidCtrl,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             label: '学号',
-            hint: '请输入学号',
-            prefix: const Icon(FLucideIcons.userRound),
+            prefix: const Icon(LucideIcons.userRound),
             validator: (v) => v == null || v.isEmpty ? '请输入学号' : null,
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -458,14 +410,13 @@ class ProfilePageState extends ConsumerState<ProfilePage>
               if (!isLoading) unawaited(_login());
             },
             label: '密码',
-            hint: '请输入密码',
-            prefix: const Icon(FLucideIcons.lockKeyhole),
+            prefix: const Icon(LucideIcons.lockKeyhole),
             suffix: AppIconButton(
-              icon: _obscurePassword ? FLucideIcons.eyeOff : FLucideIcons.eye,
+              icon: _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
               onPress: () =>
                   setState(() => _obscurePassword = !_obscurePassword),
               tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
-              size: FButtonSizeVariant.xs,
+              size: AppButtonSize.xs,
             ),
             validator: (v) => v == null || v.isEmpty ? '请输入密码' : null,
           ),
@@ -476,22 +427,20 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     );
   }
 
-  Widget _buildVerifyPanel(FThemeData theme, Widget buttons) {
+  Widget _buildVerifyPanel(MiuixThemeData theme, Widget buttons) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('找回密码', style: theme.typography.pageTitle),
-        const SizedBox(height: AppSpacing.xxl),
         AppTextField(
           controller: _phoneCtrl,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.next,
           label: '手机号',
           hint: '输入手机号码',
-          prefix: const Icon(FLucideIcons.phone),
-          suffix: FButton(
-            variant: FButtonVariant.ghost,
-            size: FButtonSizeVariant.md,
+          prefix: const Icon(LucideIcons.phone),
+          suffix: AppButton(
+            variant: AppButtonVariant.ghost,
+            size: AppButtonSize.md,
             mainAxisSize: MainAxisSize.min,
             onPress: _resetLoading || _codeCountdown > 0
                 ? null
@@ -502,20 +451,20 @@ class ProfilePageState extends ConsumerState<ProfilePage>
         const SizedBox(height: AppSpacing.lg),
         Align(
           alignment: Alignment.centerLeft,
-          child: Text('验证码', style: theme.typography.label),
+          child: Text('验证码', style: theme.textStyles.button),
         ),
         const SizedBox(height: AppSpacing.xs),
         // 六位验证码：一格一个字符，支持短信自动填充。
         Center(
-          child: FOtpField(
-            control: FOtpFieldControl.managed(controller: _codeCtrl),
+          child: AppCodeField(
+            controller: _codeCtrl,
             focusNode: _codeFocusNode,
             enabled: !_resetLoading,
             keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
+
             autofillHints: const [AutofillHints.oneTimeCode],
-            style: appOtpFieldStyle,
-            onSubmit: (_) => _submitVerify(),
+
+            onSubmitted: (_) => _submitVerify(),
           ),
         ),
         const SizedBox(height: AppSpacing.xxl),
@@ -524,24 +473,22 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     );
   }
 
-  Widget _buildPasswordPanel(FThemeData theme, Widget buttons) {
+  Widget _buildPasswordPanel(MiuixThemeData theme, Widget buttons) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('设置新密码', style: theme.typography.pageTitle),
-        const SizedBox(height: AppSpacing.xxl),
         AppTextField(
           controller: _newPwdCtrl,
           obscureText: _obscureNew1,
           textInputAction: TextInputAction.next,
           label: '新密码',
           hint: '至少10位，含大小写、数字、特殊字符',
-          prefix: const Icon(FLucideIcons.lockKeyhole),
+          prefix: const Icon(LucideIcons.lockKeyhole),
           suffix: AppIconButton(
-            icon: _obscureNew1 ? FLucideIcons.eyeOff : FLucideIcons.eye,
+            icon: _obscureNew1 ? LucideIcons.eyeOff : LucideIcons.eye,
             onPress: () => setState(() => _obscureNew1 = !_obscureNew1),
             tooltip: _obscureNew1 ? '显示密码' : '隐藏密码',
-            size: FButtonSizeVariant.xs,
+            size: AppButtonSize.xs,
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -552,12 +499,12 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           onSubmitted: (_) => _submitReset(),
           label: '确认密码',
           hint: '再次输入新密码',
-          prefix: const Icon(FLucideIcons.lockKeyhole),
+          prefix: const Icon(LucideIcons.lockKeyhole),
           suffix: AppIconButton(
-            icon: _obscureNew2 ? FLucideIcons.eyeOff : FLucideIcons.eye,
+            icon: _obscureNew2 ? LucideIcons.eyeOff : LucideIcons.eye,
             onPress: () => setState(() => _obscureNew2 = !_obscureNew2),
             tooltip: _obscureNew2 ? '显示密码' : '隐藏密码',
-            size: FButtonSizeVariant.xs,
+            size: AppButtonSize.xs,
           ),
         ),
         const SizedBox(height: AppSpacing.xxl),
@@ -647,11 +594,9 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                   child: Center(child: Text('选择账号')),
                 ),
                 ...accounts.map(
-                  (a) => FItem(
-                    title: Text(
-                      a.info.isNotEmpty ? '${a.sid} (${a.info})' : a.sid,
-                    ),
-                    onPress: () => Navigator.pop(ctx, a.sid),
+                  (a) => MiuixArrowPreference(
+                    title: a.info.isNotEmpty ? '${a.sid} (${a.info})' : a.sid,
+                    onClick: () => Navigator.pop(ctx, a.sid),
                   ),
                 ),
               ],
@@ -868,47 +813,19 @@ class ProfilePageState extends ConsumerState<ProfilePage>
 
   // ── Open source & update ──
 
-  Widget _buildVersionLine(FThemeData theme) {
+  Widget _buildVersionLine(MiuixThemeData theme) {
     return FutureBuilder<PackageInfo>(
       future: PackageInfo.fromPlatform(),
       builder: (context, snapshot) {
         final version = snapshot.data?.version ?? '';
         return Text(
-          'Ver: $version  ·  GPL-3.0',
+          'Ver: $version  GPL-3.0',
           textAlign: TextAlign.center,
-          style: theme.typography.caption.copyWith(
-            color: theme.colors.mutedForeground,
+          style: theme.textStyles.footnote1.copyWith(
+            color: theme.colors.onSurfaceSecondary,
           ),
         );
       },
-    );
-  }
-
-  Widget _buildOpenSourceInfo(FThemeData theme) {
-    return Column(
-      children: [
-        Icon(FLucideIcons.code2, size: 28, color: theme.colors.mutedForeground),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'github.com/lose2me/xzitpocket',
-          style: theme.typography.caption.copyWith(
-            color: theme.colors.mutedForeground,
-          ),
-        ),
-        const SizedBox(height: 2),
-        FutureBuilder<PackageInfo>(
-          future: PackageInfo.fromPlatform(),
-          builder: (context, snapshot) {
-            final version = snapshot.data?.version ?? '';
-            return Text(
-              'Ver: $version License: GPL-3.0',
-              style: theme.typography.caption.copyWith(
-                color: theme.colors.mutedForeground,
-              ),
-            );
-          },
-        ),
-      ],
     );
   }
 
@@ -1059,31 +976,27 @@ class _ProfileUpdateCardState extends ConsumerState<_ProfileUpdateCard> {
     // 按钮样式入口：左侧下载图标 +「发现新版本」，右侧「当前 → 最新」。
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: FTappable(
-        onPress: _openUpdatePage,
+      child: MiuixPressable(
+        onPressed: _openUpdatePage,
         behavior: HitTestBehavior.opaque,
         child: Container(
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           decoration: BoxDecoration(
             color: theme.colors.primary.withValues(alpha: 0.08),
-            border: Border.all(color: theme.colors.border),
+            border: Border.all(color: theme.colors.dividerLine),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
             children: [
-              Icon(
-                FLucideIcons.download,
-                size: 18,
-                color: theme.colors.primary,
-              ),
+              Icon(LucideIcons.download, size: 18, color: theme.colors.primary),
               const SizedBox(width: AppSpacing.sm),
-              Text('发现新版本', style: theme.typography.bodyText),
+              Text('发现新版本', style: theme.textStyles.body1),
               const Spacer(),
               Text(
                 '$_currentVersion → ${release.latestVersion}',
-                style: theme.typography.bodySmall.copyWith(
-                  color: theme.colors.mutedForeground,
+                style: theme.textStyles.body2.copyWith(
+                  color: theme.colors.onSurfaceSecondary,
                 ),
               ),
             ],

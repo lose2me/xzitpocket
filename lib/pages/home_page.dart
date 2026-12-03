@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import '../ui/app_theme.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 
 import '../models/app_settings.dart';
 import '../providers/app_settings_provider.dart';
@@ -141,7 +143,7 @@ class HomePageState extends ConsumerState<HomePage> {
         ? visibleTabs.indexOf(_currentIndex)
         : 0;
     final timetableBackgroundPath = settings.timetableBackgroundFor(
-      Theme.of(context).brightness,
+      context.theme.brightness,
     );
     final hasBackgroundAsset =
         timetableBackgroundPath != null && timetableBackgroundPath.isNotEmpty;
@@ -158,19 +160,10 @@ class HomePageState extends ConsumerState<HomePage> {
         }
       });
     }
-    final shell = FScaffold(
-      scaffoldStyle: showGlobalBackground
-          ? const FScaffoldStyleDelta.delta(
-              backgroundColor: Color(0x00000000),
-              sidebarBackgroundColor: Color(0x00000000),
-              footerDecoration: DecorationDelta.value(BoxDecoration()),
-            )
-          : const FScaffoldStyleDelta.delta(
-              footerDecoration: DecorationDelta.value(BoxDecoration()),
-            ),
-      resizeToAvoidBottomInset: false,
-      childPad: false,
-      footer: buildHomeNavigationBar(
+    final shell = MiuixScaffold(
+      contentWindowInsets: EdgeInsets.zero,
+      containerColor: showGlobalBackground ? const Color(0x00000000) : null,
+      bottomBar: buildHomeNavigationBar(
         key: _navigationKey,
         showServices: showServices,
         transparent: backgroundVisibleBehindNavigation,
@@ -198,45 +191,48 @@ class HomePageState extends ConsumerState<HomePage> {
           }
         },
       ),
-      child: MediaQuery.removePadding(
-        // 外层 FScaffold 的 footer 已包含底部手势条区域，
-        // 移除内层页面的底部安全区，避免导航栏上方出现多余空白。
-        context: context,
-        removeBottom: true,
-        child: PageView.builder(
-          controller: _pageController,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: 3,
-          itemBuilder: (context, index) {
-            final isActive = _currentIndex == index;
-            final page = switch (index) {
-              0 => _timetablePage,
-              1 => _toolsPage,
-              _ => _profilePage,
-            };
-            // The shell footer already occupies part of the keyboard area.
-            // Feed Profile only the remaining overlap so its viewport can resize
-            // without reserving the footer height twice.
-            final pageWithInsets = index == 2
-                ? LayoutBuilder(
-                    builder: (context, constraints) {
-                      final footerHeight =
-                          ambientMediaQuery.size.height - constraints.maxHeight;
-                      final overlap =
-                          (ambientMediaQuery.viewInsets.bottom - footerHeight)
-                              .clamp(0.0, constraints.maxHeight)
-                              .toDouble();
-                      return MediaQuery(
-                        data: MediaQuery.of(context).copyWith(
-                          viewInsets: EdgeInsets.only(bottom: overlap),
-                        ),
-                        child: page,
-                      );
-                    },
-                  )
-                : page;
-            return TickerMode(enabled: isActive, child: pageWithInsets);
-          },
+      content: (padding) => Padding(
+        padding: EdgeInsets.only(bottom: padding.bottom),
+        child: MediaQuery(
+          data: MediaQuery.of(context)
+              .removeViewPadding(removeBottom: true)
+              .removePadding(removeBottom: true),
+          child: PageView.builder(
+            controller: _pageController,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 3,
+            itemBuilder: (context, index) {
+              final isActive = _currentIndex == index;
+              final page = switch (index) {
+                0 => _timetablePage,
+                1 => _toolsPage,
+                _ => _profilePage,
+              };
+              // The shell footer already occupies part of the keyboard area.
+              // Feed Profile only the remaining overlap so its viewport can resize
+              // without reserving the footer height twice.
+              final pageWithInsets = index == 2
+                  ? LayoutBuilder(
+                      builder: (context, constraints) {
+                        final footerHeight =
+                            ambientMediaQuery.size.height -
+                            constraints.maxHeight;
+                        final overlap =
+                            (ambientMediaQuery.viewInsets.bottom - footerHeight)
+                                .clamp(0.0, constraints.maxHeight)
+                                .toDouble();
+                        return MediaQuery(
+                          data: MediaQuery.of(context).copyWith(
+                            viewInsets: EdgeInsets.only(bottom: overlap),
+                          ),
+                          child: page,
+                        );
+                      },
+                    )
+                  : page;
+              return TickerMode(enabled: isActive, child: pageWithInsets);
+            },
+          ),
         ),
       ),
     );
@@ -273,7 +269,7 @@ class HomePageState extends ConsumerState<HomePage> {
                   // 背景加载失败时必须回退到主题背景色：透明 scaffold +
                   // 透明占位会让整屏变成白屏（个性化设置返回白屏的路径之一）。
                   errorBuilder: (context, error, stackTrace) =>
-                      ColoredBox(color: context.theme.colors.background),
+                      ColoredBox(color: context.theme.colors.surface),
                 );
               },
             ),
@@ -299,12 +295,6 @@ class HomePageState extends ConsumerState<HomePage> {
       }
       final rawQuery = MediaQueryData.fromView(View.of(navigationContext));
       final navigationQuery = MediaQuery.of(navigationContext);
-      final navigation = navigationContext.widget as FBottomNavigationBar;
-      final theme = navigationContext.theme;
-      final style = navigation.style(theme.bottomNavigationBarStyle);
-      final scaffold = navigationContext
-          .findAncestorWidgetOfExactType<FScaffold>()!;
-      final scaffoldStyle = scaffold.scaffoldStyle(theme.scaffoldStyle);
       final pageContext = switch (tab) {
         0 => TimetablePage.globalKey.currentContext,
         1 => ToolsPage.globalKey.currentContext,
@@ -317,16 +307,12 @@ class HomePageState extends ConsumerState<HomePage> {
             'tab': const ['课表', '服务', '我的'][tab],
             'backgroundConfigured': hasBackgroundAsset,
             'backgroundVisible': showGlobalBackground,
-            'brightness': Theme.of(navigationContext).brightness.name,
+            'brightness': navigationContext.theme.brightness.name,
             'rect': [rect.left, rect.top, rect.width, rect.height],
             'raw': _diagnosticMediaQuery(rawQuery),
             'normalized': _diagnosticMediaQuery(ambientMediaQuery),
             'navigation': _diagnosticMediaQuery(navigationQuery),
             'page': pageQuery == null ? null : _diagnosticMediaQuery(pageQuery),
-            'decoration': style.decoration.toString(),
-            'footerDecoration': scaffoldStyle.footerDecoration.toString(),
-            'padding': style.padding.toString(),
-            'shellSystemOverlay': _diagnosticSystemOverlay(scaffoldStyle.systemOverlayStyle),
           })}';
       // Talker is disabled by default. Keep the opt-in measurements available
       // in flutter run / adb logcat even before enabling the in-app log viewer.
@@ -342,17 +328,6 @@ class HomePageState extends ConsumerState<HomePage> {
     'viewPaddingBottom': query.viewPadding.bottom,
     'viewInsetsBottom': query.viewInsets.bottom,
     'textScale': query.textScaler.scale(10) / 10,
-  };
-
-  static Map<String, Object?> _diagnosticSystemOverlay(
-    SystemUiOverlayStyle style,
-  ) => {
-    'navigationBarColor': style.systemNavigationBarColor?.toARGB32(),
-    'navigationBarDividerColor': style.systemNavigationBarDividerColor
-        ?.toARGB32(),
-    'navigationBarIconBrightness':
-        style.systemNavigationBarIconBrightness?.name,
-    'navigationBarContrastEnforced': style.systemNavigationBarContrastEnforced,
   };
 }
 

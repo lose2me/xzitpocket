@@ -1,4 +1,5 @@
-import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../models/course.dart';
 import '../models/course.g.dart';
@@ -12,11 +13,7 @@ class CourseStorage {
   late Box<Course> _originalCourseBox;
 
   Future<void> init({String? path}) async {
-    if (path == null) {
-      await Hive.initFlutter();
-    } else {
-      Hive.init(path);
-    }
+    Hive.init(path ?? (await getApplicationDocumentsDirectory()).path);
     if (!Hive.isAdapterRegistered(CourseAdapter().typeId)) {
       Hive.registerAdapter(CourseAdapter());
     }

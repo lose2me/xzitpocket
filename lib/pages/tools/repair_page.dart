@@ -1,7 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
 
 import '../../services/cas_service.dart';
 import '../../services/preferences_storage.dart';
@@ -133,9 +138,11 @@ class _RepairPageState extends State<RepairPage> {
 
     return AppPage(
       title: '极速报修',
+      onRefresh: () => _load(forceRefresh: true),
+      refreshing: _loading,
       actions: [
         AppIconButton(
-          icon: FLucideIcons.plus,
+          icon: LucideIcons.plus,
           tooltip: '新建报修',
           onPress: () => unawaited(_openForm()),
         ),
@@ -145,24 +152,22 @@ class _RepairPageState extends State<RepairPage> {
           : visible.isEmpty
           ? AppPageBody(
               maxWidth: AppLayout.resultMaxWidth,
-              onRefresh: () => _load(forceRefresh: true),
               child: const AppStateView(
-                icon: FLucideIcons.wrench,
+                icon: LucideIcons.wrench,
                 title: '暂无报修记录',
-                description: '下拉刷新',
+                description: '点击右上角刷新',
               ),
             )
           : AppPageListView(
               maxWidth: AppLayout.resultMaxWidth,
               topPadding: AppSpacing.sm,
               bottomPadding: AppSpacing.xxl,
-              onRefresh: () => _load(forceRefresh: true),
               children: [
                 Center(
                   child: Text(
                     '点击可查看处理进度',
-                    style: theme.typography.caption.copyWith(
-                      color: theme.colors.mutedForeground,
+                    style: theme.textStyles.footnote1.copyWith(
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                   ),
                 ),
@@ -178,7 +183,6 @@ class _RepairPageState extends State<RepairPage> {
       maxWidth: AppLayout.resultMaxWidth,
       topPadding: AppSpacing.sm,
       bottomPadding: AppSpacing.xxl,
-      onRefresh: () => _load(forceRefresh: true),
       children: [
         AppSkeleton(
           label: '正在加载报修记录',
@@ -219,7 +223,7 @@ class _RepairPageState extends State<RepairPage> {
     );
   }
 
-  Widget _buildRecordCard(FThemeData theme, RepairRecord record) {
+  Widget _buildRecordCard(MiuixThemeData theme, RepairRecord record) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: AppCard(
@@ -246,8 +250,8 @@ class _RepairPageState extends State<RepairPage> {
                 const Spacer(),
                 Text(
                   record.createTime,
-                  style: theme.typography.bodySmall.copyWith(
-                    color: theme.colors.mutedForeground,
+                  style: theme.textStyles.body2.copyWith(
+                    color: theme.colors.onSurfaceSecondary,
                   ),
                 ),
               ],
@@ -255,7 +259,7 @@ class _RepairPageState extends State<RepairPage> {
             const SizedBox(height: AppSpacing.sm),
             Text(
               record.content,
-              style: theme.typography.tileTitle.copyWith(
+              style: theme.textStyles.title4.copyWith(
                 fontWeight: FontWeight.w600,
               ),
               maxLines: 1,
@@ -268,8 +272,8 @@ class _RepairPageState extends State<RepairPage> {
                   : '${record.areaName}  ${record.itemName}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.typography.bodySmall.copyWith(
-                color: theme.colors.mutedForeground,
+              style: theme.textStyles.body2.copyWith(
+                color: theme.colors.onSurfaceSecondary,
               ),
             ),
           ],

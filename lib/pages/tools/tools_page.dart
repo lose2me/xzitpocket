@@ -1,8 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 
 import '../../providers/config_provider.dart';
 import '../../providers/schedule_provider.dart';
@@ -60,27 +65,36 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     if (mounted) setState(() {});
   }
 
-  Future<void> refreshData() async {
+  Future<void> refreshData({bool forceRefresh = false}) async {
     if (_refreshingTabData) return;
     setState(() => _refreshingTabData = true);
     try {
-      final config = ref.read(configProvider);
-      if (config.studentId == null || config.studentId!.isEmpty) return;
-      final password = await CredentialStorage.getSavedPassword();
-      if (password == null || password.isEmpty) return;
+      final creds = await _ensureCredentials(showPrompt: forceRefresh);
+      if (creds == null || !mounted) return;
 
       final prefs = ref.read(preferencesStorageProvider);
       final hidden = ref.read(appSettingsProvider).hiddenServiceFeatures;
       bool visible(AppServiceFeature feature) => !hidden.contains(feature);
-      await _manager.refreshOnTabSwitch(
-        studentId: config.studentId!,
-        password: password,
+      final refreshed = await _manager.refreshOnTabSwitch(
+        studentId: creds.studentId,
+        password: creds.password,
         prefs: prefs,
         roomId: prefs.getSavedPowerRoomId(),
         loadYktData: visible(AppServiceFeature.campusCard),
         loadPowerData: visible(AppServiceFeature.power),
         loadExamData: visible(AppServiceFeature.exams),
+        forceRefresh: forceRefresh,
       );
+      if (!mounted || !forceRefresh) return;
+      if (refreshed == false) {
+        showAppSnackBar(
+          context,
+          '服务数据刷新失败，请检查网络后重试',
+          severity: ToastSeverity.error,
+        );
+      } else if (refreshed == null) {
+        showAppSnackBar(context, '暂无可刷新的数据');
+      }
     } finally {
       if (mounted) setState(() => _refreshingTabData = false);
     }
@@ -98,15 +112,17 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     return studentId != null && studentId.isNotEmpty;
   }
 
-  Future<({String studentId, String password})?> _ensureCredentials() async {
+  Future<({String studentId, String password})?> _ensureCredentials({
+    bool showPrompt = true,
+  }) async {
     final config = ref.read(configProvider);
     if (config.studentId == null || config.studentId!.isEmpty) {
-      _requireLogin();
+      if (showPrompt) _requireLogin();
       return null;
     }
     final password = await CredentialStorage.getSavedPassword();
     if (password == null || password.isEmpty) {
-      if (mounted) {
+      if (mounted && showPrompt) {
         _requireLogin();
       }
       return null;
@@ -195,20 +211,29 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     ),
   );
 
-  Future<void> _openYkt() => _openTool(
-    loading: _manager.yktLoading,
-    logLabel: '打开一卡通查询',
-    routeName: AppRouteNames.campusCard,
-    screen: 'campus_card',
-    getData: () => _manager.ykt,
-    load: _manager.loadYkt,
-    buildPage: (data, sid, pwd) => CampusCardPage(
-      result: data,
-      studentId: sid,
-      password: pwd,
-      preferencesStorage: ref.read(preferencesStorageProvider),
-    ),
-  );
+  Future<void> _openYkt() async {
+    talker.info('[ACTION] 打开一卡通查询');
+    final creds = await _ensureCredentials();
+    if (creds == null ||
+        !mounted ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    final prefs = ref.read(preferencesStorageProvider);
+    final result = _manager.ykt;
+    _trackServiceOpen('campus_card');
+    await Navigator.of(context).push(
+      appRoute(
+        name: AppRouteNames.campusCard,
+        builder: (_) => CampusCardPage(
+          result: result,
+          studentId: creds.studentId,
+          password: creds.password,
+          preferencesStorage: prefs,
+        ),
+      ),
+    );
+  }
 
   Future<void> _openRepair() => _openTool(
     loading: _manager.repairLoading,
@@ -415,59 +440,54 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     }
 
     if (visible(AppServiceFeature.exams)) addCard(_buildExamCard(theme));
+    final entries = <Widget>[];
     if (visible(AppServiceFeature.academic)) {
-      addCard(
+      entries.add(
         _buildSimpleCard(
-          theme,
-          icon: FLucideIcons.graduationCap,
+          icon: LucideIcons.graduationCap,
           title: '学业情况',
           onTap: _openGradeQuery,
         ),
       );
     }
     if (visible(AppServiceFeature.network)) {
-      addCard(
+      entries.add(
         _buildSimpleCard(
-          theme,
-          icon: FLucideIcons.wifi,
+          icon: LucideIcons.wifi,
           title: '网络管理',
           onTap: _manager.netAuthLoading ? null : _openNetAuth,
         ),
       );
     }
     if (visible(AppServiceFeature.repair)) {
-      addCard(
+      entries.add(
         _buildSimpleCard(
-          theme,
-          icon: FLucideIcons.wrench,
+          icon: LucideIcons.wrench,
           title: '极速报修',
           onTap: _manager.repairLoading ? null : _openRepair,
         ),
       );
     }
     if (visible(AppServiceFeature.calendar)) {
-      addCard(
+      entries.add(
         _buildSimpleCard(
-          theme,
-          icon: FLucideIcons.calendarDays,
+          icon: LucideIcons.calendarDays,
           title: '学校校历',
           onTap: _openSchoolCalendar,
         ),
       );
     }
-    addCard(
+    entries.add(
       _buildSimpleCard(
-        theme,
-        icon: FLucideIcons.bookOpen,
+        icon: LucideIcons.bookOpen,
         title: '教材查询',
         onTap: _openBookList,
       ),
     );
     if (visible(AppServiceFeature.teacherEvaluation)) {
-      addCard(
+      entries.add(
         _buildSimpleCard(
-          theme,
-          icon: FLucideIcons.messageSquareMore,
+          icon: LucideIcons.messageSquareMore,
           title: '教师评价',
           // 未登录/未连校园网由 _openJp 内部给出统一提示，不再静默禁用。
           onTap: _manager.jpLoading ? null : _openJp,
@@ -476,78 +496,37 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     }
 
     return AppPage(
-      title: '便捷服务',
+      title: '服务',
       root: true,
+      onRefresh: showCampusCard || showPower || visible(AppServiceFeature.exams)
+          ? () => refreshData(forceRefresh: true)
+          : null,
+      refreshing: _refreshingTabData,
       child: AppPageListView(
         maxWidth: AppLayout.resultMaxWidth,
         bottomPadding: AppSpacing.xxl,
-        onRefresh: _refreshPower,
-        children: cards,
-      ),
-    );
-  }
-
-  Widget _buildSimpleCard(
-    FThemeData theme, {
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    bool loading = false,
-    required VoidCallback? onTap,
-  }) {
-    final enabled = onTap != null && !loading;
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      onPress: enabled ? onTap : null,
-      child: Row(
         children: [
-          Icon(
-            icon,
-            color: enabled
-                ? theme.colors.primary
-                : theme.colors.mutedForeground,
-            size: 22,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.typography.tileTitle.copyWith(
-                    color: enabled
-                        ? theme.colors.foreground
-                        : theme.colors.mutedForeground,
-                  ),
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle,
-                    style: theme.typography.bodySmall.copyWith(
-                      color: theme.colors.mutedForeground,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (loading)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
-            )
-          else if (enabled)
-            Icon(
-              FLucideIcons.chevronRight,
-              color: theme.colors.mutedForeground,
-            ),
+          ...cards,
+          if (entries.isNotEmpty) ...[
+            const MiuixSmallTitle('校园服务'),
+            MiuixCard(child: Column(children: entries)),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildExamCard(FThemeData theme) {
+  Widget _buildSimpleCard({
+    required IconData icon,
+    required String title,
+    required VoidCallback? onTap,
+  }) => MiuixArrowPreference(
+    title: title,
+    startAction: MiuixIcon(icon: icon),
+    onClick: onTap,
+  );
+
+  Widget _buildExamCard(MiuixThemeData theme) {
     final now = DateTime.now();
     final exams =
         _manager.exams?.exams.where((e) {
@@ -595,15 +574,15 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                       Row(
                         children: [
                           Icon(
-                            FLucideIcons.fileQuestion,
+                            LucideIcons.fileQuestion,
                             color: theme.colors.primary,
                             size: 18,
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Text(
                             '考试安排',
-                            style: theme.typography.bodySmall.copyWith(
-                              color: theme.colors.mutedForeground,
+                            style: theme.textStyles.body2.copyWith(
+                              color: theme.colors.onSurfaceSecondary,
                             ),
                           ),
                         ],
@@ -611,7 +590,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         nextExam.title,
-                        style: theme.typography.tileTitle.copyWith(
+                        style: theme.textStyles.title4.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                         maxLines: 1,
@@ -620,8 +599,8 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                       if (nextExam.time.isNotEmpty)
                         Text(
                           examTimeLabel(nextExam),
-                          style: theme.typography.bodySmall.copyWith(
-                            color: theme.colors.mutedForeground,
+                          style: theme.textStyles.body2.copyWith(
+                            color: theme.colors.onSurfaceSecondary,
                           ),
                         ),
                     ],
@@ -629,12 +608,12 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                 : Row(
                     children: [
                       Icon(
-                        FLucideIcons.fileQuestion,
+                        LucideIcons.fileQuestion,
                         color: theme.colors.primary,
                         size: 22,
                       ),
                       const SizedBox(width: AppSpacing.md),
-                      Text('考试安排', style: theme.typography.tileTitle),
+                      Text('考试安排', style: theme.textStyles.title4),
                     ],
                   ),
           ),
@@ -642,19 +621,19 @@ class ToolsPageState extends ConsumerState<ToolsPage>
             const SizedBox(
               width: 18,
               height: 18,
-              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
+              child: MiuixCircularProgressIndicator(size: 20),
             )
           else
             Icon(
-              FLucideIcons.chevronRight,
-              color: theme.colors.mutedForeground,
+              LucideIcons.chevronRight,
+              color: theme.colors.onSurfaceSecondary,
             ),
         ],
       ),
     );
   }
 
-  Widget _buildYktCard(FThemeData theme) {
+  Widget _buildYktCard(MiuixThemeData theme) {
     final balance = _manager.ykt?.balance;
 
     return AppCard(
@@ -663,45 +642,42 @@ class ToolsPageState extends ConsumerState<ToolsPage>
       child: Row(
         children: [
           Expanded(
-            child: balance != null
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            FLucideIcons.creditCard,
-                            size: 16,
-                            color: theme.colors.mutedForeground,
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            '一卡通查询',
-                            style: theme.typography.bodySmall.copyWith(
-                              color: theme.colors.mutedForeground,
-                            ),
-                          ),
-                        ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    MiuixIcon(icon: LucideIcons.creditCard, size: 16),
+                    const SizedBox(width: AppSpacing.xs),
+                    Flexible(
+                      child: Text(
+                        '一卡通查询',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textStyles.body2.copyWith(
+                          color: theme.colors.onSurfaceSecondary,
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        '${balance.balance} 元',
-                        style: theme.typography.metric,
-                      ),
-                    ],
-                  )
-                : Text('一卡通查询', style: theme.typography.tileTitle),
+                    ),
+                  ],
+                ),
+                if (balance != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text('${balance.balance} 元', style: theme.textStyles.title2),
+                ],
+              ],
+            ),
           ),
           if (_manager.yktLoading)
             const SizedBox(
               width: 18,
               height: 18,
-              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
+              child: MiuixCircularProgressIndicator(size: 20),
             )
           else
             Icon(
-              FLucideIcons.chevronRight,
-              color: theme.colors.mutedForeground,
+              LucideIcons.chevronRight,
+              color: theme.colors.onSurfaceSecondary,
             ),
         ],
       ),
@@ -709,7 +685,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
   }
 
   Widget _buildPowerCard(
-    FThemeData theme,
+    MiuixThemeData theme,
     bool hasRoom,
     String? roomId,
     String? studentId,
@@ -728,26 +704,26 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     // 先检测校园网连接，再考虑是否已填写宿舍号。
     if (!campusAvailable) {
       statusText = campusChecking ? '正在检测校园网' : '请连接校园网';
-      statusStyle = theme.typography.bodySmall.copyWith(
-        color: theme.colors.mutedForeground,
+      statusStyle = theme.textStyles.body2.copyWith(
+        color: theme.colors.onSurfaceSecondary,
       );
     } else if (!hasRoom) {
       statusText = '请先在「我的」中设置宿舍号';
-      statusStyle = theme.typography.bodySmall.copyWith(
-        color: theme.colors.mutedForeground,
+      statusStyle = theme.textStyles.body2.copyWith(
+        color: theme.colors.onSurfaceSecondary,
       );
     } else if (data != null) {
       statusText = showMoney
           ? '${powerAmountAsMoney(data.available, data.price)} 元'
           : '${powerAmountAsKwh(data.available)} 度';
-      statusStyle = theme.typography.metric;
+      statusStyle = theme.textStyles.title2;
     } else if (_manager.powerLoading) {
       statusText = '';
       statusStyle = null;
     } else {
       statusText = '暂无数据，点击刷新';
-      statusStyle = theme.typography.bodySmall.copyWith(
-        color: theme.colors.mutedForeground,
+      statusStyle = theme.textStyles.body2.copyWith(
+        color: theme.colors.onSurfaceSecondary,
       );
     }
 
@@ -783,16 +759,12 @@ class ToolsPageState extends ConsumerState<ToolsPage>
               children: [
                 Row(
                   children: [
-                    Icon(
-                      FLucideIcons.zap,
-                      size: 16,
-                      color: theme.colors.mutedForeground,
-                    ),
+                    MiuixIcon(icon: LucideIcons.zap, size: 16),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
                       '电费查询',
-                      style: theme.typography.bodySmall.copyWith(
-                        color: theme.colors.mutedForeground,
+                      style: theme.textStyles.body2.copyWith(
+                        color: theme.colors.onSurfaceSecondary,
                       ),
                     ),
                   ],
@@ -813,12 +785,12 @@ class ToolsPageState extends ConsumerState<ToolsPage>
             const SizedBox(
               width: 18,
               height: 18,
-              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
+              child: MiuixCircularProgressIndicator(size: 20),
             )
           else if (hasRoom && data != null)
             Icon(
-              FLucideIcons.chevronRight,
-              color: theme.colors.mutedForeground,
+              LucideIcons.chevronRight,
+              color: theme.colors.onSurfaceSecondary,
             ),
         ],
       ),

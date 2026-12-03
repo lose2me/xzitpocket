@@ -2,9 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show Scrollbar;
-import 'package:forui/forui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 import '../../models/academic.dart';
@@ -223,18 +227,14 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
 
     return AppPage(
       title: '学业情况',
+      onRefresh: () => _load(forceRefresh: true),
+      refreshing: _loading,
       child: AppPageBody(
         maxWidth: AppLayout.contentMaxWidth,
-        child: FTabs(
-          expands: true,
-          // 只允许点击切换 Tab，不支持左右滑动（保留切换动画）。
-          contentPhysics: const NeverScrollableScrollPhysics(),
+        child: AppTabs(
           children: [
-            FTabEntry(label: const Text('学科成绩'), child: _buildGradeTab(theme)),
-            FTabEntry(
-              label: const Text('学业总览'),
-              child: _buildAcademicTab(theme),
-            ),
+            AppTab(label: '学科成绩', child: _buildGradeTab(theme)),
+            AppTab(label: '学业总览', child: _buildAcademicTab(theme)),
           ],
         ),
       ),
@@ -243,13 +243,12 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
 
   // ── Grade Tab ──
 
-  Widget _buildGradeTab(FThemeData theme) {
+  Widget _buildGradeTab(MiuixThemeData theme) {
     final grades = _filtered;
     if (grades.isEmpty) {
       return AppPageBody(
         maxWidth: AppLayout.resultMaxWidth,
         safeArea: false,
-        onRefresh: () => _load(forceRefresh: true),
         child: Column(
           children: [
             const SizedBox(height: AppSpacing.lg),
@@ -266,7 +265,6 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
         maxWidth: AppLayout.resultMaxWidth,
         bottomPadding: AppSpacing.xxl,
         safeArea: false,
-        onRefresh: () => _load(forceRefresh: true),
         children: [
           _buildHeader(theme, grades),
           for (final grade in grades) _buildGradeTile(theme, grade),
@@ -275,7 +273,7 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     );
   }
 
-  Widget _buildHeader(FThemeData theme, List<GradeItem> grades) {
+  Widget _buildHeader(MiuixThemeData theme, List<GradeItem> grades) {
     var totalCredit = 0.0;
     var weightedSum = 0.0;
     for (final g in grades) {
@@ -310,66 +308,51 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     );
   }
 
-  String _optionLabel(String key) {
-    for (final option in _gradedSemesterOptions) {
-      if (option.key == key) return option.label;
-    }
-    return _gradedSemesterOptions.isEmpty
-        ? ''
-        : _gradedSemesterOptions.first.label;
-  }
-
-  Widget _buildSemesterSelector(FThemeData theme) {
+  Widget _buildSemesterSelector(MiuixThemeData theme) {
     final options = _gradedSemesterOptions;
     if (options.isEmpty) return const SizedBox.shrink();
     final selectedKey = _selectedSemester?.key ?? options.first.key;
 
     return SizedBox(
       width: double.infinity,
-      child: FSelect<String>.rich(
-        control: FSelectControl.lifted(
-          value: selectedKey,
-          onChange: (key) {
-            if (key == null) return;
-            for (final option in options) {
-              if (option.key == key) {
-                setState(() => _selectedSemesterKey = option.key);
-                return;
-              }
-            }
-          },
+      child: MiuixWindowDropdownPreference(
+        title: '学期',
+        items: [for (final option in options) option.label],
+        selectedIndex: options.indexWhere(
+          (option) => option.key == selectedKey,
         ),
-        format: _optionLabel,
-        children: [
-          for (final o in options)
-            FSelectItem.item(title: Text(o.label), value: o.key),
-        ],
+        onSelectedIndexChange: (index) =>
+            setState(() => _selectedSemesterKey = options[index].key),
       ),
     );
   }
 
   /// 学分 / 绩点摘要行。
-  Widget _buildSummaryRow(FThemeData theme, double totalCredit, double gpa) {
+  Widget _buildSummaryRow(
+    MiuixThemeData theme,
+    double totalCredit,
+    double gpa,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           '该学期学分 ${totalCredit.toStringAsFixed(1)}',
-          style: theme.typography.bodySmall.copyWith(
-            color: theme.colors.mutedForeground,
+          style: theme.textStyles.body2.copyWith(
+            color: theme.colors.onSurfaceSecondary,
           ),
         ),
         Text(
           '该学期绩点 ${gpa.toStringAsFixed(2)} / 5.0',
-          style: theme.typography.bodySmall.copyWith(
-            color: theme.colors.mutedForeground,
+          style: theme.textStyles.body2.copyWith(
+            color: theme.colors.onSurfaceSecondary,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildScoreDistribution(FThemeData theme, List<GradeItem> grades) {
+  Widget _buildScoreDistribution(MiuixThemeData theme, List<GradeItem> grades) {
     final counts = List<int>.filled(4, 0);
     for (final grade in grades) {
       final band = _scoreBandIndex(grade.score);
@@ -395,7 +378,7 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
             child: total == 0
                 ? DecoratedBox(
                     decoration: BoxDecoration(
-                      color: theme.colors.muted,
+                      color: theme.colors.secondaryContainer,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   )
@@ -444,8 +427,8 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
                           _scoreBandLabels[index],
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.typography.bodySmall.copyWith(
-                            color: theme.colors.mutedForeground,
+                          style: theme.textStyles.body2.copyWith(
+                            color: theme.colors.onSurfaceSecondary,
                           ),
                         ),
                       ),
@@ -458,7 +441,7 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     );
   }
 
-  Widget _buildEmptyGradeState(FThemeData theme) {
+  Widget _buildEmptyGradeState(MiuixThemeData theme) {
     final loading = _loading && _result == null;
     if (loading) {
       return ListView(
@@ -507,14 +490,14 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     }
     return AppStateView(
       icon: _hideSemesterSelector
-          ? FLucideIcons.clock3
-          : FLucideIcons.graduationCap,
+          ? LucideIcons.clock3
+          : LucideIcons.graduationCap,
       title: _hideSemesterSelector ? '暂未开始考试' : '暂无成绩',
-      description: '下拉刷新',
+      description: '点击右上角刷新',
     );
   }
 
-  Widget _buildGradeTile(FThemeData theme, GradeItem grade) {
+  Widget _buildGradeTile(MiuixThemeData theme, GradeItem grade) {
     final details = [
       grade.courseCode.trim(),
       grade.department.trim(),
@@ -532,7 +515,7 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
                 children: [
                   Text(
                     grade.name,
-                    style: theme.typography.tileTitle.copyWith(
+                    style: theme.textStyles.title4.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
@@ -541,8 +524,8 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
                   const SizedBox(height: 4),
                   Text(
                     details.isEmpty ? '课程信息暂缺' : details,
-                    style: theme.typography.bodySmall.copyWith(
-                      color: theme.colors.mutedForeground,
+                    style: theme.textStyles.body2.copyWith(
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -558,8 +541,8 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
                 children: [
                   Text(
                     '${_fmtNum(grade.credit)} 学分',
-                    style: theme.typography.bodySmall.copyWith(
-                      color: theme.colors.mutedForeground,
+                    style: theme.textStyles.body2.copyWith(
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -570,7 +553,7 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
                       alignment: Alignment.centerRight,
                       child: Text(
                         grade.score,
-                        style: theme.typography.metric.copyWith(
+                        style: theme.textStyles.title2.copyWith(
                           fontWeight: FontWeight.w700,
                           color: _scoreColor(theme, grade.score),
                         ),
@@ -586,20 +569,20 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     );
   }
 
-  Color _scoreColor(FThemeData theme, String score) {
+  Color _scoreColor(MiuixThemeData theme, String score) {
     final band = _scoreBandIndex(score);
     return band == null
-        ? theme.colors.foreground
+        ? theme.colors.onSurface
         : _scoreBandColors(theme)[band];
   }
 
-  List<Color> _scoreBandColors(FThemeData theme) => [
+  List<Color> _scoreBandColors(MiuixThemeData theme) => [
     // Soft macaron red, yellow, blue and green with enough foreground blend
     // to remain readable on both light and dark surfaces.
-    Color.lerp(theme.colors.foreground, const Color(0xFFF3A6B8), 0.82)!,
-    Color.lerp(theme.colors.foreground, const Color(0xFFF2D98B), 0.82)!,
-    Color.lerp(theme.colors.foreground, const Color(0xFFA9C9F5), 0.82)!,
-    Color.lerp(theme.colors.foreground, const Color(0xFFA5DDB8), 0.82)!,
+    Color.lerp(theme.colors.onSurface, const Color(0xFFF3A6B8), 0.82)!,
+    Color.lerp(theme.colors.onSurface, const Color(0xFFF2D98B), 0.82)!,
+    Color.lerp(theme.colors.onSurface, const Color(0xFFA9C9F5), 0.82)!,
+    Color.lerp(theme.colors.onSurface, const Color(0xFFA5DDB8), 0.82)!,
   ];
 
   // ── Academic Tab ──
@@ -649,20 +632,19 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     );
   }
 
-  Widget _buildAcademicTab(FThemeData theme) {
+  Widget _buildAcademicTab(MiuixThemeData theme) {
     final status = _academic;
     if (status == null) {
       return AppPageBody(
         maxWidth: AppLayout.resultMaxWidth,
         safeArea: false,
         pageGutter: true,
-        onRefresh: _loading ? null : () => _load(forceRefresh: true),
         child: _loading
             ? _buildAcademicSkeleton()
             : const AppStateView(
-                icon: FLucideIcons.chartColumn,
+                icon: LucideIcons.chartColumn,
                 title: '暂无学业数据',
-                description: '下拉刷新',
+                description: '点击右上角刷新',
               ),
       );
     }
@@ -675,7 +657,6 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
       maxWidth: AppLayout.resultMaxWidth,
       safeArea: false,
       bottomPadding: AppSpacing.xxl,
-      onRefresh: () => _load(forceRefresh: true),
       children: [
         AppCard(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -694,14 +675,14 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
                       children: [
                         Text(
                           '总学分进度 ${(progress * 100).toStringAsFixed(1)}%',
-                          style: theme.typography.bodySmall.copyWith(
-                            color: theme.colors.mutedForeground,
+                          style: theme.textStyles.body2.copyWith(
+                            color: theme.colors.onSurfaceSecondary,
                           ),
                         ),
                         const Spacer(),
                         Text(
                           '${status.totalEarned} / ${status.totalRequired}',
-                          style: theme.typography.body.md.copyWith(
+                          style: theme.textStyles.main.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -710,15 +691,15 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
                     const SizedBox(height: 8),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
-                      child: FDeterminateProgress(
-                        value: progress.clamp(0.0, 1.0),
+                      child: MiuixLinearProgressIndicator(
+                        progress: progress.clamp(0.0, 1.0),
                       ),
                     ),
                   ],
                 ),
               ),
               for (var i = 0; i < status.categories.length; i++) ...[
-                if (i > 0) const FDivider(),
+                if (i > 0) const MiuixHorizontalDivider(),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: _AcademicCategoryNode(
@@ -742,7 +723,7 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     );
   }
 
-  Widget _buildGpaRow(FThemeData theme, AcademicStatus status) {
+  Widget _buildGpaRow(MiuixThemeData theme, AcademicStatus status) {
     final progress = (status.gpa / 5.0).clamp(0.0, 1.0);
     final pct = (progress * 100).toInt();
 
@@ -754,15 +735,15 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
             children: [
               Text(
                 'GPA',
-                style: theme.typography.body.md.copyWith(
+                style: theme.textStyles.main.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 '${status.gpa.toStringAsFixed(2)} / 5.0',
-                style: theme.typography.bodySmall.copyWith(
-                  color: theme.colors.mutedForeground,
+                style: theme.textStyles.body2.copyWith(
+                  color: theme.colors.onSurfaceSecondary,
                 ),
               ),
             ],
@@ -771,11 +752,11 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
         _RingProgress(
           progress: progress,
           size: 36,
-          trackColor: theme.colors.border,
+          trackColor: theme.colors.dividerLine,
           color: theme.colors.primary,
           center: Text(
             '$pct%',
-            style: theme.typography.bodySmall.copyWith(
+            style: theme.textStyles.body2.copyWith(
               fontWeight: FontWeight.w600,
               fontSize: 9,
             ),
@@ -882,7 +863,7 @@ class _AcademicCategoryNode extends StatefulWidget {
   });
 
   final AcademicCategory category;
-  final FThemeData theme;
+  final MiuixThemeData theme;
   final int depth;
   final bool isLast;
   final bool expanded;
@@ -925,9 +906,9 @@ class _AcademicCategoryNodeState extends State<_AcademicCategoryNode> {
                     duration: const Duration(milliseconds: 150),
                     curve: Curves.easeOut,
                     child: Icon(
-                      FLucideIcons.chevronRight,
+                      LucideIcons.chevronRight,
                       size: 18,
-                      color: theme.colors.mutedForeground,
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                   )
                 : hasCourses
@@ -950,7 +931,7 @@ class _AcademicCategoryNodeState extends State<_AcademicCategoryNode> {
               children: [
                 Text(
                   noRequirement && !hasCourses ? '${cat.name}[无需]' : cat.name,
-                  style: theme.typography.body.md.copyWith(
+                  style: theme.textStyles.main.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -958,8 +939,8 @@ class _AcademicCategoryNodeState extends State<_AcademicCategoryNode> {
                   const SizedBox(height: 2),
                   Text(
                     '已${_fmtNum(cat.earnedCredits)} / 需${_fmtNum(cat.reqCredits)}',
-                    style: theme.typography.bodySmall.copyWith(
-                      color: theme.colors.mutedForeground,
+                    style: theme.textStyles.body2.copyWith(
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                   ),
                 ],
@@ -970,11 +951,11 @@ class _AcademicCategoryNodeState extends State<_AcademicCategoryNode> {
             _RingProgress(
               progress: progress,
               size: 30,
-              trackColor: theme.colors.border,
+              trackColor: theme.colors.dividerLine,
               color: theme.colors.primary,
               center: Text(
                 '$pct%',
-                style: theme.typography.bodySmall.copyWith(
+                style: theme.textStyles.body2.copyWith(
                   fontWeight: FontWeight.w600,
                   fontSize: 8,
                 ),
@@ -1003,7 +984,7 @@ class _AcademicCategoryNodeState extends State<_AcademicCategoryNode> {
                         width: _treeGutter,
                         child: CustomPaint(
                           painter: _AcademicTreeElbowPainter(
-                            color: theme.colors.border,
+                            color: theme.colors.dividerLine,
                             isLast: widget.isLast,
                             branch: hasChildren && expanded,
                           ),
@@ -1027,7 +1008,7 @@ class _AcademicCategoryNodeState extends State<_AcademicCategoryNode> {
                         ? null
                         : CustomPaint(
                             painter: _AcademicTreeLinePainter(
-                              theme.colors.border,
+                              theme.colors.dividerLine,
                             ),
                           ),
                   ),
@@ -1149,7 +1130,7 @@ class _AcademicCourseTable extends StatefulWidget {
   const _AcademicCourseTable({required this.courses, required this.theme});
 
   final List<AcademicCourse> courses;
-  final FThemeData theme;
+  final MiuixThemeData theme;
 
   @override
   State<_AcademicCourseTable> createState() => _AcademicCourseTableState();
@@ -1226,8 +1207,8 @@ class _AcademicCourseTableState extends State<_AcademicCourseTable> {
   @override
   Widget build(BuildContext context) {
     final theme = widget.theme;
-    final cellBorder = theme.colors.border.withValues(alpha: 0.55);
-    final rowBorder = theme.colors.border.withValues(alpha: 0.7);
+    final cellBorder = theme.colors.dividerLine.withValues(alpha: 0.55);
+    final rowBorder = theme.colors.dividerLine.withValues(alpha: 0.7);
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -1235,14 +1216,11 @@ class _AcademicCourseTableState extends State<_AcademicCourseTable> {
         children: [
           SizedBox(
             height: _tableHeight(constraints),
-            child: Scrollbar(
+            child: AppScrollbar(
               controller: _horizontalController,
-              thumbVisibility: true,
-              scrollbarOrientation: ScrollbarOrientation.bottom,
-              child: Scrollbar(
+              horizontal: true,
+              child: AppScrollbar(
                 controller: _verticalController,
-                thumbVisibility: true,
-                scrollbarOrientation: ScrollbarOrientation.right,
                 child: TableView.builder(
                   verticalDetails: ScrollableDetails.vertical(
                     controller: _verticalController,
@@ -1265,8 +1243,10 @@ class _AcademicCourseTableState extends State<_AcademicCourseTable> {
                     extent: const FixedTableSpanExtent(_rowHeight),
                     backgroundDecoration: TableSpanDecoration(
                       color: index == 0
-                          ? theme.colors.muted
-                          : theme.colors.muted.withValues(alpha: 0.28),
+                          ? theme.colors.secondaryContainer
+                          : theme.colors.secondaryContainer.withValues(
+                              alpha: 0.28,
+                            ),
                     ),
                     foregroundDecoration: TableSpanDecoration(
                       border: TableSpanBorder(
@@ -1297,10 +1277,10 @@ class _AcademicCourseTableState extends State<_AcademicCourseTable> {
                             textAlign: header
                                 ? TextAlign.center
                                 : TextAlign.start,
-                            style: theme.typography.bodySmall.copyWith(
+                            style: theme.textStyles.body2.copyWith(
                               color: header
-                                  ? theme.colors.foreground
-                                  : theme.colors.mutedForeground,
+                                  ? theme.colors.onSurface
+                                  : theme.colors.onSurfaceSecondary,
                               fontWeight: header
                                   ? FontWeight.w700
                                   : FontWeight.normal,

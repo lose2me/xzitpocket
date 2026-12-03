@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 
 import '../../models/app_settings.dart';
 import '../../providers/app_settings_provider.dart';
@@ -78,14 +79,14 @@ class _CourseReminderSettingsPageState
           const ProfileSectionLabel(title: '上课提醒'),
           ProfileSettingsGroup(
             children: [
-              ProfileSettingsCheckboxTile(
-                icon: FLucideIcons.bell,
+              ProfileSettingsSwitchTile(
+                icon: LucideIcons.bell,
                 title: '开启课程提醒',
                 value: settings.courseReminderEnabled,
                 onChange: _setCourseReminderEnabled,
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.clock3,
+                icon: LucideIcons.clock3,
                 title: '提前提醒时间',
                 value: '${settings.courseReminderMinutes} 分钟',
                 onTap: () => _openMinutesSheet(
@@ -94,8 +95,8 @@ class _CourseReminderSettingsPageState
                   settings.courseReminderMinutes,
                 ),
               ),
-              ProfileSettingsCheckboxTile(
-                icon: FLucideIcons.watch,
+              ProfileSettingsSwitchTile(
+                icon: LucideIcons.watch,
                 title: '兼容穿戴设备通知',
                 value: settings.wearableNotificationCompatibility,
                 onChange: _setWearableCompatibility,
@@ -111,7 +112,7 @@ class _CourseReminderSettingsPageState
           ProfileSettingsGroup(
             children: [
               ProfileSettingsTile(
-                icon: FLucideIcons.bell,
+                icon: LucideIcons.bell,
                 title: '通知权限',
                 value: _permissionStatus == null
                     ? '检查中'
@@ -122,7 +123,7 @@ class _CourseReminderSettingsPageState
                 },
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.alarmClock,
+                icon: LucideIcons.alarmClock,
                 title: '精确闹钟权限',
                 value: _permissionStatus == null
                     ? '检查中'
@@ -133,7 +134,7 @@ class _CourseReminderSettingsPageState
                 },
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.bellOff,
+                icon: LucideIcons.bellOff,
                 title: '勿扰模式权限',
                 value: _permissionStatus == null
                     ? '检查中'
@@ -144,14 +145,14 @@ class _CourseReminderSettingsPageState
                 },
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.smartphone,
+                icon: LucideIcons.smartphone,
                 title: '后台运行和自启',
                 value: '系统设置',
                 onTap:
                     NativeAutomationService.openBackgroundAndAutostartSettings,
               ),
               ProfileSettingsTile(
-                icon: FLucideIcons.battery,
+                icon: LucideIcons.battery,
                 title: '忽略电池优化',
                 value: _permissionStatus == null
                     ? '检查中'
@@ -170,7 +171,7 @@ class _CourseReminderSettingsPageState
           ProfileSettingsGroup(
             children: [
               ProfileSettingsChoiceTile<ClassAutomationMode>(
-                icon: FLucideIcons.bellOff,
+                icon: LucideIcons.bellOff,
                 title: '课堂勿扰',
                 value: settings.classAutomationMode,
                 options: const [

@@ -1,9 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 
 import '../../models/book_list.dart';
 import '../../services/auth_service.dart';
@@ -75,13 +80,6 @@ class _BookListPageState extends ConsumerState<BookListPage> {
         ).toJson(),
       ),
     );
-  }
-
-  String _optionLabel(String key) {
-    for (final option in _semesterOptions) {
-      if (option.key == key) return option.label;
-    }
-    return _semesterOptions.first.label;
   }
 
   Future<void> _selectSemester(String? key) async {
@@ -163,13 +161,14 @@ class _BookListPageState extends ConsumerState<BookListPage> {
     final result = _result;
     return AppPage(
       title: '教材查询',
+      onRefresh: _refresh,
+      refreshing: _loading,
       child: result == null && _loading
           ? _buildSkeleton()
           : result == null || result.isEmpty
           ? AppPageBody(
               maxWidth: AppLayout.resultMaxWidth,
               pageGutter: true,
-              onRefresh: _refresh,
               child: Column(
                 children: [
                   if (_selectedSemester != null)
@@ -179,7 +178,7 @@ class _BookListPageState extends ConsumerState<BookListPage> {
                     ),
                   const Expanded(
                     child: AppStateView(
-                      icon: FLucideIcons.bookOpen,
+                      icon: LucideIcons.bookOpen,
                       title: '暂未查询到相关教材',
                     ),
                   ),
@@ -189,7 +188,6 @@ class _BookListPageState extends ConsumerState<BookListPage> {
           : AppPageListView(
               maxWidth: AppLayout.resultMaxWidth,
               bottomPadding: AppSpacing.xxl,
-              onRefresh: _refresh,
               children: [
                 if (_selectedSemester != null) ...[
                   _buildSemesterSelector(),
@@ -200,8 +198,8 @@ class _BookListPageState extends ConsumerState<BookListPage> {
                   child: Text(
                     '共 ${result.items.length} 本教材',
                     textAlign: TextAlign.center,
-                    style: context.theme.typography.bodySmall.copyWith(
-                      color: context.theme.colors.mutedForeground,
+                    style: context.theme.textStyles.body2.copyWith(
+                      color: context.theme.colors.onSurfaceSecondary,
                     ),
                   ),
                 ),
@@ -254,16 +252,14 @@ class _BookListPageState extends ConsumerState<BookListPage> {
     final selectedKey = _selectedSemester!.key;
     return SizedBox(
       width: double.infinity,
-      child: FSelect<String>.rich(
-        control: FSelectControl.lifted(
-          value: selectedKey,
-          onChange: _selectSemester,
+      child: MiuixWindowDropdownPreference(
+        title: '学期',
+        items: [for (final option in _semesterOptions) option.label],
+        selectedIndex: _semesterOptions.indexWhere(
+          (option) => option.key == selectedKey,
         ),
-        format: _optionLabel,
-        children: [
-          for (final option in _semesterOptions)
-            FSelectItem.item(title: Text(option.label), value: option.key),
-        ],
+        onSelectedIndexChange: (index) =>
+            _selectSemester(_semesterOptions[index].key),
       ),
     );
   }
@@ -280,7 +276,7 @@ class _BookListPageState extends ConsumerState<BookListPage> {
               '《${item.textbookName}》',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.typography.tileTitle.copyWith(
+              style: theme.textStyles.title4.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -479,7 +475,7 @@ class _CourseTag extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: theme.typography.badge.copyWith(
+        style: theme.textStyles.footnote2.copyWith(
           color: theme.colors.primary,
           fontWeight: FontWeight.w500,
         ),
@@ -502,14 +498,14 @@ class _TextbookTag extends StatelessWidget {
         vertical: AppSpacing.micro,
       ),
       decoration: BoxDecoration(
-        color: theme.colors.muted,
+        color: theme.colors.secondaryContainer,
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         label,
-        style: theme.typography.badge.copyWith(
+        style: theme.textStyles.footnote2.copyWith(
           fontWeight: FontWeight.w400,
-          color: theme.colors.mutedForeground,
+          color: theme.colors.onSurfaceSecondary,
         ),
       ),
     );

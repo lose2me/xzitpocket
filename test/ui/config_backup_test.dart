@@ -1,11 +1,13 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:xzitpocket/ui/app_theme.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
-import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xzitpocket/models/course.dart';
 import 'package:xzitpocket/models/school_calendar.dart';
@@ -19,7 +21,6 @@ import 'package:xzitpocket/providers/secondary_schedule_provider.dart';
 import 'package:xzitpocket/services/course_storage.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/ui/app_components.dart';
-import 'package:xzitpocket/ui/app_theme.dart';
 import 'package:xzitpocket/widgets/week_header.dart';
 
 void main() {
@@ -68,7 +69,7 @@ void main() {
       expect(find.text('云端课程有所调整，建议重建课表'), findsOneWidget);
       expect(
         find.byWidgetPredicate(
-          (widget) => widget is AppIconButton && widget.icon == FLucideIcons.x,
+          (widget) => widget is AppIconButton && widget.icon == LucideIcons.x,
         ),
         findsNothing,
       );
@@ -177,11 +178,10 @@ void main() {
       final toggleButton = find.byWidgetPredicate(
         (widget) =>
             widget is AppIconButton &&
-            widget.icon == FLucideIcons.arrowLeftRight,
+            widget.icon == LucideIcons.arrowLeftRight,
       );
       expect(toggleButton, findsOneWidget);
-      // The old sync button is gone; syncing is triggered by pull-to-refresh.
-      expect(find.byIcon(FLucideIcons.refreshCw), findsNothing);
+      expect(find.byType(AppRefreshAction), findsOneWidget);
       expect(find.byType(PageView), findsOneWidget);
       final header = tester.widget<WeekHeader>(find.byType(WeekHeader));
       header.onToggleSchedule!();
@@ -236,15 +236,7 @@ void main() {
 Widget _app(ProviderContainer container, Widget child) =>
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(
-        localizationsDelegates: FLocalizations.localizationsDelegates,
-        supportedLocales: FLocalizations.supportedLocales,
-        builder: (context, child) => FTheme(
-          data: AppTheme.light,
-          child: FTooltipGroup(child: child!),
-        ),
-        home: child,
-      ),
+      child: AppView(home: child),
     );
 
 Course _course(

@@ -2,9 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 
 import '../../services/cas_service.dart';
@@ -121,18 +126,19 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
   Widget build(BuildContext context) {
     final detail = _detail;
     // The named page asks for the skeleton while refreshing, not just on the
-    // first load, so every pull replaces the timeline with placeholders.
+    // first load, so each refresh replaces the timeline with placeholders.
     return AppPage(
       title: '报修进度',
+      onRefresh: _load,
+      refreshing: _isRefreshing,
       child: detail == null || _isRefreshing
           ? AppPageBody(
               maxWidth: AppLayout.resultMaxWidth,
               safeArea: false,
               pageGutter: true,
-              onRefresh: _load,
               child: detail == null && _error != null
                   ? AppStateView(
-                      icon: FLucideIcons.circleAlert,
+                      icon: LucideIcons.circleAlert,
                       title: _error!,
                       destructive: true,
                     )
@@ -171,13 +177,12 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
         maxWidth: AppLayout.resultMaxWidth,
         safeArea: false,
         pageGutter: true,
-        onRefresh: _load,
         child: Column(
           children: [
             if (name.isNotEmpty) _buildName(name, topPadding: AppSpacing.lg),
             const Expanded(
               child: AppStateView(
-                icon: FLucideIcons.listChecks,
+                icon: LucideIcons.listChecks,
                 title: '暂无流程记录',
               ),
             ),
@@ -189,7 +194,6 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
       maxWidth: AppLayout.resultMaxWidth,
       topPadding: AppSpacing.lg,
       bottomPadding: AppSpacing.xxl,
-      onRefresh: _load,
       children: [
         if (name.isNotEmpty) _buildName(name),
         for (var i = 0; i < detail.steps.length; i++)
@@ -208,7 +212,7 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
       textAlign: TextAlign.center,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: context.theme.typography.body.lg,
+      style: context.theme.textStyles.title4,
     ),
   );
 }
@@ -236,7 +240,7 @@ class _SkeletonProcessStep extends StatelessWidget {
                   Expanded(
                     child: Container(
                       width: 1,
-                      color: context.theme.colors.border,
+                      color: context.theme.colors.dividerLine,
                     ),
                   ),
               ],
@@ -286,7 +290,7 @@ class _ProcessStepTile extends StatelessWidget {
     final theme = context.theme;
     final color = step.current
         ? theme.colors.primary
-        : theme.colors.mutedForeground;
+        : theme.colors.onSurfaceSecondary;
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,7 +303,9 @@ class _ProcessStepTile extends StatelessWidget {
                   padding: const EdgeInsets.only(top: AppSpacing.micro),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: step.current ? color : theme.colors.muted,
+                      color: step.current
+                          ? color
+                          : theme.colors.secondaryContainer,
                       shape: BoxShape.circle,
                     ),
                     child: SizedBox(
@@ -318,7 +324,7 @@ class _ProcessStepTile extends StatelessWidget {
                 ),
                 if (!isLast)
                   Expanded(
-                    child: Container(width: 1, color: theme.colors.border),
+                    child: Container(width: 1, color: theme.colors.dividerLine),
                   ),
               ],
             ),
@@ -340,9 +346,9 @@ class _ProcessStepTile extends StatelessWidget {
                           child: Text(
                             step.time,
                             textAlign: TextAlign.end,
-                            style: theme.typography.caption.copyWith(
+                            style: theme.textStyles.footnote1.copyWith(
                               height: 1.1,
-                              color: theme.colors.mutedForeground,
+                              color: theme.colors.onSurfaceSecondary,
                             ),
                           ),
                         ),
@@ -356,8 +362,8 @@ class _ProcessStepTile extends StatelessWidget {
                           step.operatorName,
                           step.note,
                         ].where((value) => value.trim().isNotEmpty).join(' · '),
-                        style: theme.typography.bodySmall.copyWith(
-                          color: theme.colors.mutedForeground,
+                        style: theme.textStyles.body2.copyWith(
+                          color: theme.colors.onSurfaceSecondary,
                         ),
                       ),
                     ),
@@ -394,19 +400,21 @@ class _RepairImageThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FTappable(
-      onPress: () => _showRepairImage(context, url),
+    return MiuixPressable(
+      onPressed: () => _showRepairImage(context, url),
       child: Image.network(
         url,
         width: 96,
         height: 96,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => DecoratedBox(
-          decoration: BoxDecoration(color: context.theme.colors.muted),
+          decoration: BoxDecoration(
+            color: context.theme.colors.secondaryContainer,
+          ),
           child: const SizedBox(
             width: 96,
             height: 96,
-            child: Icon(FLucideIcons.imageOff),
+            child: Icon(LucideIcons.imageOff),
           ),
         ),
       ),
@@ -493,7 +501,7 @@ class _RepairImageOverlayState extends State<_RepairImageOverlay> {
                     widget.url,
                     fit: BoxFit.contain,
                     errorBuilder: (_, _, _) => const AppStateView(
-                      icon: FLucideIcons.imageOff,
+                      icon: LucideIcons.imageOff,
                       title: '图片加载失败',
                     ),
                   ),
@@ -514,7 +522,7 @@ class _RepairImageOverlayState extends State<_RepairImageOverlay> {
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: AppIconButton(
-                  icon: FLucideIcons.download,
+                  icon: LucideIcons.download,
                   tooltip: '保存到相册',
                   iconColor: const Color(0xFFFFFFFF),
                   onPress: _save,

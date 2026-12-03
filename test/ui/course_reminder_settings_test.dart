@@ -1,16 +1,15 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xzitpocket/models/app_settings.dart';
-import 'package:xzitpocket/pages/timetable/course_picker_sheet.dart';
 import 'package:xzitpocket/pages/profile/course_reminder_settings_page.dart';
 import 'package:xzitpocket/providers/app_settings_provider.dart';
 import 'package:xzitpocket/providers/config_provider.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/ui/app_theme.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 const _appBridge = MethodChannel('live.xuda.xzitpocket/app_bridge');
 
@@ -44,8 +43,6 @@ void main() {
   testWidgets('missing permissions cannot select reminders or class dnd', (
     tester,
   ) async {
-    // The 课堂勿扰 row opens the same wheel picker as 选择星期; its selection is
-    // committed when 确定 is pressed.
     final container = await _pumpPage(tester);
     addTearDown(container.dispose);
 
@@ -55,7 +52,7 @@ void main() {
     expect(container.read(appSettingsProvider).courseReminderEnabled, isFalse);
 
     // The section label carries the same text, so target the settings row.
-    final row = find.widgetWithText(FTile, '课堂勿扰');
+    final row = find.widgetWithText(MiuixWindowDropdownPreference, '课堂勿扰');
     await tester.dragUntilVisible(
       row,
       find.byType(ListView),
@@ -63,8 +60,9 @@ void main() {
     );
     await tester.tap(row);
     await tester.pumpAndSettle();
-    expect(find.byType(CourseWheelPickerSheet), findsOneWidget);
-    await tester.tap(find.text('确定'));
+    final mode = find.text('下课后恢复').last;
+    expect(mode, findsOneWidget);
+    await tester.tap(mode);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(
@@ -99,15 +97,7 @@ Future<ProviderContainer> _pumpPage(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(
-        localizationsDelegates: FLocalizations.localizationsDelegates,
-        supportedLocales: FLocalizations.supportedLocales,
-        builder: (context, child) => FTheme(
-          data: AppTheme.light,
-          child: FToaster(child: child!),
-        ),
-        home: const CourseReminderSettingsPage(),
-      ),
+      child: AppView(home: const CourseReminderSettingsPage()),
     ),
   );
   await tester.pump();

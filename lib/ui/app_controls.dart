@@ -1,51 +1,150 @@
-import 'dart:math' as math;
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show Material, MaterialType;
+import 'package:flutter_miuix/miuix.dart';
+
+import 'app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
 
 import 'app_colors.dart';
 import 'app_tokens.dart';
 
-class AppIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onPress;
-  final String tooltip;
-  final Color? iconColor;
-  final FButtonVariant variant;
-  final FButtonSizeVariant size;
-  final bool loading;
+enum AppButtonVariant { primary, secondary, outline, ghost, destructive }
 
+enum AppButtonSize { xs, sm, md }
+
+class AppButton extends StatelessWidget {
+  const AppButton({
+    super.key,
+    required this.onPress,
+    required this.child,
+    this.prefix,
+    this.suffix,
+    this.mainAxisSize = MainAxisSize.min,
+    this.variant = AppButtonVariant.primary,
+    this.size = AppButtonSize.md,
+  });
+
+  final VoidCallback? onPress;
+  final Widget child;
+  final Widget? prefix;
+  final Widget? suffix;
+  final MainAxisSize mainAxisSize;
+  final AppButtonVariant variant;
+  final AppButtonSize size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.theme.colors;
+    final buttonColors = switch (variant) {
+      .primary => MiuixButtonDefaults.buttonColorsPrimary(context),
+
+      .secondary || .outline => null,
+      .ghost => MiuixButtonColors(
+        color: const Color(0x00000000),
+        disabledColor: const Color(0x00000000),
+        contentColor: colors.primary,
+        disabledContentColor: colors.disabledOnSurface,
+      ),
+      .destructive => MiuixButtonColors(
+        color: colors.errorContainer,
+        disabledColor: colors.disabledSecondary,
+        contentColor: colors.onErrorContainer,
+        disabledContentColor: colors.disabledOnSurface,
+      ),
+    };
+    final compact = size != AppButtonSize.md;
+    return MiuixButton(
+      onPressed: onPress,
+      colors: buttonColors,
+      insideMargin: compact
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
+          : MiuixButtonDefaults.insideMargin,
+      child: prefix == null && suffix == null
+          ? child
+          : Row(
+              mainAxisSize: mainAxisSize,
+              children: [
+                if (prefix != null) ...[
+                  prefix!,
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                Flexible(child: child),
+                if (suffix != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  suffix!,
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+class AppIconButton extends StatelessWidget {
   const AppIconButton({
     super.key,
     required this.icon,
     required this.onPress,
     required this.tooltip,
     this.iconColor,
-    this.variant = FButtonVariant.ghost,
-    this.size = FButtonSizeVariant.sm,
+    this.variant = AppButtonVariant.ghost,
+    this.size = AppButtonSize.sm,
     this.loading = false,
   });
 
+  final IconData icon;
+  final VoidCallback? onPress;
+  final String tooltip;
+  final Color? iconColor;
+  final AppButtonVariant variant;
+  final AppButtonSize size;
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
-    final button = FButton.icon(
-      onPress: loading ? null : onPress,
-      variant: variant,
-      size: size,
-      semanticsLabel: tooltip,
-      child: loading
-          ? const FCircularProgress(size: FCircularProgressSizeVariant.sm)
-          : Icon(icon, color: iconColor),
-    );
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-      child: FTooltip(
-        tipBuilder: (context, controller) => Text(tooltip),
-        child: button,
+    final colors = context.theme.colors;
+    final tint =
+        iconColor ??
+        switch (variant) {
+          .destructive => colors.onErrorContainer,
+          .primary => colors.onPrimary,
+          _ => onPress == null ? colors.disabledOnSurface : colors.onSurface,
+        };
+    return AppTooltip(
+      message: tooltip,
+      child: MiuixIconButton(
+        onPressed: loading ? null : onPress,
+        backgroundColor: switch (variant) {
+          .destructive => colors.errorContainer,
+          .primary => colors.primary,
+          .outline || .secondary => colors.secondaryContainer,
+          .ghost => null,
+        },
+        child: loading
+            ? const MiuixCircularProgressIndicator(size: 20)
+            : MiuixIcon(icon: icon, tint: tint, size: size == .xs ? 18 : null),
       ),
     );
   }
+}
+
+class AppTooltip extends StatelessWidget {
+  const AppTooltip({super.key, required this.message, required this.child});
+
+  final String message;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MiuixTooltipBox(
+    semanticLabel: message,
+    tooltip: (context, scope) =>
+        MiuixPlainTooltip(scope: scope, child: Text(message)),
+    child: child,
+  );
 }
 
 /// 状态标签：小号深色/浅色字 + 语义底色（暗色模式自动跟随）。
@@ -63,22 +162,14 @@ class AppStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
     final style = appStatusStyle(context, status);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.micro,
-      ),
-      decoration: BoxDecoration(
-        color: color ?? style.background,
-        borderRadius: BorderRadius.circular(4),
-      ),
+    return MiuixBadge(
+      containerColor: color ?? style.background,
+      contentColor: style.foreground,
       child: Text(
         suffix == null || suffix!.isEmpty ? status : '$status $suffix',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: theme.typography.badge.copyWith(color: style.foreground),
       ),
     );
   }
@@ -91,7 +182,7 @@ class AppStatusChip extends StatelessWidget {
   String status,
 ) {
   final colors = context.theme.colors;
-  final semantic = colors.semantic;
+  final semantic = context.theme.semantic;
   return switch (status) {
     '已完工' || '已关闭' || '已评价' || '已完成' || '已结束' || '已截止' => (
       background: semantic.successContainer,
@@ -108,11 +199,11 @@ class AppStatusChip extends StatelessWidget {
     '已上传照片' ||
     '已上传图片' ||
     '待接单' ||
-    '未开始' => (background: colors.muted, foreground: colors.mutedForeground),
-    _ => (
-      background: colors.destructive,
-      foreground: colors.destructiveForeground,
+    '未开始' => (
+      background: colors.secondaryContainer,
+      foreground: colors.onSurfaceSecondary,
     ),
+    _ => (background: colors.error, foreground: colors.onError),
   };
 }
 
@@ -126,128 +217,14 @@ class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.padding = MiuixBasicComponentDefaults.insideMargin,
     this.onPress,
   });
 
   @override
-  Widget build(BuildContext context) {
-    Widget card = FCard(
-      child: Padding(padding: padding, child: child),
-    );
-    if (onPress != null) {
-      card = FTappable(
-        onPress: onPress,
-        behavior: HitTestBehavior.opaque,
-        child: card,
-      );
-    }
-    return card;
-  }
+  Widget build(BuildContext context) =>
+      MiuixCard(insideMargin: padding, onPressed: onPress, child: child);
 }
-
-/// 虚线描边的次级入口按钮（错题集/收藏集等）。
-class AppDashedButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPress;
-
-  const AppDashedButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onPress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    final enabled = onPress != null;
-    final color = enabled ? theme.colors.primary : theme.colors.mutedForeground;
-    return FTappable(
-      onPress: onPress,
-      child: CustomPaint(
-        painter: DashedBorderPainter(
-          color: color.withValues(alpha: enabled ? 0.5 : 0.3),
-          radius: 12,
-        ),
-        child: SizedBox(
-          height: 38,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: AppSpacing.sm),
-              Text(label, style: theme.typography.label.copyWith(color: color)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class DashedBorderPainter extends CustomPainter {
-  final Color color;
-  final double radius;
-
-  const DashedBorderPainter({required this.color, this.radius = 12});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const strokeWidth = 1.2;
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-    // Inset the path by half the stroke so the top/left edge is not clipped
-    // by the CustomPaint bounds.
-    const inset = strokeWidth / 2;
-    final rect = Rect.fromLTWH(
-      inset,
-      inset,
-      math.max(0, size.width - strokeWidth),
-      math.max(0, size.height - strokeWidth),
-    );
-    final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
-    const dash = 5.0;
-    const gap = 4.0;
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        canvas.drawPath(
-          metric.extractPath(
-            distance,
-            math.min(distance + dash, metric.length),
-          ),
-          paint,
-        );
-        distance += dash + gap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant DashedBorderPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.radius != radius;
-}
-
-/// 把搜索命中的关键词用主题色标出来，其余文字保持原样式。
-/// 验证码输入框的统一样式：格子之间留 8px 空隙（forui 没有直接的间距参数，
-/// 用一个高度为 0 的分隔符占位），每格自带圆角描边。
-const appOtpFieldStyle = FOtpFieldStyleDelta.delta(
-  dividerPadding: EdgeInsetsGeometryDelta.value(EdgeInsets.zero),
-  dividerSize: Size(8, 0),
-);
-
-/// 生成 [FOtpController] 的默认内容：`count` 个格子，格间带占位分隔符。
-List<Widget> appOtpChildren({int count = 6}) => [
-  for (var index = 0; index < count; index++) ...[
-    if (index > 0) const FOtpDivider(),
-    const FOtpItem(),
-  ],
-];
 
 class AppHighlightedText extends StatelessWidget {
   final String text;
@@ -306,6 +283,8 @@ class AppHighlightedText extends StatelessWidget {
   }
 }
 
+enum AppFieldSize { sm, md }
+
 class AppTextField extends StatelessWidget {
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -330,8 +309,9 @@ class AppTextField extends StatelessWidget {
   final int? maxLines;
   final int? maxLength;
   final bool clearable;
-  final FTextFieldSizeVariant size;
-  final FTextFieldStyleDelta style;
+  final AppFieldSize size;
+  final bool inline;
+  final Iterable<String>? autofillHints;
 
   const AppTextField({
     super.key,
@@ -358,42 +338,174 @@ class AppTextField extends StatelessWidget {
     this.maxLines = 1,
     this.maxLength,
     this.clearable = false,
-    this.size = FTextFieldSizeVariant.md,
-    this.style = const FTextFieldStyleDelta.context(),
+    this.size = AppFieldSize.md,
+    this.inline = false,
+    this.autofillHints,
   });
 
   @override
-  Widget build(BuildContext context) => FTextField(
-    size: size,
-    style: style,
-    control: FTextFieldControl.managed(
-      controller: controller,
-      onChange: onChanged == null ? null : (value) => onChanged!(value.text),
-    ),
-    label: label == null ? null : Text(label!),
-    hint: hint,
-    description: description == null ? null : Text(description!),
-    prefixBuilder: _iconBuilder(prefix),
-    suffixBuilder: _iconBuilder(suffix),
-    keyboardType: keyboardType,
-    textInputAction: textInputAction,
-    inputFormatters: inputFormatters,
-    textCapitalization: textCapitalization,
-    textAlign: textAlign,
-    focusNode: focusNode,
-    onSubmit: onSubmitted,
-    onTap: onTap,
-    readOnly: readOnly,
-    enabled: enabled,
-    obscureText: obscureText,
-    expands: expands,
-    minLines: minLines,
-    maxLines: maxLines,
-    maxLength: maxLength,
-    clearable: clearable
-        ? (value) => value.text.isNotEmpty
-        : FTextField.defaultClearable,
-  );
+  Widget build(BuildContext context) {
+    final theme = context.theme;
+    final colors = theme.colors;
+    final compact = size == AppFieldSize.sm;
+    final margin = inline
+        ? const EdgeInsets.symmetric(horizontal: 4, vertical: 4)
+        : compact
+        ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+        : MiuixTextFieldDefaults.insideMargin;
+    if (readOnly && onTap != null) {
+      final value = controller?.text ?? '';
+
+      return MiuixArrowPreference(
+        title: label ?? (value.isEmpty ? hint ?? '' : value),
+        summary: label == null ? null : (value.isEmpty ? hint : value),
+        insideMargin: margin,
+        startAction: prefix,
+        endActions: suffix == null ? null : [suffix!],
+        onClick: enabled ? onTap : null,
+        enabled: enabled,
+      );
+    }
+    final inputColors = MiuixTextFieldDefaults.textFieldColors(context);
+    final needsInputOptions =
+        inputFormatters != null ||
+        maxLength != null ||
+        autofillHints != null ||
+        expands ||
+        textAlign != TextAlign.start;
+    final Widget field;
+    if (needsInputOptions) {
+      // The upstream field does not yet expose these EditableText options.
+      field = MiuixSurface(
+        color: inline ? const Color(0x00000000) : inputColors.backgroundColor,
+        cornerRadius: MiuixTextFieldDefaults.cornerRadius,
+        child: CupertinoTextField(
+          controller: controller,
+          focusNode: focusNode,
+          decoration: null,
+          padding: margin,
+          placeholder: hint ?? label,
+          placeholderStyle: theme.textStyles.main.copyWith(
+            color: inputColors.labelColor,
+          ),
+          style: theme.textStyles.main.copyWith(color: colors.onSurface),
+          cursorColor: colors.primary,
+          prefix: prefix,
+          suffix: suffix,
+          clearButtonMode: clearable
+              ? OverlayVisibilityMode.editing
+              : OverlayVisibilityMode.never,
+          enabled: enabled,
+          readOnly: readOnly,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          textCapitalization: textCapitalization,
+          textAlign: textAlign,
+          inputFormatters: inputFormatters,
+          autofillHints: autofillHints,
+          maxLength: maxLength,
+          expands: expands,
+          maxLines: maxLines,
+          minLines: minLines,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+          onTap: onTap,
+        ),
+      );
+    } else {
+      final Widget? trailing =
+          suffix ??
+          (clearable && controller != null
+              ? ListenableBuilder(
+                  listenable: controller!,
+                  builder: (context, _) => controller!.text.isEmpty
+                      ? const SizedBox(width: AppSpacing.lg)
+                      : AppIconButton(
+                          icon: LucideIcons.x,
+                          onPress: () {
+                            controller!.clear();
+                            onChanged?.call('');
+                          },
+                          tooltip: '清除',
+                        ),
+                )
+              : null);
+      // MiuixTextField embeds the SDK's editor, which needs a transparent host.
+      field = Material(
+        type: MaterialType.transparency,
+        child: MiuixTextField(
+          controller: controller,
+          focusNode: focusNode,
+          label: label ?? hint ?? '',
+          useLabelAsPlaceholder: label == null && hint != null,
+          leadingIcon: prefix == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: prefix,
+                ),
+          trailingIcon: trailing == null
+              ? null
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: MiuixIconButtonDefaults.minHeight,
+                  ),
+                  child: Align(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: trailing,
+                    ),
+                  ),
+                ),
+          insideMargin: trailing == null || inline
+              ? margin
+              : margin.copyWith(top: 8, bottom: 8),
+          colors: inline
+              ? MiuixTextFieldColors(
+                  backgroundColor: const Color(0x00000000),
+                  labelColor: inputColors.labelColor,
+                  borderColor: const Color(0x00000000),
+                )
+              : inputColors,
+          enabled: enabled,
+          readOnly: readOnly,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          textCapitalization: textCapitalization,
+          singleLine: maxLines == 1,
+          maxLines: maxLines,
+          minLines: minLines,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+        ),
+      );
+    }
+    if (label == null && description == null) return field;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null && needsInputOptions) ...[
+          Text(label!, style: theme.textStyles.body2),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        field,
+        if (description != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            description!,
+            style: theme.textStyles.footnote1.copyWith(
+              color: colors.onSurfaceSecondary,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class AppTextFormField extends StatelessWidget {
@@ -421,8 +533,7 @@ class AppTextFormField extends StatelessWidget {
   final int? maxLines;
   final int? maxLength;
   final bool clearable;
-  final FTextFieldSizeVariant size;
-  final FTextFieldStyleDelta style;
+  final AppFieldSize size;
 
   const AppTextFormField({
     super.key,
@@ -450,49 +561,150 @@ class AppTextFormField extends StatelessWidget {
     this.maxLines = 1,
     this.maxLength,
     this.clearable = false,
-    this.size = FTextFieldSizeVariant.md,
-    this.style = const FTextFieldStyleDelta.context(),
+    this.size = AppFieldSize.md,
   });
 
   @override
-  Widget build(BuildContext context) => FTextFormField(
-    size: size,
-    style: style,
-    control: FTextFieldControl.managed(
+  Widget build(BuildContext context) => FormField<String>(
+    initialValue: controller?.text,
+    validator: validator == null
+        ? null
+        : (value) => validator!(controller?.text ?? value),
+    builder: (state) => AppTextField(
       controller: controller,
-      onChange: onChanged == null ? null : (value) => onChanged!(value.text),
+      focusNode: focusNode,
+      label: label,
+      hint: hint,
+      description: state.errorText ?? description,
+      prefix: prefix,
+      suffix: suffix,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      inputFormatters: inputFormatters,
+      textCapitalization: textCapitalization,
+      textAlign: textAlign,
+      onChanged: (value) {
+        state.didChange(value);
+        onChanged?.call(value);
+      },
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      readOnly: readOnly,
+      enabled: enabled,
+      obscureText: obscureText,
+      expands: expands,
+      minLines: minLines,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      clearable: clearable,
+      size: size,
     ),
-    label: label == null ? null : Text(label!),
-    hint: hint,
-    description: description == null ? null : Text(description!),
-    prefixBuilder: _iconBuilder(prefix),
-    suffixBuilder: _iconBuilder(suffix),
-    keyboardType: keyboardType,
-    textInputAction: textInputAction,
-    inputFormatters: inputFormatters,
-    textCapitalization: textCapitalization,
-    textAlign: textAlign,
-    focusNode: focusNode,
-    onSubmit: onSubmitted,
-    validator: validator,
-    onTap: onTap,
-    readOnly: readOnly,
-    enabled: enabled,
-    obscureText: obscureText,
-    expands: expands,
-    minLines: minLines,
-    maxLines: maxLines,
-    maxLength: maxLength,
-    clearable: clearable
-        ? (value) => value.text.isNotEmpty
-        : FTextField.defaultClearable,
   );
 }
 
-FFieldIconBuilder<FTextFieldStyle>? _iconBuilder(Widget? icon) => icon == null
-    ? null
-    : (context, style, variants) =>
-          FTextField.prefixIconBuilder(context, style, variants, icon);
+class AppCodeField extends StatelessWidget {
+  const AppCodeField({
+    super.key,
+    required this.controller,
+    required this.enabled,
+    this.focusNode,
+    this.hint,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters = const [],
+    this.autofillHints,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final FocusNode? focusNode;
+  final String? hint;
+  final bool enabled;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter> inputFormatters;
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) => AppTextField(
+    controller: controller,
+    focusNode: focusNode,
+    hint: hint,
+    enabled: enabled,
+    keyboardType: keyboardType,
+    textCapitalization: textCapitalization,
+    textInputAction: TextInputAction.done,
+    textAlign: TextAlign.center,
+    maxLength: 6,
+    inputFormatters: inputFormatters,
+    autofillHints: autofillHints,
+    onSubmitted: onSubmitted,
+  );
+}
+
+class AppTab {
+  const AppTab({required this.label, required this.child});
+  final String label;
+  final Widget child;
+}
+
+class AppTabs extends StatefulWidget {
+  const AppTabs({
+    super.key,
+    required this.children,
+    this.index,
+    this.onChanged,
+  });
+  final List<AppTab> children;
+  final int? index;
+  final ValueChanged<int>? onChanged;
+
+  @override
+  State<AppTabs> createState() => _AppTabsState();
+}
+
+class _AppTabsState extends State<AppTabs> {
+  int _index = 0;
+  final _visited = <int>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = widget.index ?? _index;
+    _visited.add(selected);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: MiuixTabRow(
+            tabs: [for (final tab in widget.children) tab.label],
+            selectedTabIndex: selected,
+            onTabSelected: (index) {
+              if (widget.index == null) setState(() => _index = index);
+              widget.onChanged?.call(index);
+            },
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Expanded(
+          child: IndexedStack(
+            index: selected,
+            children: [
+              for (var index = 0; index < widget.children.length; index++)
+                if (_visited.contains(index))
+                  TickerMode(
+                    enabled: index == selected,
+                    child: widget.children[index].child,
+                  )
+                else
+                  const SizedBox.shrink(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// 用于底部选项弹窗的单个选项：值、标题、可选副标题与图标。
 class AppOption<T> {
@@ -511,12 +723,7 @@ class AppOption<T> {
   });
 }
 
-/// 美观的选项选择弹窗内容：标题 + 可点选的卡片（图标 / 副标题 / 选中态）。
 class AppOptionSheet<T> extends StatelessWidget {
-  final String title;
-  final T? value;
-  final List<AppOption<T>> options;
-
   const AppOptionSheet({
     super.key,
     required this.title,
@@ -524,121 +731,38 @@ class AppOptionSheet<T> extends StatelessWidget {
     this.value,
   });
 
+  final String title;
+  final T? value;
+  final List<AppOption<T>> options;
+
   @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: double.infinity,
-              child: Center(
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: theme.typography.tileTitle.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MiuixSmallTitle(title),
+        MiuixCard(
+          insideMargin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final option in options)
+                MiuixRadioButtonPreference(
+                  title: option.title,
+                  summary: option.subtitle,
+                  selected: option.value == value,
+                  startAction:
+                      option.leading ??
+                      (option.icon == null
+                          ? null
+                          : MiuixIcon(icon: option.icon)),
+                  radioButtonLocation: MiuixRadioButtonLocation.end,
+                  onClick: () => Navigator.pop(context, option.value),
                 ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            for (final option in options) ...[
-              _AppOptionTile<T>(
-                theme: theme,
-                option: option,
-                selected: option.value == value,
-                onTap: () => Navigator.pop(context, option.value),
-              ),
-              const SizedBox(height: AppSpacing.sm),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AppOptionTile<T> extends StatelessWidget {
-  final FThemeData theme;
-  final AppOption<T> option;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _AppOptionTile({
-    required this.theme,
-    required this.option,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: selected ? theme.colors.secondary : theme.colors.card,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? theme.colors.primary : theme.colors.border,
           ),
         ),
-        child: Row(
-          children: [
-            if (option.leading != null || option.icon != null) ...[
-              option.leading ??
-                  Icon(
-                    option.icon,
-                    size: 22,
-                    color: selected
-                        ? theme.colors.primary
-                        : theme.colors.mutedForeground,
-                  ),
-              const SizedBox(width: AppSpacing.md),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    option.title,
-                    style: theme.typography.body.md.copyWith(
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                  ),
-                  if (option.subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      option.subtitle!,
-                      style: theme.typography.body.sm.copyWith(
-                        color: theme.colors.mutedForeground,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Icon(
-              selected ? FLucideIcons.check : FLucideIcons.circle,
-              size: 20,
-              color: selected ? theme.colors.primary : theme.colors.border,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }

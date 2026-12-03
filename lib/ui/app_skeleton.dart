@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import 'app_theme.dart';
 
 /// A single placeholder block used while remote content is not available yet.
 class AppSkeletonBox extends StatelessWidget {
@@ -18,14 +20,10 @@ class AppSkeletonBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: context.theme.colors.muted,
-        shape: circle ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: circle ? null : BorderRadius.circular(radius),
-      ),
+    return MiuixSurface(
+      color: context.theme.colors.secondaryContainer,
+      cornerRadius: circle ? height / 2 : radius,
+      child: SizedBox(width: width, height: height),
     );
   }
 }
@@ -52,9 +50,7 @@ class _AppSkeletonState extends State<AppSkeleton>
   late final Animation<double> _opacity = Tween<double>(
     begin: 0.42,
     end: 1,
-  ).animate(
-    CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-  );
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
   @override
   void didChangeDependencies() {

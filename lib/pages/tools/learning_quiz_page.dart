@@ -1,8 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:forui/forui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/learning_question.dart';
 import '../../services/learning_repository.dart';
@@ -466,7 +471,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
               child: Text(
                 '选题卡',
                 textAlign: TextAlign.center,
-                style: context.theme.typography.pageTitle,
+                style: context.theme.textStyles.title3,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -493,32 +498,32 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
                       .quizViewedIds(_positionKey)
                       .contains(question.id);
                   final background = _isMemorize && viewed
-                      ? context.theme.colors.semantic.successContainer
+                      ? context.theme.semantic.successContainer
                       : judged
                       ? correct
-                            ? context.theme.colors.semantic.successContainer
-                            : context.theme.colors.destructive.withAlpha(28)
+                            ? context.theme.semantic.successContainer
+                            : context.theme.colors.error.withAlpha(28)
                       : current
-                      ? context.theme.colors.secondary
-                      : context.theme.colors.card;
+                      ? context.theme.colors.primaryContainer
+                      : context.theme.colors.surfaceContainer;
                   final foreground = _isMemorize && viewed
-                      ? context.theme.colors.semantic.onSuccessContainer
+                      ? context.theme.semantic.onSuccessContainer
                       : judged
                       ? correct
-                            ? context.theme.colors.semantic.onSuccessContainer
-                            : context.theme.colors.destructive
+                            ? context.theme.semantic.onSuccessContainer
+                            : context.theme.colors.error
                       : current
                       ? context.theme.colors.primary
-                      : context.theme.colors.mutedForeground;
+                      : context.theme.colors.onSurfaceSecondary;
                   final border = _isMemorize && viewed
-                      ? context.theme.colors.semantic.success
+                      ? context.theme.semantic.success
                       : judged
                       ? correct
-                            ? context.theme.colors.semantic.success
-                            : context.theme.colors.destructive
+                            ? context.theme.semantic.success
+                            : context.theme.colors.error
                       : current
                       ? context.theme.colors.primary
-                      : context.theme.colors.border;
+                      : context.theme.colors.dividerLine;
                   return Semantics(
                     button: true,
                     selected: current,
@@ -541,7 +546,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
                         ),
                         child: Text(
                           '$questionNumber',
-                          style: context.theme.typography.bodySmall.copyWith(
+                          style: context.theme.textStyles.body2.copyWith(
                             color: foreground,
                             fontWeight: FontWeight.w700,
                           ),
@@ -613,22 +618,22 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
           AppOption(
             value: LearningQuizMode.normal,
             title: '顺序刷题',
-            icon: FLucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered,
           ),
           AppOption(
             value: LearningQuizMode.random,
             title: '随机刷题',
-            icon: FLucideIcons.shuffle,
+            icon: LucideIcons.shuffle,
           ),
           AppOption(
             value: LearningQuizMode.memorize,
             title: '背题模式',
-            icon: FLucideIcons.bookOpen,
+            icon: LucideIcons.bookOpen,
           ),
           AppOption(
             value: LearningQuizMode.memorizeFlow,
             title: '背题模式【瀑布式】',
-            icon: FLucideIcons.rows3,
+            icon: LucideIcons.rows3,
           ),
         ],
       ),
@@ -642,7 +647,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     if (question == null) {
       return const AppPage(
         title: '题库',
-        child: AppStateView(icon: FLucideIcons.circleAlert, title: '题目不存在'),
+        child: AppStateView(icon: LucideIcons.circleAlert, title: '题目不存在'),
       );
     }
     final theme = context.theme;
@@ -651,13 +656,13 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
         title: _displayTitle,
         actions: [
           AppIconButton(
-            icon: FLucideIcons.grid2x2,
+            icon: LucideIcons.grid2x2,
             onPress: _openQuestionCard,
             tooltip: '选题卡',
           ),
           if (widget.allowSettings && !widget.lockMode)
             AppIconButton(
-              icon: FLucideIcons.settings,
+              icon: LucideIcons.settings,
               onPress: _openSettings,
               tooltip: '刷题设置',
             ),
@@ -670,7 +675,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
       actions: _isMemorize
           ? [
               AppIconButton(
-                icon: FLucideIcons.settings,
+                icon: LucideIcons.settings,
                 onPress: _openSettings,
                 tooltip: '刷题设置',
               ),
@@ -678,7 +683,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
           : [
               if (widget.allowSettings)
                 AppIconButton(
-                  icon: FLucideIcons.settings,
+                  icon: LucideIcons.settings,
                   onPress: _openSettings,
                   tooltip: '刷题设置',
                 ),
@@ -713,7 +718,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
                   final item = repository.questionById(_questionIds[index]);
                   return item == null
                       ? const AppStateView(
-                          icon: FLucideIcons.circleAlert,
+                          icon: LucideIcons.circleAlert,
                           title: '题目不存在',
                         )
                       : _buildQuestionView(theme, item);
@@ -726,7 +731,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     );
   }
 
-  Widget _buildFixedHeader(FThemeData theme, LearningQuestion question) {
+  Widget _buildFixedHeader(MiuixThemeData theme, LearningQuestion question) {
     if (_isMemorize) return const SizedBox.shrink();
     final judgedCount = widget.questionIds.where(repository.isJudged).length;
     final progress = widget.questionIds.isEmpty
@@ -734,8 +739,8 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
         : (judgedCount / widget.questionIds.length * 100).round();
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colors.background,
-        border: Border(bottom: BorderSide(color: theme.colors.border)),
+        color: theme.colors.surface,
+        border: Border(bottom: BorderSide(color: theme.colors.dividerLine)),
       ),
       child: AppContentFrame(
         safeArea: false,
@@ -745,14 +750,14 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
           children: [
             Text(
               '${_currentIndex + 1}/${_questionIds.length}',
-              style: theme.typography.bodySmall.copyWith(
-                color: theme.colors.mutedForeground,
+              style: theme.textStyles.body2.copyWith(
+                color: theme.colors.onSurfaceSecondary,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             Text(
               '$progress%',
-              style: theme.typography.bodySmall.copyWith(
+              style: theme.textStyles.body2.copyWith(
                 color: theme.colors.primary,
                 fontWeight: FontWeight.w700,
               ),
@@ -760,7 +765,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
             Expanded(child: Center(child: _buildQuestionStatusDots(theme))),
             Text(
               question.typeLabel,
-              style: theme.typography.bodySmall.copyWith(
+              style: theme.textStyles.body2.copyWith(
                 color: theme.colors.primary,
                 fontWeight: FontWeight.w600,
               ),
@@ -771,7 +776,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     );
   }
 
-  Widget _buildQuestionView(FThemeData theme, LearningQuestion question) {
+  Widget _buildQuestionView(MiuixThemeData theme, LearningQuestion question) {
     final selected = _isMemorize ? const <String>{} : _selectionFor(question);
     final submitted = repository.isJudged(question.id);
     final revealed = submitted || _isMemorize;
@@ -783,7 +788,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
       children: [
         Text(
           _questionPrompt(question),
-          style: theme.typography.body.lg.copyWith(height: 1.45),
+          style: theme.textStyles.title4.copyWith(height: 1.45),
         ),
         const SizedBox(height: AppSpacing.lg),
         if (question.isFillBlank)
@@ -809,8 +814,8 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
           const SizedBox(height: AppSpacing.md),
           Text(
             '正确答案：${question.correctOptionIds.join('、')}',
-            style: theme.typography.bodyText.copyWith(
-              color: theme.colors.semantic.success,
+            style: theme.textStyles.body1.copyWith(
+              color: theme.semantic.success,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -832,7 +837,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     );
   }
 
-  Widget _buildMemorizeFlow(FThemeData theme) => AppPageListView(
+  Widget _buildMemorizeFlow(MiuixThemeData theme) => AppPageListView(
     controller: _flowScrollController,
     maxWidth: AppLayout.resultMaxWidth,
     bottomPadding: AppSpacing.xxl,
@@ -845,7 +850,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
   );
 
   Widget _buildFlowQuestion(
-    FThemeData theme,
+    MiuixThemeData theme,
     LearningQuestion question,
     int index,
   ) {
@@ -859,7 +864,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
         children: [
           Text(
             question.typeLabel,
-            style: theme.typography.caption.copyWith(
+            style: theme.textStyles.footnote1.copyWith(
               color: theme.colors.primary,
               fontWeight: FontWeight.w700,
             ),
@@ -871,7 +876,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
               fallbackNumber: number,
               revealFillBlank: true,
             ),
-            style: theme.typography.body.lg,
+            style: theme.textStyles.title4,
           ),
           const SizedBox(height: AppSpacing.sm),
           if (!question.isFillBlank) ...[
@@ -915,7 +920,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     return '$number.$text';
   }
 
-  Widget _buildQuestionStatusDots(FThemeData theme) {
+  Widget _buildQuestionStatusDots(MiuixThemeData theme) {
     final slotCount = min(_questionIds.length, 5);
     final maxStart = _questionIds.length - slotCount;
     final windowStart = (_currentIndex - slotCount ~/ 2).clamp(0, maxStart);
@@ -944,7 +949,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     );
   }
 
-  Widget _buildQuestionStatusDot(FThemeData theme, int index) {
+  Widget _buildQuestionStatusDot(MiuixThemeData theme, int index) {
     final questionId = _questionIds[index];
     return KeyedSubtree(
       key: ValueKey('quiz-status-$questionId'),
@@ -967,7 +972,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
   }
 
   Widget _buildStatusDot(
-    FThemeData theme,
+    MiuixThemeData theme,
     bool? status, {
     int? questionNumber,
     required bool current,
@@ -979,10 +984,10 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
         ? 23.0
         : 18.0;
     final fill = status == null
-        ? theme.colors.mutedForeground.withAlpha(100)
+        ? theme.colors.onSurfaceSecondary.withAlpha(100)
         : status
-        ? theme.colors.semantic.success
-        : theme.colors.destructive;
+        ? theme.semantic.success
+        : theme.colors.error;
     return Container(
       width: dotWidth,
       height: 18,
@@ -1000,8 +1005,8 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
             : Center(
                 child: Text(
                   '$questionNumber',
-                  style: theme.typography.caption.copyWith(
-                    color: Colors.white,
+                  style: theme.textStyles.footnote1.copyWith(
+                    color: Color(0xFFFFFFFF),
                     fontSize: numberLength >= 3 ? 7 : 8,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1012,7 +1017,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
   }
 
   Widget _buildOption(
-    FThemeData theme,
+    MiuixThemeData theme,
     LearningQuestion question,
     LearningOption option,
     Set<String> selectedIds,
@@ -1025,117 +1030,82 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     final isCorrectOption = question.correctOptionIds.contains(option.id);
     final showCorrect = submitted && isCorrectOption;
     final showWrong = submitted && selected && !isCorrectOption;
-    final borderColor = showCorrect
-        ? theme.colors.semantic.success
-        : showWrong
-        ? theme.colors.destructive
-        : selected
-        ? theme.colors.semantic.success
-        : theme.colors.border;
-    final backgroundColor = showCorrect
-        ? theme.colors.semantic.successContainer
-        : showWrong
-        ? theme.colors.destructive.withAlpha(28)
-        : selected
-        // A multiple-choice answer is only judged once the user has selected
-        // all correct options (or an incorrect option). Until then, keep the
-        // draft selection visibly positive instead of using the theme accent,
-        // which can look like an error state.
-        ? theme.colors.semantic.successContainer
-        : theme.colors.card;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '$optionLabel $optionText',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: submitted
-            ? null
-            : () => unawaited(_selectOption(question, option.id)),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: borderColor, width: selected ? 1.5 : 1),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 28,
-                child: Text(
-                  optionLabel,
-                  style: theme.typography.bodyText.copyWith(
-                    color: showCorrect
-                        ? theme.colors.semantic.success
-                        : showWrong
-                        ? theme.colors.destructive
-                        : selected
-                        ? theme.colors.semantic.success
-                        : theme.colors.mutedForeground,
-                    fontWeight: FontWeight.w700,
+
+    final imageUrl = option.imageUrl;
+    final image = imageUrl == null || imageUrl.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(
+                MiuixCardDefaults.cornerRadius,
+              ),
+              child: Image.network(
+                imageUrl,
+                width: double.infinity,
+                height: 120,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) => progress == null
+                    ? child
+                    : const SizedBox(
+                        height: 120,
+                        child: Center(child: MiuixCircularProgressIndicator()),
+                      ),
+                errorBuilder: (context, error, stackTrace) => const SizedBox(
+                  height: 120,
+                  child: Center(
+                    child: MiuixIcon(
+                      icon: LucideIcons.imageOff,
+                      contentDescription: '图片加载失败',
+                    ),
                   ),
                 ),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(optionText, style: theme.typography.bodyText),
-                    if (option.imageUrl != null &&
-                        option.imageUrl!.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: Image.network(
-                          option.imageUrl!,
-                          width: double.infinity,
-                          height: 120,
-                          fit: BoxFit.cover,
-                          loadingBuilder: (context, child, progress) =>
-                              progress == null
-                              ? child
-                              : Container(
-                                  height: 120,
-                                  color: theme.colors.muted,
-                                  alignment: Alignment.center,
-                                  child: const FCircularProgress(
-                                    size: FCircularProgressSizeVariant.sm,
-                                  ),
-                                ),
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                height: 120,
-                                color: theme.colors.muted,
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  FLucideIcons.imageOff,
-                                  color: theme.colors.mutedForeground,
-                                ),
-                              ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (submitted && (showCorrect || showWrong)) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Icon(
-                  showCorrect ? FLucideIcons.check : FLucideIcons.x,
-                  size: 19,
-                  color: showCorrect
-                      ? theme.colors.semantic.success
-                      : theme.colors.destructive,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
+            ),
+          );
+    final label = MiuixText(optionLabel, style: theme.textStyles.footnote1);
+    void select() => unawaited(_selectOption(question, option.id));
+    final Widget row;
+    if (submitted) {
+      row = MiuixBasicComponent(
+        title: optionText,
+        startAction: label,
+        bottomAction: image,
+        endActions: [
+          if (showCorrect)
+            MiuixIcon(
+              vector: MiuixIcons.basic.check,
+              tint: theme.semantic.success,
+              contentDescription: '正确答案',
+            ),
+          if (showWrong)
+            MiuixIcon(
+              vector: MiuixIcons.basic.close,
+              tint: theme.colors.error,
+              contentDescription: '选择错误',
+            ),
+        ],
+      );
+    } else if (question.isMultiple) {
+      row = MiuixCheckboxPreference(
+        title: optionText,
+        value: selected,
+        onChanged: (_) => select(),
+        startAction: label,
+        bottomAction: image,
+        checkboxLocation: MiuixCheckboxLocation.end,
+      );
+    } else {
+      row = MiuixRadioButtonPreference(
+        title: optionText,
+        selected: selected,
+        onClick: select,
+        startAction: label,
+        bottomAction: image,
+        radioButtonLocation: MiuixRadioButtonLocation.end,
+      );
+    }
+    return MiuixCard(child: row);
   }
 
   String _optionLabel(LearningOption option, int index) {
@@ -1149,15 +1119,15 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     return value.replaceFirst(RegExp(r'^[A-Za-z][.、)）:\s]+'), '');
   }
 
-  Widget _buildFooter(FThemeData theme, LearningQuestion question) {
+  Widget _buildFooter(MiuixThemeData theme, LearningQuestion question) {
     if (_isMemorizeFlow) return const SizedBox.shrink();
     final favorite = repository.isFavorite(question.id);
     return SafeArea(
       top: false,
       child: Container(
         decoration: BoxDecoration(
-          color: theme.colors.card,
-          border: Border(top: BorderSide(color: theme.colors.border)),
+          color: theme.colors.surfaceContainer,
+          border: Border(top: BorderSide(color: theme.colors.dividerLine)),
         ),
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.sm,
@@ -1168,45 +1138,43 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
         child: Row(
           children: [
             Expanded(
-              child: FButton(
-                size: FButtonSizeVariant.sm,
-                variant: FButtonVariant.ghost,
+              child: AppButton(
+                size: AppButtonSize.sm,
+                variant: AppButtonVariant.ghost,
                 onPress: _navigationLocked || _currentIndex == 0
                     ? null
                     : _goPrevious,
-                prefix: const Icon(FLucideIcons.chevronLeft),
+                prefix: const Icon(LucideIcons.chevronLeft),
                 child: const Text('上一题'),
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
             AppIconButton(
-              icon: FLucideIcons.grid2x2,
+              icon: LucideIcons.grid2x2,
               onPress: _openQuestionCard,
               tooltip: '选题卡',
-              size: FButtonSizeVariant.sm,
+              size: AppButtonSize.sm,
             ),
             const SizedBox(width: AppSpacing.xs),
             AppIconButton(
-              icon: favorite
-                  ? FLucideIcons.bookmarkCheck
-                  : FLucideIcons.bookmark,
+              icon: favorite ? LucideIcons.bookmarkCheck : LucideIcons.bookmark,
               onPress: _toggleFavorite,
               tooltip: favorite ? '取消收藏' : '收藏',
               iconColor: favorite ? theme.colors.primary : null,
-              variant: FButtonVariant.ghost,
-              size: FButtonSizeVariant.sm,
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.sm,
             ),
             const SizedBox(width: AppSpacing.xs),
             Expanded(
-              child: FButton(
-                size: FButtonSizeVariant.sm,
-                variant: FButtonVariant.ghost,
+              child: AppButton(
+                size: AppButtonSize.sm,
+                variant: AppButtonVariant.ghost,
                 onPress:
                     _navigationLocked ||
                         _currentIndex >= _questionIds.length - 1
                     ? null
                     : _goNext,
-                suffix: const Icon(FLucideIcons.chevronRight),
+                suffix: const Icon(LucideIcons.chevronRight),
                 child: const Text('下一题'),
               ),
             ),

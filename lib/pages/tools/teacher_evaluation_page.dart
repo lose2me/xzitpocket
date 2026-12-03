@@ -1,8 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 
 import '../../providers/config_provider.dart';
 import '../../services/cas_service.dart';
@@ -200,16 +205,15 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
 
     return AppPage(
       title: '教师评价',
+      onRefresh: () => _loadStatus(forceRefresh: true),
+      refreshing: _isLoading,
       child: AppPageBody(
         maxWidth: AppLayout.resultMaxWidth,
-        onRefresh: tasks.isEmpty && !_isLoading && _campusAvailable
-            ? () => _loadStatus(forceRefresh: true)
-            : null,
         child: _isLoading && _status == null
             ? _buildSkeleton()
             : tasks.isEmpty
             ? AppStateView(
-                icon: FLucideIcons.messageSquareMore,
+                icon: LucideIcons.messageSquareMore,
                 title: '暂无评教任务',
                 description: !_campusAvailable
                     ? (_manager.campusNetworkStatus ==
@@ -222,9 +226,6 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                 maxWidth: AppLayout.resultMaxWidth,
                 topPadding: _campusAvailable ? AppSpacing.lg : AppSpacing.sm,
                 bottomPadding: AppSpacing.xxl,
-                onRefresh: _campusAvailable
-                    ? () => _loadStatus(forceRefresh: true)
-                    : null,
                 children: [
                   // 离线但有缓存任务时正常展示缓存，并给出居中小字提示
                   //（样式与电费页一致，需求 9）。
@@ -237,8 +238,8 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                             ? '正在检测校园网，当前显示缓存数据'
                             : '未连接校园网，当前显示缓存数据',
                         textAlign: TextAlign.center,
-                        style: theme.typography.caption.copyWith(
-                          color: theme.colors.mutedForeground,
+                        style: theme.textStyles.footnote1.copyWith(
+                          color: theme.colors.onSurfaceSecondary,
                         ),
                       ),
                     ),
@@ -288,7 +289,7 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
     );
   }
 
-  Widget _buildTaskCard(FThemeData theme, JpTask task) {
+  Widget _buildTaskCard(MiuixThemeData theme, JpTask task) {
     final expanded = _expandedTasks.contains(task.taskId);
     final courses = task.courses;
     final visible = expanded || courses.length <= _collapsedCourseCount
@@ -316,8 +317,8 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                     textAlign: TextAlign.right,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.typography.bodySmall.copyWith(
-                      color: theme.colors.mutedForeground,
+                    style: theme.textStyles.body2.copyWith(
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                   ),
                 ),
@@ -328,7 +329,7 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
               task.taskName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.typography.tileTitle.copyWith(
+              style: theme.textStyles.title4.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -341,12 +342,12 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                     children: [
                       Icon(
                         course.done
-                            ? FLucideIcons.circleCheck
-                            : FLucideIcons.circle,
+                            ? LucideIcons.circleCheck
+                            : LucideIcons.circle,
                         size: 16,
                         color: course.done
                             ? theme.colors.primary
-                            : theme.colors.mutedForeground,
+                            : theme.colors.onSurfaceSecondary,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
@@ -354,7 +355,7 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                           '${course.courseName}(${course.teacherName})',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.typography.bodyText,
+                          style: theme.textStyles.body1,
                         ),
                       ),
                     ],
@@ -363,8 +364,8 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
               if (hidden > 0 || expanded)
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: FTappable(
-                    onPress: () => setState(() {
+                  child: MiuixPressable(
+                    onPressed: () => setState(() {
                       if (expanded) {
                         _expandedTasks.remove(task.taskId);
                       } else {
@@ -381,7 +382,7 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                         children: [
                           Text(
                             expanded ? '收起' : '展开剩余 $hidden 门',
-                            style: theme.typography.bodySmall.copyWith(
+                            style: theme.textStyles.body2.copyWith(
                               color: theme.colors.primary,
                               fontWeight: FontWeight.w500,
                             ),
@@ -389,8 +390,8 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                           const SizedBox(width: AppSpacing.xs),
                           Icon(
                             expanded
-                                ? FLucideIcons.chevronUp
-                                : FLucideIcons.chevronDown,
+                                ? LucideIcons.chevronUp
+                                : LucideIcons.chevronDown,
                             size: 14,
                             color: theme.colors.primary,
                           ),
@@ -404,16 +405,14 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
               const SizedBox(height: AppSpacing.md),
               SizedBox(
                 width: double.infinity,
-                child: FButton(
+                child: AppButton(
                   onPress:
                       _isEvaluating || task.pending == 0 || !_campusAvailable
                       ? null
                       : () => _autoEvaluate(task),
                   prefix: _isEvaluating
-                      ? const FCircularProgress(
-                          size: FCircularProgressSizeVariant.sm,
-                        )
-                      : const Icon(FLucideIcons.thumbsUp),
+                      ? const MiuixCircularProgressIndicator(size: 20)
+                      : const Icon(LucideIcons.thumbsUp),
                   child: Text(task.pending > 0 ? '给恩师们点赞' : '恩师都收到了'),
                 ),
               ),

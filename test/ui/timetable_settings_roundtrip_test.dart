@@ -1,10 +1,12 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_miuix/miuix.dart';
+import 'package:xzitpocket/ui/app_theme.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
-import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xzitpocket/pages/timetable/timetable_settings_page.dart';
 import 'package:xzitpocket/providers/app_settings_provider.dart';
@@ -12,7 +14,6 @@ import 'package:xzitpocket/providers/config_provider.dart';
 import 'package:xzitpocket/services/course_storage.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/ui/app_components.dart';
-import 'package:xzitpocket/ui/app_theme.dart';
 
 void main() {
   late Directory directory;
@@ -38,22 +39,17 @@ void main() {
       courseStorageProvider.overrideWithValue(courseStorage),
       preferencesStorageProvider.overrideWithValue(preferencesStorage),
     ],
-    child: FTheme(
-      data: AppTheme.light,
-      child: MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () => Navigator.of(context).push(
-                  appRoute(
-                    name: AppRouteNames.timetableSettings,
-                    builder: (_) => const TimetableSettingsPage(),
-                  ),
-                ),
-                child: const Text('打开个性化设置'),
+    child: AppView(
+      home: Center(
+        child: Builder(
+          builder: (context) => MiuixButton(
+            onPressed: () => Navigator.of(context).push(
+              appRoute(
+                name: AppRouteNames.timetableSettings,
+                builder: (_) => const TimetableSettingsPage(),
               ),
             ),
+            child: const Text('打开个性化设置'),
           ),
         ),
       ),

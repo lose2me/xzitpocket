@@ -1,7 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter_miuix/miuix.dart';
+
+import '../../ui/app_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
 
 import '../../models/academic.dart';
 import '../../services/cas_service.dart';
@@ -110,31 +115,31 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
 
     return AppPage(
       title: '考试安排',
+      onRefresh: _refresh,
+      refreshing: _isRefreshing,
       child: _isRefreshing && exams.isEmpty
           ? _buildSkeleton()
           : exams.isEmpty
           ? AppPageBody(
               maxWidth: AppLayout.resultMaxWidth,
-              onRefresh: () => _refresh(),
               child: const AppStateView(
-                icon: FLucideIcons.calendarCheck,
+                icon: LucideIcons.calendarCheck,
                 title: '暂无考试安排',
-                description: '下拉刷新',
+                description: '点击右上角刷新',
               ),
             )
           : AppPageListView(
               maxWidth: AppLayout.resultMaxWidth,
               topPadding: AppSpacing.sm,
               bottomPadding: AppSpacing.xxl,
-              onRefresh: () => _refresh(),
               children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
                   child: Text(
                     '还剩 ${exams.length} 门考试，比格咬它',
                     textAlign: TextAlign.center,
-                    style: theme.typography.bodySmall.copyWith(
-                      color: theme.colors.mutedForeground,
+                    style: theme.textStyles.body2.copyWith(
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                   ),
                 ),
@@ -184,7 +189,7 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
     );
   }
 
-  Widget _buildExamCard(FThemeData theme, ExamItem exam) {
+  Widget _buildExamCard(MiuixThemeData theme, ExamItem exam) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: AppCard(
@@ -196,7 +201,7 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 Expanded(
                   child: Text(
                     exam.title,
-                    style: theme.typography.tileTitle.copyWith(
+                    style: theme.textStyles.title4.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -204,22 +209,23 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 if (exam.location.isNotEmpty) ...[
                   const SizedBox(width: AppSpacing.sm),
                   Icon(
-                    FLucideIcons.mapPin,
+                    LucideIcons.mapPin,
                     size: 16,
-                    color: theme.colors.mutedForeground,
+                    color: theme.colors.onSurfaceSecondary,
                   ),
                   const SizedBox(width: AppSpacing.micro),
                   Text(
                     exam.location,
-                    style: theme.typography.bodySmall.copyWith(
-                      color: theme.colors.mutedForeground,
+                    style: theme.textStyles.body2.copyWith(
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                   ),
                 ],
                 if (exam.isResit) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  FBadge(
-                    variant: FBadgeVariant.destructive,
+                  MiuixBadge(
+                    containerColor: theme.colors.errorContainer,
+                    contentColor: theme.colors.onErrorContainer,
                     child: const Text('补考'),
                   ),
                 ],
@@ -232,24 +238,24 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 child: Row(
                   children: [
                     Icon(
-                      FLucideIcons.clock3,
+                      LucideIcons.clock3,
                       size: 16,
-                      color: theme.colors.mutedForeground,
+                      color: theme.colors.onSurfaceSecondary,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         exam.time,
-                        style: theme.typography.bodySmall.copyWith(
-                          color: theme.colors.mutedForeground,
+                        style: theme.textStyles.body2.copyWith(
+                          color: theme.colors.onSurfaceSecondary,
                         ),
                       ),
                     ),
                     if (_daysUntil(exam.time) case final days? when days >= 0)
                       Text(
                         '$days 天',
-                        style: theme.typography.bodySmall.copyWith(
-                          color: theme.colors.mutedForeground,
+                        style: theme.textStyles.body2.copyWith(
+                          color: theme.colors.onSurfaceSecondary,
                         ),
                       ),
                   ],
