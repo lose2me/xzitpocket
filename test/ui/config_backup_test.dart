@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:xzitpocket/ui/app_theme.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -69,7 +69,8 @@ void main() {
       expect(find.text('云端课程有所调整，建议重建课表'), findsOneWidget);
       expect(
         find.byWidgetPredicate(
-          (widget) => widget is AppIconButton && widget.icon == LucideIcons.x,
+          (widget) =>
+              widget is AppIconButton && widget.icon == PhosphorIconsRegular.x,
         ),
         findsNothing,
       );
@@ -178,7 +179,7 @@ void main() {
       final toggleButton = find.byWidgetPredicate(
         (widget) =>
             widget is AppIconButton &&
-            widget.icon == LucideIcons.arrowLeftRight,
+            widget.icon == PhosphorIconsRegular.arrowsLeftRight,
       );
       expect(toggleButton, findsOneWidget);
       expect(find.byType(AppRefreshAction), findsOneWidget);

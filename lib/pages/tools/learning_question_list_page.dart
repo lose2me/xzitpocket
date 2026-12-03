@@ -5,7 +5,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../models/learning_question.dart';
 import '../../services/learning_repository.dart';
@@ -107,12 +107,12 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
       actions: [
         if (widget.kind != LearningListKind.bank)
           AppIconButton(
-            icon: LucideIcons.trash2,
+            icon: PhosphorIconsRegular.trash,
             onPress: _clearData,
             tooltip: widget.kind == LearningListKind.wrong ? '清空错题集' : '清空收藏集',
           ),
         AppIconButton(
-          icon: LucideIcons.settings,
+          icon: PhosphorIconsRegular.gear,
           onPress: _openModeSettings,
           tooltip: '刷题设置',
         ),
@@ -122,9 +122,10 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
           : questions.isEmpty
           ? AppStateView(
               icon: switch (widget.kind) {
-                LearningListKind.bank => LucideIcons.fileQuestion,
-                LearningListKind.wrong => LucideIcons.circleAlert,
-                LearningListKind.favorite => LucideIcons.bookmark,
+                LearningListKind.bank =>
+                  PhosphorIconsRegular.fileMagnifyingGlass,
+                LearningListKind.wrong => PhosphorIconsRegular.warningCircle,
+                LearningListKind.favorite => PhosphorIconsRegular.bookmark,
               },
               title: widget.kind == LearningListKind.bank ? '题库为空' : '这里还没有题目',
               description: widget.kind == LearningListKind.bank
@@ -257,22 +258,22 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
           AppOption(
             value: LearningQuizMode.normal,
             title: '顺序刷题',
-            icon: LucideIcons.listOrdered,
+            icon: PhosphorIconsRegular.listNumbers,
           ),
           AppOption(
             value: LearningQuizMode.random,
             title: '随机刷题',
-            icon: LucideIcons.shuffle,
+            icon: PhosphorIconsRegular.shuffle,
           ),
           AppOption(
             value: LearningQuizMode.memorize,
             title: '背题模式',
-            icon: LucideIcons.bookOpen,
+            icon: PhosphorIconsRegular.bookOpen,
           ),
           AppOption(
             value: LearningQuizMode.memorizeFlow,
             title: '背题模式【瀑布式】',
-            icon: LucideIcons.rows3,
+            icon: PhosphorIconsRegular.rows,
           ),
         ],
       ),
@@ -362,7 +363,7 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
                     if (repository.isFavorite(question.id)) ...[
                       const SizedBox(width: AppSpacing.xs),
                       Icon(
-                        LucideIcons.bookmark,
+                        PhosphorIconsRegular.bookmark,
                         size: 16,
                         color: theme.colors.primary,
                       ),
@@ -373,7 +374,7 @@ class _LearningQuestionListPageState extends State<LearningQuestionListPage> {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Icon(LucideIcons.chevronRight, color: markerColor),
+          Icon(PhosphorIconsRegular.caretRight, color: markerColor),
         ],
       ),
     );

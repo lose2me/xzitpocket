@@ -7,7 +7,7 @@ import 'package:xzitpocket/pages/timetable/timetable_grid.dart';
 import 'package:xzitpocket/ui/app_theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_miuix/miuix.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 void main() {
   testWidgets('preview mode disables long-press day dragging', (tester) async {
@@ -73,7 +73,7 @@ void main() {
     expect(find.text('地点'), findsOneWidget);
     expect(find.text('校区'), findsOneWidget);
     expect(find.text('周次'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.trash2), findsNothing);
+    expect(find.byIcon(PhosphorIconsRegular.trash), findsNothing);
     expect(tester.getSize(find.byType(ListView)).height, greaterThan(300));
   });
 

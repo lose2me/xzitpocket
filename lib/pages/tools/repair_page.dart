@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 
@@ -142,7 +142,7 @@ class _RepairPageState extends State<RepairPage> {
       refreshing: _loading,
       actions: [
         AppIconButton(
-          icon: LucideIcons.plus,
+          icon: PhosphorIconsRegular.plus,
           tooltip: '新建报修',
           onPress: () => unawaited(_openForm()),
         ),
@@ -153,7 +153,7 @@ class _RepairPageState extends State<RepairPage> {
           ? AppPageBody(
               maxWidth: AppLayout.resultMaxWidth,
               child: const AppStateView(
-                icon: LucideIcons.wrench,
+                icon: PhosphorIconsRegular.wrench,
                 title: '暂无报修记录',
                 description: '点击右上角刷新',
               ),

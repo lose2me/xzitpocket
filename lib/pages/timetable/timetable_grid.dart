@@ -6,7 +6,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../constants/time_slots.dart';
 import '../../models/app_settings.dart';
@@ -790,7 +790,8 @@ class _TimetableGridState extends State<TimetableGrid> {
                                           child: IgnorePointer(
                                             child: Center(
                                               child: Icon(
-                                                LucideIcons.chevronsDown,
+                                                PhosphorIconsRegular
+                                                    .caretDoubleDown,
                                                 size: 18,
                                                 color: theme.colors.primary,
                                               ),

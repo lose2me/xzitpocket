@@ -5,7 +5,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -341,7 +341,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
           onPress: _submitDisabled ? null : _submit,
           prefix: _sessionLoading || _submitting
               ? const MiuixCircularProgressIndicator(size: 20)
-              : const Icon(LucideIcons.send),
+              : const Icon(PhosphorIconsRegular.paperPlaneTilt),
           child: const Text('提交报修'),
         ),
         if (_tutorial != null && _tutorial!.trim().isNotEmpty) ...[
@@ -396,7 +396,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
             top: 2,
             right: 2,
             child: AppIconButton(
-              icon: LucideIcons.x,
+              icon: PhosphorIconsRegular.x,
               onPress: () => setState(() => _images.removeAt(index)),
               tooltip: '删除图片',
               variant: AppButtonVariant.destructive,
@@ -416,7 +416,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
         height: 90,
         child: MiuixCard(
           child: Icon(
-            LucideIcons.imagePlus,
+            PhosphorIconsRegular.fileImage,
             size: 32,
             color: theme.colors.onSurfaceSecondary,
           ),

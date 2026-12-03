@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 
@@ -194,7 +194,6 @@ class _CourseFormPageState extends State<CourseFormPage> {
               label: '周次',
               readOnly: true,
               onTap: _openWeekPicker,
-
             ),
             const SizedBox(height: AppSpacing.md),
             AppTextField(
@@ -203,7 +202,6 @@ class _CourseFormPageState extends State<CourseFormPage> {
               label: '星期',
               readOnly: true,
               onTap: _openWeekdayPicker,
-
             ),
             const SizedBox(height: AppSpacing.md),
             AppTextField(
@@ -212,11 +210,10 @@ class _CourseFormPageState extends State<CourseFormPage> {
               label: '节次',
               readOnly: true,
               onTap: _openSessionPicker,
-
             ),
             const SizedBox(height: AppSpacing.md),
             ProfileSettingsColorTile(
-              icon: LucideIcons.palette,
+              icon: PhosphorIconsRegular.palette,
               title: '颜色',
               value: _selectedColor,
               colors: [

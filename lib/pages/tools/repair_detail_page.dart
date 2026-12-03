@@ -6,7 +6,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
@@ -138,7 +138,7 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
               pageGutter: true,
               child: detail == null && _error != null
                   ? AppStateView(
-                      icon: LucideIcons.circleAlert,
+                      icon: PhosphorIconsRegular.warningCircle,
                       title: _error!,
                       destructive: true,
                     )
@@ -182,7 +182,7 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
             if (name.isNotEmpty) _buildName(name, topPadding: AppSpacing.lg),
             const Expanded(
               child: AppStateView(
-                icon: LucideIcons.listChecks,
+                icon: PhosphorIconsRegular.listChecks,
                 title: '暂无流程记录',
               ),
             ),
@@ -414,7 +414,7 @@ class _RepairImageThumbnail extends StatelessWidget {
           child: const SizedBox(
             width: 96,
             height: 96,
-            child: Icon(LucideIcons.imageOff),
+            child: Icon(PhosphorIconsRegular.imageBroken),
           ),
         ),
       ),
@@ -501,7 +501,7 @@ class _RepairImageOverlayState extends State<_RepairImageOverlay> {
                     widget.url,
                     fit: BoxFit.contain,
                     errorBuilder: (_, _, _) => const AppStateView(
-                      icon: LucideIcons.imageOff,
+                      icon: PhosphorIconsRegular.imageBroken,
                       title: '图片加载失败',
                     ),
                   ),
@@ -522,7 +522,7 @@ class _RepairImageOverlayState extends State<_RepairImageOverlay> {
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: AppIconButton(
-                  icon: LucideIcons.download,
+                  icon: PhosphorIconsRegular.download,
                   tooltip: '保存到相册',
                   iconColor: const Color(0xFFFFFFFF),
                   onPress: _save,

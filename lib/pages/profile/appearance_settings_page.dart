@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../models/app_settings.dart';
 import '../../providers/app_settings_provider.dart';
@@ -39,13 +39,14 @@ class AppearanceSettingsPage extends ConsumerWidget {
   }
 
   static IconData _featureIcon(AppServiceFeature feature) => switch (feature) {
-    AppServiceFeature.campusCard => LucideIcons.creditCard,
-    AppServiceFeature.power => LucideIcons.zap,
-    AppServiceFeature.exams => LucideIcons.fileQuestion,
-    AppServiceFeature.academic => LucideIcons.graduationCap,
-    AppServiceFeature.network => LucideIcons.wifi,
-    AppServiceFeature.repair => LucideIcons.wrench,
-    AppServiceFeature.calendar => LucideIcons.calendarDays,
-    AppServiceFeature.teacherEvaluation => LucideIcons.messageSquareMore,
+    AppServiceFeature.campusCard => PhosphorIconsRegular.creditCard,
+    AppServiceFeature.power => PhosphorIconsRegular.lightning,
+    AppServiceFeature.exams => PhosphorIconsRegular.fileMagnifyingGlass,
+    AppServiceFeature.academic => PhosphorIconsRegular.graduationCap,
+    AppServiceFeature.network => PhosphorIconsRegular.wifiHigh,
+    AppServiceFeature.repair => PhosphorIconsRegular.wrench,
+    AppServiceFeature.calendar => PhosphorIconsRegular.calendarDots,
+    AppServiceFeature.teacherEvaluation =>
+      PhosphorIconsRegular.chatTeardropDots,
   };
 }

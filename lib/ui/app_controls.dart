@@ -6,7 +6,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import 'app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/services.dart';
 
@@ -422,7 +422,7 @@ class AppTextField extends StatelessWidget {
                   builder: (context, _) => controller!.text.isEmpty
                       ? const SizedBox(width: AppSpacing.lg)
                       : AppIconButton(
-                          icon: LucideIcons.x,
+                          icon: PhosphorIconsRegular.x,
                           onPress: () {
                             controller!.clear();
                             onChanged?.call('');

@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 
@@ -165,7 +165,10 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
           ),
           const SizedBox(height: AppSpacing.md),
           if (_devices.isEmpty)
-            const AppStateView(icon: LucideIcons.wifiOff, title: '暂无绑定设备')
+            const AppStateView(
+              icon: PhosphorIconsRegular.wifiSlash,
+              title: '暂无绑定设备',
+            )
           else
             ..._devices.map((d) => _buildDeviceTile(theme, d)),
           const SizedBox(height: AppSpacing.xl),
@@ -180,7 +183,7 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
                 ),
               ),
             ),
-            prefix: const Icon(LucideIcons.creditCard),
+            prefix: const Icon(PhosphorIconsRegular.creditCard),
             child: const Text('绑定运营商'),
           ),
         ],
@@ -222,7 +225,9 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
         child: Row(
           children: [
             Icon(
-              device.online ? LucideIcons.wifi : LucideIcons.wifiOff,
+              device.online
+                  ? PhosphorIconsRegular.wifiHigh
+                  : PhosphorIconsRegular.wifiSlash,
               color: device.online
                   ? theme.colors.primary
                   : theme.colors.onSurfaceSecondary,
@@ -265,7 +270,7 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
               )
             else
               AppIconButton(
-                icon: LucideIcons.link2Off,
+                icon: PhosphorIconsRegular.linkBreak,
                 onPress: () => _unbind(device),
                 tooltip: '解绑',
                 size: AppButtonSize.xs,

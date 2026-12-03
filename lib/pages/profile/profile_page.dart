@@ -6,7 +6,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -160,12 +160,12 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           ProfileSettingsGroup(
             children: [
               ProfileSettingsTile(
-                icon: LucideIcons.building2,
+                icon: PhosphorIconsRegular.buildings,
                 title: '学院',
                 value: config.collegeName ?? '',
               ),
               ProfileSettingsTile(
-                icon: LucideIcons.userRound,
+                icon: PhosphorIconsRegular.user,
                 title: '用户',
                 value: [config.className, config.studentName]
                     .whereType<String>()
@@ -173,7 +173,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                     .join(' '),
               ),
               ProfileSettingsInlineControlTile(
-                icon: LucideIcons.building2,
+                icon: PhosphorIconsRegular.buildings,
                 title: '宿舍号',
                 onTap: _roomIdFocusNode.requestFocus,
                 child: SizedBox(
@@ -204,7 +204,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           ProfileSettingsGroup(
             children: [
               ProfileSettingsTile(
-                icon: LucideIcons.palette,
+                icon: PhosphorIconsRegular.palette,
                 title: '个性化设置',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -214,7 +214,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: LucideIcons.bell,
+                icon: PhosphorIconsRegular.bell,
                 title: '课程提醒',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -224,7 +224,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: LucideIcons.history,
+                icon: PhosphorIconsRegular.clockCounterClockwise,
                 title: '课程规则',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -234,7 +234,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: LucideIcons.settings,
+                icon: PhosphorIconsRegular.gear,
                 title: '功能启用',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -244,7 +244,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: LucideIcons.share2,
+                icon: PhosphorIconsRegular.shareNetwork,
                 title: '分享码',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -260,7 +260,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           ProfileSettingsGroup(
             children: [
               ProfileSettingsTile(
-                icon: LucideIcons.files,
+                icon: PhosphorIconsRegular.files,
                 title: '附加页面',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -270,7 +270,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
                 ),
               ),
               ProfileSettingsTile(
-                icon: LucideIcons.fileText,
+                icon: PhosphorIconsRegular.fileText,
                 title: '开源许可证',
                 onTap: () => Navigator.of(context).push(
                   appRoute(
@@ -398,7 +398,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             label: '学号',
-            prefix: const Icon(LucideIcons.userRound),
+            prefix: const Icon(PhosphorIconsRegular.user),
             validator: (v) => v == null || v.isEmpty ? '请输入学号' : null,
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -410,9 +410,11 @@ class ProfilePageState extends ConsumerState<ProfilePage>
               if (!isLoading) unawaited(_login());
             },
             label: '密码',
-            prefix: const Icon(LucideIcons.lockKeyhole),
+            prefix: const Icon(PhosphorIconsRegular.lockKey),
             suffix: AppIconButton(
-              icon: _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
+              icon: _obscurePassword
+                  ? PhosphorIconsRegular.eyeSlash
+                  : PhosphorIconsRegular.eye,
               onPress: () =>
                   setState(() => _obscurePassword = !_obscurePassword),
               tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
@@ -437,7 +439,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           textInputAction: TextInputAction.next,
           label: '手机号',
           hint: '输入手机号码',
-          prefix: const Icon(LucideIcons.phone),
+          prefix: const Icon(PhosphorIconsRegular.phone),
           suffix: AppButton(
             variant: AppButtonVariant.ghost,
             size: AppButtonSize.md,
@@ -483,9 +485,11 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           textInputAction: TextInputAction.next,
           label: '新密码',
           hint: '至少10位，含大小写、数字、特殊字符',
-          prefix: const Icon(LucideIcons.lockKeyhole),
+          prefix: const Icon(PhosphorIconsRegular.lockKey),
           suffix: AppIconButton(
-            icon: _obscureNew1 ? LucideIcons.eyeOff : LucideIcons.eye,
+            icon: _obscureNew1
+                ? PhosphorIconsRegular.eyeSlash
+                : PhosphorIconsRegular.eye,
             onPress: () => setState(() => _obscureNew1 = !_obscureNew1),
             tooltip: _obscureNew1 ? '显示密码' : '隐藏密码',
             size: AppButtonSize.xs,
@@ -499,9 +503,11 @@ class ProfilePageState extends ConsumerState<ProfilePage>
           onSubmitted: (_) => _submitReset(),
           label: '确认密码',
           hint: '再次输入新密码',
-          prefix: const Icon(LucideIcons.lockKeyhole),
+          prefix: const Icon(PhosphorIconsRegular.lockKey),
           suffix: AppIconButton(
-            icon: _obscureNew2 ? LucideIcons.eyeOff : LucideIcons.eye,
+            icon: _obscureNew2
+                ? PhosphorIconsRegular.eyeSlash
+                : PhosphorIconsRegular.eye,
             onPress: () => setState(() => _obscureNew2 = !_obscureNew2),
             tooltip: _obscureNew2 ? '显示密码' : '隐藏密码',
             size: AppButtonSize.xs,
@@ -989,7 +995,11 @@ class _ProfileUpdateCardState extends ConsumerState<_ProfileUpdateCard> {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.download, size: 18, color: theme.colors.primary),
+              Icon(
+                PhosphorIconsRegular.download,
+                size: 18,
+                color: theme.colors.primary,
+              ),
               const SizedBox(width: AppSpacing.sm),
               Text('发现新版本', style: theme.textStyles.body1),
               const Spacer(),

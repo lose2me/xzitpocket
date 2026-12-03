@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -44,7 +44,7 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
             return const AppPageBody(
               maxWidth: AppLayout.resultMaxWidth,
               child: AppStateView(
-                icon: LucideIcons.scrollText,
+                icon: PhosphorIconsRegular.scroll,
                 title: '正在加载许可证',
               ),
             );
@@ -53,7 +53,7 @@ class _OpenSourceLicensePageState extends State<OpenSourceLicensePage> {
             return AppPageBody(
               maxWidth: AppLayout.resultMaxWidth,
               child: AppStateView(
-                icon: LucideIcons.circleAlert,
+                icon: PhosphorIconsRegular.warningCircle,
                 title: '许可证加载失败',
                 description: describeError(snapshot.error!),
                 destructive: true,

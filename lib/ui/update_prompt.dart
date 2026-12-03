@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import 'app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/control_service.dart';
 import '../services/update_service.dart';
@@ -124,7 +124,7 @@ class _AppUpdatePageState extends State<AppUpdatePage> {
                   onPress: _downloading ? null : _download,
                   prefix: _downloading
                       ? const MiuixCircularProgressIndicator(size: 20)
-                      : const Icon(LucideIcons.download),
+                      : const Icon(PhosphorIconsRegular.download),
                   child: Text(_downloading ? '下载中…' : '下载并安装'),
                 ),
               ),

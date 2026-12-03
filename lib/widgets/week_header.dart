@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../models/school_calendar.dart';
 import '../ui/app_components.dart';
@@ -96,14 +96,14 @@ class WeekHeader extends StatelessWidget {
                 onJumpToCurrentWeek != null)
               AppIconButton(
                 icon: selectedWeek < currentWeek!
-                    ? LucideIcons.arrowRight
-                    : LucideIcons.arrowLeft,
+                    ? PhosphorIconsRegular.arrowRight
+                    : PhosphorIconsRegular.arrowLeft,
                 onPress: onJumpToCurrentWeek,
                 tooltip: '回到当前周',
               ),
             if (onToggleSchedule != null)
               AppIconButton(
-                icon: LucideIcons.arrowLeftRight,
+                icon: PhosphorIconsRegular.arrowsLeftRight,
                 onPress: onToggleSchedule,
                 tooltip: showingSecondarySchedule ? '切换到主课表' : '切换到第二课表',
               ),

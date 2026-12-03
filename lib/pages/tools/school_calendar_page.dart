@@ -3,7 +3,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../models/school_calendar.dart';
 import '../../ui/app_components.dart';
@@ -30,7 +30,7 @@ class SchoolCalendarPage extends StatelessWidget {
             title: '校历',
             child: AppPageBody(
               child: AppStateView(
-                icon: LucideIcons.calendarOff,
+                icon: PhosphorIconsRegular.calendarSlash,
                 title: '校历数据为空',
               ),
             ),

@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -444,7 +444,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     if (visible(AppServiceFeature.academic)) {
       entries.add(
         _buildSimpleCard(
-          icon: LucideIcons.graduationCap,
+          icon: PhosphorIconsRegular.graduationCap,
           title: '学业情况',
           onTap: _openGradeQuery,
         ),
@@ -453,7 +453,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     if (visible(AppServiceFeature.network)) {
       entries.add(
         _buildSimpleCard(
-          icon: LucideIcons.wifi,
+          icon: PhosphorIconsRegular.wifiHigh,
           title: '网络管理',
           onTap: _manager.netAuthLoading ? null : _openNetAuth,
         ),
@@ -462,7 +462,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     if (visible(AppServiceFeature.repair)) {
       entries.add(
         _buildSimpleCard(
-          icon: LucideIcons.wrench,
+          icon: PhosphorIconsRegular.wrench,
           title: '极速报修',
           onTap: _manager.repairLoading ? null : _openRepair,
         ),
@@ -471,7 +471,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     if (visible(AppServiceFeature.calendar)) {
       entries.add(
         _buildSimpleCard(
-          icon: LucideIcons.calendarDays,
+          icon: PhosphorIconsRegular.calendarDots,
           title: '学校校历',
           onTap: _openSchoolCalendar,
         ),
@@ -479,7 +479,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     }
     entries.add(
       _buildSimpleCard(
-        icon: LucideIcons.bookOpen,
+        icon: PhosphorIconsRegular.bookOpen,
         title: '教材查询',
         onTap: _openBookList,
       ),
@@ -487,7 +487,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     if (visible(AppServiceFeature.teacherEvaluation)) {
       entries.add(
         _buildSimpleCard(
-          icon: LucideIcons.messageSquareMore,
+          icon: PhosphorIconsRegular.chatTeardropDots,
           title: '教师评价',
           // 未登录/未连校园网由 _openJp 内部给出统一提示，不再静默禁用。
           onTap: _manager.jpLoading ? null : _openJp,
@@ -569,7 +569,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                       Row(
                         children: [
                           Icon(
-                            LucideIcons.fileQuestion,
+                            PhosphorIconsRegular.fileMagnifyingGlass,
                             color: theme.colors.primary,
                             size: 18,
                           ),
@@ -603,7 +603,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                 : Row(
                     children: [
                       Icon(
-                        LucideIcons.fileQuestion,
+                        PhosphorIconsRegular.fileMagnifyingGlass,
                         color: theme.colors.primary,
                         size: 22,
                       ),
@@ -620,7 +620,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
             )
           else
             Icon(
-              LucideIcons.chevronRight,
+              PhosphorIconsRegular.caretRight,
               color: theme.colors.onSurfaceSecondary,
             ),
         ],
@@ -642,7 +642,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
               children: [
                 Row(
                   children: [
-                    MiuixIcon(icon: LucideIcons.creditCard, size: 16),
+                    MiuixIcon(icon: PhosphorIconsRegular.creditCard, size: 16),
                     const SizedBox(width: AppSpacing.xs),
                     Flexible(
                       child: Text(
@@ -671,7 +671,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
             )
           else
             Icon(
-              LucideIcons.chevronRight,
+              PhosphorIconsRegular.caretRight,
               color: theme.colors.onSurfaceSecondary,
             ),
         ],
@@ -754,7 +754,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
               children: [
                 Row(
                   children: [
-                    MiuixIcon(icon: LucideIcons.zap, size: 16),
+                    MiuixIcon(icon: PhosphorIconsRegular.lightning, size: 16),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
                       '电费查询',
@@ -784,7 +784,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
             )
           else if (hasRoom && data != null)
             Icon(
-              LucideIcons.chevronRight,
+              PhosphorIconsRegular.caretRight,
               color: theme.colors.onSurfaceSecondary,
             ),
         ],

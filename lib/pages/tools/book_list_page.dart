@@ -5,7 +5,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -178,7 +178,7 @@ class _BookListPageState extends ConsumerState<BookListPage> {
                     ),
                   const Expanded(
                     child: AppStateView(
-                      icon: LucideIcons.bookOpen,
+                      icon: PhosphorIconsRegular.bookOpen,
                       title: '暂未查询到相关教材',
                     ),
                   ),

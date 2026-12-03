@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_miuix/miuix.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/talker.dart';
 import '../utils/snackbar_helper.dart';
@@ -55,7 +55,7 @@ class AppPage extends StatelessWidget {
             message: '返回',
             child: MiuixIconButton(
               onPressed: () => unawaited(Navigator.maybePop(context)),
-              child: MiuixIcon(vector: MiuixIcons.os4.back),
+              child: MiuixIcon(icon: PhosphorIconsRegular.arrowLeft),
             ),
           );
     final headerActions = [
@@ -160,7 +160,7 @@ class _AppRefreshActionState extends State<AppRefreshAction> {
 
   @override
   Widget build(BuildContext context) => AppIconButton(
-    icon: LucideIcons.refreshCw,
+    icon: PhosphorIconsRegular.arrowsClockwise,
     onPress: _busy ? null : _refresh,
     tooltip: '刷新',
     loading: _busy,

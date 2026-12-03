@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_miuix/miuix.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -130,14 +130,14 @@ class _OperatorBindingPageState extends State<OperatorBindingPage> {
         AppTextField(
           controller: _acctCtrl,
           label: '宽带账号',
-          prefix: const Icon(LucideIcons.userRound),
+          prefix: const Icon(PhosphorIconsRegular.user),
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: AppSpacing.lg),
         AppTextField(
           controller: _pwdCtrl,
           label: '宽带密码',
-          prefix: const Icon(LucideIcons.lockKeyhole),
+          prefix: const Icon(PhosphorIconsRegular.lockKey),
           obscureText: true,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) {

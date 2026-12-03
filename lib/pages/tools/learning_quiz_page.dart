@@ -7,7 +7,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../models/learning_question.dart';
 import '../../services/learning_repository.dart';
@@ -618,22 +618,22 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
           AppOption(
             value: LearningQuizMode.normal,
             title: '顺序刷题',
-            icon: LucideIcons.listOrdered,
+            icon: PhosphorIconsRegular.listNumbers,
           ),
           AppOption(
             value: LearningQuizMode.random,
             title: '随机刷题',
-            icon: LucideIcons.shuffle,
+            icon: PhosphorIconsRegular.shuffle,
           ),
           AppOption(
             value: LearningQuizMode.memorize,
             title: '背题模式',
-            icon: LucideIcons.bookOpen,
+            icon: PhosphorIconsRegular.bookOpen,
           ),
           AppOption(
             value: LearningQuizMode.memorizeFlow,
             title: '背题模式【瀑布式】',
-            icon: LucideIcons.rows3,
+            icon: PhosphorIconsRegular.rows,
           ),
         ],
       ),
@@ -647,7 +647,10 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
     if (question == null) {
       return const AppPage(
         title: '题库',
-        child: AppStateView(icon: LucideIcons.circleAlert, title: '题目不存在'),
+        child: AppStateView(
+          icon: PhosphorIconsRegular.warningCircle,
+          title: '题目不存在',
+        ),
       );
     }
     final theme = context.theme;
@@ -656,13 +659,13 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
         title: _displayTitle,
         actions: [
           AppIconButton(
-            icon: LucideIcons.grid2x2,
+            icon: PhosphorIconsRegular.gridFour,
             onPress: _openQuestionCard,
             tooltip: '选题卡',
           ),
           if (widget.allowSettings && !widget.lockMode)
             AppIconButton(
-              icon: LucideIcons.settings,
+              icon: PhosphorIconsRegular.gear,
               onPress: _openSettings,
               tooltip: '刷题设置',
             ),
@@ -675,7 +678,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
       actions: _isMemorize
           ? [
               AppIconButton(
-                icon: LucideIcons.settings,
+                icon: PhosphorIconsRegular.gear,
                 onPress: _openSettings,
                 tooltip: '刷题设置',
               ),
@@ -683,7 +686,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
           : [
               if (widget.allowSettings)
                 AppIconButton(
-                  icon: LucideIcons.settings,
+                  icon: PhosphorIconsRegular.gear,
                   onPress: _openSettings,
                   tooltip: '刷题设置',
                 ),
@@ -718,7 +721,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
                   final item = repository.questionById(_questionIds[index]);
                   return item == null
                       ? const AppStateView(
-                          icon: LucideIcons.circleAlert,
+                          icon: PhosphorIconsRegular.warningCircle,
                           title: '题目不存在',
                         )
                       : _buildQuestionView(theme, item);
@@ -1055,7 +1058,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
                   height: 120,
                   child: Center(
                     child: MiuixIcon(
-                      icon: LucideIcons.imageOff,
+                      icon: PhosphorIconsRegular.imageBroken,
                       contentDescription: '图片加载失败',
                     ),
                   ),
@@ -1074,13 +1077,13 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
         endActions: [
           if (showCorrect)
             MiuixIcon(
-              vector: MiuixIcons.basic.check,
+              icon: PhosphorIconsRegular.check,
               tint: theme.semantic.success,
               contentDescription: '正确答案',
             ),
           if (showWrong)
             MiuixIcon(
-              vector: MiuixIcons.basic.close,
+              icon: PhosphorIconsRegular.x,
               tint: theme.colors.error,
               contentDescription: '选择错误',
             ),
@@ -1144,20 +1147,22 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
                 onPress: _navigationLocked || _currentIndex == 0
                     ? null
                     : _goPrevious,
-                prefix: const Icon(LucideIcons.chevronLeft),
+                prefix: const Icon(PhosphorIconsRegular.caretLeft),
                 child: const Text('上一题'),
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
             AppIconButton(
-              icon: LucideIcons.grid2x2,
+              icon: PhosphorIconsRegular.gridFour,
               onPress: _openQuestionCard,
               tooltip: '选题卡',
               size: AppButtonSize.sm,
             ),
             const SizedBox(width: AppSpacing.xs),
             AppIconButton(
-              icon: favorite ? LucideIcons.bookmarkCheck : LucideIcons.bookmark,
+              icon: favorite
+                  ? PhosphorIconsRegular.bookmarksSimple
+                  : PhosphorIconsRegular.bookmark,
               onPress: _toggleFavorite,
               tooltip: favorite ? '取消收藏' : '收藏',
               iconColor: favorite ? theme.colors.primary : null,
@@ -1174,7 +1179,7 @@ class _LearningQuizPageState extends State<LearningQuizPage> {
                         _currentIndex >= _questionIds.length - 1
                     ? null
                     : _goNext,
-                suffix: const Icon(LucideIcons.chevronRight),
+                suffix: const Icon(PhosphorIconsRegular.caretRight),
                 child: const Text('下一题'),
               ),
             ),

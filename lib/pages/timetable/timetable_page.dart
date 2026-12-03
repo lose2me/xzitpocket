@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -715,19 +715,19 @@ class TimetablePageState extends ConsumerState<TimetablePage>
     String title;
     String subtitle;
     if (secondary) {
-      icon = LucideIcons.calendarX;
+      icon = PhosphorIconsRegular.calendarX;
       title = '第二课表暂无课程';
       subtitle = '可点击右上角切换回主课表';
     } else if (!isLoggedIn) {
-      icon = LucideIcons.calendarDays;
+      icon = PhosphorIconsRegular.calendarDots;
       title = '暂无课程';
       subtitle = '请在"我的"页面登录后同步课表';
     } else if (semesterNotStarted) {
-      icon = LucideIcons.hourglass;
+      icon = PhosphorIconsRegular.hourglass;
       title = '未开学';
       subtitle = '教务系统可能还未发布本学期课表\n开学后点击右上角刷新同步';
     } else {
-      icon = LucideIcons.calendarX;
+      icon = PhosphorIconsRegular.calendarX;
       title = '暂无课程';
       subtitle = '本学期暂无课程，点击右上角刷新同步';
     }
@@ -1069,7 +1069,7 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                               safeArea: false,
                               child: Center(
                                 child: AppStateView(
-                                  icon: LucideIcons.triangleAlert,
+                                  icon: PhosphorIconsRegular.warning,
                                   title: '加载失败',
                                   description: describeError(e),
                                   destructive: true,
@@ -1203,21 +1203,25 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                     ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  _detailRow(LucideIcons.userRound, '教师', course.teacher),
-                  _detailRow(LucideIcons.mapPin, '地点', course.place),
-                  _detailRow(LucideIcons.building2, '校区', course.campus),
+                  _detailRow(PhosphorIconsRegular.user, '教师', course.teacher),
+                  _detailRow(PhosphorIconsRegular.mapPin, '地点', course.place),
                   _detailRow(
-                    LucideIcons.clock3,
+                    PhosphorIconsRegular.buildings,
+                    '校区',
+                    course.campus,
+                  ),
+                  _detailRow(
+                    PhosphorIconsRegular.clock,
                     '节次',
                     '第${course.startSession}-${course.endSession}节',
                   ),
                   _detailRow(
-                    LucideIcons.calendarRange,
+                    PhosphorIconsRegular.calendarDot,
                     '周次',
                     '${formatWeekRanges(course.weeks)}周',
                   ),
                   _detailRow(
-                    LucideIcons.tag,
+                    PhosphorIconsRegular.tag,
                     '编号',
                     _courseIdForDisplay(course.courseId),
                   ),
@@ -1594,7 +1598,7 @@ class _CalendarUpdateNoticeToast extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(LucideIcons.triangleAlert, size: 18, color: colors.warning),
+            Icon(PhosphorIconsRegular.warning, size: 18, color: colors.warning),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

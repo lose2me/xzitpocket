@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -264,7 +264,7 @@ class _ConfigBackupPageState extends ConsumerState<ConfigBackupPage> {
             child: AppButton(
               variant: AppButtonVariant.outline,
               onPress: onExport,
-              prefix: const Icon(LucideIcons.share2),
+              prefix: const Icon(PhosphorIconsRegular.shareNetwork),
               child: const Text('生成'),
             ),
           ),
@@ -272,7 +272,7 @@ class _ConfigBackupPageState extends ConsumerState<ConfigBackupPage> {
           Expanded(
             child: AppButton(
               onPress: onImport,
-              prefix: const Icon(LucideIcons.download),
+              prefix: const Icon(PhosphorIconsRegular.download),
               child: const Text('导入'),
             ),
           ),
@@ -322,7 +322,7 @@ class _ConfigBackupPageState extends ConsumerState<ConfigBackupPage> {
         AppButton(
           variant: AppButtonVariant.destructive,
           onPress: _busy ? null : _clearSecondary,
-          prefix: const Icon(LucideIcons.trash2),
+          prefix: const Icon(PhosphorIconsRegular.trash),
           child: const Text('清空第二课表'),
         ),
       ],

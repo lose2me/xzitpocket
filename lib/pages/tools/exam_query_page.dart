@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 
@@ -123,7 +123,7 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
           ? AppPageBody(
               maxWidth: AppLayout.resultMaxWidth,
               child: const AppStateView(
-                icon: LucideIcons.calendarCheck,
+                icon: PhosphorIconsRegular.calendarCheck,
                 title: '暂无考试安排',
                 description: '点击右上角刷新',
               ),
@@ -209,7 +209,7 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 if (exam.location.isNotEmpty) ...[
                   const SizedBox(width: AppSpacing.sm),
                   Icon(
-                    LucideIcons.mapPin,
+                    PhosphorIconsRegular.mapPin,
                     size: 16,
                     color: theme.colors.onSurfaceSecondary,
                   ),
@@ -238,7 +238,7 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 child: Row(
                   children: [
                     Icon(
-                      LucideIcons.clock3,
+                      PhosphorIconsRegular.clock,
                       size: 16,
                       color: theme.colors.onSurfaceSecondary,
                     ),

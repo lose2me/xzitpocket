@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../models/course.dart';
 import '../../models/school_calendar.dart';
@@ -46,7 +46,7 @@ class _CourseRulesSettingsPageState
           ProfileSettingsGroup(
             children: [
               ProfileSettingsExpandableTile(
-                icon: LucideIcons.history,
+                icon: PhosphorIconsRegular.clockCounterClockwise,
                 title: '本地课程规则',
                 value: original.isEmpty
                     ? '暂无基线'
@@ -68,13 +68,13 @@ class _CourseRulesSettingsPageState
           ProfileSettingsGroup(
             children: [
               ProfileSettingsSwitchTile(
-                icon: LucideIcons.cloud,
+                icon: PhosphorIconsRegular.cloud,
                 title: '启用云端课程规则',
                 value: settings.useCloudTimetableAdjustments,
                 onChange: _setCloudAdjustmentsEnabled,
               ),
               ProfileSettingsExpandableTile(
-                icon: LucideIcons.cloud,
+                icon: PhosphorIconsRegular.cloud,
                 title: '云端课程规则',
                 value: '${cloudAdjustments.length} 条规则',
                 expanded: cloudAdjustments.isNotEmpty && _cloudExpanded,

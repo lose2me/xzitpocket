@@ -6,7 +6,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
@@ -490,8 +490,8 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     }
     return AppStateView(
       icon: _hideSemesterSelector
-          ? LucideIcons.clock3
-          : LucideIcons.graduationCap,
+          ? PhosphorIconsRegular.clock
+          : PhosphorIconsRegular.graduationCap,
       title: _hideSemesterSelector ? '暂未开始考试' : '暂无成绩',
       description: '点击右上角刷新',
     );
@@ -642,7 +642,7 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
         child: _loading
             ? _buildAcademicSkeleton()
             : const AppStateView(
-                icon: LucideIcons.chartColumn,
+                icon: PhosphorIconsRegular.chartBar,
                 title: '暂无学业数据',
                 description: '点击右上角刷新',
               ),
@@ -906,7 +906,7 @@ class _AcademicCategoryNodeState extends State<_AcademicCategoryNode> {
                     duration: const Duration(milliseconds: 150),
                     curve: Curves.easeOut,
                     child: Icon(
-                      LucideIcons.chevronRight,
+                      PhosphorIconsRegular.caretRight,
                       size: 18,
                       color: theme.colors.onSurfaceSecondary,
                     ),

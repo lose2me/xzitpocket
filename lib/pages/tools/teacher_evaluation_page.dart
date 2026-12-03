@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -213,7 +213,7 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
             ? _buildSkeleton()
             : tasks.isEmpty
             ? AppStateView(
-                icon: LucideIcons.messageSquareMore,
+                icon: PhosphorIconsRegular.chatTeardropDots,
                 title: '暂无评教任务',
                 description: !_campusAvailable
                     ? (_manager.campusNetworkStatus ==
@@ -342,8 +342,8 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                     children: [
                       Icon(
                         course.done
-                            ? LucideIcons.circleCheck
-                            : LucideIcons.circle,
+                            ? PhosphorIconsRegular.checkCircle
+                            : PhosphorIconsRegular.circle,
                         size: 16,
                         color: course.done
                             ? theme.colors.primary
@@ -390,8 +390,8 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                           const SizedBox(width: AppSpacing.xs),
                           Icon(
                             expanded
-                                ? LucideIcons.chevronUp
-                                : LucideIcons.chevronDown,
+                                ? PhosphorIconsRegular.caretUp
+                                : PhosphorIconsRegular.caretDown,
                             size: 14,
                             color: theme.colors.primary,
                           ),
@@ -412,7 +412,7 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
                       : () => _autoEvaluate(task),
                   prefix: _isEvaluating
                       ? const MiuixCircularProgressIndicator(size: 20)
-                      : const Icon(LucideIcons.thumbsUp),
+                      : const Icon(PhosphorIconsRegular.thumbsUp),
                   child: Text(task.pending > 0 ? '给恩师们点赞' : '恩师都收到了'),
                 ),
               ),

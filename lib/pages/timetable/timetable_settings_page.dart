@@ -9,7 +9,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -115,7 +115,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                 child: AppButton(
                   variant: AppButtonVariant.outline,
                   onPress: _copyTemplateAiPrompt,
-                  prefix: const Icon(LucideIcons.copy),
+                  prefix: const Icon(PhosphorIconsRegular.copy),
                   child: const Text('复制 AI 提示词'),
                 ),
               ),
@@ -124,7 +124,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                 child: AppButton(
                   key: const ValueKey('course-template-save'),
                   onPress: _saveTemplate,
-                  prefix: const Icon(LucideIcons.save),
+                  prefix: const Icon(PhosphorIconsRegular.floppyDisk),
                   child: const Text('保存'),
                 ),
               ),
@@ -135,7 +135,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
         ProfileSettingsGroup(
           children: [
             ProfileSettingsExpandableTile(
-              icon: LucideIcons.listChecks,
+              icon: PhosphorIconsRegular.listChecks,
               title: '旧版设置',
               value: locked ? '已锁定' : null,
               expandable: true,
@@ -152,7 +152,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                   onChange: toggle.onChange,
                 ),
               ProfileSettingsSliderTile(
-                icon: LucideIcons.type,
+                icon: PhosphorIconsRegular.textAa,
                 title: '课程字体缩放',
                 value: settings.timetableLegacyCourseTextScale,
                 min: 0.5,
@@ -192,31 +192,31 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
     );
     return [
       toggle(
-        LucideIcons.clock3,
+        PhosphorIconsRegular.clock,
         '显示上课时间',
         legacy.showStartTime,
         (value) => legacy.copyWith(showStartTime: value),
       ),
       toggle(
-        LucideIcons.mapPinOff,
+        PhosphorIconsRegular.mapPinArea,
         '隐藏地点',
         legacy.hideLocation,
         (value) => legacy.copyWith(hideLocation: value),
       ),
       toggle(
-        LucideIcons.userRoundX,
+        PhosphorIconsRegular.userMinus,
         '隐藏教师',
         legacy.hideTeacher,
         (value) => legacy.copyWith(hideTeacher: value),
       ),
       toggle(
-        LucideIcons.braces,
+        PhosphorIconsRegular.bracketsCurly,
         '隐藏教师两侧的【】',
         legacy.hideTeacherBrackets,
         (value) => legacy.copyWith(hideTeacherBrackets: value),
       ),
       toggle(
-        LucideIcons.atSign,
+        PhosphorIconsRegular.at,
         '移除地点前的 @',
         legacy.removeLocationAt,
         (value) => legacy.copyWith(removeLocationAt: value),
@@ -283,7 +283,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
       title: '个性化设置',
       actions: [
         AppIconButton(
-          icon: LucideIcons.trash2,
+          icon: PhosphorIconsRegular.trash,
           onPress: _resetAppearance,
           tooltip: '重置个性化设置',
         ),
@@ -304,8 +304,8 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                       endActions: [
                         MiuixIcon(
                           icon: _previewExpanded
-                              ? LucideIcons.chevronUp
-                              : LucideIcons.chevronDown,
+                              ? PhosphorIconsRegular.caretUp
+                              : PhosphorIconsRegular.caretDown,
                         ),
                       ],
                       onClick: () =>
@@ -346,7 +346,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsChoiceTile<AppThemePreference>(
-                          icon: LucideIcons.sunMoon,
+                          icon: PhosphorIconsRegular.circleHalfTilt,
                           title: '主题模式',
                           value: settings.themePreference,
                           options: const [
@@ -370,7 +370,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsColorTile(
-                          icon: LucideIcons.palette,
+                          icon: PhosphorIconsRegular.palette,
                           title: '主题色',
                           value:
                               settings.customThemeColor ??
@@ -401,7 +401,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsColorTile(
-                          icon: LucideIcons.paintBucket,
+                          icon: PhosphorIconsRegular.paintBucket,
                           title: '页面背景色',
                           value:
                               settings.customPageBackgroundColor ??
@@ -447,7 +447,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.sunMedium,
+                          icon: PhosphorIconsRegular.sunDim,
                           title: '暗色沿用浅色背景',
                           value: settings.timetableUseLightBackgroundInDarkMode,
                           onChange: (value) => unawaited(
@@ -459,7 +459,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsTile(
-                          icon: LucideIcons.sun,
+                          icon: PhosphorIconsRegular.sun,
                           title: '浅色背景图',
                           value: settings.timetableBackgroundPath == null
                               ? '点击选择'
@@ -473,7 +473,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           onPointerUp: _releaseBackgroundPointer,
                         ),
                         ProfileSettingsTile(
-                          icon: LucideIcons.moon,
+                          icon: PhosphorIconsRegular.moon,
                           title: '暗色背景图',
                           value: settings.timetableDarkBackgroundPath == null
                               ? '点击选择'
@@ -498,7 +498,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsColorTile(
-                          icon: LucideIcons.type,
+                          icon: PhosphorIconsRegular.textAa,
                           title: '颜色',
                           value: settings.timetablePageTextFor(brightness),
                           colors: [
@@ -535,7 +535,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '不透明度',
                           value: settings.timetablePageTextOpacity,
                           defaultValue:
@@ -556,7 +556,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.clock3,
+                          icon: PhosphorIconsRegular.clock,
                           title: '隐藏节次时间',
                           value: settings.timetableHideSectionTime,
                           onChange: (value) => ref
@@ -564,7 +564,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableHideSectionTime(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.calendarDays,
+                          icon: PhosphorIconsRegular.calendarDots,
                           title: '隐藏日期',
                           value: settings.timetableHideDateUnderDay,
                           onChange: (value) => ref
@@ -572,7 +572,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableHideDateUnderDay(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.eye,
+                          icon: PhosphorIconsRegular.eye,
                           title: '显示非本周课程',
                           value: settings.showNonCurrentWeekCourses,
                           onChange: (value) => ref
@@ -586,7 +586,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.palette,
+                          icon: PhosphorIconsRegular.palette,
                           title: '颜色标识',
                           value: settings.timetableDayColorMarkers,
                           onChange: (value) => ref
@@ -594,7 +594,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableDayColorMarkers(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.type,
+                          icon: PhosphorIconsRegular.textAa,
                           title: '文字标识',
                           value: settings.timetableDayTextMarkers,
                           onChange: (value) => ref
@@ -602,7 +602,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableDayTextMarkers(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.type,
+                          icon: PhosphorIconsRegular.textAa,
                           title: '文字大小',
                           value: settings.timetableDayTextMarkerSize,
                           defaultValue:
@@ -616,7 +616,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableDayTextMarkerSize(value),
                         ),
                         ProfileSettingsChoiceTile<TimetableDayMarkerPosition>(
-                          icon: LucideIcons.move,
+                          icon: PhosphorIconsRegular.arrowsOutCardinal,
                           title: '文字位置',
                           value: settings.timetableDayTextMarkerPosition,
                           options: const [
@@ -644,7 +644,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.shrink,
+                          icon: PhosphorIconsRegular.arrowsInSimple,
                           title: '文字内间距',
                           value: settings.timetableDayTextMarkerPadding,
                           defaultValue:
@@ -668,7 +668,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.rows3,
+                          icon: PhosphorIconsRegular.rows,
                           title: '课节高度',
                           value: sectionHeightIsCustom
                               ? settings.timetableSectionHeight * scale.y
@@ -683,7 +683,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableSectionHeight(value / scale.y),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.columns3,
+                          icon: PhosphorIconsRegular.columns,
                           title: '时间列宽度',
                           value: settings.timetableTimeColumnWidth,
                           defaultValue:
@@ -696,7 +696,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableTimeColumnWidth(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.panelTop,
+                          icon: PhosphorIconsRegular.browser,
                           title: '日期栏高度',
                           value: settings.timetableDayHeaderHeight,
                           defaultValue:
@@ -715,7 +715,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.grid2x2,
+                          icon: PhosphorIconsRegular.gridFour,
                           title: '显示网格线',
                           value: settings.showTimetableGridLines,
                           onChange: (value) => ref
@@ -723,7 +723,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setShowTimetableGridLines(value),
                         ),
                         ProfileSettingsColorTile(
-                          icon: LucideIcons.square,
+                          icon: PhosphorIconsRegular.square,
                           title: '颜色',
                           value: settings.timetableGridLineColor,
                           colors: _styleColors,
@@ -746,7 +746,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.columns3,
+                          icon: PhosphorIconsRegular.columns,
                           title: '粗细',
                           value: settings.timetableGridLineWidth,
                           defaultValue:
@@ -760,7 +760,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableGridLineWidth(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '不透明度',
                           value: settings.timetableGridOpacity,
                           defaultValue:
@@ -781,7 +781,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.calendarDays,
+                          icon: PhosphorIconsRegular.calendarDots,
                           title: '显示今日边线',
                           value: settings.showTodayGridLines,
                           onChange: (value) => ref
@@ -789,7 +789,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setShowTodayGridLines(value),
                         ),
                         ProfileSettingsColorTile(
-                          icon: LucideIcons.palette,
+                          icon: PhosphorIconsRegular.palette,
                           title: '颜色',
                           value: settings.timetableTodayLineColor,
                           colors: _styleColors,
@@ -812,7 +812,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.move,
+                          icon: PhosphorIconsRegular.arrowsOutCardinal,
                           title: '粗细',
                           value: settings.timetableTodayLineWidth,
                           defaultValue:
@@ -826,7 +826,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableTodayLineWidth(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '不透明度',
                           value: settings.timetableTodayLineOpacity,
                           defaultValue:
@@ -841,7 +841,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableTodayLineOpacity(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.alignJustify,
+                          icon: PhosphorIconsRegular.textAlignJustify,
                           title: '横线标注',
                           value: settings.showTodayHorizontalGridLines,
                           onChange: (value) => ref
@@ -849,7 +849,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setShowTodayHorizontalGridLines(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.clock,
+                          icon: PhosphorIconsRegular.clock,
                           title: '当前时间线',
                           value: settings.showCurrentTimeLine,
                           onChange: (value) => ref
@@ -867,7 +867,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '字体不透明度',
                           value: settings.timetableCourseTextOpacity,
                           defaultValue:
@@ -882,7 +882,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCourseTextOpacity(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.cornerDownRight,
+                          icon: PhosphorIconsRegular.arrowElbowDownRight,
                           title: '圆角',
                           value: settings.timetableCourseCornerRadius,
                           defaultValue:
@@ -895,7 +895,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCourseCornerRadius(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.arrowDownUp,
+                          icon: PhosphorIconsRegular.arrowsDownUp,
                           title: '内边距',
                           value: settings.timetableCourseInnerPadding,
                           defaultValue:
@@ -909,7 +909,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCourseInnerPadding(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.move,
+                          icon: PhosphorIconsRegular.arrowsOutCardinal,
                           title: '外边距',
                           value: settings.timetableCourseOuterPadding,
                           defaultValue:
@@ -923,7 +923,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCourseOuterPadding(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '不透明度',
                           value: settings.timetableCourseAlpha,
                           defaultValue:
@@ -944,7 +944,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsChoiceTile<TimetableBorderType>(
-                          icon: LucideIcons.squareDashed,
+                          icon: PhosphorIconsRegular.rectangleDashed,
                           title: '边框',
                           value: settings.timetableBorderType,
                           options: const [
@@ -968,7 +968,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.squareDashed,
+                          icon: PhosphorIconsRegular.rectangleDashed,
                           title: '虚线密度',
                           value: settings.timetableDashedBorderDensity,
                           defaultValue:
@@ -982,7 +982,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableDashedBorderDensity(value),
                         ),
                         ProfileSettingsColorTile(
-                          icon: LucideIcons.square,
+                          icon: PhosphorIconsRegular.square,
                           title: '边框颜色',
                           value: settings.timetableCourseBorderColor,
                           colors: _styleColors,
@@ -1005,7 +1005,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.move,
+                          icon: PhosphorIconsRegular.arrowsOutCardinal,
                           title: '边框粗细',
                           value: settings.timetableCourseBorderWidth,
                           defaultValue:
@@ -1019,7 +1019,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCourseBorderWidth(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '边框不透明度',
                           value: settings.timetableCourseBorderOpacity,
                           defaultValue:
@@ -1040,7 +1040,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.timer,
+                          icon: PhosphorIconsRegular.timer,
                           title: '长度',
                           value: settings.timetableCountdownBarLengthRatio,
                           defaultValue: const AppSettings()
@@ -1055,7 +1055,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCountdownBarLengthRatio(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.minus,
+                          icon: PhosphorIconsRegular.minus,
                           title: '圆角端点',
                           value: settings.timetableCountdownBarRounded,
                           onChange: (value) => ref
@@ -1063,7 +1063,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCountdownBarRounded(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.alignVerticalSpaceAround,
+                          icon: PhosphorIconsRegular.arrowsOutLineVertical,
                           title: '粗细',
                           value: settings.timetableCountdownBarThickness,
                           defaultValue: const AppSettings()
@@ -1077,7 +1077,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCountdownBarThickness(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.arrowUpToLine,
+                          icon: PhosphorIconsRegular.arrowLineUp,
                           title: '上边距',
                           value: settings.timetableCountdownBarTopPadding,
                           defaultValue: const AppSettings()
@@ -1091,7 +1091,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableCountdownBarTopPadding(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.arrowDownToLine,
+                          icon: PhosphorIconsRegular.arrowLineDown,
                           title: '下边距',
                           value: settings.timetableCountdownBarBottomPadding,
                           defaultValue: const AppSettings()
@@ -1111,7 +1111,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.alignCenterHorizontal,
+                          icon: PhosphorIconsRegular.alignCenterHorizontal,
                           title: '水平居中',
                           value: settings.timetableTextAlignCenterHorizontal,
                           onChange: (value) => ref
@@ -1119,7 +1119,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setTimetableTextAlignCenterHorizontal(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.alignCenterVertical,
+                          icon: PhosphorIconsRegular.alignCenterVertical,
                           title: '垂直居中',
                           value: settings.timetableTextAlignCenterVertical,
                           onChange: (value) => ref
@@ -1137,7 +1137,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsChoiceTile<WidgetThemePreference>(
-                          icon: LucideIcons.sunMoon,
+                          icon: PhosphorIconsRegular.circleHalfTilt,
                           title: '主题',
                           value: settings.widgetThemePreference,
                           options: const [
@@ -1161,7 +1161,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsColorTile(
-                          icon: LucideIcons.paintBucket,
+                          icon: PhosphorIconsRegular.paintBucket,
                           title: '背景色',
                           value: settings.widgetBackgroundColor,
                           colors: _widgetBackgroundColors,
@@ -1184,7 +1184,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.sunMedium,
+                          icon: PhosphorIconsRegular.sunDim,
                           title: '暗色沿用浅色背景',
                           value: settings.widgetUseLightBackgroundInDarkMode,
                           onChange: (value) => unawaited(
@@ -1194,7 +1194,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsTile(
-                          icon: LucideIcons.sun,
+                          icon: PhosphorIconsRegular.sun,
                           title: '浅色背景图',
                           value: settings.widgetBackgroundPath == null
                               ? '点击选择'
@@ -1214,7 +1214,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           onPointerUp: _releaseBackgroundPointer,
                         ),
                         ProfileSettingsTile(
-                          icon: LucideIcons.moon,
+                          icon: PhosphorIconsRegular.moon,
                           title: '暗色背景图',
                           value: settings.widgetDarkBackgroundPath == null
                               ? '点击选择'
@@ -1240,7 +1240,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsColorTile(
-                          icon: LucideIcons.type,
+                          icon: PhosphorIconsRegular.textAa,
                           title: '文字颜色',
                           value: settings.widgetTextColor,
                           colors: _styleColors,
@@ -1262,7 +1262,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                           ),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.type,
+                          icon: PhosphorIconsRegular.textAa,
                           title: '字体缩放',
                           value: settings.widgetFontScale,
                           defaultValue: const AppSettings().widgetFontScale,
@@ -1274,7 +1274,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setWidgetFontScale(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '文字不透明度',
                           value: settings.widgetTextOpacity,
                           defaultValue: const AppSettings().widgetTextOpacity,
@@ -1288,7 +1288,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setWidgetTextOpacity(value),
                         ),
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '背景不透明度',
                           value: settings.widgetBackgroundAlpha,
                           defaultValue:
@@ -1309,7 +1309,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.calendarDays,
+                          icon: PhosphorIconsRegular.calendarDots,
                           title: '隐藏日期',
                           value: settings.widgetHideDate,
                           onChange: (value) => ref
@@ -1317,7 +1317,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setWidgetHideDate(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.mapPinOff,
+                          icon: PhosphorIconsRegular.mapPinArea,
                           title: '隐藏地点',
                           value: settings.widgetHideLocation,
                           onChange: (value) => ref
@@ -1325,7 +1325,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setWidgetHideLocation(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.userRoundX,
+                          icon: PhosphorIconsRegular.userMinus,
                           title: '隐藏教师',
                           value: settings.widgetHideTeacher,
                           onChange: (value) => ref
@@ -1342,7 +1342,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                     ProfileSettingsGroup(
                       children: [
                         ProfileSettingsSliderTile(
-                          icon: LucideIcons.layers,
+                          icon: PhosphorIconsRegular.stack,
                           title: '提示不透明度',
                           value: settings.toastOpacity,
                           defaultValue: const AppSettings().toastOpacity,
@@ -1356,7 +1356,7 @@ class _TimetableSettingsPageState extends ConsumerState<TimetableSettingsPage> {
                               .setToastOpacity(value),
                         ),
                         ProfileSettingsSwitchTile(
-                          icon: LucideIcons.type,
+                          icon: PhosphorIconsRegular.textAa,
                           title: '强制使用系统字体',
                           value: settings.forceSystemFont,
                           onChange: (value) => ref

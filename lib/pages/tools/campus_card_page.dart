@@ -4,7 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:flutter/widgets.dart';
 
@@ -280,7 +280,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
               child: _isRefreshing
                   ? const Center(child: MiuixCircularProgressIndicator())
                   : AppStateView(
-                      icon: LucideIcons.circleAlert,
+                      icon: PhosphorIconsRegular.warningCircle,
                       title: _loadError ?? '一卡通数据加载失败',
                       description: '点击右上角刷新重试',
                     ),
@@ -323,7 +323,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
         const SizedBox(height: AppSpacing.lg),
         if (_transactionsFailed)
           const AppStateView(
-            icon: LucideIcons.circleAlert,
+            icon: PhosphorIconsRegular.warningCircle,
             title: '交易流水查询失败',
             description: '点击右上角刷新重试',
           )
@@ -342,7 +342,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
           ],
         ] else
           const AppStateView(
-            icon: LucideIcons.inbox,
+            icon: PhosphorIconsRegular.tray,
             title: '暂无交易',
             description: '该时间范围内没有交易记录',
           ),

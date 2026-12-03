@@ -3,7 +3,7 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../../ui/app_theme.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../ui/app_components.dart';
 
@@ -120,7 +120,9 @@ class ProfileSettingsExpandableTile extends StatelessWidget {
         if (value != null) Text(value!, style: context.theme.textStyles.body2),
         if (expandable)
           MiuixIcon(
-            icon: expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
+            icon: expanded
+                ? PhosphorIconsRegular.caretDown
+                : PhosphorIconsRegular.caretRight,
             size: 18,
           ),
       ],
@@ -274,7 +276,7 @@ class ProfileSettingsColorTile extends StatelessWidget {
           children: [
             if (allowReset)
               AppIconButton(
-                icon: LucideIcons.circle,
+                icon: PhosphorIconsRegular.circle,
                 onPress: () => onChanged(null),
                 tooltip: resetLabel,
               ),
@@ -292,7 +294,7 @@ class ProfileSettingsColorTile extends StatelessWidget {
                       child: value?.toARGB32() != color.toARGB32()
                           ? null
                           : MiuixIcon(
-                              vector: MiuixIcons.basic.check,
+                              icon: PhosphorIconsRegular.check,
                               tint: color.computeLuminance() > 0.45
                                   ? const Color(0xFF000000)
                                   : const Color(0xFFFFFFFF),
@@ -303,7 +305,7 @@ class ProfileSettingsColorTile extends StatelessWidget {
               ),
             if (onCustomColorPressed != null)
               AppIconButton(
-                icon: LucideIcons.palette,
+                icon: PhosphorIconsRegular.palette,
                 iconColor: lastCustomColor,
                 onPress: onCustomColorPressed,
                 tooltip: '自定义颜色',
