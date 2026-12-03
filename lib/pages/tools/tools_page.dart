@@ -494,6 +494,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
         ),
       );
     }
+    addCard(MiuixCard(child: Column(children: entries)));
 
     return AppPage(
       title: '服务',
@@ -505,13 +506,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
       child: AppPageListView(
         maxWidth: AppLayout.resultMaxWidth,
         bottomPadding: AppSpacing.xxl,
-        children: [
-          ...cards,
-          if (entries.isNotEmpty) ...[
-            const MiuixSmallTitle('校园服务'),
-            MiuixCard(child: Column(children: entries)),
-          ],
-        ],
+        children: cards,
       ),
     );
   }
