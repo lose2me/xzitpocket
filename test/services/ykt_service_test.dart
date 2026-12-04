@@ -5,15 +5,22 @@ import 'package:xzitpocket/pages/tools/campus_card_page.dart';
 import 'package:xzitpocket/services/cas_service.dart';
 import 'package:xzitpocket/services/ykt_service.dart';
 
+const _portal = 'https://myu.xzit.edu.cn/yikat-detail';
+const _legacyPortal = 'http://myu.xzit.edu.cn/yikat-detail';
+
+String _loginRedirect(String service, {String host = 'ca.xzit.edu.cn'}) =>
+    Uri.https(host, '/cas/login', {'service': service}).toString();
+
 void main() {
   test(
-    'uses the registered CAS service and queries both endpoints over HTTPS',
+    'looks up the registered CAS service and queries both endpoints over HTTPS',
     () async {
       final cas = _TestCasService();
       final result = await YktService(casService: cas)
           .getDetail('student', 'password');
 
-      expect(cas.service, 'http://myu.xzit.edu.cn/yikat-detail');
+      expect(cas.discoveryEntry, _portal);
+      expect(cas.service, _legacyPortal);
       expect(cas.httpsRedirectHosts, {'ca.xzit.edu.cn', 'myu.xzit.edu.cn'});
       expect(cas.requests, [
         'GET https://myu.xzit.edu.cn/api/yikat/info',
@@ -24,6 +31,28 @@ void main() {
       expect(result.txnError, isNull);
     },
   );
+
+  test('uses the service scheme advertised by the campus portal', () {
+    expect(
+      casServiceUrlFromRedirect(_portal, _loginRedirect(_portal)),
+      _portal,
+    );
+    expect(
+      casServiceUrlFromRedirect(_portal, _loginRedirect(_legacyPortal)),
+      _legacyPortal,
+    );
+  });
+
+  test('keeps the HTTPS entry for absent or unrelated login redirects', () {
+    for (final location in [
+      null,
+      _loginRedirect(_legacyPortal, host: 'unrelated.invalid'),
+      _loginRedirect('http://myu.xzit.edu.cn/other'),
+      _loginRedirect('http://myu.xzit.edu.cn:8080/yikat-detail'),
+    ]) {
+      expect(casServiceUrlFromRedirect(_portal, location), _portal);
+    }
+  });
 
   test(
     'upgrades both the campus-card ticket callback and its redirect',
@@ -156,9 +185,16 @@ void main() {
 }
 
 class _TestCasService extends CasService {
+  String? discoveryEntry;
   String? service;
   Set<String> httpsRedirectHosts = {};
   final requests = <String>[];
+
+  @override
+  Future<String> discoverServiceUrl(String entryUrl) async {
+    discoveryEntry = entryUrl;
+    return _legacyPortal;
+  }
 
   @override
   Future<CasSession> loginCas(

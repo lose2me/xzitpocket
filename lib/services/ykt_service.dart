@@ -111,16 +111,15 @@ class YktService {
   YktService({CasService? casService})
     : _casService = casService ?? CasService();
 
-  static const _casServiceUrl = 'http://myu.xzit.edu.cn/yikat-detail';
+  static const _portalEntry = '$myuBaseUrl/yikat-detail';
   final CasService _casService;
 
-  Future<CasSession> _login(String username, String password) {
-    // CAS issues tickets for the registered HTTP service identifier. Send
-    // API requests directly over HTTPS so the session cookie is attached.
+  Future<CasSession> _login(String username, String password) async {
+    final serviceUrl = await _casService.discoverServiceUrl(_portalEntry);
     return _casService.loginCas(
       username,
       password,
-      serviceUrl: _casServiceUrl,
+      serviceUrl: serviceUrl,
       httpsRedirectHosts: {
         Uri.parse(casBaseUrl).host,
         Uri.parse(myuBaseUrl).host,
@@ -136,7 +135,7 @@ class YktService {
   }) async {
     final session = await _login(username, password);
     final dio = session.dio;
-    final headers = {'Referer': '$myuBaseUrl/yikat-detail'};
+    final headers = {'Referer': _portalEntry};
 
     try {
       // Fetch balance

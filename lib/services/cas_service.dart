@@ -18,6 +18,35 @@ class CasSession {
 class CasService {
   static bool? _restAvailable;
 
+  /// Reads the service identifier that the portal uses to start CAS login.
+  /// An unavailable or unexpected redirect leaves the HTTPS entry URL usable.
+  Future<String> discoverServiceUrl(String entryUrl) async {
+    final dio = _createDio(CookieJar());
+    const timeout = Duration(seconds: 5);
+    dio.options
+      ..connectTimeout = timeout
+      ..receiveTimeout = timeout;
+    try {
+      final response = await dio.get<String>(
+        entryUrl,
+        options: Options(
+          responseType: ResponseType.plain,
+          followRedirects: false,
+          validateStatus: (status) =>
+              status != null && status >= 300 && status < 400,
+        ),
+      );
+      return casServiceUrlFromRedirect(
+        entryUrl,
+        response.headers.value('location'),
+      );
+    } on DioException {
+      return entryUrl;
+    } finally {
+      dio.close(force: true);
+    }
+  }
+
   /// Get a Service Ticket for [serviceUrl] via REST protocol.
   /// Returns null if REST is unavailable.
   Future<String?> getServiceTicket(
@@ -417,6 +446,37 @@ class AuthException implements Exception {
   @override
   String toString() => message;
 }
+
+String casServiceUrlFromRedirect(String entryUrl, String? location) {
+  if (location == null || location.isEmpty) return entryUrl;
+  try {
+    final entry = Uri.parse(entryUrl);
+    final login = entry.resolve(location);
+    final expectedLogin = Uri.parse('$casBaseUrl$casLoginPath');
+    if (!_isDefaultWebAddress(login) ||
+        login.host != expectedLogin.host ||
+        login.path != expectedLogin.path) {
+      return entryUrl;
+    }
+
+    final advertised = login.queryParameters['service'];
+    if (advertised == null) return entryUrl;
+    final service = Uri.parse(advertised);
+    if (!_isDefaultWebAddress(service) ||
+        service.replace(scheme: entry.scheme, port: entry.port) != entry) {
+      return entryUrl;
+    }
+    return advertised;
+  } on FormatException {
+    return entryUrl;
+  }
+}
+
+bool _isDefaultWebAddress(Uri uri) =>
+    uri.hasAuthority &&
+    uri.userInfo.isEmpty &&
+    ((uri.scheme == 'https' && uri.port == 443) ||
+        (uri.scheme == 'http' && uri.port == 80));
 
 /// Manually follow redirects so CookieJar is consulted at each hop.
 Future<Response<String>> followRedirectsManually(
