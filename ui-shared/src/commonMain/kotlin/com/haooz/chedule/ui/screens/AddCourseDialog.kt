@@ -1,0 +1,1573 @@
+/** 添加/编辑课程对话框 - Blur版本 */
+package com.haooz.chedule.ui.screens
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.haooz.chedule.data.model.Course
+import com.haooz.chedule.data.model.deriveWeekFields
+import com.haooz.chedule.ui.components.CardRevealSpec
+import com.haooz.chedule.data.model.truncateNote
+import com.haooz.chedule.data.platform.randomUuidV4
+import com.haooz.chedule.data.platform.showToast
+import com.haooz.chedule.data.repo.CourseConflictHint
+import com.haooz.chedule.i18n.CommonStr
+import com.haooz.chedule.i18n.CourseEditStr
+import com.haooz.chedule.i18n.NoteStr
+import com.haooz.chedule.i18n.SchedStr
+import kotlinx.coroutines.delay
+import com.haooz.nexioui.iconbutton.IconButton
+import com.haooz.nexioui.cardexpand.CardExpand
+import com.haooz.chedule.ui.components.CardReveal
+import com.haooz.chedule.ui.components.WeekRangeSelectGrid
+import com.haooz.chedule.ui.components.text.material.Text as Text
+import com.haooz.chedule.ui.theme.AppNexioTheme
+import com.haooz.chedule.ui.theme.rememberAppThemeColors
+import com.haooz.chedule.ui.utils.LocalForcedDarkTheme
+import com.haooz.chedule.ui.utils.isAppDarkTheme
+import com.haooz.chedule.ui.utils.rememberImeDismiss
+import com.haooz.chedule.ui.utils.rememberOpenKey
+import com.haooz.softglass.backdrop.GlassBackdrop
+import com.haooz.nexioui.button.Button
+import com.haooz.nexioui.button.ButtonDefaults
+import com.haooz.nexioui.card.Card
+import com.haooz.nexioui.card.CardDefaults
+import com.haooz.nexioui.checkbox.Checkbox
+import com.haooz.nexioui.colorpalette.ColorPalette
+import androidx.compose.material3.Icon
+import com.haooz.nexioui.nativetextfield.NativeTextField
+import com.haooz.nexioui.numberpicker.NumberPicker
+import com.haooz.nexioui.button.FlatTextButton
+import com.haooz.nexioui.icon.NexioIcons
+import com.haooz.nexioui.icon.extended.Add
+import com.haooz.nexioui.icon.extended.Close
+import com.haooz.nexioui.icon.extended.Delete
+import com.haooz.nexioui.icon.extended.Ok
+import com.haooz.nexioui.window.isTabletWidth
+import com.haooz.nexioui.blurbottomsheet.BackdropHolder
+import com.haooz.nexioui.blurbottomsheet.BlurBottomSheet
+import com.haooz.nexioui.blurbottomsheet.BlurBottomSheetTablet
+import com.haooz.nexioui.blurbottomsheet.LocalSheetContentBackdrop
+import com.haooz.nexioui.blurbottomsheet.LocalSheetTopBarMaterial
+import com.haooz.nexioui.overlaydialog.OverlayDialog
+import com.haooz.nexioui.arrowpreference.ArrowPreference
+import com.haooz.softglass.shape.continuousBorder
+import com.haooz.softglass.shape.continuousClip
+import com.haooz.chedule.ui.components.sheetContentBottomInset
+
+import com.haooz.nexioui.theme.NexioTheme
+import com.haooz.nexioui.overscroll.overScrollVertical
+import com.haooz.nexioui.scrollhaptic.scrollEndHaptic
+
+// 字段只在消费它的那张卡片内读取；已在 compose-stability.conf 声明 stable
+private class AddCourseFormState(
+    course: Course?,
+    selectedDay: Int,
+    defaultStartSection: Int,
+    defaultEndSection: Int,
+    defaultWeeks: Set<Int> = emptySet(),
+    defaultCustomStartTime: String? = null,
+    defaultCustomEndTime: String? = null,
+) {
+    var name by mutableStateOf(course?.name ?: "")
+    var classroom by mutableStateOf(course?.classroom ?: "")
+    var teacher by mutableStateOf(course?.teacher ?: "")
+    // 备注：这张表单没有周次上下文，只能写「所有周」那条；按周覆盖走详情弹窗
+    var note by mutableStateOf(course?.note ?: "")
+    var dayOfWeek by mutableIntStateOf(course?.dayOfWeek ?: selectedDay)
+    var startSection by mutableIntStateOf(course?.startSection ?: defaultStartSection)
+    var endSection by mutableIntStateOf(course?.endSection ?: defaultEndSection)
+    var selectedColor by mutableLongStateOf(course?.colorRes ?: Course.courseColors.first())
+    // 有预填的自定义时间就直接以自定义时间模式打开（时间轴空白处点开走这条路）
+    var isCustomTime by mutableStateOf(
+        course?.isCustomTime
+            ?: (defaultCustomStartTime != null && defaultCustomEndTime != null)
+    )
+    var customStartTime by mutableStateOf(course?.customStartTime ?: defaultCustomStartTime ?: "")
+    var customEndTime by mutableStateOf(course?.customEndTime ?: defaultCustomEndTime ?: "")
+
+    val selectedWeeks: MutableSet<Int> = mutableStateSetOf<Int>().apply {
+        if (course != null) {
+            if (course.selectedWeeks.isNotEmpty()) {
+                addAll(course.selectedWeeks)
+            } else {
+                for (w in course.startWeek..course.endWeek) {
+                    when (course.weekType) {
+                        Course.WEEK_TYPE_ODD -> if (w % 2 == 1) add(w)
+                        Course.WEEK_TYPE_EVEN -> if (w % 2 == 0) add(w)
+                        else -> add(w)
+                    }
+                }
+            }
+        } else if (defaultWeeks.isNotEmpty()) {
+            // 空白格添加：预选调课来源周 / 当前浏览周
+            addAll(defaultWeeks)
+        }
+    }
+
+    /** 切换星期：已选周次一并清空 */
+    fun selectDay(day: Int) {
+        dayOfWeek = day
+        selectedWeeks.clear()
+    }
+
+}
+
+@Composable
+fun AddCourseDialog(
+    show: Boolean,
+    course: Course?,
+    selectedDay: Int,
+    liquidGlassBackdrop: GlassBackdrop? = null,
+    totalWeeks: Int = 20,
+    totalSections: Int = 12,
+    defaultStartSection: Int = 1,
+    defaultEndSection: Int = 2,
+    defaultWeeks: Set<Int> = emptySet(),
+    /** 以自定义时间打开并预填起止（时间轴空白处点开时由调用方算好） */
+    defaultCustomStartTime: String? = null,
+    defaultCustomEndTime: String? = null,
+    getConflictHints: (dayOfWeek: Int, startSection: Int, endSection: Int, weeks: Set<Int>, excludeIds: Set<String>, startTime: String?, endTime: String?) -> List<CourseConflictHint> = { _, _, _, _, _, _, _ -> emptyList() },
+    onDismiss: () -> Unit,
+    onConfirm: (Course) -> Unit,
+    onDelete: (String) -> Unit,
+    sectionTimes: Map<Int, String> = emptyMap(),
+) {
+    val isEdit = course != null
+    // 表单状态只随「打开」重建，不能随 show 重置：关闭时还有退出动画
+    val openKey = rememberOpenKey(show)
+    val hapticFeedback = LocalHapticFeedback.current
+    // 关弹窗一律先收键盘：三个输入框都是原生 EditText，键盘不会跟着弹窗一起走
+    val dismissKeyboard = rememberImeDismiss()
+    val dismissSheet: () -> Unit = {
+        dismissKeyboard()
+        onDismiss()
+    }
+    // 弹窗底色、卡片、二级弹窗全部取同一个「本作用域生效的深浅」：
+    // 用户把课表页设成深色（跟随壁纸）时，同一张弹窗里不能一半深一半浅。
+    val isDark = isAppDarkTheme()
+    val appDialogColors = rememberAppThemeColors(isDark = isDark)
+    // 二级弹窗在弹窗作用域外读不到 LocalSheetContentBackdrop，用非快照 holder 接收
+    val sheetContentBackdropHolder = remember { BackdropHolder() }
+
+    // 内容采样层：表单字段在绘制期比对——父级组合期解引用 form 会让整张表逐字重组。
+    // 输入框、选周、配色都会改内容，滚动与卡片入场只改绘制，尺寸检查兜不住，需逐帧补录。
+    val contentScroll = rememberScrollState()
+    var contentRevealing by remember(openKey) { mutableStateOf(false) }
+    LaunchedEffect(show, openKey) {
+        contentRevealing = false
+        if (!show) return@LaunchedEffect
+        contentRevealing = true
+        delay(
+            CardRevealSpec.START_DELAY_MILLIS +
+                5 * CardRevealSpec.STEP_DELAY_MILLIS +
+                CardRevealSpec.ENTER_MILLIS
+        )
+        contentRevealing = false
+    }
+
+    // 卡片入场错开交给 CardReveal 的 index，页面不再自己维护 reveal 步进。
+
+    // 父级组合期不解引用 form 字段，读取下沉到各卡片内部
+    val form = remember(openKey) {
+        AddCourseFormState(
+            course,
+            selectedDay,
+            defaultStartSection,
+            defaultEndSection,
+            defaultWeeks,
+            defaultCustomStartTime,
+            defaultCustomEndTime,
+        )
+    }
+
+    // 自定义上课时间弹窗暂存值（只在时间弹窗内被读取）
+    var showTimeDialog by remember(openKey) { mutableStateOf(false) }
+    var timeError by remember(openKey) { mutableStateOf(false) }
+    val initialCustomStart = course?.customStartTime ?: defaultCustomStartTime
+    val initialCustomEnd = course?.customEndTime ?: defaultCustomEndTime
+    var tempStartHour by remember(openKey) { mutableIntStateOf(parseTimeHour(initialCustomStart)) }
+    var tempStartMinute by remember(openKey) { mutableIntStateOf(parseTimeMinute(initialCustomStart)) }
+    var tempEndHour by remember(openKey) { mutableIntStateOf(parseTimeHour(initialCustomEnd)) }
+    var tempEndMinute by remember(openKey) { mutableIntStateOf(parseTimeMinute(initialCustomEnd)) }
+
+    // 勾选自定义时间时自动从节次时间预填
+    LaunchedEffect(form.isCustomTime) {
+        if (form.isCustomTime && form.customStartTime.isBlank() && form.customEndTime.isBlank()) {
+            val sectionStart = sectionTimes[form.startSection]?.split("-")?.firstOrNull()?.trim()
+            val sectionEnd = sectionTimes[form.endSection]?.split("-")?.lastOrNull()?.trim()
+            if (sectionStart != null && sectionEnd != null) {
+                form.customStartTime = sectionStart
+                form.customEndTime = sectionEnd
+                tempStartHour = parseTimeHour(sectionStart)
+                tempStartMinute = parseTimeMinute(sectionStart)
+                tempEndHour = parseTimeHour(sectionEnd)
+                tempEndMinute = parseTimeMinute(sectionEnd)
+            }
+        }
+    }
+
+    var conflictHints by remember { mutableStateOf<List<CourseConflictHint>>(emptyList()) }
+    LaunchedEffect(
+        form.dayOfWeek,
+        form.startSection,
+        form.endSection,
+        form.isCustomTime,
+        form.customStartTime,
+        form.customEndTime,
+        course?.id,
+        form.selectedWeeks.toSet(),
+    ) {
+        conflictHints = getConflictHints(
+            form.dayOfWeek,
+            form.startSection,
+            form.endSection,
+            form.selectedWeeks.toSet(),
+            listOfNotNull(course?.id).toSet(),
+            if (form.isCustomTime) form.customStartTime.ifBlank { null } else null,
+            if (form.isCustomTime) form.customEndTime.ifBlank { null } else null
+        )
+    }
+
+    val allWeeks = remember(totalWeeks) { (1..totalWeeks).toList() }
+    val oddWeeks = remember(allWeeks) { allWeeks.filter { it % 2 == 1 } }
+    val evenWeeks = remember(allWeeks) { allWeeks.filter { it % 2 == 0 } }
+
+    // 仓储只返回「已选周次里真正重叠」的那几周；没选就是空集，自然不提示
+    val conflictHintText = conflictHints.joinToString("\n") { hint ->
+        SchedStr.overlapHint(hint.courseName, hint.weeks.sorted().joinToString("、"))
+    }
+
+    val contentSnapshot = remember(openKey) { arrayOfNulls<Any?>(14) }
+    val contentMustRecord: () -> Boolean = remember(contentScroll, contentSnapshot) {
+        {
+            val now = arrayOf<Any?>(
+                form.name, form.classroom, form.teacher, form.note,
+                form.dayOfWeek, form.startSection, form.endSection, form.selectedColor,
+                form.isCustomTime, form.customStartTime, form.customEndTime,
+                form.selectedWeeks.hashCode(), conflictHintText, isDark,
+            )
+            val changed = !now.contentEquals(contentSnapshot)
+            if (changed) now.copyInto(contentSnapshot)
+            changed || contentRevealing || contentScroll.isScrollInProgress
+        }
+    }
+
+    var showSectionDialog by remember { mutableStateOf(false) }
+    var showColorDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var tempStartSection by remember(openKey) { mutableIntStateOf(defaultStartSection) }
+    var tempEndSection by remember(openKey) { mutableIntStateOf(defaultEndSection) }
+    // 初值无关紧要：每次打开调色板前都会用当前课程色重新赋值
+    var customColor by remember { mutableStateOf(Color.Transparent) }
+
+    val onConfirmClick: () -> Unit = {
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+        if (form.name.isBlank()) {
+            showToast(CourseEditStr.enterCourseName())
+        } else if (form.selectedWeeks.isEmpty()) {
+            showToast(CourseEditStr.selectCourseWeeks())
+        } else if (form.startSection <= form.endSection) {
+            val sortedWeeks = form.selectedWeeks.sorted()
+            val minWeek = sortedWeeks.first()
+            val maxWeek = sortedWeeks.last()
+            val (weekType, weeksToSave) = deriveWeekFields(form.selectedWeeks.toSet())
+
+            // 备注框写的是「所有周」那条。文本一改就等于重设全部周备注，
+            // 详情弹窗里按周写的单周备注一并清掉；没改则原样保留。
+            val newNote = form.note.trim().truncateNote()
+            val noteChanged = newNote != (course?.note ?: "")
+
+            val newCourse = Course(
+                id = course?.id ?: randomUuidV4(),
+                name = form.name.trim(),
+                classroom = form.classroom.trim(),
+                teacher = form.teacher.trim(),
+                dayOfWeek = form.dayOfWeek,
+                startSection = form.startSection,
+                endSection = form.endSection,
+                startWeek = minWeek,
+                endWeek = maxWeek,
+                weekType = weekType,
+                colorRes = form.selectedColor,
+                selectedWeeks = weeksToSave,
+                isCustomTime = form.isCustomTime,
+                customStartTime = if (form.isCustomTime) form.customStartTime else null,
+                customEndTime = if (form.isCustomTime) form.customEndTime else null,
+                note = newNote,
+                weekNotes = if (noteChanged) emptyMap() else course?.weekNotes ?: emptyMap()
+            )
+
+            // 先收键盘再回调：onConfirm 之后弹窗就开始关闭动画，晚一步键盘会托在动画上
+            dismissKeyboard()
+            onConfirm(newCourse)
+            onDismiss()
+        }
+    }
+    val isTablet = isTabletWidth()
+
+    if (isTablet) {
+        BlurBottomSheetTablet(
+            show = show,
+            title = if (isEdit) CourseEditStr.editCourse() else CourseEditStr.addCourse(),
+            dimBackground = true,
+            onDismissRequest = dismissSheet,
+            onSheetContentBackdropCreated = { sheetContentBackdropHolder.value = it },
+            contentRecordKey = true,
+            contentMustRecord = contentMustRecord,
+            startAction = {
+                val material = LocalSheetTopBarMaterial.current
+                IconButton(
+                    onClick = {
+                        dismissSheet()
+                    },
+                    backdrop = LocalSheetContentBackdrop.current ?: liquidGlassBackdrop!!,
+                    icon = NexioIcons.Normal.Close,
+                    contentDescription = CommonStr.close(),
+                    modifier = Modifier.padding(start = 16.dp),
+                    iconSize = 24.dp,
+                    backdropAlpha = material.backdropAlpha,
+                    shadowAlpha = material.shadowAlpha,
+                )
+            },
+            endAction = {
+                val material = LocalSheetTopBarMaterial.current
+                IconButton(
+                    onClick = onConfirmClick,
+                    backdrop = LocalSheetContentBackdrop.current ?: liquidGlassBackdrop!!,
+                    icon = NexioIcons.Ok,
+                    contentDescription = CommonStr.ok(),
+                    modifier = Modifier.padding(end = 16.dp),
+                    iconSize = 25.dp,
+                    backdropAlpha = material.backdropAlpha,
+                    shadowAlpha = material.shadowAlpha,
+                )
+            },
+        ) {
+            AddCourseDialogContent(
+                isEdit = isEdit,
+                isDark = isDark,
+                form = form,
+                contentScroll = contentScroll,
+                totalWeeks = totalWeeks,
+                selectableWeeks = allWeeks,
+                selectableOddWeeks = oddWeeks,
+                selectableEvenWeeks = evenWeeks,
+                conflictHintText = conflictHintText,
+                onShowSectionDialog = {
+                    tempStartSection = form.startSection
+                    tempEndSection = form.endSection
+                    showSectionDialog = true
+                },
+                onShowColorDialog = {
+                    customColor = Color(form.selectedColor)
+                    showColorDialog = true
+                },
+                onShowTimeDialog = {
+                    tempStartHour = parseTimeHour(form.customStartTime)
+                    tempStartMinute = parseTimeMinute(form.customStartTime)
+                    tempEndHour = parseTimeHour(form.customEndTime)
+                    tempEndMinute = parseTimeMinute(form.customEndTime)
+                    timeError = false
+                    showTimeDialog = true
+                },
+                onDeleteClick = { showDeleteDialog = true },
+            )
+        }
+    } else {
+        BlurBottomSheet(
+            show = show,
+            title = if (isEdit) CourseEditStr.editCourse() else CourseEditStr.addCourse(),
+            dimBackground = true,
+            onDismissRequest = dismissSheet,
+            onSheetContentBackdropCreated = { sheetContentBackdropHolder.value = it },
+            contentRecordKey = true,
+            contentMustRecord = contentMustRecord,
+            startAction = {
+                val material = LocalSheetTopBarMaterial.current
+                IconButton(
+                    onClick = {
+                        dismissSheet()
+                    },
+                    backdrop = LocalSheetContentBackdrop.current ?: liquidGlassBackdrop!!,
+                    icon = NexioIcons.Normal.Close,
+                    contentDescription = CommonStr.close(),
+                    modifier = Modifier.padding(start = 18.dp),
+                    iconSize = 24.dp,
+                    backdropAlpha = material.backdropAlpha,
+                    shadowAlpha = material.shadowAlpha,
+                )
+            },
+            endAction = {
+                val material = LocalSheetTopBarMaterial.current
+                IconButton(
+                    onClick = onConfirmClick,
+                    backdrop = LocalSheetContentBackdrop.current ?: liquidGlassBackdrop!!,
+                    icon = NexioIcons.Ok,
+                    contentDescription = CommonStr.ok(),
+                    modifier = Modifier.padding(end = 18.dp),
+                    iconSize = 25.dp,
+                    backdropAlpha = material.backdropAlpha,
+                    shadowAlpha = material.shadowAlpha,
+                )
+            },
+        ) {
+            AddCourseDialogContent(
+                isEdit = isEdit,
+                isDark = isDark,
+                form = form,
+                contentScroll = contentScroll,
+                totalWeeks = totalWeeks,
+                selectableWeeks = allWeeks,
+                selectableOddWeeks = oddWeeks,
+                selectableEvenWeeks = evenWeeks,
+                conflictHintText = conflictHintText,
+                onShowSectionDialog = {
+                    tempStartSection = form.startSection
+                    tempEndSection = form.endSection
+                    showSectionDialog = true
+                },
+                onShowColorDialog = {
+                    customColor = Color(form.selectedColor)
+                    showColorDialog = true
+                },
+                onShowTimeDialog = {
+                    tempStartHour = parseTimeHour(form.customStartTime)
+                    tempStartMinute = parseTimeMinute(form.customStartTime)
+                    tempEndHour = parseTimeHour(form.customEndTime)
+                    tempEndMinute = parseTimeMinute(form.customEndTime)
+                    timeError = false
+                    showTimeDialog = true
+                },
+                onDeleteClick = { showDeleteDialog = true },
+            )
+        }
+    }
+
+    OverlayDialog(
+        title = CourseEditStr.deleteCourse(),
+        summary = CourseEditStr.deleteCourseConfirm(course?.name),
+        show = showDeleteDialog,
+        onDismissRequest = { showDeleteDialog = false },
+        liquidGlassBackdrop = sheetContentBackdropHolder.value ?: liquidGlassBackdrop
+    ) {
+        AppNexioTheme(colors = appDialogColors) {
+            CompositionLocalProvider(LocalForcedDarkTheme provides isDark) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    FlatTextButton(
+                        text = CommonStr.cancel(),
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                            showDeleteDialog = false
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FlatTextButton(
+                        text = CommonStr.delete(),
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                            course?.id?.let { onDelete(it) }
+                            showDeleteDialog = false
+                            dismissSheet()
+                        },
+                        textColor = Color(0xFFF44336),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+
+    OverlayDialog(
+        title = CourseEditStr.selectSectionTitle(),
+        show = showSectionDialog,
+        onDismissRequest = { showSectionDialog = false },
+        liquidGlassBackdrop = sheetContentBackdropHolder.value ?: liquidGlassBackdrop,
+    ) {
+        AppNexioTheme(colors = appDialogColors) {
+            CompositionLocalProvider(LocalForcedDarkTheme provides isDark) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = CourseEditStr.start(),
+                                style = NexioTheme.textStyles.footnote1,
+                                color = NexioTheme.colorScheme.onSurfaceVariantActions,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                            )
+                            // 结束 >= 开始 的夹取在同一快照里同步完成，省掉一帧延迟
+                            NumberPicker(
+                                value = tempStartSection,
+                                onValueChange = {
+                                    tempStartSection = it
+                                    if (tempEndSection < it) tempEndSection = it
+                                },
+                                // 三段节数被调成 0 时总节数为 0，空区间会让 NumberPicker 直接崩
+                                range = 1..totalSections.coerceAtLeast(1),
+                                visibleItemCount = 3,
+                                itemHeight = 50.dp
+                            )
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = CourseEditStr.end(),
+                                style = NexioTheme.textStyles.footnote1,
+                                color = NexioTheme.colorScheme.onSurfaceVariantActions,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                            )
+                            // 范围固定，拖动"开始"时不再反复重建本滚轮
+                            NumberPicker(
+                                value = tempEndSection,
+                                onValueChange = { tempEndSection = it },
+                                range = 1..totalSections.coerceAtLeast(1),
+                                visibleItemCount = 3,
+                                itemHeight = 50.dp
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        FlatTextButton(
+                            text = CommonStr.cancel(),
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                showSectionDialog = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FlatTextButton(
+                            text = CommonStr.ok(),
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                if (tempStartSection <= tempEndSection) {
+                                    form.startSection = tempStartSection
+                                    form.endSection = tempEndSection
+                                }
+                                showSectionDialog = false
+                            },
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    OverlayDialog(
+        title = CourseEditStr.selectTimeTitle(),
+        show = showTimeDialog,
+        onDismissRequest = { showTimeDialog = false },
+        liquidGlassBackdrop = sheetContentBackdropHolder.value ?: liquidGlassBackdrop,
+    ) {
+        AppNexioTheme(colors = appDialogColors) {
+            CompositionLocalProvider(LocalForcedDarkTheme provides isDark) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    TimeRangePickerGroup(
+                        startHour = tempStartHour,
+                        startMinute = tempStartMinute,
+                        endHour = tempEndHour,
+                        endMinute = tempEndMinute,
+                        onStartHourChange = { tempStartHour = it; timeError = false },
+                        onStartMinuteChange = { tempStartMinute = it; timeError = false },
+                        onEndHourChange = { tempEndHour = it; timeError = false },
+                        onEndMinuteChange = { tempEndMinute = it; timeError = false }
+                    )
+                    if (timeError) {
+                        Text(
+                            text = CourseEditStr.timeSameError(),
+                            style = NexioTheme.textStyles.footnote1,
+                            color = Color(0xFFF44336),
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        FlatTextButton(
+                            text = CommonStr.cancel(),
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                showTimeDialog = false
+                                timeError = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FlatTextButton(
+                            text = CommonStr.ok(),
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                val startMinutes = tempStartHour * 60 + tempStartMinute
+                                val endMinutes = tempEndHour * 60 + tempEndMinute
+                                // 结束不晚于开始按跨午夜处理（次日结束），只有起止完全相同才是无效输入
+                                if (startMinutes != endMinutes) {
+                                    form.customStartTime =
+                                        formatTime(tempStartHour, tempStartMinute)
+                                    form.customEndTime = formatTime(tempEndHour, tempEndMinute)
+                                    timeError = false
+                                    showTimeDialog = false
+                                } else {
+                                    timeError = true
+                                }
+                            },
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    OverlayDialog(
+        title = CourseEditStr.selectColorTitle(),
+        show = showColorDialog,
+        onDismissRequest = { showColorDialog = false },
+        liquidGlassBackdrop = sheetContentBackdropHolder.value ?: liquidGlassBackdrop,
+    ) {
+        AppNexioTheme(colors = appDialogColors) {
+            CompositionLocalProvider(LocalForcedDarkTheme provides isDark) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    ColorPalette(
+                        color = customColor,
+                        onColorChanged = { customColor = it },
+                        cornerRadius = 20.dp,
+                        indicatorRadius = 12.dp
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        FlatTextButton(
+                            text = CommonStr.cancel(),
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                showColorDialog = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FlatTextButton(
+                            text = CommonStr.ok(),
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                form.selectedColor =
+                                    (customColor.alpha * 255).toInt().toLong() shl 24 or
+                                            ((customColor.red * 255).toInt().toLong() shl 16) or
+                                            ((customColor.green * 255).toInt().toLong() shl 8) or
+                                            (customColor.blue * 255).toInt().toLong()
+                                showColorDialog = false
+                            },
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddCourseDialogContent(
+    isEdit: Boolean,
+    isDark: Boolean,
+    form: AddCourseFormState,
+    contentScroll: ScrollState,
+    totalWeeks: Int,
+    selectableWeeks: List<Int>,
+    selectableOddWeeks: List<Int>,
+    selectableEvenWeeks: List<Int>,
+    conflictHintText: String,
+    onShowSectionDialog: () -> Unit,
+    onShowTimeDialog: () -> Unit,
+    onShowColorDialog: () -> Unit,
+    onDeleteClick: () -> Unit,
+) {
+    val hapticFeedback = LocalHapticFeedback.current
+    val isTablet = isTabletWidth()
+
+    // rememberUpdatedState 保证稳定引用 + 调用时拿到最新 lambda（remember{} 会冻结旧值）
+    val stableOnShowSectionDialog by rememberUpdatedState(onShowSectionDialog)
+    val stableOnShowTimeDialog by rememberUpdatedState(onShowTimeDialog)
+    val stableOnShowColorDialog by rememberUpdatedState(onShowColorDialog)
+    val stableOnDeleteClick by rememberUpdatedState(onDeleteClick)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .overScrollVertical()
+            .scrollEndHaptic(
+                hapticFeedbackType = HapticFeedbackType.TextHandleMove
+            )
+            .verticalScroll(contentScroll)
+            .padding(start = 16.dp, end = 16.dp)
+            .sheetContentBottomInset(isTablet, phoneExtra = 65.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Spacer(modifier = Modifier.height(if (isTablet) 56.dp else 58.dp))
+
+        CardReveal(index = 0) {
+            BasicInfoCard(
+                isDark = isDark,
+                form = form,
+            )
+        }
+
+        CardReveal(index = 1) {
+            WeekdayCard(
+                isDark = isDark,
+                form = form,
+            )
+        }
+
+        CardReveal(index = 2) {
+            SectionTimeCard(
+                isDark = isDark,
+                form = form,
+                onShowTimeDialog = stableOnShowTimeDialog,
+                onShowSectionDialog = stableOnShowSectionDialog,
+            )
+        }
+
+        CardReveal(index = 3) {
+            WeekSettingCard(
+                isDark = isDark,
+                form = form,
+                totalWeeks = totalWeeks,
+                selectableWeeks = selectableWeeks,
+                selectableOddWeeks = selectableOddWeeks,
+                selectableEvenWeeks = selectableEvenWeeks,
+                conflictHintText = conflictHintText,
+            )
+        }
+
+        CardReveal(index = 4) {
+            ColorCard(
+                isDark = isDark,
+                form = form,
+                onShowColorDialog = stableOnShowColorDialog,
+            )
+        }
+
+        if (isEdit) {
+            CardReveal(index = 5) {
+                Button(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                        stableOnDeleteClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        color = if (isDark) Color.White.copy(alpha = 0.04f)
+                        else Color.Black.copy(alpha = 0.04f)
+                    ),
+                ) {
+                    Icon(
+                        imageVector = NexioIcons.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = Color(0xFFF44336)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        CommonStr.delete(),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFFF44336)
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+/** 基本信息卡片：课程名称 / 地点 / 教师 文本框 */
+@Composable
+private fun BasicInfoCard(
+    isDark: Boolean,
+    form: AddCourseFormState,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.defaultColors(
+            color = if (NexioTheme.isDynamicColor) NexioTheme.colorScheme.surfaceContainerHigh else if (isDark) Color(0xFF303030) else Color(0xFFFFFFFF),
+            contentColor = NexioTheme.colorScheme.onSurface
+        )
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 17.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = CourseEditStr.courseName(),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = NexioTheme.colorScheme.onSurface
+                )
+                NativeTextField(
+                    value = form.name,
+                    onValueChange = { form.name = it },
+                    modifier = Modifier.fillMaxWidth(0.65f),
+                    hint = CourseEditStr.required(),
+                    singleLine = true,
+                    textAlign = TextAlign.End,
+                    textStyle = TextStyle(
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = CourseEditStr.location(),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = NexioTheme.colorScheme.onSurface
+                )
+                NativeTextField(
+                    value = form.classroom,
+                    onValueChange = { form.classroom = it },
+                    modifier = Modifier.fillMaxWidth(0.65f),
+                    hint = CommonStr.notRequired(),
+                    singleLine = true,
+                    textAlign = TextAlign.End,
+                    textStyle = TextStyle(
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = CourseEditStr.teacher(),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = NexioTheme.colorScheme.onSurface
+                )
+                NativeTextField(
+                    value = form.teacher,
+                    onValueChange = { form.teacher = it },
+                    modifier = Modifier.fillMaxWidth(0.65f),
+                    hint = CommonStr.notRequired(),
+                    singleLine = true,
+                    textAlign = TextAlign.End,
+                    textStyle = TextStyle(
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 17.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = NoteStr.noteLabel(),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = NexioTheme.colorScheme.onSurface
+                    )
+                    NativeTextField(
+                        value = form.note,
+                        onValueChange = { form.note = it.truncateNote() },
+                        modifier = Modifier.fillMaxWidth(0.65f),
+                        // 与地点/教师一致：备注也是非必填
+                        hint = CommonStr.notRequired(),
+                        singleLine = true,
+                        textAlign = TextAlign.End,
+                        textStyle = TextStyle(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 上课星期卡片：自定义时间勾选 + 星期按钮行 */
+@Composable
+private fun WeekdayCard(
+    isDark: Boolean,
+    form: AddCourseFormState,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.defaultColors(
+            color = if (NexioTheme.isDynamicColor) NexioTheme.colorScheme.surfaceContainerHigh else if (isDark) Color(0xFF303030) else Color(0xFFFFFFFF),
+            contentColor = NexioTheme.colorScheme.onSurface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 17.dp, horizontal = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // 在 Row lambda 内读取，切换自定义时间只重组这一行
+                val isCustomTime = form.isCustomTime
+                Text(
+                    text = CourseEditStr.classDay(),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = NexioTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Checkbox(
+                    state = if (isCustomTime) ToggleableState.On else ToggleableState.Off,
+                    onClick = { form.isCustomTime = !isCustomTime }
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = CourseEditStr.customTime(),
+                    fontSize = 15.sp,
+                    color = NexioTheme.colorScheme.onSurfaceVariantSummary
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val dayLabels = CourseEditStr.dayLabels
+                val currentDay = form.dayOfWeek
+                for (day in 1..7) {
+                    val isSelected = day == currentDay
+                    val bgColor = if (isSelected) NexioTheme.colorScheme.primary
+                    else if (NexioTheme.isDynamicColor) NexioTheme.colorScheme.surfaceContainerHighest else if (isDark) Color(0xFF363636) else Color(0xFFF2F2F2)
+                    val textColor = if (isSelected) Color.White
+                    else NexioTheme.colorScheme.onSurfaceVariantSummary
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(32.dp)
+                            .continuousClip(10.dp)
+                            .background(bgColor)
+                            .clickable(
+                                interactionSource = null,
+                                indication = null,
+                            ) {
+                                form.selectDay(day)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = dayLabels[day - 1](),
+                            fontSize = 14.sp,
+                            color = textColor,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 节次范围 / 上课时间卡片（勾选自定义时间后切换为时间选择） */
+@Composable
+private fun SectionTimeCard(
+    isDark: Boolean,
+    form: AddCourseFormState,
+    onShowTimeDialog: () -> Unit,
+    onShowSectionDialog: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.defaultColors(
+            color = if (NexioTheme.isDynamicColor) NexioTheme.colorScheme.surfaceContainerHigh else if (isDark) Color(0xFF303030) else Color(0xFFFFFFFF),
+            contentColor = NexioTheme.colorScheme.onSurface
+        )
+    ) {
+        // isCustomTime 只在 content lambda 内读：切换时不必重组 SectionTimeCard 本体
+        CardExpand(visible = form.isCustomTime) {
+            ArrowPreference(
+                title = CourseEditStr.classTime(),
+                endActions = {
+                    Text(
+                        text = "${form.customStartTime} - ${form.customEndTime}",
+                        fontSize = 14.5.sp,
+                        color = NexioTheme.colorScheme.onSurfaceVariantActions,
+                        textAlign = TextAlign.End,
+                    )
+                },
+                onClick = onShowTimeDialog,
+            )
+        }
+        CardExpand(visible = !form.isCustomTime) {
+            ArrowPreference(
+                title = CourseEditStr.classPeriods(),
+                endActions = {
+                    Text(
+                        text = CourseEditStr.periodsRange(form.startSection, form.endSection),
+                        fontSize = 14.5.sp,
+                        color = NexioTheme.colorScheme.onSurfaceVariantActions,
+                        textAlign = TextAlign.End,
+                    )
+                },
+                onClick = onShowSectionDialog,
+            )
+        }
+    }
+}
+
+/** 周次设置卡片：全部/单周/双周勾选 + 周次网格 */
+@Composable
+private fun WeekSettingCard(
+    isDark: Boolean,
+    form: AddCourseFormState,
+    totalWeeks: Int,
+    selectableWeeks: List<Int>,
+    selectableOddWeeks: List<Int>,
+    selectableEvenWeeks: List<Int>,
+    conflictHintText: String,
+) {
+    val noDaySelected = form.dayOfWeek == 0
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (noDaySelected) 0.5f else 1f),
+        colors = CardDefaults.defaultColors(
+            color = if (NexioTheme.isDynamicColor) NexioTheme.colorScheme.surfaceContainerHigh else if (isDark) Color(0xFF303030) else Color(0xFFFFFFFF),
+            contentColor = NexioTheme.colorScheme.onSurface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            // derivedStateOf：结果不变时不通知读取方，点周次格子多数情况不触发整行复选框重组
+            val allSelectableSelected by remember(selectableWeeks) {
+                derivedStateOf { selectableWeeks.isNotEmpty() && selectableWeeks.all { it in form.selectedWeeks } }
+            }
+            val allSelectableOddSelected by remember(selectableOddWeeks) {
+                derivedStateOf { selectableOddWeeks.all { it in form.selectedWeeks } }
+            }
+            val allSelectableEvenSelected by remember(selectableEvenWeeks) {
+                derivedStateOf { selectableEvenWeeks.all { it in form.selectedWeeks } }
+            }
+            val someSelectableOddSelected by remember(selectableOddWeeks) {
+                derivedStateOf { selectableOddWeeks.any { it in form.selectedWeeks } }
+            }
+            val someSelectableEvenSelected by remember(selectableEvenWeeks) {
+                derivedStateOf { selectableEvenWeeks.any { it in form.selectedWeeks } }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // 必须在 Row lambda 内算：放外层会把派生态读取抬到整卡作用域
+                val hasMixedSelection = someSelectableOddSelected && someSelectableEvenSelected
+                Text(
+                    text = CourseEditStr.classWeeks(),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = NexioTheme.colorScheme.onSurface
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            state = if (allSelectableSelected) ToggleableState.On else ToggleableState.Off,
+                            onClick = if (noDaySelected) null else {
+                                {
+                                    if (allSelectableSelected) {
+                                        form.selectedWeeks.clear()
+                                    } else {
+                                        form.selectedWeeks.clear()
+                                        form.selectedWeeks.addAll(selectableWeeks)
+                                    }
+                                }
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = CourseEditStr.all(),
+                            fontSize = 15.sp,
+                            color = NexioTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            state = when {
+                                hasMixedSelection -> ToggleableState.Off
+                                allSelectableOddSelected -> ToggleableState.On
+                                someSelectableOddSelected -> ToggleableState.Indeterminate
+                                else -> ToggleableState.Off
+                            },
+                            onClick = if (noDaySelected) null else {
+                                {
+                                    // 必须在 clear 之前判断：先 clear 会让 allSelectableOddSelected 变 false
+                                    if (hasMixedSelection || !allSelectableOddSelected) {
+                                        form.selectedWeeks.clear()
+                                        form.selectedWeeks.addAll(selectableOddWeeks)
+                                    } else {
+                                        form.selectedWeeks.clear()
+                                    }
+                                }
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = CourseEditStr.oddWeeks(),
+                            fontSize = 15.sp,
+                            color = NexioTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            state = when {
+                                hasMixedSelection -> ToggleableState.Off
+                                allSelectableEvenSelected -> ToggleableState.On
+                                someSelectableEvenSelected -> ToggleableState.Indeterminate
+                                else -> ToggleableState.Off
+                            },
+                            onClick = if (noDaySelected) null else {
+                                {
+                                    if (hasMixedSelection || !allSelectableEvenSelected) {
+                                        form.selectedWeeks.clear()
+                                        form.selectedWeeks.addAll(selectableEvenWeeks)
+                                    } else {
+                                        form.selectedWeeks.clear()
+                                    }
+                                }
+                            },
+
+                            )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = CourseEditStr.evenWeeks(),
+                            fontSize = 15.sp,
+                            color = NexioTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 支持按住滑动选择连续区间
+            WeekRangeSelectGrid(
+                totalWeeks = totalWeeks,
+                selectedWeeks = form.selectedWeeks.toSet(),
+                enabled = !noDaySelected,
+                isDark = isDark,
+                onToggleWeek = { week ->
+                    if (week in form.selectedWeeks) form.selectedWeeks.remove(week)
+                    else form.selectedWeeks.add(week)
+                },
+                onReplaceWeeks = { weeks ->
+                    form.selectedWeeks.clear()
+                    form.selectedWeeks.addAll(weeks)
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (conflictHintText.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = conflictHintText,
+                    fontSize = 12.sp,
+                    color = NexioTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+        }
+    }
+}
+
+/** 课程颜色选择卡片 */
+@Composable
+private fun ColorCard(
+    isDark: Boolean,
+    form: AddCourseFormState,
+    onShowColorDialog: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.defaultColors(
+            color = if (NexioTheme.isDynamicColor) NexioTheme.colorScheme.surfaceContainerHigh else if (isDark) Color(0xFF303030) else Color(0xFFFFFFFF),
+            contentColor = NexioTheme.colorScheme.onSurface
+        )
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 14.dp, horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = CourseEditStr.courseColor(),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = NexioTheme.colorScheme.onSurface
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                val colorColumns = 6
+                val allColors = remember { Course.courseColors }
+                val totalItems = remember(allColors) { allColors.size + 1 }
+                val colorRows = remember(
+                    totalItems,
+                    colorColumns
+                ) { (totalItems + colorColumns - 1) / colorColumns }
+                for (row in 0 until colorRows) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        for (col in 0 until colorColumns) {
+                            val colorIndex = row * colorColumns + col
+                            if (colorIndex < allColors.size) {
+                                ColorSwatch(
+                                    color = allColors[colorIndex],
+                                    form = form,
+                                    isDark = isDark,
+                                )
+                            } else if (colorIndex == allColors.size) {
+                                CustomColorSwatch(
+                                    form = form,
+                                    isDark = isDark,
+                                    onShowColorDialog = onShowColorDialog,
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 预设颜色格子：内部读写 form.selectedColor，切换颜色只重组本格 */
+@Composable
+private fun RowScope.ColorSwatch(
+    color: Long,
+    form: AddCourseFormState,
+    isDark: Boolean,
+) {
+    val isSelected = color == form.selectedColor
+    val primaryColor = NexioTheme.colorScheme.primary
+    val borderAlpha by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "borderAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .aspectRatio(1f)
+            .pointerInput(color) {
+                detectTapGestures { form.selectedColor = color }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .continuousBorder(
+                    width = 2.dp,
+                    color = primaryColor.copy(alpha = borderAlpha),
+                    cornerRadius = 12.dp
+                )
+                .padding(4.dp)
+                .continuousClip(8.dp)
+                .background(Color(color).copy(alpha = if (isDark) 0.22f else 0.16f))
+        )
+    }
+}
+
+/** 自定义颜色格子（最后一个 "+"）：点击打开调色板 */
+@Composable
+private fun RowScope.CustomColorSwatch(
+    form: AddCourseFormState,
+    isDark: Boolean,
+    onShowColorDialog: () -> Unit,
+) {
+    val allColors = remember { Course.courseColors }
+    val isCustomColor = form.selectedColor !in allColors
+    val hintColor = NexioTheme.colorScheme.onSurfaceVariantSummary
+    val primaryColor = NexioTheme.colorScheme.primary
+    val customBorderAlpha by animateFloatAsState(
+        targetValue = if (isCustomColor) 1f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "customBorderAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .aspectRatio(1f)
+            .pointerInput(Unit) {
+                detectTapGestures { onShowColorDialog() }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .continuousBorder(
+                    width = 2.dp,
+                    color = primaryColor.copy(alpha = customBorderAlpha),
+                    cornerRadius = 12.dp
+                )
+                .padding(4.dp)
+                .continuousClip(8.dp)
+                .background(
+                    if (isCustomColor) Color(form.selectedColor).copy(alpha = if (isDark) 0.22f else 0.16f)
+                    else if (isDark) Color(0xFF424242) else Color(0xFFF0F0F0)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!isCustomColor) {
+                Icon(
+                    imageVector = NexioIcons.Add,
+                    contentDescription = CourseEditStr.customColorLabel(),
+                    modifier = Modifier.size(18.dp),
+                    tint = hintColor
+                )
+            }
+        }
+    }
+}
+
+/** 时间段 时:分 双滚轮选择器 */
+@Composable
+private fun TimeRangePickerGroup(
+    startHour: Int,
+    startMinute: Int,
+    endHour: Int,
+    endMinute: Int,
+    onStartHourChange: (Int) -> Unit,
+    onStartMinuteChange: (Int) -> Unit,
+    onEndHourChange: (Int) -> Unit,
+    onEndMinuteChange: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        NumberPicker(
+            value = startHour,
+            onValueChange = onStartHourChange,
+            range = 0..23,
+            visibleItemCount = 3,
+            itemHeight = 60.dp,
+            label = { it.toString().padStart(2, '0') },
+            wrapAround = true,
+            textStyle = NexioTheme.textStyles.title2,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = ":",
+            style = NexioTheme.textStyles.paragraph,
+            fontWeight = FontWeight.Bold,
+            color = NexioTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .padding()
+                .offset(y = (-2).dp)
+        )
+        val sMinIdx = minuteValues.indexOf(startMinute).coerceAtLeast(0)
+        NumberPicker(
+            value = sMinIdx,
+            onValueChange = { onStartMinuteChange(minuteValues[it]) },
+            range = minuteValues.indices,
+            visibleItemCount = 3,
+            itemHeight = 60.dp,
+            label = { minuteValues[it].toString().padStart(2, '0') },
+            wrapAround = true,
+            textStyle = NexioTheme.textStyles.title2,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = "-",
+            style = NexioTheme.textStyles.title2,
+            color = NexioTheme.colorScheme.onSurface,
+            modifier = Modifier.padding()
+        )
+        NumberPicker(
+            value = endHour,
+            onValueChange = onEndHourChange,
+            range = 0..23,
+            visibleItemCount = 3,
+            itemHeight = 60.dp,
+            label = { it.toString().padStart(2, '0') },
+            wrapAround = true,
+            textStyle = NexioTheme.textStyles.title2,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = ":",
+            style = NexioTheme.textStyles.paragraph,
+            fontWeight = FontWeight.Bold,
+            color = NexioTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .padding()
+                .offset(y = (-2).dp)
+        )
+        val eMinIdx = minuteValues.indexOf(endMinute).coerceAtLeast(0)
+        NumberPicker(
+            value = eMinIdx,
+            onValueChange = { onEndMinuteChange(minuteValues[it]) },
+            range = minuteValues.indices,
+            visibleItemCount = 3,
+            itemHeight = 60.dp,
+            label = { minuteValues[it].toString().padStart(2, '0') },
+            wrapAround = true,
+            textStyle = NexioTheme.textStyles.title2,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/** 解析 "HH:mm" 中的小时，无效时返回 8 */
+private fun parseTimeHour(time: String?): Int {
+    if (time.isNullOrBlank()) return 8
+    val parts = time.split(":")
+    return parts.firstOrNull()?.toIntOrNull()?.coerceIn(0, 23) ?: 8
+}
+
+/** 解析 "HH:mm" 中的分钟，无效时返回 0 */
+private fun parseTimeMinute(time: String?): Int {
+    if (time.isNullOrBlank()) return 0
+    val parts = time.split(":")
+    return parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+}
+
+private fun formatTime(hour: Int, minute: Int): String {
+    return hour.toString().padStart(2, '0') + ":" + minute.toString().padStart(2, '0')
+}
+
+/** 自定义时间弹窗可用分钟值（每 5 分钟一档） */
+private val minuteValues = (0..59 step 5).toList()

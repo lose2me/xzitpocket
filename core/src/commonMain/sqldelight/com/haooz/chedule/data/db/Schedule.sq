@@ -1,0 +1,256 @@
+-- 课程表 schema。当前版本见 databases/ 目录最高编号（= 3）。
+--
+-- 拆表按改动粒度：行级改的（课程 / 周次 / 周备注）拆行，整份编辑的（作息、重组规则）
+-- 一行一份 JSON，需要被外键引用的（课表 / 文件夹）列出来。
+--
+-- 加表加列前先跑 `:core:generateCommonMainNexioDatabaseSchema` 落基线，再写 `N.sqm`；
+-- verifyMigrations 会让缺迁移脚本直接编译失败。
+
+-- 键值层：与实体表同库，一个事务里可同时改设置与课程。type 取 s/i/l/f/b/ss。
+CREATE TABLE pref (
+    ns   TEXT NOT NULL,
+    k    TEXT NOT NULL,
+    type TEXT NOT NULL,
+    s    TEXT,
+    i    INTEGER,
+    f    REAL,
+    b    INTEGER,
+    PRIMARY KEY (ns, k)
+);
+
+-- payload 是组内课表名列表的 JSON，保留用户手排的顺序。
+-- payload 必须在 sort_order 之后：它是 1.sqm 里 ALTER 追加的列，迁移校验逐列比对顺序。
+CREATE TABLE folder (
+    id         TEXT NOT NULL PRIMARY KEY,
+    name       TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    payload    TEXT NOT NULL DEFAULT '[]'
+);
+
+-- payload 是 TimeConfig 去掉 id/name 的整份 JSON。绑定由 schedule.time_config_id 保证。
+CREATE TABLE time_config (
+    id      INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name    TEXT NOT NULL,
+    payload TEXT NOT NULL
+);
+
+-- 课表名即主键（id == name），改名等于换 id。
+CREATE TABLE schedule (
+    id             TEXT NOT NULL PRIMARY KEY,
+    name           TEXT NOT NULL UNIQUE,
+    folder_id      TEXT REFERENCES folder(id) ON DELETE SET NULL,
+    time_config_id INTEGER NOT NULL REFERENCES time_config(id) ON DELETE RESTRICT,
+    sort_order     INTEGER NOT NULL DEFAULT 0,
+    current_week   INTEGER NOT NULL DEFAULT 1,
+    total_weeks    INTEGER NOT NULL DEFAULT 20,
+    class_start    TEXT,
+    smart_weekend          INTEGER NOT NULL DEFAULT 0,
+    show_non_current_week  INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX schedule_by_folder ON schedule(folder_id, sort_order);
+
+-- payload 是整份规则列表 JSON；规则没有稳定 id，拆行反而要造一个。
+CREATE TABLE teaching_week_reorganizations (
+    schedule_id TEXT NOT NULL PRIMARY KEY REFERENCES schedule(id) ON DELETE CASCADE,
+    payload     TEXT NOT NULL
+);
+
+CREATE TABLE course (
+    id               TEXT NOT NULL PRIMARY KEY,
+    schedule_id      TEXT NOT NULL REFERENCES schedule(id) ON DELETE CASCADE,
+    name             TEXT NOT NULL,
+    classroom        TEXT NOT NULL DEFAULT '',
+    teacher          TEXT NOT NULL DEFAULT '',
+    day_of_week      INTEGER NOT NULL,
+    start_section    INTEGER NOT NULL,
+    end_section      INTEGER NOT NULL,
+    start_week       INTEGER NOT NULL,
+    end_week         INTEGER NOT NULL,
+    week_type        INTEGER NOT NULL DEFAULT 0,
+    color_res        INTEGER NOT NULL DEFAULT 0,
+    note             TEXT NOT NULL DEFAULT '',
+    last_modified    INTEGER NOT NULL DEFAULT 0,
+    is_custom_time   INTEGER NOT NULL DEFAULT 0,
+    custom_start_time TEXT,
+    custom_end_time   TEXT
+);
+
+CREATE INDEX course_by_schedule ON course(schedule_id, day_of_week, start_section);
+
+-- 一条课在多周出现就多行：改一周只写一行。
+CREATE TABLE course_week (
+    course_id TEXT NOT NULL REFERENCES course(id) ON DELETE CASCADE,
+    week      INTEGER NOT NULL,
+    PRIMARY KEY (course_id, week)
+);
+
+CREATE TABLE course_week_note (
+    course_id TEXT NOT NULL REFERENCES course(id) ON DELETE CASCADE,
+    week      INTEGER NOT NULL,
+    note      TEXT NOT NULL,
+    PRIMARY KEY (course_id, week)
+);
+
+-- ══ 查询 ═══════════════════════════════════════════════════════════════════
+
+selectCoursesOf:
+SELECT * FROM course WHERE schedule_id = ? ORDER BY day_of_week, start_section;
+
+-- 周次 / 周备注各一条查询取整表，不按课循环查。ORDER BY 不能省：
+-- 顺序会进 Course.selectedWeeks，物理顺序在 vacuum 后会变。
+selectWeeksOfSchedule:
+SELECT cw.course_id, cw.week FROM course_week cw
+JOIN course c ON c.id = cw.course_id
+WHERE c.schedule_id = ?
+ORDER BY cw.course_id, cw.week;
+
+selectWeekNotesOfSchedule:
+SELECT n.course_id, n.week, n.note FROM course_week_note n
+JOIN course c ON c.id = n.course_id
+WHERE c.schedule_id = ?;
+
+selectAllTimeConfigs:
+SELECT id, name, payload FROM time_config ORDER BY id;
+
+-- ── 写：全部行级，且都在调用方的事务里 ────────────────────────────────────
+
+-- 必须 OR IGNORE：REPLACE 会先删冲突行，级联清空该课表的全部课程。
+ensureScheduleRow:
+INSERT OR IGNORE INTO schedule(id, name, folder_id, time_config_id, sort_order, current_week, total_weeks, class_start)
+VALUES (?, ?, NULL, ?, ?, ?, ?, ?);
+
+deleteSchedule:
+DELETE FROM schedule WHERE id = ?;
+
+-- 改名等于换主键，行数据必须搬过去。OR REPLACE 覆盖同名目标表，
+-- 目标原有的课程由随后的 moveCoursesToSchedule 接管。
+copyScheduleRow:
+INSERT OR REPLACE INTO schedule(id, name, folder_id, time_config_id, sort_order, current_week, total_weeks, class_start, smart_weekend, show_non_current_week)
+SELECT ?, ?, folder_id, time_config_id, sort_order, current_week, total_weeks, class_start, smart_weekend, show_non_current_week
+FROM schedule WHERE id = ?;
+
+moveCoursesToSchedule:
+UPDATE course SET schedule_id = ? WHERE schedule_id = ?;
+
+-- ── 作息绑定 ──────────────────────────────────────────────────────────────
+-- 绑定是 schedule 行上的一列：改名随行搬、删表随行删、孤儿配置对全量绑定求差集。
+
+selectScheduleBinding:
+SELECT time_config_id FROM schedule WHERE id = ?;
+
+selectAllScheduleBindings:
+SELECT id, time_config_id FROM schedule;
+
+-- 课表行上的三个设置值。行不存在返回 0 行。
+selectScheduleSettings:
+SELECT current_week, total_weeks, class_start FROM schedule WHERE id = ?;
+
+-- 传 null 的字段保持库里的值，不做读-改-写。
+updateScheduleSettings:
+UPDATE schedule SET
+    current_week = COALESCE(:currentWeek, current_week),
+    total_weeks  = COALESCE(:totalWeeks, total_weeks),
+    class_start  = COALESCE(:classStart, class_start)
+WHERE id = :id;
+
+updateScheduleBinding:
+UPDATE schedule SET time_config_id = ? WHERE id = ?;
+
+-- ── 课表显示开关 ──────────────────────────────────────────────────────────
+
+selectScheduleDisplaySettings:
+SELECT smart_weekend, show_non_current_week FROM schedule WHERE id = ?;
+
+updateSmartWeekend:
+UPDATE schedule SET smart_weekend = ? WHERE id = ?;
+
+updateShowNonCurrentWeek:
+UPDATE schedule SET show_non_current_week = ? WHERE id = ?;
+
+-- ── 教学周重组规则 ────────────────────────────────────────────────────────
+
+selectTeachingWeekReorganizations:
+SELECT payload FROM teaching_week_reorganizations WHERE schedule_id = ?;
+
+upsertTeachingWeekReorganizations:
+INSERT OR REPLACE INTO teaching_week_reorganizations(schedule_id, payload) VALUES (?, ?);
+
+deleteAllTeachingWeekReorganizations:
+DELETE FROM teaching_week_reorganizations;
+
+-- ── 文件夹 ────────────────────────────────────────────────────────────────
+
+selectAllFolders:
+SELECT id, name, payload, sort_order FROM folder ORDER BY sort_order, id;
+
+-- 不能 REPLACE：folder 被 schedule.folder_id 引用（ON DELETE SET NULL），
+-- REPLACE 会先删行，把归到该文件夹的课表全部解除归类。先 UPDATE，不存在再 INSERT。
+updateFolderRow:
+UPDATE folder SET name = :name, payload = :payload, sort_order = :sortOrder WHERE id = :id;
+
+insertFolderRow:
+INSERT OR IGNORE INTO folder(id, name, payload, sort_order) VALUES (:id, :name, :payload, :sortOrder);
+
+deleteFolder:
+DELETE FROM folder WHERE id = ?;
+
+deleteAllFolders:
+DELETE FROM folder;
+
+deleteAllCourses:
+DELETE FROM course;
+
+deleteAllSchedules:
+DELETE FROM schedule;
+
+-- 必须在 deleteAllSchedules 之后（外键 RESTRICT）。
+deleteAllTimeConfigs:
+DELETE FROM time_config;
+
+upsertCourse:
+INSERT OR REPLACE INTO course(id, schedule_id, name, classroom, teacher, day_of_week, start_section,
+    end_section, start_week, end_week, week_type, color_res, note, last_modified, is_custom_time,
+    custom_start_time, custom_end_time)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteCourse:
+DELETE FROM course WHERE id = ?;
+
+deleteCoursesOfSchedule:
+DELETE FROM course WHERE schedule_id = ?;
+
+insertWeek:
+INSERT OR IGNORE INTO course_week(course_id, week) VALUES (?, ?);
+
+insertWeekNote:
+INSERT OR REPLACE INTO course_week_note(course_id, week, note) VALUES (?, ?, ?);
+
+-- 不能 REPLACE：time_config 被 schedule 引用（ON DELETE RESTRICT），REPLACE 先删行会失败。
+-- 所以写整行分两步：先 UPDATE，不存在再 INSERT OR IGNORE。
+updateTimeConfigRow:
+UPDATE time_config SET name = :name, payload = :payload WHERE id = :id;
+
+insertTimeConfigRow:
+INSERT OR IGNORE INTO time_config(id, name, payload) VALUES (:id, :name, :payload);
+
+-- 只保证 id 存在，不覆盖已有 payload。
+ensureTimeConfigRow:
+INSERT OR IGNORE INTO time_config(id, name, payload) VALUES (?, ?, ?);
+
+deleteTimeConfig:
+DELETE FROM time_config WHERE id = ?;
+
+-- ── 键值层查询 ────────────────────────────────────────────────────────────
+
+selectPrefNamespace:
+SELECT k, type, s, i, f, b FROM pref WHERE ns = ?;
+
+upsertPref:
+INSERT OR REPLACE INTO pref(ns, k, type, s, i, f, b) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deletePref:
+DELETE FROM pref WHERE ns = ? AND k = ?;
+
+clearPrefNamespace:
+DELETE FROM pref WHERE ns = ?;

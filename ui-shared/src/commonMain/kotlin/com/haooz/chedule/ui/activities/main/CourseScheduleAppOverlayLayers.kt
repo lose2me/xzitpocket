@@ -1,0 +1,1389 @@
+package com.haooz.chedule.ui.activities.main
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.haooz.chedule.data.SwitchCardSnapshotStore
+import com.haooz.chedule.data.WallpaperStore
+import com.haooz.chedule.data.appearance.AppearanceConfig
+import com.haooz.chedule.data.model.Course
+import com.haooz.chedule.data.appearance.AppearanceStore
+import com.haooz.chedule.data.appearance.scheduleSurfaceAlpha
+import com.haooz.chedule.ui.utils.AppMaterialSettings
+import com.haooz.chedule.ui.utils.isAppDarkTheme
+import com.haooz.chedule.data.platform.ioDispatcher
+import com.haooz.chedule.data.platform.showToast
+import com.haooz.chedule.data.repo.CourseRepository
+import com.haooz.chedule.i18n.ChromeStr
+import com.haooz.chedule.i18n.CommonStr
+import com.haooz.chedule.ui.activities.SwitchScheduleScreen
+import com.haooz.chedule.ui.activities.classschedule.CourseCard
+import com.haooz.chedule.ui.activities.classschedule.ScheduleViewMode
+import com.haooz.chedule.ui.basic.ShortcutMenu
+import com.haooz.chedule.ui.basic.ShortcutMenuItem
+import com.haooz.chedule.ui.basic.ShortcutMenuShadowPadding
+import com.haooz.chedule.ui.screens.CourseExpandOverlay
+import com.haooz.chedule.ui.screens.ExpandOverlayBlurDp
+import com.haooz.chedule.ui.components.CrossWeekDropHint
+import com.haooz.chedule.ui.components.EdgeAutoPageIndicator
+import com.haooz.chedule.ui.components.LocalGlassRedrawSignal
+import com.haooz.chedule.ui.components.withNoteSaved
+import com.haooz.nexioui.interaction.InteractiveHighlight
+import com.haooz.softglass.GlassEnvironment
+import com.haooz.nexioui.motion.CustomizePageEasing
+import com.haooz.nexioui.motion.OobeCubicOutEasing
+import com.haooz.nexioui.motion.OobeQuartOutEasing
+import com.haooz.nexioui.motion.MORPH_BACKGROUND_SCALE_EXIT_MILLIS
+import com.haooz.nexioui.motion.MORPH_EXIT_MILLIS
+import com.haooz.nexioui.motion.morphClip
+import com.haooz.nexioui.motion.rememberMorphTransition
+import com.haooz.softglass.backdrop.GlassBackdrop
+import com.haooz.softglass.glass.SoftGlassStyle
+import com.haooz.softglass.shape.ContinuousRoundedRectangle
+import com.haooz.chedule.ui.screens.AddCourseDialog
+import com.haooz.chedule.ui.screens.CombinationThumbnail
+import com.haooz.chedule.ui.screens.CustomizeScheduleScreen
+import com.haooz.chedule.ui.navigation.LocalAppRouter
+import com.haooz.chedule.ui.navigation.SettingsRoute
+import com.haooz.chedule.ui.theme.AppNexioTheme
+import com.haooz.chedule.ui.theme.rememberAppThemeColors
+import com.haooz.chedule.ui.utils.FeatureLog
+import com.haooz.chedule.ui.utils.HostedOverlay
+import com.haooz.chedule.ui.utils.LocalForcedDarkTheme
+import com.haooz.chedule.ui.utils.LocalHostOverlays
+import com.haooz.chedule.ui.utils.LocalNativeDocumentChrome
+import com.haooz.chedule.ui.utils.MirroredSnapshotBackdrop
+import com.haooz.chedule.ui.utils.PredictiveBackSettings
+import com.haooz.chedule.ui.utils.TransitionLayerImage
+import com.haooz.chedule.ui.utils.TransitionLayerSnapshot
+import com.haooz.chedule.ui.utils.blockTouchPassThrough
+import com.haooz.chedule.ui.utils.rememberScreenCornerRadiiPx
+import com.haooz.nexioui.window.addScreenCornerRect
+import com.haooz.chedule.ui.utils.bottomFloatingPadding
+import com.haooz.chedule.ui.utils.buildShareScheduleMap
+import com.haooz.chedule.ui.utils.courseCardSolidBacking
+import com.haooz.chedule.ui.utils.loadScheduleThemeMode
+import com.haooz.chedule.ui.utils.saveScheduleThemeMode
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.haooz.nexioui.icon.NexioIcons
+import com.haooz.nexioui.icon.extended.Add
+import com.haooz.nexioui.icon.extended.Copy
+import com.haooz.nexioui.icon.extended.Delete
+import com.haooz.nexioui.icon.extended.Edit
+import com.haooz.nexioui.icon.extended.Paste
+
+import com.haooz.nexioui.theme.NexioTheme
+
+/**
+ * 课表主界面「浮层组」：浮动卡片 / 交换飞行、快捷菜单、课表外观页、课程展开大卡、详情页、切换课表、排班 loading。
+ *
+ * 层级顺序固定：课程展开大卡、详情页必须盖在弹窗层之上。
+ */
+@Composable
+internal fun BoxScope.CourseScheduleAppOverlayLayers(
+    state: CourseScheduleAppState,
+    displayAppearance: AppearanceConfig,
+    isEntryAnimating: Boolean,
+    /** 与网格卡片同一份柔光样式（采样源不同，参数必须严格一致） */
+    scheduleGlassStyle: SoftGlassStyle,
+) {
+    with(state) {
+        val density = densityProvider
+        HostedOverlay(
+            active = floatingCardVisible ||
+                    shortcutMenuVisible || shortcutMenuCourse != null || emptyCellMenuTarget != null ||
+                    showCustomizePage || isCustomizeExiting || isWindowCutoutActive || customizeCoverActive ||
+                    snapshotCoverBitmap != null ||
+                    expandedCardRequest != null || showShiftLoading || shiftLoadingActive,
+        ) {
+            // 浮层主题跟壁纸/应用设置
+            val overlayEffectiveForcedDark =
+                if (captureThemeActive) captureThemeIsDark else forcedDark
+            val overlayEffectiveDark = overlayEffectiveForcedDark ?: appSettingDark
+            val overlayPageColors = rememberAppThemeColors(isDark = overlayEffectiveDark)
+            // 无壁纸时浮层垫课程表页底色（与网格课程卡同一份，取值见 courseCardSolidBacking）
+            val floatSolidBacking = courseCardSolidBacking(
+                isDark = overlayEffectiveDark,
+                hasWallpaper = wallpaperBitmap != null
+            )
+            // 浮层玻璃的采样层 = 壁纸 + 所有页面内容（不含顶栏/菜单）
+            val overlayGlassStyle = rememberOverlayGlassStyle(scheduleGlassStyle)
+            // 无壁纸时网格卡片是普通半透明表面
+            // 有壁纸时用最上方的采样层：页内容（顶栏随页录制）+ 底栏 + 悬浮钮
+            val overlayGlassBackdrop = if (
+                AppMaterialSettings.isNoneTier() || wallpaperBitmap == null
+            ) {
+                null
+            } else {
+                state.overlayGlassBackdrop
+            }
+            // 拖浮层跟手高光的中心（px，非 state：只在 draw 里写，不触发额外失效）
+            val glowCenterPx = remember { FloatArray(2) }
+            val dragCardHighlight = remember {
+                InteractiveHighlight(
+                    animationScope = coroutineScope,
+                    position = { _, _ ->
+                        if (isFloatingCardDragging && floatingCardVisible) {
+                            glowCenterPx[0] = draggedCardPosition.x + floatingOffsetX.floatValue
+                            glowCenterPx[1] = draggedCardPosition.y + floatingOffsetY.floatValue
+                        }
+                        Offset(glowCenterPx[0], glowCenterPx[1])
+                    },
+                    // 按压进度由 glowAlpha 驱动（150ms 淡变），不走组件自带手势
+                    pressProgressOverride = { glowAlpha },
+                    isDark = { GlassEnvironment.isDark },
+                )
+            }
+            // 浮层靠 graphicsLayer 平移，子树不会重绘；draw 期订阅这些位置量，
+            // 玻璃采样原点才能逐帧跟手（否则纹理像贴纸跟着卡片走）。
+            val floatingGlassRedraw: () -> Unit = remember {
+                {
+                    draggedCardPosition
+                    floatingOffsetX.floatValue
+                    floatingOffsetY.floatValue
+                    floatingScale.value
+                }
+            }
+            AppNexioTheme(colors = overlayPageColors) {
+                CompositionLocalProvider(
+                    LocalForcedDarkTheme provides overlayEffectiveForcedDark,
+                    LocalGlassRedrawSignal provides floatingGlassRedraw,
+                ) {
+                    // 跟手高光：画在浮层之前（同一父级里先声明先画），压在整页之上、浮层之下
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .then(dragCardHighlight.modifier)
+                    )
+                    // 边缘自动翻周示意：放在浮层组（root），铺满整屏才能延伸到
+                    // 标题/状态栏区域；退出动画里方向不能归零，否则内容直接返回空、变成硬切。
+                    var lastEdgeDirection by remember { mutableIntStateOf(0) }
+                    val shownEdgeDirection =
+                        if (edgeAutoPageDirection != 0) {
+                            edgeAutoPageDirection
+                        } else {
+                            lastEdgeDirection
+                        }
+                    SideEffect {
+                        if (edgeAutoPageDirection != 0) {
+                            lastEdgeDirection = edgeAutoPageDirection
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = floatingCardVisible && isFloatingCardDragging &&
+                            edgeAutoPageDirection != 0,
+                        enter = fadeIn(tween(durationMillis = 180)),
+                        exit = fadeOut(tween(durationMillis = 180)),
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            EdgeAutoPageIndicator(
+                                direction = shownEdgeDirection,
+                                modifier = Modifier.align(
+                                    if (shownEdgeDirection < 0) {
+                                        Alignment.CenterStart
+                                    } else {
+                                        Alignment.CenterEnd
+                                    }
+                                ),
+                            )
+                        }
+                    }
+                    // 跨周调课提示：放在浮层组里（主内容录制层之外），和底栏一样
+                    // 从外部采样内容层。留在页面里会自己采自己的录制层，拖拽提饱和
+                    // 每帧重录时胶囊会闪没。
+                    val hintBottomPadding = if (nativeBottomBar) {
+                        (hostNavigation?.bottomBarInset?.toFloat() ?: 0f).dp + 8.dp
+                    } else {
+                        bottomFloatingPadding() + 64.dp
+                    }
+                    AnimatedVisibility(
+                        visible = floatingCardVisible && isFloatingCardDragging,
+                        enter = fadeIn(tween(durationMillis = 200)),
+                        exit = fadeOut(tween(durationMillis = 160)),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = hintBottomPadding),
+                    ) {
+                        CrossWeekDropHint(
+                            fromWeek = draggedWeek,
+                            toWeek = currentViewingWeek,
+                            backdrop = mainContentBackdrop,
+                        )
+                    }
+                    if (floatingCardVisible) {
+                        val course = draggedCardCourse
+                        if (course != null) {
+                            // 锚点只用长按瞬间的中心；拖拽/吸附位移走 graphicsLayer，不进组合
+                            val widthPx = draggedCardSize.x
+                            val geom = gridGeometry
+                            val sectionH = geom?.sectionHeightPx
+                                ?: with(density) { displayAppearance.cardHeight.dp.toPx() }
+                            val heightPx = if (isPasteFlight) {
+                                // 粘贴飞行用几何算高（源课可能不在当前周，draggedCardSize 不适用）
+                                geom?.let {
+                                    courseVisualHeightPx(
+                                        it,
+                                        course.startSection,
+                                        course.endSection,
+                                        dividerPxFor(it)
+                                    )
+                                } ?: ((course.endSection - course.startSection + 1) * sectionH)
+                            } else {
+                                draggedCardSize.y
+                            }
+                            val baseOffsetX = with(density) {
+                                (draggedCardPosition.x - widthPx / 2f).toDp()
+                            }
+                            val baseOffsetY = with(density) {
+                                (draggedCardPosition.y - heightPx / 2f).toDp()
+                            }
+                            val width = with(density) { widthPx.toDp() }
+                            val height = with(density) { heightPx.toDp() }
+                            LaunchedEffect(floatingCardVisible, isPasteFlight) {
+                                // 粘贴飞行自行控制缩放，跳过长按入场
+                                if (floatingCardVisible && !isPasteFlight) {
+                                    floatingScale.snapTo(0.94f)
+                                    floatingScale.animateTo(1.08f, tween(durationMillis = 120))
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .offset(x = baseOffsetX, y = baseOffsetY)
+                                    .size(width = width, height = height)
+                                    // 自定义时间课与时间轴卡的高度都是实测可见高，这里不能再缝一次
+                                    .then(
+                                        if (course.hasValidCustomTime() ||
+                                            scheduleViewMode == ScheduleViewMode.TIMELINE
+                                        ) {
+                                            Modifier
+                                        } else {
+                                            Modifier.padding(vertical = 2.dp)
+                                        }
+                                    )
+                                    .graphicsLayer {
+                                        translationX = floatingOffsetX.floatValue
+                                        translationY = floatingOffsetY.floatValue
+                                        scaleX = floatingScale.value
+                                        scaleY = floatingScale.value
+                                    }
+                            ) {
+                                OverlayCourseCard(
+                                    course = course,
+                                    // 粘贴飞行强制本周样式，避免源课不在当前周飞出灰卡
+                                    isCurrentWeek = isPasteFlight || course.isActiveInWeek(draggedWeek),
+                                    appearance = displayAppearance,
+                                    backdrop = overlayGlassBackdrop,
+                                    style = overlayGlassStyle,
+                                    solidBacking = floatSolidBacking,
+                                    isTablet = isTablet,
+                                    // 浮层 Box 高度原样传给卡片：两者高度不同时按顶部对齐，浮层视觉中心会偏上。
+                                    customCardHeightDp = with(density) { heightPx.toDp().value },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            // 菜单与浮层一起收：先播退场，再清锚点。没有浮层时（空白格菜单）只收菜单。
+            fun dismissShortcutMenu(after: () -> Unit) {
+                shortcutMenuVisible = false
+                if (floatingCardVisible || isDraggingCard) dismissFloatingCard()
+                coroutineScope.launch {
+                    delay(240.milliseconds)
+                    after()
+                }
+            }
+
+            if (shortcutMenuCourse != null || emptyCellMenuTarget != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            dismissShortcutMenu {
+                                shortcutMenuCourse = null
+                                emptyCellMenuTarget = null
+                            }
+                        }
+                )
+            }
+            val activeShortcutCourse = shortcutMenuCourse
+            val activeEmptyTarget = emptyCellMenuTarget
+            if (activeShortcutCourse != null || activeEmptyTarget != null) {
+                val menuItems = if (activeShortcutCourse != null) {
+                    buildList {
+                        add(
+                            ShortcutMenuItem(
+                                icon = NexioIcons.Edit,
+                                label = CommonStr.edit(),
+                                onClick = {
+                                    FeatureLog.course("edit_shortcut")
+                                    dismissShortcutMenu { shortcutMenuCourse = null }
+                                    viewModel.showEditDialog(activeShortcutCourse)
+                                }
+                            )
+                        )
+                        // 自定义时间课与时间轴视图都不给「复制」：粘贴按节次跨度落位，
+                        // 复制它既粘不出正确的时间段、又会让用户以为能复制出一份相同时间段的课。
+                        if (shortcutMenuAllowCopy && !activeShortcutCourse.hasValidCustomTime()) {
+                            add(
+                                ShortcutMenuItem(
+                                    icon = NexioIcons.Copy,
+                                    label = CommonStr.copy(),
+                                    onClick = {
+                                        FeatureLog.course("copy_shortcut")
+                                        copiedCourseForPaste = activeShortcutCourse
+                                        dismissShortcutMenu { shortcutMenuCourse = null }
+                                        showToast(CommonStr.copied())
+                                    }
+                                )
+                            )
+                        }
+                        add(
+                            ShortcutMenuItem(
+                                icon = NexioIcons.Delete,
+                                label = CommonStr.delete(),
+                                onClick = {
+                                    FeatureLog.course("delete_shortcut")
+                                    deleteConfirmCourse = activeShortcutCourse
+                                    dismissShortcutMenu { shortcutMenuCourse = null }
+                                    showDeleteConfirmDialog = true
+                                }
+                            )
+                        )
+                    }
+                } else {
+                    val emptyDay = activeEmptyTarget?.columnDay ?: -1
+                    val emptySection = activeEmptyTarget?.section ?: -1
+                    val emptyAddDay = activeEmptyTarget?.addDay ?: emptyDay
+                    val emptyAddWeek = activeEmptyTarget?.addWeek ?: -1
+                    buildList {
+                        if (copiedCourseForPaste != null) {
+                            add(
+                                ShortcutMenuItem(
+                                    icon = NexioIcons.Paste,
+                                    label = ChromeStr.paste(),
+                                    onClick = {
+                                        pasteRangeTarget = PasteTarget(
+                                            columnDay = emptyDay,
+                                            dataDay = emptyAddDay,
+                                            section = emptySection,
+                                            dataWeek = if (emptyAddWeek > 0) emptyAddWeek else currentViewingWeek,
+                                        )
+                                        showPasteRangeDialog = true
+                                        dismissShortcutMenu { emptyCellMenuTarget = null }
+                                    }
+                                )
+                            )
+                        }
+                        add(
+                            ShortcutMenuItem(
+                                icon = NexioIcons.Add,
+                                label = CommonStr.add(),
+                                iconSize = 24.dp,
+                                onClick = {
+                                    val defaultWeeks =
+                                        if (emptyAddWeek > 0) setOf(emptyAddWeek) else emptySet()
+                                    viewModel.showAddDialog(
+                                        emptyAddDay,
+                                        emptySection,
+                                        null,
+                                        defaultWeeks
+                                    )
+                                    dismissShortcutMenu { emptyCellMenuTarget = null }
+                                }
+                            )
+                        )
+                    }
+                }
+                AppNexioTheme(colors = overlayPageColors) {
+                    CompositionLocalProvider(
+                        LocalForcedDarkTheme provides overlayEffectiveForcedDark,
+                    ) {
+                        ShortcutMenu(
+                            show = shortcutMenuVisible,
+                            items = menuItems,
+                            modifier = Modifier.offset(
+                                // 菜单布局四周有 ShortcutMenuShadowPadding 的阴影留白，可见面板
+                                // 是布局四边各内收这么多之后的区域：间距与右缘对齐都要按它换算
+                                x = with(density) {
+                                    shortcutMenuPosition.x.toDp() - ShortcutMenuShadowPadding
+                                },
+                                y = with(density) {
+                                    // 普通课卡的锚点还含 2dp 格缝，可见间距 8dp 就够；自定义时间/时间轴
+                                    // 的锚点是实测边界，8dp 看着像贴上去，要 16dp。
+                                    // 卡片很长时会顶出屏幕，至少留在容器内
+                                    val measuredAnchor = draggedCardCourse?.let {
+                                        it.hasValidCustomTime() || scheduleViewMode == ScheduleViewMode.TIMELINE
+                                    } == true
+                                    val gap = if (measuredAnchor) 16.dp.toPx() else 8.dp.toPx()
+                                    val visibleTop = shortcutMenuPosition.y - shortcutMenuSize.height +
+                                        ShortcutMenuShadowPadding.toPx() - gap
+                                    maxOf(visibleTop, 12.dp.toPx()).toDp()
+                                }
+                            ),
+                            backdrop = mainContentBackdrop,
+                            anchorRightPx = shortcutMenuPosition.x + shortcutMenuAnchorWidth,
+                            onMeasuredSize = { width, height ->
+                                shortcutMenuSize = IntSize(width, height)
+                            },
+                            onDismiss = {
+                                dismissShortcutMenu {
+                                    shortcutMenuCourse = null
+                                    emptyCellMenuTarget = null
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+            if (showCustomizePage) {
+                // 外观页固定深色系统栏；退出时由 dismiss/apply 恢复。
+                LaunchedEffect(Unit) { onSystemBarsChanged(true, true) }
+                val dismissCustomize: () -> Unit = {
+                    isApplyingCustomize = false
+                    // 取消时丢弃未落盘主题预览
+                    pendingScheduleThemeMode = null
+                    coroutineScope.launch {
+                        // 动画期间保持编辑后实时状态；结束时统一恢复。仅锁定原搭配主题防跟随编辑壁纸
+                        captureThemeActive = true
+                        captureThemeIsDark = originalWallpaperIsLight?.let { !it }
+                        // 复用进入时快照，从开洞放大回全屏盖住回退
+                        customizeCoverActive = true
+                        customizeCoverScale.stop()
+                        customizeCoverScale.snapTo(cutoutMainScale.value)
+                        customizeCoverAlpha.stop()
+                        customizeCoverAlpha.snapTo(0f)
+                        customizeExitScale.stop()
+                        customizeExitScale.snapTo(cutoutMainScale.value)
+                        customizeExitAlpha.stop()
+                        customizeExitAlpha.snapTo(1f)
+                        isCustomizeExiting = true
+                        onSystemBarsChanged(false, false)
+                    }
+                }
+                val applyCustomize: () -> Unit = {
+                    coroutineScope.launch {
+                        val bitmap = wallpaperBitmap
+                        val isLight =
+                            combinations.getOrNull(currentCombinationIndex)?.wallpaperIsLight
+                        // 仅内存预览用
+                        val capturedSnapshot = captureMainContentBitmap()
+                        val saveJob = launch(ioDispatcher) {
+                            // 壁纸文件独立落盘（WallpaperStore.save 是 suspend，进不了 batchSave 块）；
+                            // 参数快照仍合并为一次磁盘提交
+                            if (bitmap != null) {
+                                WallpaperStore.save(bitmap)
+                            } else {
+                                // 删文件，否则旧壁纸会在重启后恢复
+                                WallpaperStore.clear()
+                            }
+                            AppearanceStore.batchSave {
+                                AppearanceStore.saveState(
+                                    wallpaperOffset.x,
+                                    wallpaperOffset.y,
+                                    wallpaperScale,
+                                    // 与当前显示尺寸绑定，旋转后可按参考屏重映射
+                                    latestScreenWPx,
+                                    latestScreenHPx
+                                )
+                                // 一次 updateStyle 写完所有外观字段：逐字段 setter 会重复读盘/落盘
+                                val a = currentAppearance()
+                                AppearanceStore.updateStyle {
+                                    it.copy(
+                                        cardBlur = a.cardBlurRadius,
+                                        cardAlpha = a.cardAlpha,
+                                        cardSurfaceAlpha = a.cardSurfaceAlpha,
+                                        cardHeight = a.cardHeight,
+                                        cardCornerRadius = a.cardCornerRadius,
+                                        wallpaperBrightness = a.wallpaperBrightness,
+                                        wallpaperIsLight = isLight,
+                                        showBreakDividers = a.showBreakDividers,
+                                        showWeekGridLines = a.showWeekGridLines,
+                                        cardContentAlignment = a.cardContentAlignment,
+                                        cardTextColor = a.cardTextColor,
+                                        cardTextScale = a.cardTextScale,
+                                        showClassroom = a.showClassroom,
+                                        showTeacher = a.showTeacher,
+                                        cardRefraction = a.cardRefraction,
+                                        cardEdgeThickness = a.cardEdgeThickness,
+                                        cardRim = a.cardRim,
+                                        wallpaperBlur = a.wallpaperBlur,
+                                    )
+                                }
+                            }
+                            // 「应用」才写入偏好
+                            pendingScheduleThemeMode?.let { mode ->
+                                saveScheduleThemeMode(mode)
+                                pendingScheduleThemeMode = null
+                            }
+                        }
+                        // 快照仅存内存；替换前记下旧 snapshot，延迟回收
+                        val replacedSnapshot = currentComb?.snapshot
+                        updateCurrentCombination {
+                            it.copy(
+                                bitmap = bitmap,
+                                offset = wallpaperOffset,
+                                scale = wallpaperScale,
+                                snapshot = capturedSnapshot,
+                                wallpaperIsLight = isLight
+                            )
+                        }
+                        if (replacedSnapshot !== capturedSnapshot) {
+                            launch {
+                                delay(32.milliseconds)
+                                recycleSnapshot(
+                                    replacedSnapshot,
+                                    capturedSnapshot,
+                                    customizeSnapshot,
+                                    WallpaperStore.currentImageBitmap(),
+                                    wallpaperBitmap,
+                                )
+                            }
+                        }
+                        savedWallpaperBitmap = bitmap
+                        savedWallpaperOffset = wallpaperOffset
+                        savedWallpaperScale = wallpaperScale
+                        savedAppearance = currentAppearance()
+                        saveJob.join()
+                        isApplyingCustomize = true
+                        // 从开洞大小（0.75）放大回全屏
+                        customizeExitScale.snapTo(cutoutMainScale.value)
+                        customizeExitAlpha.snapTo(1f)
+                        isCustomizeExiting = true
+                    }
+                }
+                // 须 remember：asImageBitmap() 每次新建包装对象，不 remember 会让以位图为 key 的计算每帧白跑。
+                val customizeSnapshotImage = customizeSnapshot
+                val customizeWallpaperImage = wallpaperBitmap
+                // 搭配缩略图：页面只认「两张图」，宿主的 Combination（含 Bitmap，要做
+                // remap/recycle/测光）留在这一侧，按需映射。
+                val customizeThumbnails = remember(combinations) {
+                    combinations.map {
+                        CombinationThumbnail(
+                            snapshot = it.snapshot,
+                            wallpaper = it.bitmap,
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = customizeExitAlpha.value
+                        }
+                ) {
+                    CustomizeScheduleScreen(
+                        snapshot = customizeSnapshotImage,
+                        screenCornerRadius = screenCornerRadius,
+                        onDismiss = dismissCustomize,
+                        onApply = applyCustomize,
+                        onThemeModePreview = { mode -> pendingScheduleThemeMode = mode },
+                        onPickWallpaper = { onPickWallpaperImage?.invoke(applyPickedWallpaper) },
+                        onClearWallpaper = {
+                            wallpaperBitmap = null
+                            wallpaperOffset = Offset.Zero
+                            wallpaperScale = 1f
+                            updateCurrentCombination {
+                                it.copy(
+                                    bitmap = null,
+                                    offset = Offset.Zero,
+                                    scale = 1f,
+                                    wallpaperIsLight = null
+                                )
+                            }
+                        },
+                        pendingEnterCutout = pendingEnterCutout,
+                        onCutoutEntered = { pendingEnterCutout = false },
+                        // 视图模式：外观弹窗里切，切完即落盘（与主题档位一致）
+                        scheduleViewMode = scheduleViewMode,
+                        onScheduleViewModeChange = { applyScheduleViewMode(it) },
+                        todayViewMode = todayViewMode,
+                        onTodayViewModeChange = { applyTodayViewMode(it) },
+                        combinations = customizeThumbnails,
+                        currentCombinationIndex = currentCombinationIndex,
+                        isExiting = isCustomizeExiting,
+                        isApplying = isApplyingCustomize,
+                        isApplyingCustomize = isApplyingCustomize,
+                        wallpaperBitmap = customizeWallpaperImage,
+                        // 「默认主题」档位读写（Android = ScheduleAppearance）
+                        themeMode = { loadScheduleThemeMode() },
+                        onThemeModePersist = { saveScheduleThemeMode(it) },
+                        wallpaperOffset = wallpaperOffset,
+                        wallpaperScale = wallpaperScale,
+                        onWallpaperOffsetChange = {
+                            wallpaperOffset = it
+                            updateCurrentCombination { comb -> comb.copy(offset = it) }
+                        },
+                        onWallpaperScaleChange = {
+                            wallpaperScale = it
+                            updateCurrentCombination { comb -> comb.copy(scale = it) }
+                        },
+                        onCutoutCenterChange = { xRatio, yRatio ->
+                            cutoutCenterXRatio = xRatio
+                            cutoutCenterYRatio = yRatio
+                        },
+                        // 折叠屏竖排底栏会在右侧留一条（~84pt），开洞要整体往左让开
+                        rightChromeReserved = (hostNavigation?.rightSafeAreaInset ?: 0.0) > 0.0,
+                        sheetOffsetShared = sheetOffsetY,
+                        // 稳定实例：currentAppearance() 每次调用都新建对象，会让外观页整页重组
+                        appearance = remember(combinations, currentCombinationIndex) {
+                            currentAppearance()
+                        },
+                        onAppearanceChange = { newAppearance ->
+                            applyAppearance(newAppearance)
+                        },
+                        hasWallpaper = wallpaperBitmap != null,
+                        previewPage = if (selectedTab == 1) 1 else 0,
+                        onPreviewPageChange = { page ->
+                            // 与底栏同一套切页动画：手机走弹簧平移，平板走交叉淡入缩放。
+                            // 不要自己 snapTo —— rail 下会变成硬切，预览页没有过渡。
+                            val target = if (page == 1) 1 else 0
+                            if (selectedTab != target) onMainTabSelected(target)
+                        },
+                    )
+                }
+            }
+
+            if (snapshotCoverBitmap != null) {
+                val coverImage = remember(snapshotCoverBitmap) { snapshotCoverBitmap!! }
+                Image(
+                    bitmap = coverImage,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+            // 只作用于快照这一层，避免叠加闪烁
+            if (customizeCoverActive && customizeSnapshot != null) {
+                val customizeImage = remember(customizeSnapshot) { customizeSnapshot!! }
+                Image(
+                    bitmap = customizeImage,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = customizeCoverAlpha.value
+                            scaleX = customizeCoverScale.value
+                            scaleY = customizeCoverScale.value
+                            transformOrigin = TransformOrigin(cutoutCenterXRatio, cutoutCenterYRatio)
+                        }
+                        .drawWithContent {
+                            val path = Path().apply {
+                                addScreenCornerRect(
+                                    width = size.width,
+                                    height = size.height,
+                                    corners = screenCornerRadius
+                                )
+                            }
+                            clipPath(path) {
+                                this@drawWithContent.drawContent()
+                            }
+                        },
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+            LaunchedEffect(isCustomizeExiting) {
+                if (isCustomizeExiting) {
+                    // 截不到快照（OOM）时没有退场动画，只做状态还原
+                    if (customizeSnapshot != null) coroutineScope {
+                        launch {
+                            customizeExitScale.animateTo(
+                                targetValue = 1f,
+                                animationSpec = tween(
+                                    500,
+                                    easing = CustomizePageEasing
+                                )
+                            )
+                        }
+                        if (!isApplyingCustomize) {
+                            launch {
+                                customizeCoverScale.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = tween(
+                                        500,
+                                        easing = CustomizePageEasing
+                                    )
+                                )
+                            }
+                            launch {
+                                customizeCoverAlpha.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = tween(
+                                        400,
+                                        easing = CustomizePageEasing
+                                    )
+                                )
+                            }
+                        }
+                        if (!isApplyingCustomize) {
+                            launch {
+                                customizeExitAlpha.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = tween(
+                                        500,
+                                        easing = CustomizePageEasing
+                                    )
+                                )
+                            }
+                        }
+                        launch {
+                            cutoutMainScale.animateTo(
+                                targetValue = 1f,
+                                animationSpec = tween(
+                                    500,
+                                    easing = CustomizePageEasing
+                                )
+                            )
+                        }
+                    }
+                    isCustomizeExiting = false
+                    showCustomizePage = false
+                    val exitingSnapshot = customizeSnapshot
+                    val exitingCover = snapshotCoverBitmap
+                    customizeSnapshot = null
+                    snapshotCoverBitmap = null
+                    // combinations 可能仍持有同一 snapshot 引用，共用时不 recycle
+                    val keptCombSnapshots = combinations.mapNotNull { it.snapshot }.toTypedArray()
+                    val keptCombBitmaps = combinations.mapNotNull { it.bitmap }.toTypedArray()
+                    recycleSnapshot(
+                        exitingSnapshot,
+                        exitingCover,
+                        WallpaperStore.currentImageBitmap(),
+                        wallpaperBitmap,
+                        originalWallpaperBitmap,
+                        savedWallpaperBitmap,
+                        *keptCombSnapshots,
+                        *keptCombBitmaps,
+                    )
+                    recycleSnapshot(
+                        exitingCover,
+                        exitingSnapshot,
+                        WallpaperStore.currentImageBitmap(),
+                        wallpaperBitmap,
+                        originalWallpaperBitmap,
+                        savedWallpaperBitmap,
+                        *keptCombSnapshots,
+                        *keptCombBitmaps,
+                    )
+                    customizeCoverActive = false
+                    isWindowCutoutActive = false
+                    // 原搭配已恢复，forcedDark 自然接管
+                    captureThemeActive = false
+                    captureThemeIsDark = null
+                    if (!isApplyingCustomize) {
+                        // 非应用：整体还原，覆盖编辑回调改过的字段
+                        wallpaperBitmap = originalWallpaperBitmap
+                        wallpaperOffset = originalWallpaperOffset
+                        wallpaperScale = originalWallpaperScale
+                        currentCombinationIndex = originalCombinationIndex
+                        val restoreIdx = originalCombinationIndex
+                        val restored = originalCombination
+                        if (restoreIdx in combinations.indices && restored != null) {
+                            combinations = combinations.toMutableList().also {
+                                it[restoreIdx] = restored
+                            }
+                        }
+                    }
+                    isApplyingCustomize = false
+                    onSystemBarsChanged(false, false)
+                }
+            }
+            // 展开卡参数：手动硬编码，不跟随外观设置。要调效果直接改这四个数。
+            val expandCardSurfaceAlphaLight = 0f
+            val expandCardSurfaceAlphaDark = 0.42f
+            val expandCardBlurDpLight = 16f
+            val expandCardBlurDpDark = 16f
+            expandedCardRequest?.let { request ->
+                AppNexioTheme(colors = overlayPageColors) {
+                    val expandCardSurfaceAlpha =
+                        if (overlayEffectiveDark) expandCardSurfaceAlphaDark else expandCardSurfaceAlphaLight
+                    val expandCardBlurPx = with(density) {
+                        (if (overlayEffectiveDark) expandCardBlurDpDark else expandCardBlurDpLight).dp.toPx()
+                    }
+                    CourseExpandOverlay(
+                        request = request,
+                        onDismiss = { expandedCardRequest = null },
+                        // 展开卡用局部变量：有壁纸=最上层（顶栏+底栏+页），无壁纸=null 退回纯色。
+                        glassBackdrop = overlayGlassBackdrop,
+                        glassStyle = overlayGlassStyle,
+                        glassBacking = floatSolidBacking,
+                        glassTintAlpha = displayAppearance.cardAlpha,
+                        glassSurfaceAlpha = expandCardSurfaceAlpha,
+                        glassBlurSigmaPx = expandCardBlurPx,
+                        isDark = overlayEffectiveDark,
+                        // 按钮玻璃在浮层之上再叠页面层，采到浮层下透出的页面内容
+                        addButtonBackdrop = state.overlayGlassBackdrop,
+                        // 冲突标红按实际时间判（自定义时间优先），与录入提示同一口径
+                        sectionTimes = settingsViewModel.sectionTimes.collectAsState().value,
+                        // 背景模糊跟形变进度同一条曲线：卡片长多少，底下就糊多少
+                        onProgress = { progress ->
+                            managePageBlurRadius.snapTo(progress * ExpandOverlayBlurDp)
+                        },
+                        onEdit = { course ->
+                            viewModel.showEditDialog(course)
+                        },
+                        onAdd = { course ->
+                            viewModel.showAddDialog(
+                                course.dayOfWeek,
+                                course.startSection,
+                                course.endSection,
+                            )
+                        },
+                        onNoteSave = { course, week, text ->
+                            val updated = course.withNoteSaved(week, text)
+                            viewModel.updateCourse(updated)
+                            expandedCardRequest = expandedCardRequest?.let { current ->
+                                current.copy(courses = current.courses.map {
+                                    if (it.id == updated.id) updated else it
+                                })
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        // 卡片形变层要压在原生导航栏之下，不能放进弹窗层
+        CompositionLocalProvider(
+            LocalHostOverlays provides
+                    (hostNavigation?.scheduleLibraryOverlays
+                        ?: LocalHostOverlays.current),
+        ) {
+            HostedOverlay(active = showSwitchSchedule || switchAnimRunning || switchOverlayActive) {
+                // 进入遮罩归原生控件之下管，永不进弹窗层
+                if (isEntryAnimating) {
+                    Box(Modifier.fillMaxSize().background(Color.Black).graphicsLayer {
+                        alpha = switchReturnBgScrim.value * if (isDark) 1f else 0.6f
+                    })
+                }
+                // 切换课表：p 在卡片↔全屏之间形变；进入 p:1→0，退出 p:0→1
+                if (showSwitchSchedule) {
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                // iOS 上 alpha=0 的图层会跳过目标快照录制，所以留 0.001
+                                alpha = if (switchPreparingLayer) 0.001f else 1f
+                            }
+                    ) {
+                        val switchShareRepository = remember { CourseRepository() }
+                        CompositionLocalProvider(
+                            LocalNativeDocumentChrome provides
+                                    if (nativeBottomBar && !isTablet) hostNavigation?.scheduleLibraryChrome else null,
+                        ) {
+                            SwitchScheduleScreen(
+                                onBackStart = {
+                                    switchExiting = true
+                                    switchPendingReverse = false
+                                    switchPreparingLayer = false
+                                },
+                                onBack = { cardLayer, bounds ->
+                                    if (!switchExiting || (switchAnimRunning && !switchAnimForward)) {
+                                        return@SwitchScheduleScreen
+                                    }
+                                    val wasForward = switchAnimForward
+                                    switchAnimForward = false
+                                    switchAnimRunning = true
+                                    switchAnimJob?.cancel()
+                                    switchAnimJob = coroutineScope.launch {
+                                        switchMainLayerJob?.join()
+                                        if (scheduleChanged) {
+                                            scheduleChanged = false
+                                            // 主界面内容变了（换过课表），进入前截的那张整屏图作废：
+                                            // 继续用会显示旧课表。清掉后回落到 Compose 图层（底栏会缺，内容是对的）。
+                                            val staleShot = mainScreenShot
+                                            mainScreenShot = null
+                                            recycleSnapshot(staleShot)
+                                            switchReloadJob?.join()
+                                            switchReloadJob = null
+                                            // 直接请求录制：同一帧内会先完成数据驱动的重组再录制新内容，
+                                            // 省掉额外一帧等待（旧实现 withFrameNanos 只是保险）
+                                            prepareMainContentLayer()
+                                        }
+                                        switchOverlayActive = true
+                                        switchCardBounds = bounds?.takeIf {
+                                            cardLayer != null && it.width > 0f && it.height > 0f
+                                        }
+                                        switchCardSnapshot = cardLayer
+                                        switchCardBitmap = null
+                                        // 固化给**下次进入**复用（进入方向不录制任何东西）
+                                        if (cardLayer != null) {
+                                            launch {
+                                                val layerSize = cardLayer.layer.size
+                                                val src = cardLayer.bounds ?: Rect(
+                                                    0f,
+                                                    0f,
+                                                    layerSize.width.toFloat(),
+                                                    layerSize.height.toFloat(),
+                                                )
+                                                val cardW = src.width.toInt()
+                                                val cardH = src.height.toInt()
+                                                val bmp = if (cardW <= 0 || cardH <= 0) {
+                                                    null
+                                                } else {
+                                                    runCatching {
+                                                        // 只把**卡片那一块**录进一张卡片大小的小图层，再转位图
+                                                        retainedSwitchCardScratchLayer.record(
+                                                            density,
+                                                            switchLayerLayoutDirection,
+                                                            IntSize(cardW, cardH),
+                                                        ) {
+                                                            translate(-src.left, -src.top) {
+                                                                drawLayer(cardLayer.layer)
+                                                            }
+                                                        }
+                                                        retainedSwitchCardScratchLayer.toImageBitmap()
+                                                    }.getOrNull()
+                                                }
+                                                if (bmp != null) {
+                                                    retainedSwitchCardBitmap = bmp
+                                                    // 落盘：保持到下次切换课表退出为止
+                                                    SwitchCardSnapshotStore.save(bmp)
+                                                }
+                                            }
+                                        }
+                                        val remainingDuration =
+                                            ((1f - switchAnimProgress.value) * 540).toInt()
+                                                .coerceAtLeast(1)
+                                        switchAnimProgress.animateTo(
+                                            targetValue = 1f,
+                                            animationSpec = tween(
+                                                remainingDuration,
+                                                easing = OobeQuartOutEasing
+                                            )
+                                        )
+                                        showSwitchSchedule = false
+                                        FeatureLog.t("切换课表", "close", "forward=$wasForward")
+                                        switchOverlayActive = false
+                                        switchCardSnapshot = null
+                                        switchCardBitmap = null
+                                        switchCardBounds = null
+                                        switchAnimRunning = false
+                                        // 退出动画结束：课程表页整屏图（~12MB）用完即弃。
+                                        // 先断引用再回收，免得 Compose 还持有它时被释放。
+                                        val spentShot = mainScreenShot
+                                        mainScreenShot = null
+                                        recycleSnapshot(spentShot)
+                                    }
+                                },
+                                onScheduleChanged = {
+                                    FeatureLog.t("切换课表", "schedule_changed")
+                                    switchReloadJob = viewModel.reloadCourses()
+                                    scheduleChanged = true
+                                    // 切换页直接改 repository，须把 ScheduleViewModel 拉回一致；摘要放 IO
+                                    coroutineScope.launch(ioDispatcher) {
+                                        scheduleViewModel.refreshScheduleList()
+                                    }
+                                },
+                                onScreenReady = { cardBounds ->
+                                    if (!switchPendingReverse || switchExiting) {
+                                        FeatureLog.t(
+                                            "切换课表",
+                                            "screen_ready_stale",
+                                            "pending=false"
+                                        )
+                                    } else {
+                                        switchPendingReverse = false
+                                        switchAnimForward = true
+                                        switchAnimRunning = true
+                                        FeatureLog.t(
+                                            "切换课表",
+                                            "anim_enter_start",
+                                            "bounds=$cardBounds"
+                                        )
+                                        switchAnimJob?.cancel()
+                                        val cardBoundsInScreen = Rect(
+                                            left = switchContentRootX + cardBounds.left,
+                                            top = switchContentRootY + cardBounds.top,
+                                            right = switchContentRootX + cardBounds.right,
+                                            bottom = switchContentRootY + cardBounds.bottom
+                                        )
+                                        switchAnimJob = coroutineScope.launch {
+                                            switchMainLayerJob?.join()
+                                            switchAnimProgress.snapTo(1f)
+                                            switchReturnBgScrim.snapTo(0.4f)
+                                            switchPreparingLayer = false
+                                            switchOverlayActive = true
+                                            switchCardBounds = cardBoundsInScreen.takeIf {
+                                                it.width > 0f && it.height > 0f
+                                            }
+                                            switchCardSnapshot = null
+                                            // 复用上次退出固化的卡片位图 —— 进入零录制。
+                                            // 卡片区域就是课表卡片本身（不含底栏），所以这张图不用管原生 chrome；
+                                            // 需要底栏的是下面第三层铺满全屏的「主内容图」。
+                                            switchCardBitmap = retainedSwitchCardBitmap
+                                            val remainingDuration = 320
+                                            val morphExitEase =
+                                                CubicBezierEasing(0.3f, 0.65f, 0.35f, 1.0f)
+                                            launch {
+                                                switchReturnBgScrim.animateTo(
+                                                    0f,
+                                                    animationSpec = tween(
+                                                        remainingDuration,
+                                                        easing = morphExitEase
+                                                    )
+                                                )
+                                            }
+                                            switchAnimProgress.animateTo(
+                                                0f,
+                                                animationSpec = tween(
+                                                    remainingDuration,
+                                                    easing = OobeCubicOutEasing
+                                                )
+                                            )
+                                            FeatureLog.t(
+                                                "切换课表",
+                                                "anim_enter_end",
+                                                "p=${switchAnimProgress.value}"
+                                            )
+                                            switchOverlayActive = false
+                                            switchCardSnapshot = null
+                                            switchCardBitmap = null
+                                            switchCardBounds = null
+                                            switchAnimRunning = false
+                                            // mainScreenShot 此处不释放：退出方向的主内容层仍要用它，否则返回快照缺顶栏/底栏。
+                                        }
+                                    }
+                                },
+                                onContentOffset = { x, y ->
+                                    switchContentRootX = x
+                                    switchContentRootY = y
+                                },
+                                pageScale = 1f,
+                                onShareSchedule = { name, changed ->
+                                    onShareSchedule?.invoke(name, changed)
+                                },
+                                isScheduleShareable = { name ->
+                                    buildShareScheduleMap(switchShareRepository, name) != null
+                                },
+                                onSaveScheduleImage = onSaveScheduleImage,
+                                initialScheduleNames = scheduleViewModel.scheduleNames.collectAsState().value,
+                                initialCurrentScheduleId = scheduleViewModel.currentScheduleName.collectAsState().value,
+                                initialScheduleSummaries = scheduleViewModel.scheduleSummaries.collectAsState().value
+                            )
+                        }
+                    }
+                    // 在「保留的主内容层」与目标卡片之间做形变
+                    SwitchMorphOverlay(
+                        active = switchOverlayActive,
+                        progress = switchAnimProgress,
+                        entering = switchAnimForward,
+                        cardBounds = switchCardBounds,
+                        cardSnapshot = switchCardSnapshot,
+                        cardBitmap = switchCardBitmap,
+                        // 课程表页整屏原生图（含顶栏/底栏）。**进出两个方向都用**：
+                        // 上半屏仍由 Compose 图层画（顶栏要 Compose 那版），下半屏换成这张图 ——
+                        // 原生底栏不管横跨底部还是右下角竖排，都落在下半这块里。
+                        nativeScreenShot = mainScreenShot,
+                        mainLayer = screenGraphicsLayer,
+                        screenCornerRadius = screenCornerRadius,
+                        isDark = isDark,
+                    )
+                }
+
+            }
+        }
+        HostedOverlay(active = showShiftLoading || shiftLoadingActive) {
+            ShiftLoadingOverlay(
+                show = showShiftLoading,
+                onShiftReady = {
+                    if (isExitingShift) {
+                        FeatureLog.shift("exit_confirmed")
+                        shiftViewModel.exitShiftMode()
+                        selectedTab = 0
+                        coroutineScope.launch { mainTabPosition.snapTo(0) }
+                    } else {
+                        FeatureLog.shift("enter_confirmed")
+                        shiftViewModel.enterShiftMode()
+                    }
+                },
+                onHide = { showShiftLoading = false },
+                onActivityChanged = { shiftLoadingActive = it },
+            )
+        }
+
+        // 添加 / 编辑课程弹窗：必须在最上层，盖住展开大卡、详情、切换课表等所有浮层
+        val showAddDialog by viewModel.showAddDialog.collectAsState()
+        val addDialogEditingCourse by viewModel.editingCourse.collectAsState()
+        val addDialogSelectedStart by viewModel.selectedStartSection.collectAsState()
+        val addDialogSelectedEnd by viewModel.selectedEndSection.collectAsState()
+        val addDialogSectionTimes by settingsViewModel.sectionTimes.collectAsState()
+        val addDialogDefaultWeeks by viewModel.addDialogDefaultWeeks.collectAsState()
+        val addDialogCustomTime by viewModel.addDialogCustomTime.collectAsState()
+        HostedOverlay(
+            active = showAddDialog,
+            abovePopups = true,
+        ) {
+            AddCourseDialog(
+                show = showAddDialog,
+                course = addDialogEditingCourse,
+                selectedDay = viewModel.selectedDay.collectAsState().value,
+                liquidGlassBackdrop = state.overlayGlassBackdrop,
+                totalWeeks = totalWeeks,
+                totalSections = totalSections,
+                defaultStartSection = addDialogEditingCourse?.startSection ?: addDialogSelectedStart,
+                defaultEndSection = addDialogEditingCourse?.endSection ?: addDialogSelectedEnd,
+                defaultWeeks = addDialogDefaultWeeks,
+                defaultCustomStartTime = addDialogCustomTime?.first,
+                defaultCustomEndTime = addDialogCustomTime?.second,
+                getConflictHints = { dayOfWeek, startSection, endSection, weeks, excludeIds, startTime, endTime ->
+                    viewModel.getConflictHints(
+                        dayOfWeek, startSection, endSection, weeks, excludeIds.toSet(), startTime, endTime
+                    )
+                },
+                onDismiss = { viewModel.hideDialog() },
+                onConfirm = { course ->
+                    if (addDialogEditingCourse != null) {
+                        viewModel.updateCourse(course)
+                        expandedCardRequest = expandedCardRequest?.let { current ->
+                            current.copy(courses = current.courses.map {
+                                if (it.id == course.id) course else it
+                            })
+                        }
+                    } else {
+                        viewModel.addCourse(course)
+                    }
+                },
+                onDelete = { courseId ->
+                    viewModel.deleteCourse(courseId)
+                    expandedCardRequest = null
+                },
+                sectionTimes = addDialogSectionTimes,
+            )
+        }
+
+        // 设置页 morph 浮层：从底栏设置圆钮长成整页（临时进入动画验证）
+        if (settingsMorphActive && settingsButtonRect != null) {
+            HostedOverlay(active = true, abovePopups = true) {
+                // 与详情页同一套背景：整屏快照独立缩小 + 模糊，露出部分由镜像补齐
+                settingsBackgroundSnapshot?.let { background ->
+                    MirroredSnapshotBackdrop(
+                        snapshot = background,
+                        shrink = { settingsBackgroundScale.value },
+                        modifier = Modifier.fillMaxSize(),
+                        backgroundColor = NexioTheme.colorScheme.surface,
+                        blurRadiusPx = { settingsPageBlurRadius.value * densityProvider.density },
+                    )
+                }
+                SettingsMorphOverlay(
+                    source = settingsButtonRect!!,
+                    cardSnapshot = settingsCardSnapshot,
+                    started = settingsMorphStarted,
+                    settingsPane = settingsPane,
+                    showUpdateSettings = showUpdateSettings,
+                    onBackStart = {
+                        coroutineScope.launch {
+                            settingsPageBlurRadius.animateTo(
+                                0f,
+                                animationSpec = tween(MORPH_EXIT_MILLIS, easing = OobeCubicOutEasing),
+                            )
+                        }
+                        coroutineScope.launch {
+                            settingsBackgroundScale.animateTo(
+                                1f,
+                                animationSpec = tween(
+                                    MORPH_BACKGROUND_SCALE_EXIT_MILLIS,
+                                    easing = OobeCubicOutEasing,
+                                ),
+                            )
+                        }
+                    },
+                    onClosed = {
+                        settingsButtonHidden = false
+                        settingsMorphActive = false
+                        settingsButtonRect = null
+                        settingsCardSnapshot = null
+                        settingsBackgroundSnapshot = null
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 浮层里的课程卡片：长按浮层与交换飞行的第二张共用。
+ *
+ * 与网格卡片是同一套渲染参数，区别只在采样源（浮层采实时录制层，能录到下面的卡片）
+ * 和样式档位（只压暗一档）。两边参数必须逐字段一致，否则同一门课在浮层与网格里会有色差。
+ */
+@Composable
+private fun OverlayCourseCard(
+    course: Course,
+    isCurrentWeek: Boolean,
+    appearance: AppearanceConfig,
+    backdrop: GlassBackdrop?,
+    style: SoftGlassStyle,
+    solidBacking: Color?,
+    isTablet: Boolean,
+    /** 非空时覆盖卡片高度（长按浮层必须与浮层 Box 同高，否则视觉中心偏上） */
+    customCardHeightDp: Float? = null,
+) {
+    CourseCard(
+        course = course,
+        isCurrentWeek = isCurrentWeek,
+        glassBackdrop = backdrop,
+        glassStyle = style,
+        cardAlpha = appearance.cardAlpha,
+        cardSurfaceAlpha = AppMaterialSettings.cardSurfaceAlpha(
+            appearance.scheduleSurfaceAlpha(isAppDarkTheme())
+        ),
+        solidBackingColor = solidBacking,
+        cardHeightPerSection = appearance.cardHeight,
+        customCardHeightDp = customCardHeightDp,
+        cardCornerRadius = appearance.cardCornerRadius,
+        isTablet = isTablet,
+        cardContentAlignment = appearance.cardContentAlignment,
+        cardTextColor = appearance.cardTextColor,
+        cardTextScale = appearance.cardTextScale,
+        showClassroom = appearance.showClassroom,
+        showTeacher = appearance.showTeacher,
+        disablePadding = true,
+        onClick = { _ -> },
+    )
+}
+
+/**
+ * 设置页 morph 浮层：沿用公共 [rememberMorphTransition]，从底栏设置圆钮长成整屏设置页。
+ *
+ * 只改进入/退出动画，页面本体仍是同一条 [SettingsRoute]；返回时缩回圆钮再撤浮层。
+ */
+@Composable
+private fun SettingsMorphOverlay(
+    source: Rect,
+    cardSnapshot: TransitionLayerSnapshot?,
+    /** 先停在起点卡态，宿主把源钮藏掉、背景快照上屏后再放行。 */
+    started: Boolean,
+    settingsPane: (@Composable (SettingsPaneArgs) -> Unit)?,
+    showUpdateSettings: Boolean,
+    onBackStart: () -> Unit,
+    onClosed: () -> Unit,
+) {
+    val router = LocalAppRouter.current
+    val windowInfo = LocalWindowInfo.current
+    val screenWidth = windowInfo.containerSize.width.toFloat()
+    val screenHeight = windowInfo.containerSize.height.toFloat()
+    val screenCorners = rememberScreenCornerRadiiPx()
+    val isDark = isAppDarkTheme()
+    // 设置页上又压了二级/三级路由时，返回必须交给 AppNavHost 逐层出栈；
+    // 这里切到 embedded 关掉 morph 自己的返回处理器与跟手，否则会被它抢走穿透到设置页。
+    val overlaidByRoute = router.hasOverlay
+    val morph = rememberMorphTransition(
+        cardLeft = source.left,
+        cardTop = source.top,
+        cardWidth = source.width,
+        cardHeight = source.height,
+        screenWidth = screenWidth,
+        screenHeight = screenHeight,
+        screenCornerRadius = screenCorners,
+        startCornerRadiusDp = 28f,
+        onBackStart = onBackStart,
+        onBack = onClosed,
+        embedded = overlaidByRoute,
+        autoStart = started,
+        predictiveBackEnabled = { PredictiveBackSettings.enabled },
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawBehind {
+                drawRect(
+                    if (isDark) Color(0xFF2C2C2C).copy(alpha = morph.state.value.bgAlpha)
+                    else Color.Black.copy(alpha = morph.state.value.bgAlpha),
+                )
+            }
+            .blockTouchPassThrough(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val s = morph.state.value
+                    clip = false
+                    transformOrigin = TransformOrigin(s.anchorX, 0.5f)
+                    scaleX = s.scale
+                    scaleY = s.scale
+                    translationX = s.translationX
+                    translationY = s.translationY
+                }
+                .morphClip(morph)
+                .background(NexioTheme.colorScheme.background),
+        ) {
+            // 源卡片快照：铺满页面宽，整页缩小后正好落在圆钮矩形上，随展开淡出
+            if (cardSnapshot != null) {
+                TransitionLayerImage(
+                    snapshot = cardSnapshot,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .clip(ContinuousRoundedRectangle(28.dp))
+                        .graphicsLayer { alpha = morph.state.value.snapshotAlpha },
+                    contentScale = ContentScale.FillWidth,
+                    alignment = Alignment.TopStart,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = morph.state.value.contentAlpha },
+            ) {
+                SettingsRoute(
+                    router = router,
+                    showUpdateSettings = showUpdateSettings,
+                    settingsPane = settingsPane,
+                    onBack = { morph.close() },
+                )
+            }
+        }
+    }
+}
