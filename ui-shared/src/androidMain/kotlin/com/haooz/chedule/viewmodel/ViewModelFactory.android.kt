@@ -15,6 +15,3 @@ actual fun settingsViewModel(): SettingsViewModel = viewModel()
 
 @Composable
 actual fun scheduleViewModel(): ScheduleViewModel = viewModel()
-
-@Composable
-actual fun shiftViewModel(): ShiftViewModel = viewModel()

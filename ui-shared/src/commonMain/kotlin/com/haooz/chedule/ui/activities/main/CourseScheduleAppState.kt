@@ -67,7 +67,6 @@ import com.haooz.chedule.ui.utils.saveTodayViewMode
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
 import com.haooz.chedule.viewmodel.SettingsViewModel
-import com.haooz.chedule.viewmodel.ShiftViewModel
 import com.haooz.nexioui.motion.MORPH_BACKGROUND_SCALE_OPEN_MILLIS
 import com.haooz.nexioui.motion.MORPH_BACKGROUND_SHRINK
 import com.haooz.nexioui.motion.MORPH_OPEN_MILLIS
@@ -127,14 +126,12 @@ class CourseScheduleAppState {
     lateinit var viewModel: CourseViewModel
     lateinit var scheduleViewModel: ScheduleViewModel
     lateinit var settingsViewModel: SettingsViewModel
-    lateinit var shiftViewModel: ShiftViewModel
     lateinit var router: AppRouter
     /** 壁纸单录一层（屏幕坐标、静态）：页内顶栏/菜单采样「壁纸 + 本页内容」时壁纸来自这里。 */
     lateinit var wallpaperBackdrop: LayerBackdrop
     /** 各页只录内容（不含顶栏/菜单），底栏、侧栏、浮层靠它们采样。 */
     lateinit var todayContentBackdrop: LayerBackdrop
     lateinit var scheduleContentBackdrop: LayerBackdrop
-    lateinit var shiftContentBackdrop: LayerBackdrop
     lateinit var settingsContentBackdrop: LayerBackdrop
     lateinit var courseManageContentBackdrop: LayerBackdrop
     lateinit var switchScheduleContentBackdrop: LayerBackdrop
@@ -191,7 +188,6 @@ class CourseScheduleAppState {
     // ── 2. 每次重组同步的当前值（别在这边写）────────────────────────────────
     var isDark: Boolean = false
     var appSettingDark: Boolean = false
-    var isShiftMode: Boolean = false
     var totalWeeks: Int = 0
     var currentWeek: Int = 0
     var classStartTime: String = ""
@@ -235,8 +231,6 @@ class CourseScheduleAppState {
     var onSystemBarsChanged: (statusDark: Boolean, navDark: Boolean) -> Unit = { _, _ -> }
     var onHolidayDataChanged: () -> Unit = {}
     var onPickWallpaperImage: (((ImageBitmap?) -> Unit) -> Unit)? = null
-    var onShareSchedule: ((scheduleName: String, onSharingChanged: (Boolean) -> Unit) -> Unit)? =
-        null
     /** 学期课表预览「保存为图片」：出好的海报交给宿主落盘；`null` 时下载按钮不显示（非 Android 宿主）。 */
     var onSaveScheduleImage: ((ImageBitmap) -> Unit)? = null
     var onReadSharedFileText: ((String) -> String?)? = null
@@ -263,10 +257,6 @@ class CourseScheduleAppState {
         selectedTabState = state
     }
 
-    var showShiftLoading by mutableStateOf(false)
-    var shiftLoadingActive by mutableStateOf(false)
-    var isExitingShift by mutableStateOf(false)
-    var shiftModeInitialized by mutableStateOf(false)
 
     // 供今日/课程表卡片玻璃采样：录的是共享壁纸层，不是页内透明占位
     val totalSections get() = morningSections + afternoonSections + eveningSections
@@ -442,7 +432,6 @@ class CourseScheduleAppState {
     // 无壁纸时「默认主题」不生效
     val wallpaperForcedDark: Boolean?
         get() {
-            if (isShiftMode) return null
             val light = combIsLight ?: return null
             return when (scheduleThemeMode) {
                 ThemeMode.FOLLOW_WALLPAPER -> !light
@@ -459,7 +448,6 @@ class CourseScheduleAppState {
     // 顶栏/底栏等 chrome 跟当前页有效主题
     val forcedDark
         get() = when {
-            isShiftMode -> null
             showCustomizePage -> wallpaperForcedDark
             selectedTab == 2 -> null
             selectedTab == 1 -> wallpaperForcedDark
@@ -704,17 +692,15 @@ class CourseScheduleAppState {
     val todayMaxDateOffset get() = 1000
 
     // 主 tab 平移容器：仅点底栏 / 侧栏 tab 驱动。
-    // 手机 2 页（今日 / 课表，设置已是二级页）；排班模式 1 页；平板 rail 5 页（含设置 / 课程管理 / 切换课表）。
+    // 手机 2 页（今日 / 课表，设置已是二级页）；平板 rail 5 页（含设置 / 课程管理 / 切换课表）。
     val mainPagerPageCount get() = when {
-        navBarStyle == "rail" -> if (isShiftMode) 2 else 5
-        isShiftMode -> 1
+        navBarStyle == "rail" -> 5
         else -> 2
     }
 
     // 当前可见页背后是不是壁纸，决定高光亮度（见 InteractiveHighlight 的 peak）。
     val pageBehindHasWallpaper
         get() = wallpaperBitmap != null &&
-                !isShiftMode &&
                 mainTabPosition.currentPage in 0..1
 
     /**
@@ -815,7 +801,7 @@ class CourseScheduleAppState {
                     FeatureLog.t(
                         "主页",
                         "tab",
-                        "idx=$index shift=$isShiftMode rail=${navBarStyle == "rail"}"
+                        "idx=$index rail=${navBarStyle == "rail"}"
                     )
                 } finally {
                     if (mainTabGeneration[0] == generation) {
@@ -1550,7 +1536,7 @@ class CourseScheduleAppState {
     fun openScheduleLibrary() {
         // switchPreparingLayer：截图+上屏在协程里，期间 showSwitchSchedule 还是 false，
         // 只靠它防连点（否则会连开两个协程、截两张图）
-        if (isShiftMode || switchPreparingLayer || (showSwitchSchedule && !switchExiting)) return
+        if (switchPreparingLayer || (showSwitchSchedule && !switchExiting)) return
         switchExiting = false
         switchAnimForward = true
         if (showSwitchSchedule) {

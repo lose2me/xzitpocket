@@ -94,17 +94,14 @@ object ReminderStr {
     val abbreviationMethod = L("精简方式", "Method", "精簡方式", "精簡方式", "簡略方式")
     val methodRegex = L("正则精简", "Regex", "正則精簡", "正則精簡", "正規表現で短縮")
     val methodRegexSummary = L("按预设规则对地点进行精简", "Abbreviate classrooms with preset rules", "按預設規則對地點進行精簡", "按預設規則對地點進行精簡", "事前設定したルールで場所を簡略化します")
-    val methodAi = L("AI 精简", "AI", "AI 精簡", "AI 精簡", "AI 簡略化")
-    val methodAiSummary = L("一键按课表生成精简结果", "Generate abbreviations from the schedule in one tap", "一鍵按課表生成精簡結果", "一鍵按課表生成精簡結果", "時間割からワンタップで簡略結果を生成")
+    val methodCustom = L("自定义简称", "Custom abbreviations", "自訂簡稱", "自訂簡稱", "カスタム略称")
+    val methodCustomSummary = L("按本地简称表替换课程和地点名称", "Use local abbreviations for courses and locations", "按本機簡稱表替換課程和地點名稱", "按本機簡稱表替換課程和地點名稱", "ローカルの略称表で授業名と教室名を置き換えます")
     val viewAbbreviationPreview = L("查看精简预览", "Preview Abbreviations", "檢視精簡預覽", "查看精簡預覽", "簡略化のプレビューを見る")
     val viewAbbreviationPreviewSummary =
         L("预览精简后的课程地点", "Preview the abbreviated courses and classrooms", "預覽精簡後的課程地點", "預覽精簡後的課程地點", "簡略化後の授業場所をプレビュー")
     val unknownError = L("未知错误", "Unknown error", "未知錯誤", "未知錯誤", "不明なエラー")
-    val aiShrinkFailedS = L("AI 精简失败：%s", "AI abbreviation failed: %s", "AI 精簡失敗：%s", "AI 精簡失敗：%s", "AIによる短縮に失敗しました：%s")
     val alreadyShort =
         L("这些地点已经很短了，没有可精简的", "These classroom names are already short, nothing to abbreviate", "這些地點已經很短了，沒有可精簡的", "這些地點已經很短了，沒有可精簡的", "これらの場所名はもう十分短く、短縮できるものがありません")
-    val aiShrinkDoneRemaining = L("已精简 %d 条，今天还能用 %d 次", "Abbreviated %d entries, %d uses left today", "已精簡 %d 條，今天還能用 %d 次", "已精簡 %d 條，今天還能用 %d 次", "%d 件を簡略化しました。本日はあと %d 回使用できます")
-    val aiShrinkDone = L("已精简 %d 条", "Abbreviated %d entries", "已精簡 %d 條", "已精簡 %d 條", "%d件を短縮しました")
     val oneTapAbbreviate = L("一键精简", "One-Tap Abbreviation", "一鍵精簡", "一鍵精簡", "ワンタップで簡略化")
 
     // 精简预览弹窗

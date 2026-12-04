@@ -3,7 +3,6 @@ package com.haooz.chedule.data
 import com.haooz.chedule.data.platform.AppInfo
 import com.haooz.chedule.data.platform.currentDeviceInfo
 import com.haooz.chedule.data.platform.randomUuidV4
-import com.haooz.chedule.data.platform.stableDeviceId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -81,18 +80,5 @@ class PlatformInfoTest {
         assertTrue(d.brand.isNotBlank(), "brand 不应为空")
         assertTrue(d.manufacturer.isNotBlank(), "manufacturer 不应为空")
         assertTrue(d.osVersion.isNotBlank(), "osVersion 不应为空")
-    }
-
-    /** 桌面端机器码派生：多次调用必须稳定，且格式符合服务端校验。 */
-    @Test
-    fun `stableDeviceId 稳定且格式合法`() {
-        val first = stableDeviceId()
-        val second = stableDeviceId()
-        assertTrue(first.isNotBlank(), "桌面端应能读取系统机器码")
-        assertTrue(
-            Regex("^[A-Za-z0-9_-]{8,64}$").matches(first),
-            "设备标识格式不合法: $first",
-        )
-        assertEquals(first, second)
     }
 }

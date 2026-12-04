@@ -1,5 +1,3 @@
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Properties
 
 plugins {
@@ -104,7 +102,7 @@ configurations.all {
 dependencies {
     implementation(project(":core"))
     implementation(project(":ui-shared"))
-    implementation(libs.softglass)
+    implementation(project(":softglass"))
 
     // 小米穿戴（手表 interconnect）
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
@@ -135,73 +133,23 @@ dependencies {
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     implementation(libs.okhttp)
-    // 云端 MCP 客户端单测（OkHttp 拦截器模拟服务器，不发真实请求）
-    testImplementation("junit:junit:4.13.2")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
-}
-
-// ── 教务索引：仅在 release 资产合并前拉取 ────────────────────────────────────
-
-tasks.register<DefaultTask>("downloadEduIndex") {
-    group = "eduimport"
-    description = "拉取最新 school_index.pb 与 school_index_ai.json 到 assets/eduloader"
-    val assetsDir = layout.projectDirectory.dir("src/main/assets/eduloader").asFile
-    // 在配置阶段取值：任务动作里引用 libs/script receiver 会把 Project 捕获进配置缓存。
-    val okhttpUserAgent = "okhttp/${libs.versions.okhttp.get()}"
-    outputs.upToDateWhen { false }
-    doLast {
-        assetsDir.mkdirs()
-
-        fun fetch(fileName: String, urls: List<String>) {
-            val target = assetsDir.resolve(fileName)
-            for (url in urls) {
-                try {
-                    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", okhttpUserAgent)
-                        setRequestProperty("Accept", "*/*")
-                        connectTimeout = 15_000
-                        readTimeout = 30_000
-                    }
-                    if (connection.contentType?.lowercase()?.contains("text/html") == true) {
-                        // 反爬时会返回 HTML 挑战页，不能写进 assets。
-                        throw RuntimeException("返回了 HTML 页面（可能被反爬拦截）")
-                    }
-                    connection.inputStream.use { input ->
-                        target.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    println("[EduIndex] 已拉取 $fileName -> ${target.absolutePath}")
-                    return
-                } catch (e: Exception) {
-                    println("[EduIndex] $fileName 拉取失败（$url）: ${e.message}")
-                }
-            }
-            println("[EduIndex] $fileName 全部源失败（保留现有内置索引）")
-        }
-
-        fetch(
-            "school_index.pb",
-            listOf("https://gitee.com/XingHeYuZhuan-gh/shiguang_warehouse/raw/index-pb-release/school_index.pb"),
-        )
-        fetch(
-            "school_index_ai.json",
-            listOf(
-                "https://gitee.com/com_haooz_account/edu-ai-dock/raw/main/index/school_index.json",
-                "https://raw.githubusercontent.com/HaoZai000/edu-ai-dock/main/index/school_index.json",
-            ),
-        )
-    }
 }
 
 // ── Rust JNI 本机库 ──────────────────────────────────────────────────────────
 
 val rustCargoDir = rootProject.layout.projectDirectory.dir("native/nexio-native")
 
-val rustCargoBinary: String? = sequenceOf(
-    System.getenv("CARGO_HOME")?.let { File(it, "bin/cargo") },
-    File(System.getProperty("user.home"), ".cargo/bin/cargo"),
-).filterNotNull().firstOrNull { it.canExecute() }?.absolutePath
+val cargoExecutable = if (System.getProperty("os.name").startsWith("Windows")) "cargo.exe" else "cargo"
+val cargoHome = providers.environmentVariable("CARGO_HOME").orNull
+    ?.takeIf(String::isNotBlank)?.let(::File)
+    ?: File(System.getProperty("user.home"), ".cargo")
+val cargoSearchPath = providers.environmentVariable("PATH").orNull.orEmpty()
+val rustCargoBinary = (sequenceOf(cargoHome.resolve("bin")) +
+    cargoSearchPath.splitToSequence(File.pathSeparatorChar).filter(String::isNotBlank).map(::File))
+    .map { it.resolve(cargoExecutable) }
+    .firstOrNull { it.isFile && it.canExecute() }
 
 val rustNdkDir: File? = sequenceOf(
     System.getenv("ANDROID_NDK_HOME"),
@@ -223,8 +171,11 @@ val buildRustJniLibs = tasks.register<Exec>("buildRustJniLibs") {
     inputs.file(rustCargoDir.file("Cargo.toml"))
     outputs.dir(rustJniLibsDir)
     environment("ANDROID_NDK_HOME", rustNdkDir?.absolutePath ?: "")
+    rustCargoBinary?.parentFile?.let { bin ->
+        environment("PATH", bin.absolutePath + File.pathSeparator + cargoSearchPath)
+    }
     commandLine(
-        rustCargoBinary ?: "cargo",
+        rustCargoBinary?.absolutePath ?: cargoExecutable,
         "ndk", "-t", "arm64-v8a", "--platform", "26",
         "-o", rustJniLibsDir.get().asFile.absolutePath,
         "build", "--release",
@@ -254,7 +205,6 @@ android {
 
 tasks.configureEach {
     when (name) {
-        "mergeReleaseAssets" -> dependsOn("downloadEduIndex")
         "preBuild" -> dependsOn(buildRustJniLibs)
     }
 }

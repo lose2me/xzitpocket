@@ -15,7 +15,6 @@ object PrivacyConsent {
     const val CURRENT_VERSION = 4
 
     /** 隐私政策在线地址（华为/小米等应用商店登记用同一网址） */
-    const val POLICY_URL = "https://nexioschedule.icu/privacy.html"
 
     private val _consented = MutableStateFlow(false)
 

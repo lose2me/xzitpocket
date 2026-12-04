@@ -43,9 +43,6 @@ object FeatureLog {
     fun appearance(event: String, detail: String = "") =
         t("课表外观", event, detail)
 
-    fun shift(event: String, detail: String = "") =
-        t("排班课表", event, detail)
-
     fun import(event: String, detail: String = "") =
         t("课表导入", event, detail)
 
@@ -84,9 +81,4 @@ object FeatureLog {
     fun timeConfig(event: String, detail: String = "") =
         t("课表节数时间", event, detail)
 
-    fun webdav(event: String, detail: String = "") =
-        t("WebDAV", event, detail)
-
-    fun shareSchedule(event: String, detail: String = "") =
-        t("口令分享", event, detail)
 }

@@ -19,7 +19,7 @@ class ClassroomLabelTest {
 
     private fun ai(abbreviations: String) = ClassroomLabelRule(
         enabled = true,
-        method = ClassroomLabel.METHOD_AI,
+        method = ClassroomLabel.METHOD_CUSTOM,
         abbreviations = abbreviations,
     )
 
@@ -268,7 +268,7 @@ class ClassroomLabelTest {
     @Test
     fun `AI 方式不跑正则那一套`() {
         // 这是刻意分开的：AI 看着课表原文归纳，键也是原文片段。若先剥前缀、缩楼名，
-        // AI 的键就对不上，表现为「AI 精简填了却没反应」。
+        // 对照表的键就对不上，表现为「自定义简称填了却没反应」。
         val raw = "新校区第五教学楼C509"
         // 没有对照表时一个字都不动（不剥前缀、不缩楼名）
         assertEquals(raw, ClassroomLabel.apply(raw, ai("")))
@@ -301,7 +301,7 @@ class ClassroomLabelTest {
 
     @Test
     fun `两种方式都关闭时完全不动`() {
-        for (method in listOf(ClassroomLabel.METHOD_REGEX, ClassroomLabel.METHOD_AI)) {
+        for (method in listOf(ClassroomLabel.METHOD_REGEX, ClassroomLabel.METHOD_CUSTOM)) {
             val rule = ClassroomLabelRule(
                 enabled = false,
                 method = method,
@@ -340,7 +340,7 @@ class ClassroomLabelTest {
         val store = InMemoryKeyValueStore(
             mapOf(
                 ClassroomLabel.KEY_SCOPE to ClassroomLabel.SCOPE_BOTH,
-                ClassroomLabel.KEY_METHOD to ClassroomLabel.METHOD_AI,
+                ClassroomLabel.KEY_METHOD to ClassroomLabel.METHOD_CUSTOM,
                 ClassroomLabel.KEY_ABBREVIATIONS to "明德楼=明德",
             ),
         )

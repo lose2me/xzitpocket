@@ -1,5 +1,5 @@
 /**
- * 应用内开源协议全文页（内容与官网 https://nexioschedule.icu/license.html 保持一致）。
+ * 应用内开源协议全文页。
  *
  * AGPL-3.0 全文放在 assets/LICENSE，由本文件运行时解析成块结构渲染，
  * 避免在源码里硬编码三万多字符。

@@ -5,7 +5,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
 import com.haooz.chedule.data.platform.NexioLog
-import com.haooz.chedule.data.platform.isBetaVersion
+import com.haooz.chedule.data.platform.XzitControl
 import com.haooz.chedule.data.platform.isNewerVersion
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.storage.getStringOrNull
@@ -26,7 +26,7 @@ internal object UpdateChecker {
 
     private const val TAG = "UpdateChecker"
 
-    private const val PREF_UPDATE = "update_settings"
+    private const val PREF_UPDATE = "control_update_settings"
     private const val KEY_LATEST_TAG = "latest_tag"
     private const val KEY_LATEST_APK_URL = "latest_apk_url"
     private const val KEY_SHA_PREFIX = "apk_sha256_"
@@ -36,7 +36,7 @@ internal object UpdateChecker {
     private const val PART_SUFFIX = ".part"
     private const val MIN_COMPLETE_APK_BYTES = 512L * 1024L
 
-    data class GiteeRelease(
+    data class ControlRelease(
         val tagName: String,
         val name: String,
         val body: String,
@@ -56,100 +56,28 @@ internal object UpdateChecker {
     // —— 它们一行平台 API 都没有，而 UpdateDialog 在 :ui-shared 里要用。
     // 本文件通过同模块顶层的 import 继续调用，行为逐字不变。
 
-    // 需在 IO 线程调用。
-    // stable: 正式通道，跳过 prerelease 与 beta 版本（含第4段版本号）
-    // beta: 可检测正式版 + beta 版
-    fun checkForUpdate(context: Context, source: String = "gitee", channel: String = "stable"): Pair<Boolean, GiteeRelease?> {
-        return try {
-            val client = okhttp3.OkHttpClient.Builder()
-                .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
-                .build()
+    private val releaseClient = okhttp3.OkHttpClient.Builder()
+        .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
 
-            val baseUrl = if (source == "github") {
-                "https://api.github.com/repos/HaoZai000/NexioSchedule/releases"
+    fun checkForUpdate(context: Context): Pair<Boolean, ControlRelease?> = try {
+        val request = okhttp3.Request.Builder().url(XzitControl.RELEASE_URL).build()
+        releaseClient.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "HTTP ${response.code}" }
+            val release = response.body?.string()?.let(XzitControl::parseRelease)
+            if (release == null) {
+                false to null
             } else {
-                "https://gitee.com/api/v5/repos/com_haooz_account/hyper_schedule/releases"
+                val currentVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+                isNewerVersion(release.tagName, currentVersion) to ControlRelease(
+                    release.tagName, release.name, release.body, release.htmlUrl, release.apkUrl, release.createdAt,
+                )
             }
-            val url = "$baseUrl?page=1&per_page=10&direction=desc&t=${System.currentTimeMillis()}"
-            val request = okhttp3.Request.Builder().url(url).apply {
-                if (source == "github") {
-                    header("Accept", "application/vnd.github.v3+json")
-                }
-            }.build()
-            val response = client.newCall(request).execute()
-
-            if (!response.isSuccessful) {
-                NexioLog.e(TAG, "HTTP ${response.code}")
-                return Pair(false, null)
-            }
-
-            val responseBody = response.body?.string() ?: return Pair(false, null)
-            val arr = com.google.gson.JsonParser.parseString(responseBody).asJsonArray
-            var best: com.google.gson.JsonObject? = null
-            var bestVer = ""
-            for (i in 0 until arr.size()) {
-                val release = arr[i].asJsonObject
-                val tag = release.get("tag_name")?.asString ?: continue
-                val ver = tag.removePrefix("v")
-
-                if (channel == "stable") {
-                    val isPre = release.get("prerelease")?.asBoolean ?: false
-                    // 正式通道：不检测 beta（含第4段版本号的预发布）
-                    if (isPre || isBetaVersion(ver)) continue
-                }
-                // beta 通道：正式 + beta 均可；stable 通道已在上方过滤
-
-                if (best == null || isNewerVersion(ver, bestVer)) {
-                    best = release
-                    bestVer = ver
-                }
-            }
-            val json = best
-            if (json == null) return Pair(false, null)
-            val tagName = json.get("tag_name")?.asString ?: ""
-            val name = json.get("name")?.asString ?: ""
-            val body = json.get("body")?.asString ?: ""
-            val htmlUrl = json.get("html_url")?.asString ?: ""
-            val createdAt = json.get("created_at")?.asString ?: ""
-
-            val assets = json.getAsJsonArray("assets")
-            var apkUrl = ""
-            var apkSha256: String? = null
-            var apkSize: Long? = null
-            if (assets != null) {
-                for (i in 0 until assets.size()) {
-                    val a = assets[i].asJsonObject
-                    val assetName = a.get("name")?.asString ?: ""
-                    if (assetName.endsWith(".apk")) {
-                        apkUrl = a.get("browser_download_url")?.asString ?: ""
-                        // GitHub 资产下发 digest（"sha256:<hex>"），部分平台直接给 sha256；都没有就退化为解析级校验
-                        val digest = a.get("digest")?.takeIf { !it.isJsonNull }?.asString
-                            ?: a.get("sha256")?.takeIf { !it.isJsonNull }?.asString
-                        apkSha256 = digest
-                            ?.replace("sha256:", "", ignoreCase = true)
-                            ?.trim()
-                            ?.takeIf { it.length == 64 }
-                        apkSize = a.get("size")?.takeIf { !it.isJsonNull }?.asLong
-                        break
-                    }
-                }
-            }
-
-            val currentVersion = try {
-                context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
-            } catch (_: Exception) { "" }
-
-            val tagVersion = tagName.removePrefix("v")
-            val appVersion = currentVersion.removePrefix("v")
-            val hasUpdate = isNewerVersion(tagVersion, appVersion)
-
-            NexioLog.d(TAG, AndroidMiscStr.logCheckDoneN(channel, hasUpdate, tagVersion, appVersion))
-            Pair(hasUpdate, GiteeRelease(tagName, name, body, htmlUrl, apkUrl, createdAt, apkSha256, apkSize))
-        } catch (e: Exception) {
-            NexioLog.e(TAG, AndroidMiscStr.logCheckUpdateFailed(), e)
-            Pair(false, null)
         }
+    } catch (error: Exception) {
+        NexioLog.e(TAG, AndroidMiscStr.logCheckUpdateFailed(), error)
+        false to null
     }
 
     /**
@@ -158,7 +86,7 @@ internal object UpdateChecker {
      * apkUrl 原样缓存，即使为空：release 先建、APK 资产后上传时当天会缓存空串；不写反而会让弹窗拿到别的 tag。
      * 空值由 [resolveApkUrl] 在下载时回源补齐。
      */
-    fun persistRelease(context: Context, release: GiteeRelease) {
+    fun persistRelease(context: Context, release: ControlRelease) {
         AppStorage.store(PREF_UPDATE).edit {
             putString("latest_url", release.htmlUrl)
             putString(KEY_LATEST_APK_URL, release.apkUrl)
@@ -179,29 +107,16 @@ internal object UpdateChecker {
      * tag 不一致时绝不复用缓存链接，否则会把别的版本下到 [tag] 的文件名下。
      * 需在 IO 线程调用。
      */
-    fun resolveApkUrl(
-        context: Context,
-        tag: String,
-        source: String,
-        channel: String,
-    ): String? {
+    fun resolveApkUrl(context: Context, tag: String): String? {
         if (tag.isBlank()) return null
         val prefs = AppStorage.store(PREF_UPDATE)
-        // 键可能不存在 → 用 getStringOrNull（KeyValueStore.getString 收非空默认值）
-        val cachedTag = prefs.getStringOrNull(KEY_LATEST_TAG)
-        val cachedUrl = prefs.getStringOrNull(KEY_LATEST_APK_URL)?.takeIf { it.isNotBlank() }
-        if (cachedUrl != null && cachedTag == tag) return cachedUrl
-
-        val channels = if (channel == "beta") listOf("beta", "stable") else listOf(channel, "beta")
-        for (ch in channels.distinct()) {
-            val release = checkForUpdate(context, source, ch).second ?: continue
-            if (release.tagName != tag || release.apkUrl.isBlank()) continue
-            persistRelease(context, release)
-            NexioLog.d(TAG, AndroidMiscStr.logResolveUrlFoundN(release.tagName, ch, source))
-            return release.apkUrl
+        val cachedUrl = prefs.getStringOrNull(KEY_LATEST_APK_URL)
+        if (cachedUrl != null && prefs.getStringOrNull(KEY_LATEST_TAG) == tag && XzitControl.isReleaseDownloadUrl(cachedUrl)) {
+            return cachedUrl
         }
-        NexioLog.w(TAG, AndroidMiscStr.logResolveUrlFailedN(tag, source))
-        return null
+        val release = checkForUpdate(context).second?.takeIf { it.tagName == tag } ?: return null
+        persistRelease(context, release)
+        return release.apkUrl
     }
 
     /** 当前待安装目标 tag；无则 null */

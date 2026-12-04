@@ -387,8 +387,6 @@ class CourseRepository private constructor() : PeriodTimeSource {
         /** 0=勿扰 (FILTER_NONE)，1=静音 (RINGER_SILENT)，2=优先 (FILTER_PRIORITY) */
         internal const val KEY_CLASS_DND_MODE = "class_dnd_mode"
 
-        internal const val KEY_SHIFT_MODE = "shift_mode_enabled"
-        internal const val KEY_SHIFT_SELECTED_SCHEDULES = "shift_selected_schedules"
         internal const val KEY_DEFAULT_HOMEPAGE = "default_homepage"
         internal const val KEY_WIDGET_PADDING_MODE = "widget_padding_mode"
         internal const val SCHEDULE_KEY_PREFIX = "schedule_"
@@ -1687,25 +1685,6 @@ class CourseRepository private constructor() : PeriodTimeSource {
             applyTimeConfigToSchedule(getTimeConfig(timeConfigId))
         }
         notifyCourseChanged("settings")
-    }
-
-    fun isShiftModeEnabled(): Boolean {
-        return prefs.getBoolean(KEY_SHIFT_MODE, false)
-    }
-
-    fun setShiftModeEnabled(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_SHIFT_MODE, enabled) }
-    }
-
-    fun getShiftSelectedSchedules(): List<String> {
-        val json = prefs.getStringOrNull(KEY_SHIFT_SELECTED_SCHEDULES)
-        return if (json.isNullOrBlank()) emptyList()
-        else runCatching { decodeStringList(json) }.getOrNull() ?: emptyList()
-    }
-
-    fun setShiftSelectedSchedules(names: List<String>) {
-        val json = encodeStringList(names)
-        prefs.edit {putString(KEY_SHIFT_SELECTED_SCHEDULES, json) }
     }
 
     fun getDefaultHomepage(): String {

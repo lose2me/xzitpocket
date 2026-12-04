@@ -9,16 +9,11 @@ import com.haooz.chedule.data.IosCourseNotifier
 import com.haooz.chedule.data.IosWidgetSnapshot
 import com.haooz.chedule.data.backup.BackupFileController
 import com.haooz.chedule.data.backup.ScheduleFileController
-import com.haooz.chedule.data.holiday.HolidayManager
-import com.haooz.chedule.data.platform.HttpTimeouts
 import com.haooz.chedule.data.platform.ReminderController
-import com.haooz.chedule.data.platform.createHttpService
-import com.haooz.chedule.data.platform.ioDispatcher
 import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.i18n.L
 import com.haooz.chedule.ui.activities.main.SettingsPaneArgs
 import com.haooz.chedule.ui.activities.setting.SettingsScreen
-import kotlinx.coroutines.withContext
 
 /**
  * `SettingsScreen` 的 **iOS 宿主包装** —— 对应 Android 的 `AndroidSettingsScreen`。
@@ -37,19 +32,11 @@ internal fun IosSettingsScreen(
 ) {
     val settingsViewModel = args.settingsViewModel
     val islandNotification by settingsViewModel.islandNotification.collectAsState()
-    // 节假日 API：与 HolidaySettingsRoute 同一条共享 HttpService（iOS = NSURLSession）
-    val holidayHttp = remember {
-        createHttpService(HttpTimeouts(connectSeconds = 10, readSeconds = 10))
-    }
 
     SettingsScreen(
         viewModel = args.viewModel,
         scheduleViewModel = args.scheduleViewModel,
         settingsViewModel = settingsViewModel,
-        shiftViewModel = args.shiftViewModel,
-        isShiftMode = args.isShiftMode,
-        onExitShiftMode = args.onExitShiftMode,
-        onEnterShiftMode = args.onEnterShiftMode,
         navBarStyle = args.navBarStyle,
         settingsScrollBehavior = args.settingsScrollBehavior,
         liquidGlassBackdrop = args.liquidGlassBackdrop,
@@ -70,13 +57,5 @@ internal fun IosSettingsScreen(
         isIslandSupported = { reminderController.supportsLiveActivity() },
         onRefreshWidgets = { IosWidgetSnapshot.refresh() },
         onHolidayDataChanged = onHolidayDataChanged,
-        fetchHolidayEntries = { year ->
-            runCatching {
-                val response = withContext(ioDispatcher) {
-                    holidayHttp.get(HolidayManager.sourceUrlFor(year))
-                }
-                HolidayManager.parseSourceResponse(response.text)
-            }.getOrDefault(emptyList())
-        },
     )
 }

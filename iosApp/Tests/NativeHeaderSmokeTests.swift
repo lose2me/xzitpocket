@@ -55,9 +55,9 @@ final class NativeHeaderSmokeTests: XCTestCase {
     }
 
     private func visibleContentAnchor() throws -> XCUIElement {
-        // Changelog body text is merged into clickable cards and need not be hittable; we only read geometry, so hittability isn't required.
+        // Compose may merge document text into cards. Anchor to its frame.
         try XCTUnwrap(app.staticTexts.allElementsBoundByIndex.first {
-            $0.exists && $0.label != "更新日志" && $0.label.count > 4 &&
+            $0.exists && $0.label != "开源协议" && $0.label.count > 4 &&
                 $0.frame.minY > 180 && $0.frame.maxY < app.frame.height - 100 &&
                 $0.frame.height < 100
         }, "No visible content anchor after scroll: \(app.debugDescription)")
@@ -95,7 +95,7 @@ final class NativeHeaderSmokeTests: XCTestCase {
         return y
     }
 
-    /// 设置页入口：底栏第三格（原「我的」已改名设置），排班模式下是第二格。
+    /// 设置页入口：底栏第三格（原「我的」已改名设置）。
     private var settingsEntry: XCUIElement {
         app.tabBars.buttons["设置"].firstMatch
     }
@@ -163,12 +163,12 @@ final class NativeHeaderSmokeTests: XCTestCase {
         showSettings()
         open("关于应用")
         requireNativeHeader("关于应用")
-        let aboutChangelogY = open("更新日志")
-        requireNativeHeader("更新日志")
+        let aboutLicenseY = open("开源协议")
+        requireNativeHeader("开源协议")
         XCTAssertEqual(app.navigationBars.buttons.count, 1, "Document has only native back")
         XCTAssertEqual(app.keyboards.count, 0, "Opening a read-only document raised a keyboard")
 
-        let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", "更新日志"))
+        let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", "开源协议"))
             .allElementsBoundByIndex
         let largeTitle = try XCTUnwrap(titles.first { $0.frame.height > 30 },
                                        "Missing original Compose large title: \(app.debugDescription)")
@@ -213,7 +213,7 @@ final class NativeHeaderSmokeTests: XCTestCase {
         sample("afterCancel_1.6s")
         settle()
         sample("afterCancel_2.4s")
-        requireNativeHeader("更新日志")
+        requireNativeHeader("开源协议")
         XCTAssertEqual(item(anchorLabel).frame.minY, anchorY, accuracy: 3,
                        "Cancelled edge back changed scroll state")
 
@@ -222,12 +222,12 @@ final class NativeHeaderSmokeTests: XCTestCase {
                    withVelocity: .slow, thenHoldForDuration: 0.2)
         settle()
         requireNativeHeader("关于应用")
-        XCTAssertEqual(item("更新日志").frame.minY, aboutChangelogY, accuracy: 3,
+        XCTAssertEqual(item("开源协议").frame.minY, aboutLicenseY, accuracy: 3,
                        "Retained About layout changed")
         capture("Document - returned to retained About")
 
-        open("更新日志")
-        requireNativeHeader("更新日志")
+        open("开源协议")
+        requireNativeHeader("开源协议")
         XCTAssertTrue(item(anchorLabel).exists, "Saved document row disappeared on reopen")
         XCTAssertEqual(item(anchorLabel).frame.minY, anchorY, accuracy: 3,
                        "Reopened document did not restore the original scroll position")
@@ -240,8 +240,8 @@ final class NativeHeaderSmokeTests: XCTestCase {
         try requirePhoneWidthSettings()
         showSettings()
         open("关于应用")
-        let aboutChangelogY = open("更新日志")
-        requireNativeHeader("更新日志")
+        let aboutLicenseY = open("开源协议")
+        requireNativeHeader("开源协议")
         app.swipeUp()
         settle()
         settle()
@@ -259,11 +259,11 @@ final class NativeHeaderSmokeTests: XCTestCase {
                    withVelocity: .slow, thenHoldForDuration: 0.2)
         settle()
         requireNativeHeader("关于应用")
-        XCTAssertEqual(item("更新日志").frame.minY, aboutChangelogY, accuracy: 3,
+        XCTAssertEqual(item("开源协议").frame.minY, aboutLicenseY, accuracy: 3,
                        "Retained About layout changed")
         capture("Document - completed pop without preceding cancellation")
-        open("更新日志")
-        requireNativeHeader("更新日志")
+        open("开源协议")
+        requireNativeHeader("开源协议")
         print("COMPLETED_POP_DIAGNOSTIC reopen anchor=\(anchorLabel.debugDescription) " +
               "frame=\(item(anchorLabel).frame) nativeBack=\(app.navigationBars.buttons.element(boundBy: 0).frame)")
         capture("Document - reopened scroll before assertion")
@@ -278,6 +278,10 @@ final class NativeHeaderSmokeTests: XCTestCase {
         try requirePhoneWidthSettings()
         showSettings()
         open("关于应用")
+        open("更新日志")
+        requireNativeHeader("更新日志")
+        nativeBack()
+        requireNativeHeader("关于应用")
         open("开源协议")
         requireNativeHeader("开源协议")
         XCTAssertEqual(app.navigationBars.buttons.count, 1)
@@ -445,74 +449,16 @@ final class NativeHeaderSmokeTests: XCTestCase {
         XCTAssertEqual(app.navigationBars.count, 0)
     }
 
-    func testNativeBackupNestedLocalBackupWebDavKeyboardAndBottomActions() throws {
+    func testNativeBackupShowsLocalOptions() throws {
         try requireExpandedRoutes()
         try requirePhoneWidthSettings()
         showSettings()
-        open("备份与同步")
-        requireNativeHeader("备份与同步")
-        let localBackupY = open("本地备份")
+        open("本地备份")
         requireNativeHeader("本地备份")
-        XCTAssertTrue(item("备份模式").exists, "Original local backup mode control missing")
-        capture("Local backup - native nested page with original controls")
+        XCTAssertTrue(item("备份模式").exists)
+        XCTAssertFalse(item("WebDAV 云同步").exists)
         nativeBack()
-        requireNativeHeader("备份与同步")
-        XCTAssertEqual(item("本地备份").frame.minY, localBackupY, accuracy: 3,
-                       "Nested LocalBackup pop changed retained native Backup state")
-        let backupWebDavY = open("WebDAV 云同步")
-        requireNativeHeader("WebDAV 云同步")
-        XCTAssertTrue(app.navigationBars.buttons["测试连接"].exists,
-                      "Connection test action missing from native header")
-        XCTAssertTrue(item("同步到云端").exists, "Original bottom backup button missing")
-        XCTAssertTrue(item("从云端恢复").exists, "Original bottom restore button missing")
-        XCTAssertEqual(app.keyboards.count, 0, "Navigation raised keyboard without user input")
-        capture("WebDAV - original inputs and bottom actions")
-        app.navigationBars.buttons["测试连接"].tap()
-        let feedback = app.staticTexts.matching(NSPredicate(format:
-            "label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@",
-            "连接成功", "连接失败", "认证失败", "服务器返回", "请先配置服务器信息")).firstMatch
-        XCTAssertTrue(feedback.waitForExistence(timeout: 15),
-                      "Connection test has no original status/configuration feedback: \(app.debugDescription)")
-        print("WEBDAV_ACTION_DIAGNOSTIC feedback=\(feedback.label.debugDescription) " +
-              "tree=\(app.debugDescription)")
-        capture("WebDAV - original connection test feedback")
-
-        // The existing CMP NativeTextField is a UIKit UITextView on iOS, not UITextField.
-        let textField = app.textViews.firstMatch
-        XCTAssertTrue(textField.waitForExistence(timeout: 5), app.debugDescription)
-        textField.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5),
-                      "Explicit input tap did not open the keyboard")
-        capture("WebDAV - explicitly opened native keyboard")
-        nativeBack()
-        requireNativeHeader("备份与同步")
-        XCTAssertEqual(app.keyboards.count, 0, "Native page keyboard remained after pop")
-        XCTAssertEqual(item("WebDAV 云同步").frame.minY, backupWebDavY, accuracy: 3,
-                       "Retained native Backup scroll state changed")
-        capture("WebDAV - returned to retained native Backup")
-        nativeBack()
-        XCTAssertEqual(app.navigationBars.count, 0, "Popping Backup did not return to Compose settings")
-    }
-
-    /// 问题反馈 / 捐赠支持从设置页底部直达，不再经关于应用页。
-    func testNativeAboutLeafPagesPreserveOriginalContent() throws {
-        try requireExpandedRoutes()
-        try requirePhoneWidthSettings()
-        showSettings()
-        open("问题反馈")
-        requireNativeHeader("问题反馈")
-        XCTAssertTrue(item("联系我们").exists)
-        XCTAssertTrue(item("加入交流群").exists)
-        capture("Communication - native header with original entry actions")
-        nativeBack()
-        requireNativeHeader("设置")
-        open("捐赠支持")
-        requireNativeHeader("捐赠支持")
-        XCTAssertGreaterThan(app.staticTexts.count, 2, "Original donation content missing")
-        capture("Donation - native header with original Compose content")
-        nativeBack()
-        requireNativeHeader("设置")
-        XCTAssertEqual(app.navigationBars.count, 0, "Community/Donation did not return to settings")
+        XCTAssertEqual(app.navigationBars.count, 0)
     }
 
     func testCourseReminderNativeLeafPreservesOriginalControls() throws {
@@ -564,23 +510,18 @@ final class NativeHeaderSmokeTests: XCTestCase {
         XCTAssertEqual(app.navigationBars.count, 0)
     }
 
-    func testNativeImportToNativeAiImportAndBackWithoutImporting() throws {
+    func testNativeImportKeepsFileOptions() throws {
         try requireExpandedRoutes()
         try requirePhoneWidthSettings()
         showSettings()
         open("导入导出")
         requireNativeHeader("导入导出")
-        open("AI 文本导入")
-        requireNativeHeader("AI 文本导入")
-        XCTAssertTrue(item("课表数据").exists, "Original AI input section missing")
-        XCTAssertEqual(app.keyboards.count, 0, "AI navigation unexpectedly opened the keyboard")
-        capture("AI import - native page reached from native Import")
+        XCTAssertTrue(item("JSON 文件导入").exists)
+        XCTAssertFalse(item("分享口令导入").exists)
+        XCTAssertFalse(item("AI 文本导入").exists)
+        XCTAssertFalse(item("教务系统导入").exists)
         nativeBack()
-        requireNativeHeader("导入导出")
-        XCTAssertTrue(item("教务系统导入").exists, "Original unsupported entry was silently changed")
-        capture("Import - returned to the native Import page without importing")
-        nativeBack()
-        XCTAssertEqual(app.navigationBars.count, 0, "Import did not return to Compose settings")
+        XCTAssertEqual(app.navigationBars.count, 0)
     }
 
     /// UIKit builds the long-press back menu from each stack entry's view-controller title. Those were nil while Compose owned the visible header, so every row rendered blank though all popped correctly. "主界面" exists only as the retained root's parent-facing title, so it's a precise marker for the menu being labelled.
@@ -588,10 +529,10 @@ final class NativeHeaderSmokeTests: XCTestCase {
         try requireExpandedRoutes()
         try requirePhoneWidthSettings()
         showSettings()
-        open("备份与同步")
-        requireNativeHeader("备份与同步")
-        open("本地备份")
-        requireNativeHeader("本地备份")
+        open("关于应用")
+        requireNativeHeader("关于应用")
+        open("开源协议")
+        requireNativeHeader("开源协议")
         XCTAssertFalse(item("主界面").exists,
                        "The root row label leaked outside the back menu: \(app.debugDescription)")
 

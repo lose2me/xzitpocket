@@ -8,9 +8,6 @@ pub mod pyramid;
 pub mod raw_cache;
 
 #[cfg(not(target_os = "android"))]
-pub mod ai_crypto;
-
-#[cfg(not(target_os = "android"))]
 pub mod capi;
 
 #[cfg(target_os = "android")]

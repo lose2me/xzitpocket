@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
 import com.haooz.chedule.data.platform.PrivacyConsent
-import com.haooz.chedule.data.platform.StatsReporter
 import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.i18n.AndroidMiscStr
@@ -68,10 +67,10 @@ import com.haooz.chedule.ui.screens.WeatherBootstrap
 import com.haooz.chedule.ui.screens.rememberWeather
 import com.haooz.chedule.ui.theme.CourseScheduleTheme
 import com.haooz.chedule.ui.utils.AndroidUpdateController
+import com.haooz.chedule.data.platform.XzitControl
 import com.haooz.chedule.ui.utils.ApiCompat
 import com.haooz.chedule.ui.utils.LocalLocationPermissionRequester
 import com.haooz.chedule.ui.utils.applyThemeAwareSystemBars
-import com.haooz.chedule.ui.utils.performScheduleShare
 import com.haooz.chedule.ui.utils.saveScheduleImageToGallery
 import com.haooz.chedule.ui.utils.screenHeightDp
 import com.haooz.chedule.ui.utils.screenWidthDp
@@ -196,13 +195,6 @@ class MainActivity : ComponentActivity() {
             CourseScheduleTheme {
                 // 隐私同意由首启引导接管，这里只观察状态。
                 val privacyAgreed by PrivacyConsent.consented.collectAsState()
-                // 仅在同意隐私政策后上报设备信息，首次在引导里同意也会触发。
-                LaunchedEffect(privacyAgreed) {
-                    if (privacyAgreed) {
-                        StatsReporter.reportActive()
-                        StatsReporter.reportInstallOnce()
-                    }
-                }
                 val router = rememberAppRouter()
                 // 主界面常驻底座的首层转场进度；栈恢复成非空时从 1 起步，避免白播进入动画。
                 val mainTransition = rememberNavTransitionState(
@@ -508,14 +500,6 @@ fun AndroidCourseScheduleApp(privacyConsented: Boolean) {
                 )
             )
         },
-        onShareSchedule = { name, changed ->
-            performScheduleShare(
-                context = context,
-                scope = coroutineScope,
-                scheduleName = name,
-                onSharingChanged = changed,
-            )
-        },
         onSaveScheduleImage = { image ->
             val source = image.asAndroidBitmap()
             // GraphicsLayer 出图可能是 HARDWARE 配置，PNG 压缩前转成 ARGB_8888
@@ -574,6 +558,8 @@ fun AndroidCourseScheduleApp(privacyConsented: Boolean) {
                 onOpenWeather = { router.navigate(AppRoute.Weather) },
             )
         },
-        updateController = remember { AndroidUpdateController(context) },
+        updateController = remember(context) {
+            if (context.packageName == XzitControl.ANDROID_APP_ID) AndroidUpdateController(context) else null
+        },
     )
 }

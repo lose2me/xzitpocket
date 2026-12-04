@@ -11,7 +11,6 @@ import platform.Foundation.writeToFile
  * [AppFile] 的 iOS 实现：包装 `NSFileManager`（无 `java.io.File`）。语义对齐 [FileAppFile]：
  * [writeBytes] 自动建父目录、[readBytes] 缺失抛异常、[resolve] 按 `/` 拼接。
  * [AppFiles.init] 的 `root` 用 [defaultDocumentsDir] 取 Documents —— 空间不足时系统会清空 Caches/tmp 等目录；
- * 落盘路径须逐字保持 `repo/index/school_index.pb` / `repo/schools/resources`，否则内置学校索引首启引导失效。
  */
 class NsFileAppFile(private val filePath: String) : AppFile {
 

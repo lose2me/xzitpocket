@@ -1,7 +1,7 @@
 # Nexio 版本目录：依赖版本的唯一来源，构建脚本只引用 libs.*
 
 [versions]
-agp = "9.4.0"                   # 必须与 ../softglass、../nexioui 一致
+agp = "9.4.0"
 kotlin = "2.4.21"
 composeMultiplatform = "1.12.0"
 sqldelight = "2.4.1"
@@ -49,8 +49,6 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 navigationevent-compose = { group = "androidx.navigationevent", name = "navigationevent-compose", version.ref = "navigationevent" }
 
 # UI 组件
-softglass = { module = "com.github.HaoZai000.SoftGlass:softglass", version.ref = "softglass" }
-nexioui = { module = "com.github.HaoZai000.NexioUI:nexioui", version.ref = "nexioui" }
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur", version.ref = "miuix" }
 materialKolor-utilities = { group = "com.materialkolor", name = "material-color-utilities", version.ref = "materialKolor" }
 compottie = { group = "io.github.alexzhirkevich", name = "compottie-lite", version.ref = "compottie" }

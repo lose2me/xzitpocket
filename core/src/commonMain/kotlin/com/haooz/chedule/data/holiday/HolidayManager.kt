@@ -857,6 +857,29 @@ object HolidayManager {
         entriesForDate(entriesByYear, date)
             .firstOrNull { it.type == TYPE_WORKSWAP }
 
+    fun replaceSchoolCalendarYear(calendar: com.haooz.chedule.data.platform.SchoolCalendarYear): Boolean {
+        val year = calendar.firstDate.year
+        return updateEntries(setOf(year)) { current ->
+            val preserved = current[year].orEmpty().flatMap { entry ->
+                val start = LocalDate.parse(entry.date)
+                val end = entry.endDate.takeIf { it.isNotBlank() }?.let(LocalDate::parse) ?: start
+                if (entry.custom || end < calendar.firstDate || start > calendar.lastDate) {
+                    listOf(entry)
+                } else {
+                    buildList {
+                        if (start < calendar.firstDate) {
+                            add(entry.copy(endDate = calendar.firstDate.plusDays(-1).toString()))
+                        }
+                        if (end > calendar.lastDate) {
+                            add(entry.copy(date = calendar.lastDate.plusDays(1).toString()))
+                        }
+                    }
+                }
+            }
+            current + (year to (preserved + calendar.entries))
+        }
+    }
+
     fun mergeApiEntries(year: Int, apiEntries: List<HolidayEntry>): Boolean {
         if (apiEntries.isEmpty()) return true
         // 调休日「上哪天的课」是推算值非权威数据，只在编辑弹窗预填
@@ -935,47 +958,9 @@ object HolidayManager {
         return result
     }
 
-    // holiday-calendar：unpkg 静态 JSON，无限流、最稳，字段为「放假 / 补班」两态 + 节日名。
-    // APIHubs：字段更全，能给出「补班日归属哪个节日」（如「国庆节调休」）。
-
-    const val SOURCE_APIHUBS = "apihubs"
-    const val SOURCE_HOLIDAY_CALENDAR = "holiday_calendar"
-    /** 默认数据源：稳定优先 */
-    const val DEFAULT_SOURCE = SOURCE_HOLIDAY_CALENDAR
-    private const val KEY_HOLIDAY_SOURCE = "holiday_data_source"
     /** APIHubs 里 holiday_overtime 为 10 表示「非节假日调休」 */
     private const val NO_OVERTIME = 10
 
-    fun holidaySource(): String =
-        globalStore().getString(KEY_HOLIDAY_SOURCE, DEFAULT_SOURCE)
-
-    fun setHolidaySource(source: String) {
-        globalStore().edit {
-            putString(KEY_HOLIDAY_SOURCE, source)
-        }
-    }
-
-    /** 当前数据源下取某一年数据的地址 */
-    fun sourceUrlFor(year: Int): String = when (holidaySource()) {
-        // 用 semver 范围 @1（最新 1.x）而非写死版本：作者补新年份数据 App 无需改代码；
-        // 不用 @latest —— 2.0 若改 JSON 结构会打挂所有用户的导入。
-        SOURCE_HOLIDAY_CALENDAR -> "https://unpkg.com/holiday-calendar@1/data/CN/$year.json"
-        else -> "https://api.apihubs.cn/holiday/get" +
-            "?field=date,holiday_recess,holiday_overtime,holiday_cn,holiday_overtime_cn" +
-            "&year=$year&size=366"
-    }
-
-    /** 按当前数据源解析响应；与 [sourceUrlFor] 同源，避免 URL 与解析器错配 */
-    fun parseSourceResponse(json: String): List<HolidayEntry> =
-        if (holidaySource() == SOURCE_HOLIDAY_CALENDAR) parseApiResponse(json)
-        else parseApiHubsResponse(json)
-
-    /** 同 [parseSourceResponse]，但解析失败抛异常，供拉取路径区分「没有节假日」与「响应是坏的」。 */
-    fun parseSourceResponseOrThrow(json: String): List<HolidayEntry> =
-        if (holidaySource() == SOURCE_HOLIDAY_CALENDAR) parseApiResponseOrThrow(json)
-        else parseApiHubsResponseOrThrow(json)
-
-    /** APIHubs 全年响应 → 条目；只用 holiday_recess/overtime 判定，按名字会导入假假期。 */
     fun parseApiHubsResponse(json: String): List<HolidayEntry> =
         runCatching { parseApiHubsResponseOrThrow(json) }.getOrDefault(emptyList())
 

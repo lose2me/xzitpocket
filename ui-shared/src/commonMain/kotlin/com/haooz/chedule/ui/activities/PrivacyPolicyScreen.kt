@@ -1,4 +1,4 @@
-/** 应用内隐私政策全文页（内容与官网 https://nexioschedule.icu/privacy.html 保持一致） */
+/** 应用内隐私政策。 */
 package com.haooz.chedule.ui.activities
 
 import androidx.compose.foundation.background
@@ -51,9 +51,6 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
             PolicyBlock.Para(
                 L("感谢您使用 Nexio 课程表（以下简称「本应用」）。我们深知个人信息对您的重要性，并按照《中华人民共和国个人信息保护法》《中华人民共和国网络安全法》《移动互联网应用程序信息服务管理规定》等法律法规的要求，遵循合法、正当、必要和诚信原则处理您的信息。", "Thank you for using Nexio Schedule (hereinafter referred to as “the App”). We fully recognize the importance of your personal information. In accordance with laws and regulations such as the Personal Information Protection Law of the People's Republic of China (PIPL), the Cybersecurity Law of the PRC, and the Provisions on the Administration of Mobile Internet Application Information Services, we process your information under the principles of legality, legitimacy, necessity, and good faith.", "感謝您使用 Nexio 課程表（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網路安全法》《移動網際網路應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "感謝您使用 Nexio 課程表（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網絡安全法》《移動互聯網應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "Nexio 時間割（以下「本アプリ」）をご利用いただきありがとうございます。個人情報の重要性を十分に認識し、《中華人民共和国個人情報保護法》《中華人民共和国サイバーセキュリティ法》《移動インターネットアプリケーション情報サービス管理規定》などの法令に基づき、合法・正当・必要・誠実の原則に従って情報を取り扱います。")
             ),
-            PolicyBlock.Para(
-                L("本政策适用于您通过 Android 设备下载、安装、使用本应用及相关网站（nexioschedule.icu）的全部场景，用以说明我们收集哪些信息、为何收集、如何使用与保护，以及您对信息享有的权利。", "This policy applies to all scenarios in which you download, install, and use the App on Android devices, as well as the related website (nexioschedule.icu). It explains what information we collect and why, how we use and protect it, and what rights you have over your information.", "本政策適用於您通過 Android 裝置下載、安裝、使用本應用及相關網站（nexioschedule.icu）的全部場景，用以說明我們收集哪些資訊、為何收集、如何使用與保護，以及您對資訊享有的權利。", "本政策適用於您通過 Android 設備下載、安裝、使用本應用及相關網站（nexioschedule.icu）的全部場景，用以説明我們收集哪些資訊、為何收集、如何使用與保護，以及您對資訊享有的權利。", "本ポリシーは、Android 端末での本アプリのダウンロード・インストール・利用、および関連ウェブサイト（nexioschedule.icu）のご利用を含むすべての場面に適用されます。収集する情報の内容と目的、利用および保護の方法、ならびにお客様が情報について有する権利を説明するものです。")
-            ),
             PolicyBlock.Note(
                 L("特别说明：本应用是本地优先的课程表工具。您的课程表、节次时间、外观设置等核心数据默认仅保存在设备本地；本应用没有账号体系，不要求注册或登录，也不会收集可单独识别您个人身份的信息（如姓名、手机号、身份证号）。", "Special note: the App is a local-first timetable tool. By default, your core data — such as your timetable, class-period times, and appearance settings — is saved only on your device. The App has no account system, requires no registration or login, and does not collect any information that can identify your personal identity on its own (such as your name, phone number, or ID card number).", "特別說明：本應用是本地優先的課程表工具。您的課程表、節次時間、外觀設定等核心資料預設僅儲存在裝置本地；本應用沒有賬號體系，不要求註冊或登入，也不會收集可單獨識別您個人身份的資訊（如姓名、手機號、身份證號）。", "特別説明：本應用是本地優先的課程表工具。您的課程表、節次時間、外觀設定等核心數據默認僅保存在設備本地；本應用沒有賬號體系，不要求註冊或登錄，也不會收集可單獨識別您個人身份的資訊（如姓名、手機號、身份證號）。", "特別なお知らせ：本アプリはローカルファーストの時間割ツールです。時間割、時限の時刻、外観設定などの主要データは、既定ではデバイス内にのみ保存されます。本アプリにはアカウント制度がなく、登録やログインは不要で、氏名・電話番号・身分証番号など、単独で個人を特定できる情報も収集しません。")
             ),
@@ -66,34 +63,17 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                 listOf(
                     L("应用名称：Nexio 课程表", "App name: Nexio Schedule", "應用名稱：Nexio 課程表", "應用名稱：Nexio 課程表", "アプリ名：Nexio 時間割"),
                     L("应用包名：com.haooz.chedule", "App package name: com.haooz.chedule", "應用包名：com.haooz.chedule", "應用包名：com.haooz.chedule", "アプリのパッケージ名：com.haooz.chedule"),
-                    L("开发者：Nexio 课程表开发团队（王凯哲）", "Developer: Nexio Schedule development team (Wang Kaizhe)", "開發者：Nexio 課程表開發團隊（王凱哲）", "開發者：Nexio 課程表開發團隊（王凱哲）", "開発者：Nexio 時間割開発チーム（王凱哲）"),
-                    L("联系邮箱：439089703@qq.com", "Contact email: 439089703@qq.com", "聯絡郵箱：439089703@qq.com", "聯繫郵箱：439089703@qq.com", "連絡先メール：439089703@qq.com"),
-                    L("官方网站：nexioschedule.icu（闽ICP备2026037367号-1）", "Official website: nexioschedule.icu (闽ICP备2026037367号-1)", "官方網站：nexioschedule.icu（閩ICP備2026037367號-1）", "官方網站：nexioschedule.icu（閩ICP備2026037367號-1）", "公式サイト：nexioschedule.icu（闽ICP备2026037367号-1）"),
+                    L("官方网站：xuda.live", "Official website: xuda.live", "官方網站：xuda.live", "官方網站：xuda.live", "公式サイト：xuda.live"),
                 )
             ),
             PolicyBlock.Para(
-                L("如您对本政策或个人信息处理有任何疑问、意见或投诉，可通过上述邮箱与我们联系，我们将在收到后及时处理并回复。", "If you have any questions, comments, or complaints about this policy or the processing of personal information, please contact us via the email address above. We will handle your message and respond in a timely manner.", "如您對本政策或個人資訊處理有任何疑問、意見或投訴，可通過上述郵箱與我們聯絡，我們將在收到後及時處理並回復。", "如您對本政策或個人資訊處理有任何疑問、意見或投訴，可通過上述郵箱與我們聯繫，我們將在收到後及時處理並回復。", "本ポリシーまたは個人情報の取り扱いについてご質問・ご意見・ご苦情がある場合は、上記のメールアドレスまでご連絡ください。受け次第、速やかに対応し返信いたします。")
+                L("项目源码与版本发布信息见官方网站。", "See the official website for source code and release information.", "專案原始碼與版本發布資訊見官方網站。", "項目源碼與版本發佈資訊見官方網站。", "ソースコードと公開バージョンの情報は公式サイトをご覧ください。"),
             ),
         )
     ),
     PolicySection(
         title = L("三、我们如何收集和使用信息", "3. How We Collect and Use Information", "三、我們如何收集和使用資訊", "三、我們如何收集和使用資訊", "3. 情報の収集と使用方法"),
         blocks = listOf(
-            PolicyBlock.Sub(L("1. 设备与运行信息（自动收集）", "1. Device and runtime information (collected automatically)", "1. 裝置與執行資訊（自動收集）", "1. 設備與運行資訊（自動收集）", "1. デバイスと実行環境の情報（自動収集）")),
-            PolicyBlock.Para(
-                L("为了统计安装量与活跃情况、向您下发应用公告、排查兼容性问题并改进产品体验，本应用会在您启动时向开发者自建服务器发送以下信息：", "To measure installations and active usage, deliver in-app announcements, troubleshoot compatibility issues, and improve the product experience, the App sends the following information to the developer's self-hosted server when you launch it:", "為了統計安裝量與活躍情況、向您下發應用公告、排查相容性問題並改進產品體驗，本應用會在您啟動時向開發者自建伺服器傳送以下資訊：", "為了統計安裝量與活躍情況、向您下發應用公告、排查兼容性問題並改進產品體驗，本應用會在您啓動時向開發者自建伺服器發送以下資訊：", "インストール数や利用状況の把握、アプリ内のお知らせの配信、互換性問題の調査、製品体験の改善のため、本アプリは起動時に開発者が運用するサーバーへ以下の情報を送信します：")
-            ),
-            PolicyBlock.Bullets(
-                listOf(
-                    L("稳定设备标识：为在卸载重装后保持统计与 AI 调用额度的连续性，我们会读取系统提供的设备标识（Android 为 ANDROID_ID，iOS 为保存在系统钥匙串中的随机 UUID），经不可逆哈希后作为设备标识；我们不会获取 IMEI、MAC 地址、手机号等信息。恢复出厂设置、更换应用签名或清除系统钥匙串后，该标识会发生变化；", "Stable device identifier: to keep statistics and AI usage quotas continuous across reinstallations, we read a system-provided device identifier (ANDROID_ID on Android; a random UUID stored in the system Keychain on iOS) and use its irreversible hash as the device identifier; we do not obtain your IMEI, MAC address, phone number, or similar information. The identifier changes after a factory reset, an app-signing key change, or clearing the system Keychain;", "穩定裝置標識：為在解除安裝重灌後保持統計與 AI 呼叫額度的連續性，我們會讀取系統提供的裝置標識（Android 為 ANDROID_ID，iOS 為儲存在系統鑰匙串中的隨機 UUID），經不可逆雜湊後作為裝置標識；我們不會獲取 IMEI、MAC 地址、手機號等資訊。恢復出廠設定、更換應用簽名或清除系統鑰匙串後，該標識會發生變化；", "穩定設備標識：為在卸載重裝後保持統計與 AI 調用額度的連續性，我們會讀取系統提供的設備標識（Android 為 ANDROID_ID，iOS 為保存在系統鑰匙串中的隨機 UUID），經不可逆哈希後作為設備標識；我們不會獲取 IMEI、MAC 地址、手機號等資訊。恢復出廠設定、更換應用簽名或清除系統鑰匙串後，該標識會發生變化；", "安定した端末識別子：アンインストールと再インストールをまたいで統計と AI 利用枠の連続性を保つため、システムが提供する端末識別子（Android では ANDROID_ID、iOS ではシステムのキーチェーンに保存されたランダム UUID）を読み取り、不可逆ハッシュをかけたものを端末識別子として使用します。IMEI、MAC アドレス、電話番号などは取得しません。工場出荷時のリセット、アプリ署名の変更、システムキーチェーンの消去後は、この識別子が変化します；"),
-                    L("设备与系统信息：设备型号、品牌、厂商、Android 系统版本、系统 API 等级；", "Device and system information: device model, brand, manufacturer, Android version, and system API level;", "裝置與系統資訊：裝置型號、品牌、廠商、Android 系統版本、系統 API 等級；", "設備與系統資訊：設備型號、品牌、廠商、Android 系統版本、系統 API 等級；", "デバイスおよびシステム情報：端末モデル、ブランド、メーカー、Android バージョン、システム API レベル；"),
-                    L("应用信息：本应用版本号；", "App information: the version number of the App;", "應用資訊：本應用版本號；", "應用資訊：本應用版本號；", "アプリ情報：本アプリのバージョン番号；"),
-                    L("事件信息：安装事件、启动（活跃）事件及对应时间。", "Event information: installation and launch (activity) events, along with their timestamps.", "事件資訊：安裝事件、啟動（活躍）事件及對應時間。", "事件資訊：安裝事件、啓動（活躍）事件及對應時間。", "イベント情報：インストールイベント、起動（アクティブ）イベントとその時刻。"),
-                )
-            ),
-            PolicyBlock.Para(
-                L("上述信息仅用于去标识化统计与运营，不用于广告推送，也不会与您的课程数据关联。我们未接入任何第三方商业统计、广告或崩溃采集 SDK。", "The above information is used only for de-identified statistics and operations, not for advertising, and is never associated with your course data. The App integrates no third-party commercial analytics, advertising, or crash-collection SDK.", "上述資訊僅用於去標識化統計與運營，不用於廣告推送，也不會與您的課程資料關聯。我們未接入任何第三方商業統計、廣告或崩潰採集 SDK。", "上述資訊僅用於去標識化統計與運營，不用於廣告推送，也不會與您的課程數據關聯。我們未接入任何第三方商業統計、廣告或崩潰採集 SDK。", "上記の情報は匿名化された統計および運営のみに使用され、広告配信には使用せず、お客様の授業データとも関連付けられません。第三者による商業的な統計・広告・クラッシュ収集 SDK は一切導入していません。")
-            ),
             PolicyBlock.Sub(L("2. 位置信息（可选，用于天气）", "2. Location information (optional, for weather)", "2. 位置資訊（可選，用於天氣）", "2. 位置資訊（可選，用於天氣）", "2. 位置情報（任意、天気用）")),
             PolicyBlock.Para(
                 L("本应用的「今日」页面提供天气展示。仅当您主动授权定位权限并使用天气功能时，我们才会获取您设备的大致/精确位置坐标，用于向天气服务商查询所在地天气；坐标仅用于该次天气查询，不会上传至开发者服务器用于其他用途。若您拒绝授权，天气卡片会提示需要定位，但不影响课程表等核心功能。您可随时在系统设置中关闭该权限。", "The “Today” page of the App offers a weather display. Only when you proactively grant the location permission and use the weather feature do we obtain your device's approximate/precise location coordinates, and only to query the weather at your location from the weather service provider. The coordinates are used solely for that weather query and are never uploaded to the developer's server for any other purpose. If you deny the permission, the weather card will indicate that location access is needed, but core features such as the timetable remain unaffected. You can turn this permission off in the system settings at any time.", "本應用的「今日」頁面提供天氣展示。僅當您主動授權定位許可權並使用天氣功能時，我們才會獲取您裝置的大致/精確位置座標，用於向天氣服務商查詢所在地天氣；座標僅用於該次天氣查詢，不會上傳至開發者伺服器用於其他用途。若您拒絕授權，天氣卡片會提示需要定位，但不影響課程表等核心功能。您可隨時在系統設定中關閉該許可權。", "本應用的「今日」頁面提供天氣展示。僅當您主動授權定位權限並使用天氣功能時，我們才會獲取您設備的大致/精確位置座標，用於向天氣服務商查詢所在地天氣；座標僅用於該次天氣查詢，不會上傳至開發者伺服器用於其他用途。若您拒絕授權，天氣卡片會提示需要定位，但不影響課程表等核心功能。您可隨時在系統設定中關閉該權限。", "本アプリの「今日」ページは天気表示を提供します。お客様が自ら位置情報の権限を付与し、天気機能を使用した場合にのみ、端末のおおよそ／正確な位置座標を取得し、気象サービス事業者へ現在地の天気を照会します。座標はその一回の天気照会にのみ使用され、開発者のサーバーへアップロードして他の目的に利用することはありません。権限を拒否された場合、天気カードは位置情報が必要であることを表示しますが、時間割などの主要機能には影響しません。権限はシステム設定からいつでもオフにできます。")
@@ -102,23 +82,11 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
             PolicyBlock.Para(
                 L("您创建、导入或编辑的课程、节次时间、周次、外观配色等数据，默认全部存储在您的设备本地。我们不会主动上传或读取您的课表内容。", "The courses you create, import, or edit, together with class-period times, week numbers, appearance colors, and similar data, are all stored locally on your device by default. We never proactively upload or read your timetable content.", "您建立、匯入或編輯的課程、節次時間、周次、外觀配色等資料，預設全部儲存在您的裝置本地。我們不會主動上傳或讀取您的課表內容。", "您創建、導入或編輯的課程、節次時間、周次、外觀配色等數據，默認全部存儲在您的設備本地。我們不會主動上傳或讀取您的課表內容。", "あなたが作成・インポート・編集した授業、時限の時刻、週、外観の配色などのデータは、既定ではすべてお使いのデバイス内に保存されます。時間割の内容をこちらから積極的にアップロードしたり読み取ったりすることはありません。")
             ),
-            PolicyBlock.Sub(L("4. 教务系统导入信息", "4. Academic system import information", "4. 教務系統匯入資訊", "4. 教務系統導入資訊", "4. 教務システムのインポート情報")),
-            PolicyBlock.Para(
-                L("当您使用「教务系统导入」时，本应用会在应用内浏览器中打开对应学校的教务系统页面，您输入的账号、密码等登录凭据仅用于当次登录与课程抓取，相关凭据由您所访问的学校教务系统处理，本应用不会将其上传至开发者服务器，也不作长期存储。", "When you use “Academic system import”, the App opens the corresponding school's academic system page in an in-app browser. The login credentials you enter, such as your account and password, are used only for that sign-in and the course extraction that follows; they are processed by the academic system of the school you access. The App neither uploads these credentials to the developer's server nor stores them long-term.", "當您使用「教務系統匯入」時，本應用會在應用內瀏覽器中開啟對應學校的教務系統頁面，您輸入的賬號、密碼等登入憑據僅用於當次登入與課程抓取，相關憑據由您所訪問的學校教務系統處理，本應用不會將其上傳至開發者伺服器，也不作長期儲存。", "當您使用「教務系統導入」時，本應用會在應用內瀏覽器中打開對應學校的教務系統頁面，您輸入的賬號、密碼等登錄憑據僅用於當次登錄與課程抓取，相關憑據由您所訪問的學校教務系統處理，本應用不會將其上傳至開發者伺服器，也不作長期存儲。", "「学務システムからの読み込み」を使用すると、本アプリはアプリ内ブラウザーで対象の学校の学務システムページを開きます。入力されたアカウントやパスワードなどのログイン情報は、その一度のログインと授業情報の取得にのみ使用され、アクセス先の学校の学務システムによって処理されます。本アプリはこれらの情報を開発者のサーバーへアップロードすることも、長期保存することもありません。")
-            ),
-            PolicyBlock.Sub(L("5. 云同步（WebDAV，可选）", "5. Cloud sync (WebDAV, optional)", "5. 雲同步（WebDAV，可選）", "5. 雲同步（WebDAV，可選）", "5. クラウド同期（WebDAV、任意）")),
-            PolicyBlock.Para(
-                L("当您主动开启 WebDAV 云同步时，您的课表数据会被上传至您自行填写的 WebDAV 服务器（例如坚果云等第三方网盘）。该服务器地址与账号由您自行配置与控制，数据的存储与安全取决于您所选的第三方服务，我们无法访问您在该服务中的数据。", "When you proactively enable WebDAV cloud sync, your timetable data is uploaded to the WebDAV server you configure yourself (for example, a third-party cloud drive such as Jianguoyun). The server address and account are configured and controlled by you; the storage and security of your data depend on the third-party service you choose, and we cannot access your data within that service.", "當您主動開啟 WebDAV 雲同步時，您的課表資料會被上傳至您自行填寫的 WebDAV 伺服器（例如堅果雲等第三方網盤）。該伺服器地址與賬號由您自行配置與控制，資料的儲存與安全取決於您所選的第三方服務，我們無法訪問您在該服務中的資料。", "當您主動開啓 WebDAV 雲同步時，您的課表數據會被上傳至您自行填寫的 WebDAV 伺服器（例如堅果雲等第三方網盤）。該伺服器地址與賬號由您自行配置與控制，數據的存儲與安全取決於您所選的第三方服務，我們無法訪問您在該服務中的數據。", "WebDAV クラウド同期をあなたが有効にすると、時間割データはご自身で設定した WebDAV サーバー（例：坚果云などのサードパーティ製クラウドストレージ）にアップロードされます。サーバーアドレスとアカウントはあなた自身が設定・管理し、データの保存と安全性は選択したサードパーティサービスに依存します。当方はそのサービス上のデータにアクセスできません。")
-            ),
-            PolicyBlock.Sub(L("6. 课表分享（可选）", "6. Timetable sharing (optional)", "6. 課表分享（可選）", "6. 課表分享（可選）", "6. 時間割の共有（任意）")),
-            PolicyBlock.Para(
-                L("当您使用「分享课表」生成分享口令时，被分享的课表数据会经开发者自建服务器临时中转，口令有效期为 30 分钟，到期后自动失效删除。该功能仅在您主动发起分享时使用，且仅包含课表课程与时间设置，不含设备标识等个人信息。", "When you use “Share timetable” to generate a share code, the shared timetable data is relayed temporarily through the developer's self-hosted server; the code is valid for 30 minutes and is automatically invalidated and deleted upon expiry. This feature is used only when you initiate a share, and it contains only the timetable's courses and time settings — no personal information such as device identifiers.", "當您使用「分享課表」生成分享口令時，被分享的課表資料會經開發者自建伺服器臨時中轉，口令有效期為 30 分鐘，到期後自動失效刪除。該功能僅在您主動發起分享時使用，且僅包含課表課程與時間設定，不含裝置標識等個人資訊。", "當您使用「分享課表」生成分享口令時，被分享的課表數據會經開發者自建伺服器臨時中轉，口令有效期為 30 分鐘，到期後自動失效刪除。該功能僅在您主動發起分享時使用，且僅包含課表課程與時間設定，不含設備標識等個人資訊。", "「時間割を共有」で共有コードを生成すると、共有される時間割データは開発者が自前で運用するサーバーを一時的に経由します。コードの有効期限は30分で、期限切れ後は自動的に無効化・削除されます。この機能はあなたが自ら共有を開始したときにのみ使用され、時間割の授業と時刻設定のみを含み、端末識別子などの個人情報は含まれません。")
-            ),
-            PolicyBlock.Sub(L("7. 备份、导入与导出文件", "7. Backup, import, and export files", "7. 備份、匯入與匯出檔案", "7. 備份、導入與導出檔案", "7. バックアップ、ファイルの読み込みと書き出し")),
+            PolicyBlock.Sub(L("6. 备份、导入与导出文件", "6. Backup, import, and export files", "6. 備份、匯入與匯出檔案", "6. 備份、導入與導出檔案", "6. バックアップ、ファイルの読み込みと書き出し")),
             PolicyBlock.Para(
                 L("当您使用本地备份、课表导出或导入功能时，相关文件会保存至您所选择的位置（如设备存储或系统分享目标）。这些文件由您自行保管，我们不会读取或上传。", "When you use local backup or the timetable export or import features, the relevant files are saved to the location you choose (such as device storage or a system share target). These files are kept under your own care, and we do not read or upload them.", "當您使用本地備份、課表匯出或匯入功能時，相關檔案會儲存至您所選擇的位置（如裝置儲存或系統分享目標）。這些檔案由您自行保管，我們不會讀取或上傳。", "當您使用本地備份、課表導出或導入功能時，相關檔案會保存至您所選擇的位置（如設備存儲或系統分享目標）。這些檔案由您自行保管，我們不會讀取或上傳。", "ローカルバックアップ、時間割の書き出し・読み込み機能を使用すると、関連ファイルはご自身が選択した場所（デバイスのストレージやシステムの共有先など）に保存されます。これらのファイルはご自身で管理され、当アプリが読み取ったりアップロードしたりすることはありません。")
             ),
-            PolicyBlock.Sub(L("8. 我们不会收集的信息", "8. Information we do not collect", "8. 我們不會收集的資訊", "8. 我們不會收集的資訊", "8. 収集しない情報")),
+            PolicyBlock.Sub(L("7. 我们不会收集的信息", "7. Information we do not collect", "7. 我們不會收集的資訊", "7. 我們不會收集的資訊", "7. 収集しない情報")),
             PolicyBlock.Bullets(
                 listOf(
                     L("姓名、手机号、身份证号等身份信息；", "Identity information such as your name, phone number, and ID card number;", "姓名、手機號、身份證號等身份資訊；", "姓名、手機號、身份證號等身份資訊；", "氏名、電話番号、身分証番号などの身分情報；"),
@@ -144,7 +112,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                 rows = listOf(
                     listOf(
                         L("INTERNET", "INTERNET", "INTERNET", "INTERNET", "INTERNET"),
-                        L("访问网络。用于教务导入、天气查询、检查更新、WebDAV 云同步、课表分享及统计上报。", "Network access. Used for academic system import, weather queries, checking for updates, WebDAV cloud sync, timetable sharing, and statistics reporting.", "訪問網路。用於教務匯入、天氣查詢、檢查更新、WebDAV 雲同步、課表分享及統計上報。", "訪問網絡。用於教務導入、天氣查詢、檢查更新、WebDAV 雲同步、課表分享及統計上報。", "ネットワークへのアクセス。学務システムからの読み込み、天気の取得、更新の確認、WebDAV クラウド同期、時間割の共有、統計情報の送信に使用します。"),
+                        L("访问网络用于查询天气、版本发布和校历。", "Internet access supports weather, release and calendar queries.", "網路用於查詢天氣、版本和校曆。", "網絡用於查詢天氣、版本和校曆。", "ネットワークは天気、公開バージョン、学校暦の取得に使用します。"),
                         TAG_REQUIRED,
                     ),
                     listOf(
@@ -248,9 +216,9 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                 ),
                 rows = listOf(
                     listOf(
-                        L("Nexio 服务端（开发者自建，nexioschedule.icu）", "Nexio server (self-hosted by the developer, nexioschedule.icu)", "Nexio 服務端（開發者自建，nexioschedule.icu）", "Nexio 服務端（開發者自建，nexioschedule.icu）", "Nexio サーバー（開発者が自前で運用、nexioschedule.icu）"),
-                        L("安装/活跃统计、应用公告下发、课表分享口令中转、赞赏榜展示", "Install/activity statistics, in-app announcement delivery, timetable share-code relaying, and the supporters leaderboard", "安裝/活躍統計、應用公告下發、課表分享口令中轉、讚賞榜展示", "安裝/活躍統計、應用公告下發、課表分享口令中轉、讚賞榜展示", "インストール数・アクティブユーザー統計、アプリ内のお知らせ配信、時間割共有コードの中継、応援ランキングの表示"),
-                        L("稳定设备标识（不可逆哈希）、设备型号、品牌/厂商、系统版本、应用版本、事件时间", "Stable device identifier (irreversible hash), device model, brand/manufacturer, system version, app version, and event timestamps", "穩定裝置標識（不可逆雜湊）、裝置型號、品牌/廠商、系統版本、應用版本、事件時間", "穩定設備標識（不可逆哈希）、設備型號、品牌/廠商、系統版本、應用版本、事件時間", "安定した端末識別子（不可逆ハッシュ）、端末モデル、ブランド／メーカー、OS バージョン、アプリバージョン、イベント発生日時"),
+                        L("掌上徐工控制台", "XzitPocket Control", "掌上徐工控制台", "掌上徐工控制台", "XzitPocket コントロール"),
+                        L("查询发布版本和本校校历", "Read the app release and school calendar", "查詢發布版本和校曆", "查詢發佈版本和校曆", "公開バージョンと学校暦を取得"),
+                        L("公开配置请求", "Public configuration requests", "公開設定請求", "公開設定請求", "公開設定のリクエスト"),
                     ),
                     listOf(
                         L("天气服务（小米天气，weatherapi.market.xiaomi.com）", "Weather service (Mi Weather, weatherapi.market.xiaomi.com)", "天氣服務（小米天氣，weatherapi.market.xiaomi.com）", "天氣服務（小米天氣，weatherapi.market.xiaomi.com）", "天気サービス（Xiaomi 天気、weatherapi.market.xiaomi.com）"),
@@ -267,45 +235,10 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                         L("备用天气数据源与空气质量", "Fallback weather source and air quality", "備用天氣資料來源與空氣質量", "備用天氣數據源與空氣質素", "予備の天気データソースと大気品質"),
                         L("经纬度坐标", "Latitude and longitude coordinates", "經緯度座標", "經緯度座標", "緯度・経度の座標"),
                     ),
-                    listOf(
-                        L("节假日数据接口（api.apihubs.cn）", "Holiday data API (api.apihubs.cn)", "節假日資料介面（api.apihubs.cn）", "節假日數據接口（api.apihubs.cn）", "祝日データ API（api.apihubs.cn）"),
-                        L("获取法定节假日与调休安排", "Fetches public holidays and adjusted working days", "獲取法定節假日與調休安排", "獲取法定節假日與調休安排", "法定祝日と振替日程を取得します"),
-                        L("无个人标识，仅请求年份", "No personal identifiers; only the year is requested", "無個人標識，僅請求年份", "無個人標識，僅請求年份", "個人識別情報はなく、年のみを要求します"),
-                    ),
-                    listOf(
-                        L("GitHub / Gitee Releases 接口", "GitHub / Gitee Releases APIs", "GitHub / Gitee Releases 介面", "GitHub / Gitee Releases 接口", "GitHub / Gitee Releases API"),
-                        L("检查应用新版本", "Checks for new versions of the App", "檢查應用新版本", "檢查應用新版本", "アプリの新しいバージョンを確認します"),
-                        L("无个人标识，仅请求版本信息", "No personal identifiers; only version information is requested", "無個人標識，僅請求版本資訊", "無個人標識，僅請求版本資訊", "個人を特定する情報はなく、バージョン情報のみを要求します"),
-                    ),
-                    listOf(
-                        L("unpkg CDN（holiday-calendar 数据）", "unpkg CDN (holiday-calendar data)", "unpkg CDN（holiday-calendar 資料）", "unpkg CDN（holiday-calendar 數據）", "unpkg CDN（holiday-calendar のデータ）"),
-                        L("获取节假日与调休数据", "Fetches holiday and adjusted-working-day data", "獲取節假日與調休資料", "獲取節假日與調休數據", "祝日と振替休日のデータを取得します"),
-                        L("无个人标识", "No personal identifiers", "無個人標識", "無個人標識", "個人を特定する情報はありません"),
-                    ),
-                    listOf(
-                        L("星链课表（api.starlinkkb.cn）", "Starlink Timetable (api.starlinkkb.cn)", "星鏈課表（api.starlinkkb.cn）", "星鏈課表（api.starlinkkb.cn）", "星链時間割（api.starlinkkb.cn）"),
-                        L("导入第三方课表分享", "Imports timetable shares from third-party apps", "匯入第三方課表分享", "導入第三方課表分享", "サードパーティ製アプリの時間割共有を読み込みます"),
-                        L("您输入的分享码", "The share code you enter", "您輸入的分享碼", "您輸入的分享碼", "入力した共有コード"),
-                    ),
-                    listOf(
-                        L("WakeUp 课表（api.wakeup.fun）", "WakeUp Schedule (api.wakeup.fun)", "WakeUp 課表（api.wakeup.fun）", "WakeUp 課表（api.wakeup.fun）", "WakeUp 時間割（api.wakeup.fun）"),
-                        L("导入第三方课表分享", "Imports timetable shares from third-party apps", "匯入第三方課表分享", "導入第三方課表分享", "サードパーティ製アプリの時間割共有を読み込みます"),
-                        L("您输入的分享码", "The share code you enter", "您輸入的分享碼", "您輸入的分享碼", "入力した共有コード"),
-                    ),
-                    listOf(
-                        L("拾光课表脚本仓库（Gitee）", "Shiguang Timetable script repository (Gitee)", "拾光課表指令碼倉庫（Gitee）", "拾光課表腳本倉庫（Gitee）", "拾光時間割スクリプトリポジトリ（Gitee）"),
-                        L("获取教务系统导入脚本", "Fetches academic system import scripts", "獲取教務系統匯入指令碼", "獲取教務系統導入腳本", "学務システムの読み込みスクリプトを取得します"),
-                        L("无个人标识", "No personal identifiers", "無個人標識", "無個人標識", "個人を特定する情報はありません"),
-                    ),
-                    listOf(
-                        L("系统定位与地理编码服务（操作系统）", "System location and geocoding services (operating system)", "系統定位與地理編碼服務（作業系統）", "系統定位與地理編碼服務（作業系統）", "システムの位置情報・ジオコーディングサービス（OS）"),
-                        L("将定位坐标解析为城市名称", "Resolves location coordinates into a city name", "將定位座標解析為城市名稱", "將定位座標解析為城市名稱", "位置座標を都市名に変換します"),
-                        L("经纬度坐标", "Latitude and longitude coordinates", "經緯度座標", "經緯度座標", "緯度・経度の座標"),
-                    ),
                 )
             ),
             PolicyBlock.Note(
-                L("本应用未接入任何广告 SDK、第三方商业数据统计 SDK 或用户画像服务。发送至境外服务（如 GitHub、unpkg）的请求仅包含公开的版本或数据信息，不含您的个人信息或课表内容。", "The App integrates no advertising SDK, third-party commercial analytics SDK, or user-profiling service. Requests sent to services outside mainland China (such as GitHub and unpkg) contain only public version or data information, never your personal information or timetable content.", "本應用未接入任何廣告 SDK、第三方商業資料統計 SDK 或使用者畫像服務。傳送至境外服務（如 GitHub、unpkg）的請求僅包含公開的版本或資料資訊，不含您的個人資訊或課表內容。", "本應用未接入任何廣告 SDK、第三方商業數據統計 SDK 或用户畫像服務。發送至境外服務（如 GitHub、unpkg）的請求僅包含公開的版本或數據資訊，不含您的個人資訊或課表內容。", "本アプリは広告 SDK、第三者による商業的な統計 SDK、ユーザープロファイリングサービスを一切利用していません。国外のサービス（GitHub、unpkg など）へのリクエストには公開されているバージョン情報やデータ情報のみが含まれ、お客様の個人情報や時間割の内容は含まれません。")
+                L("天气查询按所选服务发送经纬度或城市编码。", "Weather lookups send coordinates or a city code to the selected provider.", "天氣查詢依所選服務傳送經緯度或城市代碼。", "天氣查詢按所選服務發送經緯度或城市代碼。", "天気検索では選択した提供元に緯度・経度または都市コードを送信します。"),
             ),
         )
     ),
@@ -314,8 +247,6 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         blocks = listOf(
             PolicyBlock.Bullets(
                 listOf(
-                    L("存储地点：本应用收集的去标识化统计信息存储于中华人民共和国境内的服务器（阿里云 ECS）中，不涉及个人信息出境。", "Storage location: the de-identified statistics collected by the App are stored on servers within the People's Republic of China (Alibaba Cloud ECS); no personal information is transferred out of the country.", "儲存地點：本應用收集的去標識化統計資訊儲存於中華人民共和國境內的伺服器（阿里雲 ECS）中，不涉及個人資訊出境。", "存儲地點：本應用收集的去標識化統計資訊存儲於中華人民共和國境內的伺服器（阿里雲 ECS）中，不涉及個人資訊出境。", "保存場所：本アプリが収集する非識別化統計情報は、中華人民共和国国内のサーバー（Alibaba Cloud ECS）に保存され、個人情報の海外送信は行われません。"),
-                    L("存储期限：课表等核心数据存储于您的设备本地，由您自行控制；去标识化统计信息在实现统计目的所必需的期限内保存，超出期限后将予以删除或匿名化处理；分享口令数据在 30 分钟有效期届满后自动删除。", "Retention period: core data such as your timetable is stored locally on your device and remains under your control; de-identified statistics are kept only for the period necessary to fulfill the statistical purposes and are deleted or anonymized once that period expires; share-code data is deleted automatically when its 30-minute validity period ends.", "儲存期限：課表等核心資料儲存於您的裝置本地，由您自行控制；去標識化統計資訊在實現統計目的所必需的期限內儲存，超出期限後將予以刪除或匿名化處理；分享口令資料在 30 分鐘有效期屆滿後自動刪除。", "存儲期限：課表等核心數據存儲於您的設備本地，由您自行控制；去標識化統計資訊在實現統計目的所必需的期限內保存，超出期限後將予以刪除或匿名化處理；分享口令數據在 30 分鐘有效期屆滿後自動刪除。", "保存期間：時間割などのコアデータはお使いの端末内に保存され、お客様自身が管理します。匿名化された統計情報は統計目的に必要な期間のみ保存され、期間経過後は削除または匿名化されます。共有コードのデータは30分の有効期限が切れると自動的に削除されます。"),
                     L("安全措施：我们采用访问控制、传输与存储加密（在支持的链路上）等合理可行的安全措施保护信息安全，并限制内部人员对数据的访问。但请您理解，任何技术手段都无法保证绝对安全，请妥善保管您的设备与账户信息。", "Security measures: we adopt reasonably practicable security measures — such as access control and encryption of transmission and storage (on supported links) — to protect information security, and we restrict internal personnel's access to data. Please understand, however, that no technical measure can guarantee absolute security, so please keep your device and account information safe.", "安全措施：我們採用訪問控制、傳輸與儲存加密（在支援的鏈路上）等合理可行的安全措施保護資訊安全，並限制內部人員對資料的訪問。但請您理解，任何技術手段都無法保證絕對安全，請妥善保管您的裝置與賬戶資訊。", "安全措施：我們採用訪問控制、傳輸與存儲加密（在支持的鏈路上）等合理可行的安全措施保護資訊安全，並限制內部人員對數據的訪問。但請您理解，任何技術手段都無法保證絕對安全，請妥善保管您的設備與賬户資訊。", "セキュリティ対策：アクセス制御、通信・保存時の暗号化（対応している経路に限る）など、合理的に実行可能な対策を講じて情報の安全性を守り、社内担当者のデータアクセスを制限しています。ただし、いかなる技術的手段でも絶対的な安全を保証することはできませんので、デバイスとアカウント情報は大切に管理してください。"),
                 )
             ),
@@ -326,7 +257,6 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         blocks = listOf(
             PolicyBlock.Bullets(
                 listOf(
-                    L("共享：除为实现本政策所述功能所必需（如天气查询向天气服务商发送坐标、云同步向您指定的 WebDAV 服务上传数据）外，我们不会向任何第三方共享您的信息。", "Sharing: except where necessary to deliver the features described in this policy (for example, sending coordinates to the weather service provider for weather queries, or uploading data to the WebDAV service you designate for cloud sync), we do not share your information with any third party.", "共享：除為實現本政策所述功能所必需（如天氣查詢向天氣服務商傳送座標、雲同步向您指定的 WebDAV 服務上傳資料）外，我們不會向任何第三方共享您的資訊。", "共享：除為實現本政策所述功能所必需（如天氣查詢向天氣服務商發送座標、雲同步向您指定的 WebDAV 服務上傳數據）外，我們不會向任何第三方共享您的資訊。", "共有：本ポリシーに記載された機能を実現するために必要な場合（例：天気検索のために気象サービス事業者へ座標を送信する、クラウド同期のためにご指定の WebDAV サービスへデータをアップロードする）を除き、お客様の情報を第三者と共有することはありません。"),
                     L("转让：我们不会将您的信息转让给任何公司、组织或个人。", "Transfer: we do not transfer your information to any company, organization, or individual.", "轉讓：我們不會將您的資訊轉讓給任何公司、組織或個人。", "轉讓：我們不會將您的資訊轉讓給任何公司、組織或個人。", "譲渡：お客様の情報をいかなる企業、組織、個人にも譲渡しません。"),
                     L("公开披露：我们不会公开披露您的信息。仅在法律法规要求、司法机关或行政机关依法提出要求时，我们才可能依法提供必要的信息。", "Public disclosure: we do not publicly disclose your information. Only where laws and regulations so require, or where judicial or administrative authorities make a lawful request, may we provide the necessary information in accordance with the law.", "公開披露：我們不會公開披露您的資訊。僅在法律法規要求、司法機關或行政機關依法提出要求時，我們才可能依法提供必要的資訊。", "公開披露：我們不會公開披露您的資訊。僅在法律法規要求、司法機關或行政機關依法提出要求時，我們才可能依法提供必要的資訊。", "公表：当社はお客様の情報を公表しません。法令の定めがある場合、または司法機関・行政機関から法に基づく要請があった場合に限り、必要な情報を法に従って提供することがあります。"),
                 )
@@ -342,9 +272,8 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
             PolicyBlock.Bullets(
                 listOf(
                     L("查阅与更正：您的课程表等数据均可在本应用内直接查看、编辑和修改。", "Access and correction: your timetable and other data can be viewed, edited, and modified directly within the App.", "查閱與更正：您的課程表等資料均可在本應用內直接檢視、編輯和修改。", "查閲與更正：您的課程表等數據均可在本應用內直接查看、編輯和修改。", "閲覧と訂正：お客様の時間割などのデータは、本アプリ内で直接閲覧・編集・修正できます。"),
-                    L("删除：您可在应用内删除课程、课表及本地备份数据；卸载本应用将删除设备本地存储的全部数据，但 iOS 系统钥匙串中的设备标识可能保留。", "Deletion: you can delete courses, timetables, and local backup data within the App; uninstalling the App deletes all data stored locally on the device, but the device identifier in the iOS system Keychain may remain.", "刪除：您可在應用內刪除課程、課表及本地備份資料；解除安裝本應用將刪除裝置本地儲存的全部資料，但 iOS 系統鑰匙串中的裝置標識可能保留。", "刪除：您可在應用內刪除課程、課表及本地備份數據；卸載本應用將刪除設備本地存儲的全部數據，但 iOS 系統鑰匙串中的設備標識可能保留。", "削除について：アプリ内で授業、時間割、ローカルバックアップデータを削除できます。アプリをアンインストールすると、端末内のローカルストレージに保存されたすべてのデータが削除されますが、iOS システムのキーチェーンに保存された端末識別子は残る場合があります。"),
+                    L("删除：您可在应用内删除课程、课表及本地备份数据。", "Deletion: you can delete courses, timetables, and local backups within the App.", "刪除：您可在應用內刪除課程、課表及本地備份資料。", "刪除：您可在應用內刪除課程、課表及本地備份資料。", "削除：授業、時間割、ローカルバックアップをアプリ内で削除できます。"),
                     L("撤回授权：您可随时在系统「设置 - 应用 - Nexio 课程表 - 权限」中关闭定位、通知等权限，或在应用内关闭天气、云同步等功能；也可在「关于」页点击「撤回同意」。", "Withdrawal of consent: you can turn off permissions such as location and notifications at any time under the system's “Settings - Apps - Nexio Schedule - Permissions”, or disable features such as weather and cloud sync within the App; you can also tap “Withdraw consent” on the “About” page.", "撤回授權：您可隨時在系統「設定 - 應用 - Nexio 課程表 - 許可權」中關閉定位、通知等許可權，或在應用內關閉天氣、雲同步等功能；也可在「關於」頁點選「撤回同意」。", "撤回授權：您可隨時在系統「設定 - 應用 - Nexio 課程表 - 權限」中關閉定位、通知等權限，或在應用內關閉天氣、雲同步等功能；也可在「關於」頁點擊「撤回同意」。", "同意の撤回：位置情報や通知などの権限は、システムの「設定 - アプリ - Nexio 時間割 - 権限」でいつでもオフにできます。アプリ内で天気やクラウド同期などの機能をオフにすることもできます。「概要」ページの「同意を撤回する」をタップしても構いません。"),
-                    L("注销与删除服务器数据：本应用无账号体系，无需注销账户。若您希望删除与您设备标识关联的去标识化统计数据，或对信息处理有任何诉求，请发送邮件至 439089703@qq.com。", "Account cancellation and server data deletion: the App has no account system, so there is no account to cancel. If you wish to delete the de-identified statistics associated with your device identifier, or have any other request regarding the processing of your information, please email 439089703@qq.com.", "登出與刪除伺服器資料：本應用無賬號體系，無需登出賬戶。若您希望刪除與您裝置標識關聯的去標識化統計資料，或對資訊處理有任何訴求，請傳送郵件至 439089703@qq.com。", "註銷與刪除伺服器數據：本應用無賬號體系，無需註銷賬户。若您希望刪除與您設備標識關聯的去標識化統計數據，或對資訊處理有任何訴求，請發送郵件至 439089703@qq.com。", "退会およびサーバーデータの削除について：本アプリにはアカウント制度がないため、退会するアカウントはありません。端末識別子に関連付けられた匿名化統計データを削除したい場合、または情報の取り扱いについてご要望がある場合は、439089703@qq.com までメールをお送りください。"),
                 )
             ),
         )
@@ -367,7 +296,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
             PolicyBlock.Bullets(
                 listOf(
                     L("更新天气服务商清单：小米天气、中国天气网、Open-Meteo（含空气质量），并移除已下线的旧数据源；", "Updated the weather provider list: Mi Weather, China Weather Network, and Open-Meteo (including air quality), and removed the retired data sources;", "更新天氣服務商清單：小米天氣、中國天氣網、Open-Meteo（含空氣品質），並移除已下線的舊資料來源；", "更新天氣服務商清單：小米天氣、中國天氣網、Open-Meteo（含空氣質素），並移除已下線的舊資料來源；", "天気情報プロバイダーの一覧を更新しました：小米天気、中国天気網、Open-Meteo（大気質を含む）。また、提供を終了した旧データソースを削除しました；"),
-                    L("补充节假日与调休数据接口（api.apihubs.cn）的说明；", "Added a description of the holiday and adjusted-working-day data API (api.apihubs.cn);", "補充例假日與調休資料介面（api.apihubs.cn）的說明；", "補充節假日與調休資料介面（api.apihubs.cn）的說明；", "祝日および振替休日のデータ API（api.apihubs.cn）の説明を追加しました。"),
+                    L("版本发布与校历由掌上徐工控制台提供。", "Release information and the school calendar come from XzitPocket Control.", "版本發布與校曆由掌上徐工控制台提供。", "版本發佈與校曆由掌上徐工控制台提供。", "リリース情報と学校暦は XzitPocket コントロールから取得します。"),
                     L("权限清单补充蓝牙（课表导出到手表/手环）与日历读写（同步到系统日历）两项；", "Added two entries to the permission list: Bluetooth (exporting the timetable to a watch or band) and calendar read/write (syncing to the system calendar);", "權限清單補充藍牙（課程表匯出到手錶/手環）與日曆讀寫（同步到系統日曆）兩項；", "權限清單補充藍牙（課程表匯出到手錶/手環）與日曆讀寫（同步到系統日曆）兩項；", "権限一覧に Bluetooth（時間割の時計/ウェアラブルへのエクスポート）とカレンダーの読み書き（システムカレンダーへの同期）の2項目を追加しました；"),
                     L("因上述变更属实质性变更，隐私政策版本号递增，所有用户需重新阅读并同意后方可继续使用。", "Because these changes are material, the policy version has been incremented, and all users must review and agree again before continuing to use the App.", "由於上述變更屬實質性變更，隱私權政策版本號遞增，所有使用者需重新閱讀並同意後方可繼續使用。", "由於上述變更屬實質性變更，私隱政策版本號遞增，所有用戶需重新閱讀並同意後方可繼續使用。", "上記の変更は実質的な変更に該当するため、プライバシーポリシーのバージョンを上げました。すべてのユーザーは再読のうえ同意しないと、引き続き利用できません。"),
                 )
@@ -382,9 +311,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
             ),
             PolicyBlock.Bullets(
                 listOf(
-                    L("联系邮箱：439089703@qq.com", "Contact email: 439089703@qq.com", "聯絡郵箱：439089703@qq.com", "聯繫郵箱：439089703@qq.com", "連絡先メール：439089703@qq.com"),
-                    L("官方网站：nexioschedule.icu", "Official website: nexioschedule.icu", "官方網站：nexioschedule.icu", "官方網站：nexioschedule.icu", "公式サイト：nexioschedule.icu"),
-                    L("开源仓库：github.com/HaoZai000/NexioSchedule", "Open-source repository: github.com/HaoZai000/NexioSchedule", "開源倉庫：github.com/HaoZai000/NexioSchedule", "開源倉庫：github.com/HaoZai000/NexioSchedule", "オープンソースリポジトリ：github.com/HaoZai000/NexioSchedule"),
+                    L("开源仓库：github.com/lose2me/xzitpocket", "Open-source repository: github.com/lose2me/xzitpocket", "開源倉庫：github.com/lose2me/xzitpocket", "開源倉庫：github.com/lose2me/xzitpocket", "オープンソースリポジトリ：github.com/lose2me/xzitpocket"),
                 )
             ),
         )

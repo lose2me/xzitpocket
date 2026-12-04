@@ -6,14 +6,11 @@
 
 **一套课表，两种视图 · 液态玻璃 · 本地优先**
 
-周视图与时间轴随课表切换，外观可逐项调到像素级；数据只存在本机的一个 SQLite 库里，备份走你自己选的本地目录或 WebDAV。
+周视图与时间轴随课表切换，外观可逐项调到像素级；数据只存在本机的一个 SQLite 库里，备份走你自己选的本地目录。
 
-[![Stars](https://img.shields.io/github/stars/HaoZai000/NexioSchedule?style=flat-square&color=yellow)](https://github.com/HaoZai000/NexioSchedule/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/HaoZai000/NexioSchedule/total?style=flat-square&color=orange)](https://github.com/HaoZai000/NexioSchedule/releases)
-[![Latest Release](https://img.shields.io/github/v/release/HaoZai000/NexioSchedule?style=flat-square&color=blue)](https://github.com/HaoZai000/NexioSchedule/releases/latest)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-black?style=flat-square)](LICENSE)
 
-**Android 8.0+** · 交流：[QQ 频道](https://pd.qq.com/s/cfwkl5q9q?b=9) / [QQ 群](https://qun.qq.com/universal-share/share?ac=1&authKey=WYfwJ8DnrMhTZKqVb3gcvB6DS2vUReemmQ3e5EnjKFLdErKvpfychIOGHbtG7ZJR&busi_data=eyJncm91cENvZGUiOiIxMDAxNTUxNzQxIiwidG9rZW4iOiJTQnFRNjJqUHlic0p5VVcySDBBSTFJazY0TU1udElDZlp6TjlCa3FXcmFKcjM5YUVxL2hFcktSb1FQcUtTWmt5IiwidWluIjoiNDM5MDg5NzAzIn0%3D&data=sPDFjZgIpm44b9AEDzaKAru_3W-z3w_t3XXP-N6O7DKkCSbdSyyZctJlzKDIbabYcLU7Qv8YeCKaJF_4rJYXtA&svctype=4&tempid=h5_group_info)
+**Android 8.0+**
 
 </div>
 
@@ -27,9 +24,9 @@
 |:---:|:---:|:---:|
 | ![课程表](docs/picture/主课程表.png) | ![课表外观](docs/picture/课表外观.png) | ![添加课程](docs/picture/添加课程.png) |
 
-| 教务导入 | 课程提醒 | 桌面小部件 |
-|:---:|:---:|:---:|
-| ![教务导入](docs/picture/教务导入.png) | ![课程提醒](docs/picture/课程提醒.png) | ![桌面小部件](docs/picture/桌面小部件.png) |
+| 课程提醒 | 桌面小部件 |
+|:---:|:---:|
+| ![课程提醒](docs/picture/课程提醒.png) | ![桌面小部件](docs/picture/桌面小部件.png) |
 
 </div>
 
@@ -65,29 +62,24 @@
 
 卡片与洞共用同一套连续曲率圆角（Squircle）轮廓，玻璃部分的模糊、折射与边缘高光由独立库 [SoftGlass](https://github.com/HaoZai000/SoftGlass) 实现。
 
-## 多课表与排班
+## 学期与课表
 
 - 多课表：新建、编辑、移动、分享、删除；「开启新学期」复用当前课表设置并清空课程
 - 课表文件夹：新建 / 移动 / 解散，点击文件夹原地展开折叠
-- 排班模式：同时对比多个课表的排班情况，进入后课表页切换为排班视图
 - 课表切换有独立的过渡动效
 
 ## 导入与导出
 
 | 入口 | 说明 |
 |---|---|
-| 教务系统导入 | 内置浏览器登入教务系统后执行导入脚本，可切换手机版 / 桌面版页面；导入前选择写入哪张课表 |
-| AI 文本导入 | 复制内置提示词给 AI，把返回的文本粘贴进来；解析时一并识别节次配置（上午 / 下午 / 晚上各几节）与上课时间 |
-| 文件 / 口令导入 | 支持 JSON、ICS、拾光课程表格式，也支持用口令跨设备导入 |
+| 文件导入 | 支持 JSON、ICS、拾光课程表格式 |
 | 课表导出 | 支持 JSON 与 ICS 两种格式，可单独选择课表并自定义保存位置 |
 
 导入前可选择「增量添加」或「覆盖导入」，并预览「当前课表 N 门 + 新增 M 门 → 共 X 门」。
 
-## 备份与同步
+## 本地备份
 
 - **本地备份**：全部备份或单独备份某张课表到设备存储，带备份历史列表
-- **WebDAV 云同步**：配置后一键备份 / 恢复，可测试连接
-- **口令分享**：把课表编码成口令分享给他人，或从口令导入
 
 ## 课程提醒
 
@@ -119,11 +111,11 @@
 | 分区 | 条目 |
 |---|---|
 | 基本设置 | 开始上课日期、当前周数、本学期总周数、智能显示周末、显示非本周课程、上课时间 |
-| 特色功能 | 课程提醒、节假日与调休、桌面小部件、排班模式 |
+| 特色功能 | 课程提醒、节假日与调休、桌面小部件 |
 | 数据管理 | 应用个性化、导入导出、备份与同步 |
-| 其他操作 | 开启新学期、更新、关于应用、捐赠支持、问题反馈 |
+| 其他操作 | 开启新学期、更新、关于应用 |
 
-平板端为双栏布局，左栏直接列出「学期与周次 / 文件口令导入 / AI 文本导入 / 教务系统导入 / 本地备份 / WebDAV 云同步 / 捐赠支持 / 问题反馈」等目的地。
+平板端为双栏布局，左栏直接列出「学期与周次 / 文件导入 / 本地备份」等目的地。
 
 ## 视觉与动效
 
@@ -146,7 +138,7 @@
 
 ## 下载与安装
 
-到 [Releases](https://github.com/HaoZai000/NexioSchedule/releases/latest) 下载最新 APK 安装即可，无需 Google 服务。
+版本发布与校历由 xzitpocket-control 提供。正式版请从 [掌上徐工官网](https://xuda.live) 获取。
 
 ## 从源码构建
 
@@ -185,6 +177,8 @@ Kotlin Multiplatform + Compose Multiplatform，四个 Gradle 模块：`androidAp
 
 ## 特别致谢
 
+课表实现源自 [NexioSchedule](https://github.com/HaoZai000/NexioSchedule)。
+
 | 项目 | 作者 |
 |---|---|
 | [Miuix](https://github.com/compose-miuix-ui/miuix) | Yukonga |
@@ -196,7 +190,7 @@ Kotlin Multiplatform + Compose Multiplatform，四个 Gradle 模块：`androidAp
 
 本项目采用 **[GNU Affero General Public License v3.0](LICENSE)**（AGPL-3.0）开源。
 
-允许自由使用、学习、修改及商业分发；若通过网络向他人提供本应用或修改版，须同时提供完整对应源代码。协议全文见 [LICENSE](LICENSE)，中文摘要与带目录的在线版本见官网 [开源协议页](https://nexioschedule.icu/license.html)。
+允许自由使用、学习、修改及商业分发；若通过网络向他人提供本应用或修改版，须同时提供完整对应源代码。协议全文见 [LICENSE](LICENSE)，中文摘要见 [开源协议页](docs/license.html)。
 
 ## 免责声明
 

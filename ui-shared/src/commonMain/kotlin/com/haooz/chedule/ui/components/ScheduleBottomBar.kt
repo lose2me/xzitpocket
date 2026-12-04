@@ -65,7 +65,6 @@ fun scheduleBottomBarHeight(): Dp = BOTTOM_BAR_CIRCLE + bottomFloatingPadding()
 @Composable
 fun ScheduleBottomBar(
     navBarStyle: String,
-    isShiftMode: Boolean,
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
     onOpenSettings: () -> Unit = {},
@@ -78,7 +77,7 @@ fun ScheduleBottomBar(
     if (navBarStyle == "rail") return
 
     // 每格占屏 0.21，沿用「3 格占 0.63」的密度
-    val tabCount = if (isShiftMode) 1 else 2
+    val tabCount = 2
     val bottomPadding = bottomFloatingPadding()
 
     if (liquidGlassBackdrop == null) return
@@ -130,35 +129,23 @@ fun ScheduleBottomBar(
                     // 左侧胶囊压在设置圆钮之上：两块玻璃靠近时，胶囊的边缘与阴影不被圆钮盖住
                     .zIndex(1f),
             ) {
-                if (isShiftMode) {
-                    LiquidGlassBottomTab(onClick = { onTabSelected(0) }) {
-                        Image(
-                            modifier = Modifier.size(24.dp),
-                            imageVector = NexioIcons.Months,
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(iconTint)
-                        )
-                        Text(ChromeStr.shiftSchedule(), fontSize = 11.sp, color = iconTint)
-                    }
-                } else {
-                    LiquidGlassBottomTab(onClick = { onTabSelected(0) }) {
-                        Image(
-                            modifier = Modifier.size(24.dp),
-                            imageVector = NexioIcons.Album,
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(iconTint)
-                        )
-                        Text(CommonStr.today(), fontSize = 11.sp, color = iconTint)
-                    }
-                    LiquidGlassBottomTab(onClick = { onTabSelected(1) }) {
-                        Image(
-                            modifier = Modifier.size(24.dp),
-                            imageVector = NexioIcons.Months,
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(iconTint)
-                        )
-                        Text(ChromeStr.schedule(), fontSize = 11.sp, color = iconTint)
-                    }
+                LiquidGlassBottomTab(onClick = { onTabSelected(0) }) {
+                    Image(
+                        modifier = Modifier.size(24.dp),
+                        imageVector = NexioIcons.Album,
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(iconTint)
+                    )
+                    Text(CommonStr.today(), fontSize = 11.sp, color = iconTint)
+                }
+                LiquidGlassBottomTab(onClick = { onTabSelected(1) }) {
+                    Image(
+                        modifier = Modifier.size(24.dp),
+                        imageVector = NexioIcons.Months,
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(iconTint)
+                    )
+                    Text(ChromeStr.schedule(), fontSize = 11.sp, color = iconTint)
                 }
             }
             IconButton(
@@ -175,25 +162,16 @@ fun ScheduleBottomBar(
                 iconTint = iconTint,
             )
         } else {
-            val items = if (isShiftMode) {
-                listOf(
-                    BottomBarItem(
-                        icon = NexioIcons.Months,
-                        label = ChromeStr.shiftSchedule(),
-                    ),
-                )
-            } else {
-                listOf(
-                    BottomBarItem(
-                        icon = NexioIcons.Album,
-                        label = CommonStr.today(),
-                    ),
-                    BottomBarItem(
-                        icon = NexioIcons.Months,
-                        label = ChromeStr.schedule(),
-                    ),
-                )
-            }
+            val items = listOf(
+                BottomBarItem(
+                    icon = NexioIcons.Album,
+                    label = CommonStr.today(),
+                ),
+                BottomBarItem(
+                    icon = NexioIcons.Months,
+                    label = ChromeStr.schedule(),
+                ),
+            )
             // 藏圆钮时 action=null 会让胶囊重新居中；按「间距 + 直径」的一半反向偏移，
             // 把胶囊放回原位置，背景快照里几何不跳。
             val hideShift = if (hideSettingsButton) {
@@ -234,12 +212,11 @@ fun ScheduleBottomBar(
 @Composable
 internal fun PublishNativeBottomBar(
     host: NativeBottomBarHost,
-    isShiftMode: Boolean,
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
     onOpenSettings: (() -> Unit)?,
 ) {
-    val tabsCount = if (isShiftMode) 1 else 2
+    val tabsCount = 2
     // 二级页在宿主那边是独立的一层，压在底栏上面，底栏不需要为它让位；
     // 只有 Compose 内部的全屏层（外观页 / 切换课表页 / 详情页）盖不住它，才整条收起。
     if (host.suppressed) {
@@ -252,11 +229,7 @@ internal fun PublishNativeBottomBar(
     val state = NativeBottomBarState(
         selectedTab = selectedTab.coerceIn(0, (tabsCount - 1).coerceAtLeast(0)),
         tabsCount = tabsCount,
-        labels = if (isShiftMode) {
-            listOf(ChromeStr.shiftSchedule())
-        } else {
-            listOf(CommonStr.today(), ChromeStr.schedule())
-        },
+        labels = listOf(CommonStr.today(), ChromeStr.schedule()),
         onSurfaceArgb = NexioTheme.colorScheme.onSurface.argbValue(),
         accentArgb = NexioTheme.colorScheme.primary.argbValue(),
         heightDp = BOTTOM_BAR_CIRCLE.value,

@@ -210,7 +210,7 @@ class AndroidReminderController(private val context: Context) : ReminderControll
     }
 }
 
-/** 从任意 Context 向外层找到宿主 Activity（同 WebViewScreen 的 findActivity 套路） */
+/** 从任意 Context 向外层找到宿主 Activity */
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

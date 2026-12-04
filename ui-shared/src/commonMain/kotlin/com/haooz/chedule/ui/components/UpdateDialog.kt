@@ -69,7 +69,7 @@ fun UpdateDialog(
     val hapticFeedback = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
 
-    val updatePrefs = remember { AppStorage.store("update_settings") }
+    val updatePrefs = remember { AppStorage.store("control_update_settings") }
     var showUpdateDialog by remember { mutableStateOf(false) }
     LaunchedEffect(showUpdateDialog) { onShowChanged?.invoke(showUpdateDialog) }
     var updateTagName by remember { mutableStateOf("") }
@@ -84,13 +84,6 @@ fun UpdateDialog(
     // 用绝对路径而不是 File：跨平台侧没有 java.io.File（控制器接口也是这么定的）
     var downloadedApkPath by remember { mutableStateOf<String?>(null) }
 
-    fun updateChannel(): String = updatePrefs.getString("update_channel", "stable")
-
-    fun downloadSource(): String {
-        val channel = updateChannel()
-        return if (channel == "beta") "gitee"
-        else (updatePrefs.getString("download_source", "gitee"))
-    }
 
     LaunchedEffect(Unit) {
         val autoCheck = updatePrefs.getBoolean("auto_check_update", true)
@@ -102,11 +95,9 @@ fun UpdateDialog(
         val lastCheckDate = updatePrefs.getString("last_check_date", "")
 
         if (lastCheckDate != today) {
-            val channel = updateChannel()
-            val source = downloadSource()
             val (hasUpdate, release) = withContext(ioDispatcher) {
                 try {
-                    updateController.checkForUpdate(source, channel)
+                    updateController.checkForUpdate()
                 } catch (e: Exception) {
                     NexioLog.e("UpdateDialog", AboutStr.checkUpdateFailed(), e)
                     Pair(false, null)
@@ -173,7 +164,7 @@ fun UpdateDialog(
             // 缓存里可能没有下载地址（发版时 release 先于 APK 资产创建），不能直接放弃：
             // resolveApkUrl 会在缓存为空时回源重查并回写缓存。
             val apkUrl = withContext(ioDispatcher) {
-                updateController.resolveApkUrl(tag, downloadSource(), updateChannel())
+                updateController.resolveApkUrl(tag)
             }
             isResolvingUrl = false
             if (apkUrl.isNullOrBlank()) {

@@ -1,6 +1,6 @@
 package com.haooz.chedule.i18n
 
-/** 切换课表 / 课程管理 / 排班模式相关页面文案 */
+/** 切换课表 / 课程管理相关页面文案 */
 object SwitchStr {
     // 中文侧与 core CourseRepository.DEFAULT_FOLDER_NAME 逐字一致。
     val defaultFolderName = L("默认文件夹", "Default folder", "預設資料夾", "默認資料夾", "既定のフォルダ")
@@ -33,8 +33,7 @@ object SwitchStr {
 
     // —— 分享确认 ——
     val shareScheduleTitle = L("分享课表", "Share Schedule", "分享課表", "分享課表", "時間割を共有")
-    val shareConfirmSummary =
-        L("将课表「%s」上传生成分享口令？\n口令有效期有限，过期后可重新生成", "Upload schedule \"%s\" to generate a share code?\nThe code expires after a while; you can generate a new one anytime", "將課表「%s」上傳生成分享口令？\n口令有效期有限，過期後可重新生成", "將課表「%s」上傳生成分享口令？\n口令有效期有限，過期後可重新生成", "時間割「%s」をアップロードして共有コードを生成しますか？\nコードには有効期限があります。期限切れ後は再生成できます")
+
     val confirmShare = L("确认分享", "Share", "確認分享", "確認分享", "共有を確認")
 
     // —— 删除 / 解散确认 ——
@@ -69,7 +68,6 @@ object SwitchStr {
     val tapToSetTime = L("点击设置时间", "Tap to set time", "點選設定時間", "點擊設定時間", "タップして時刻を設定")
     val selectCourseHint = L("请选择左侧课程", "Select a course on the left", "請選擇左側課程", "請選擇左側課程", "左の授業を選択してください")
 
-    // —— 排班模式 ——
     val lunchBreak = L("午休", "Lunch break", "午休", "午休", "昼休み")
     val dinnerBreak = L("晚休", "Dinner break", "晚休", "晚休", "夕食休憩")
     val scheduleDetail = L("课表详情", "Schedule Details", "課表詳情", "課表詳情", "時間割の詳細")

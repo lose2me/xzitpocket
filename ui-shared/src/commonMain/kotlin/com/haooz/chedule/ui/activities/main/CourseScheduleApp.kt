@@ -46,8 +46,6 @@ import com.haooz.chedule.data.SwitchCardSnapshotStore
 import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.appearance.AppearanceConfig
 import com.haooz.chedule.data.appearance.CardRefractionLevel
-import com.haooz.chedule.data.backup.SyncManager
-import com.haooz.chedule.data.backup.WebDavManager
 import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.model.TeachingWeekReorganization
 import com.haooz.chedule.data.platform.UpdateController
@@ -68,7 +66,6 @@ import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.LocalHostNavigation
 import com.haooz.chedule.ui.utils.LocalNativeBottomBarHost
-import com.haooz.chedule.ui.utils.ShiftModeRequest
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.rememberAppSettingDark
 import com.haooz.chedule.ui.utils.rememberScheduleThemeMode
@@ -78,11 +75,9 @@ import com.haooz.chedule.ui.utils.screenWidthDp
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
 import com.haooz.chedule.viewmodel.SettingsViewModel
-import com.haooz.chedule.viewmodel.ShiftViewModel
 import com.haooz.chedule.viewmodel.courseViewModel
 import com.haooz.chedule.viewmodel.scheduleViewModel
 import com.haooz.chedule.viewmodel.settingsViewModel
-import com.haooz.chedule.viewmodel.shiftViewModel
 import com.haooz.nexioui.motion.CUSTOMIZE_COVER_FADE_MILLIS
 import com.haooz.nexioui.motion.CUSTOMIZE_COVER_SCALE_MILLIS
 import com.haooz.nexioui.motion.CustomizePageEasing
@@ -133,7 +128,6 @@ fun CourseScheduleApp(
     onSystemBarsChanged: (statusDark: Boolean, navDark: Boolean) -> Unit = { _, _ -> },
     onHolidayDataChanged: () -> Unit = {},
     onPickWallpaperImage: (((ImageBitmap?) -> Unit) -> Unit)? = null,
-    onShareSchedule: ((scheduleName: String, onSharingChanged: (Boolean) -> Unit) -> Unit)? = null,
     /** 学期课表预览「保存为图片」；非 Android 宿主传 `null` 隐藏下载按钮。 */
     onSaveScheduleImage: ((ImageBitmap) -> Unit)? = null,
     onReadSharedFileText: ((String) -> String?)? = null,
@@ -194,7 +188,6 @@ fun CourseScheduleApp(
     val viewModel: CourseViewModel = courseViewModel()
     val scheduleViewModel: ScheduleViewModel = scheduleViewModel()
     val settingsViewModel: SettingsViewModel = settingsViewModel()
-    val shiftViewModel: ShiftViewModel = shiftViewModel()
     val defaultHomepage by settingsViewModel.defaultHomepage.collectAsState()
 
     // 底栏选中 tab 与主 pager 共用同一份可保存状态，进程被回收后能一起恢复。
@@ -207,12 +200,11 @@ fun CourseScheduleApp(
         mutableIntStateOf(if (defaultHomepage == "今日") 0 else 1)
     }
 
-    val state = remember(viewModel, scheduleViewModel, settingsViewModel, shiftViewModel) {
+    val state = remember(viewModel, scheduleViewModel, settingsViewModel) {
         CourseScheduleAppState().apply {
             this.viewModel = viewModel
             this.scheduleViewModel = scheduleViewModel
             this.settingsViewModel = settingsViewModel
-            this.shiftViewModel = shiftViewModel
             attachSelectedTabState(selectedTabState)
         }
     }
@@ -225,7 +217,6 @@ fun CourseScheduleApp(
         this.onSystemBarsChanged = onSystemBarsChanged
         this.onHolidayDataChanged = onHolidayDataChanged
         this.onPickWallpaperImage = onPickWallpaperImage
-        this.onShareSchedule = onShareSchedule
         this.onSaveScheduleImage = onSaveScheduleImage
         this.onReadSharedFileText = onReadSharedFileText
         this.sharedFileIntent = sharedFileIntent
@@ -269,7 +260,6 @@ fun CourseScheduleApp(
         wallpaperBackdrop = rememberLayerBackdrop()
         todayContentBackdrop = rememberLayerBackdrop()
         scheduleContentBackdrop = rememberLayerBackdrop()
-        shiftContentBackdrop = rememberLayerBackdrop()
         settingsContentBackdrop = rememberLayerBackdrop()
         courseManageContentBackdrop = rememberLayerBackdrop()
         switchScheduleContentBackdrop = rememberLayerBackdrop()
@@ -277,7 +267,6 @@ fun CourseScheduleApp(
             wallpaperBackdrop,
             todayContentBackdrop,
             scheduleContentBackdrop,
-            shiftContentBackdrop,
             settingsContentBackdrop,
             courseManageContentBackdrop,
             switchScheduleContentBackdrop,
@@ -308,7 +297,6 @@ fun CourseScheduleApp(
         holidayDataRevision = HolidayManager.dataRevision.collectAsState().value
         smartWeekend = settingsViewModel.smartWeekend.collectAsState().value
         dataVersion = viewModel.dataVersion.collectAsState().value
-        isShiftMode = shiftViewModel.isShiftMode.collectAsState().value
 
         teachingWeekRules = viewModel.teachingWeekReorganizations.collectAsState().value
 
@@ -335,20 +323,6 @@ fun CourseScheduleApp(
         }
 
         // ── 5. 副作用：云同步 / 生命周期刷新 ───────────────────────────────────
-        LaunchedEffect(privacyConsented) {
-            if (!privacyConsented) return@LaunchedEffect
-            val syncManager = SyncManager.getInstance()
-            val repository = CourseRepository()
-            val webDavManager = WebDavManager { onHolidayDataChanged() }
-            syncManager.start(repository, webDavManager)
-            // 备份/恢复后刷新 ViewModel 内存缓存
-            syncManager.onSyncCompleted = {
-                viewModel.refreshEssentialData()
-                viewModel.reloadCourses()
-                settingsViewModel.refreshSettings()
-            }
-        }
-
         LaunchedEffect(resumeCount) {
             // 作息按日期自动切换：跨过生效日期补一次提醒重排，只比对 prefs key，冷启动也跑
             withContext(ioDispatcher) {
@@ -441,19 +415,6 @@ fun CourseScheduleApp(
             blurPx = warmupBlurPx,
         )
 
-        // ── 7. 副作用：排班模式 ────────────────────────────────────────────────
-        // 设置页只投递请求，重排在常驻底座执行；用 snapshotFlow 而非 key，避免 pending 变化重组外壳。
-        LaunchedEffect(Unit) {
-            snapshotFlow { ShiftModeRequest.pending }.collect { pending ->
-                val target = pending ?: return@collect
-                // 先消费再执行，避免重放
-                ShiftModeRequest.consume()
-                FeatureLog.shift(if (target) "enter_loading" else "exit_loading")
-                showShiftLoading = true
-                isExitingShift = !target
-            }
-        }
-
         // ── 8. 副作用：主 tab / 周页 / 今日页的位置 ───────────────────────────
         // 侧栏伸缩后强制续录 + 顶栏重采样，否则采样停在旧帧、要等切页才恢复
         LaunchedEffect(TabletNavSideState.expanded, navBarStyle) {
@@ -483,7 +444,6 @@ fun CourseScheduleApp(
         }
 
         LaunchedEffect(mainPagerPageCount) {
-            if (shiftModeInitialized && isShiftMode) return@LaunchedEffect
             val lastIndex = (mainPagerPageCount - 1).coerceAtLeast(0)
             // 页数收口同时看选中 tab 与位置，任一越界都收回
             if (selectedTab > lastIndex || mainTabPosition.currentPage > lastIndex) {
@@ -495,25 +455,17 @@ fun CourseScheduleApp(
         // 侧栏点选主 tab（从二级页无转场回来时）
         LaunchedEffect(TabletNavSideState.pendingMainTab) {
             val pending = TabletNavSideState.pendingMainTab
-            if (pending !in 0..4 || !shiftModeInitialized) return@LaunchedEffect
+            if (pending !in 0..4) return@LaunchedEffect
             if (pending == 2 && navBarStyle != "rail") {
-                // 手机/排班的设置是二级页：深链压栈，不碰 pager
+                // 手机设置是二级页：深链压栈，不碰 pager
                 router.navigate(AppRoute.Settings)
             } else {
-                // 手机端按实际页数收口（普通 2 页 / 排班 1 页）
+                // 手机端按实际页数收口（2 页）
                 val target = pending.coerceAtMost(mainPagerPageCount - 1)
                 selectedTab = target
                 mainTabPosition.snapTo(target)
             }
             TabletNavSideState.pendingMainTab = -1
-        }
-
-        LaunchedEffect(isShiftMode) {
-            if (shiftModeInitialized) {
-                selectedTab = if (isShiftMode) 0 else if (defaultHomepage == "今日") 0 else 1
-                mainTabPosition.snapTo(selectedTab)
-            }
-            shiftModeInitialized = true
         }
 
         // ── 9. 副作用：周页 / 今日页的自动落位 ────────────────────────────────
@@ -658,7 +610,7 @@ fun CourseScheduleApp(
         DisposableEffect(hostNavigation) {
             val host = hostNavigation
             val onTab: (Int) -> Unit = { index ->
-                // 底栏最后一格是设置入口（不是 pager 页）：页号越界即设置，手机 2 页/排班 1 页都靠它收口
+                // 底栏最后一格是设置入口（不是 pager 页）：页号越界即设置，页数仅包含今日和课表
                 if (index >= mainPagerPageCount) router.navigate(AppRoute.Settings)
                 else latestMainTabSelected(index)
             }
@@ -682,8 +634,7 @@ fun CourseScheduleApp(
         SideEffect {
             hostNavigation?.let { host ->
                 host.selectedTab = selectedTab
-                host.tabCount = if (isShiftMode) 2 else 3
-                host.shiftMode = isShiftMode
+                host.tabCount = 3
                 // 引导期间收起原生栏：UIKit 画的 UITabBar/导航栏压在 Compose 之上，不收起会浮在引导页上
                 host.showsNativeTabBar = nativeBottomBar && !showOnboarding && expandedCardRequest == null
                 host.isTabletLayout = isTablet
@@ -776,7 +727,6 @@ fun CourseScheduleApp(
             }
             val liquidGlassRecordKey = remember(
                 mainTabPosition.currentPage,
-                isShiftMode,
                 showCustomizePage,
                 showSwitchSchedule,
                 isWindowCutoutActive,
@@ -798,7 +748,7 @@ fun CourseScheduleApp(
                 wallpaperScale,
             ) {
                 listOf(
-                    mainTabPosition.currentPage, isShiftMode, showCustomizePage,
+                    mainTabPosition.currentPage, showCustomizePage,
                     showSwitchSchedule, isWindowCutoutActive, shortcutMenuVisible, isDraggingCard,
                     floatingCardVisible, dataVersion, currentWeek, totalWeeks,
                     currentCombinationIndex, effectiveIsDark, wallpaperBitmap,

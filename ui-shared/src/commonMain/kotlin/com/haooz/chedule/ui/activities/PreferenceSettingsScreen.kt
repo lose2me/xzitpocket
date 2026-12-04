@@ -34,8 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.chedule.data.holiday.HolidayManager
-import com.haooz.chedule.data.school.ScriptRepository
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.storage.getStringOrNull
 import com.haooz.chedule.i18n.CommonStr
@@ -94,12 +92,6 @@ fun PreferenceSettingsScreen(
     showMonetColor: Boolean = true,
 ) {
 
-    val eduPrefs = remember { AppStorage.store("edu_import_prefs") }
-    var repoUrl by remember {
-        mutableStateOf(ScriptRepository.getRepoUrl())
-    }
-
-    var holidaySource by remember { mutableStateOf(HolidayManager.holidaySource()) }
 
     val weatherPrefs = remember { AppStorage.store("weather_prefs") }
     // 旧值 "caiyun"/"itboy" 不再有对应实现，Source.from 会回落到融合源
@@ -491,36 +483,6 @@ fun PreferenceSettingsScreen(
                         insideMargin = PaddingValues(0.dp)
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            val repoEntry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = "Gitee",
-                                        selected = repoUrl == ScriptRepository.GITEE_REPO_URL,
-                                        onClick = {
-                                            repoUrl = ScriptRepository.GITEE_REPO_URL
-                                            eduPrefs.edit { putString("repo_url", repoUrl) }
-                                        }
-                                    ),
-                                    DropdownItem(
-                                        text = "GitHub",
-                                        selected = repoUrl == ScriptRepository.GITHUB_REPO_URL,
-                                        onClick = {
-                                            repoUrl = ScriptRepository.GITHUB_REPO_URL
-                                            eduPrefs.edit { putString("repo_url", repoUrl) }
-                                        }
-                                    ),
-                                )
-                            )
-
-                            OverlayDropdownMenu(
-                                title = PreferenceStr.eduRepoSource(),
-                                summary = PreferenceStr.eduRepoSourceSummary(),
-                                entry = repoEntry,
-                                collapseOnSelection = true,
-                                liquidGlassBackdrop = liquidGlassBackdrop,
-                                dropdownColors = liquidGlassDropdownColors,
-                            )
-
                             val weatherSourceEntry = DropdownEntry(
                                 items = listOf(
                                     "fusion" to WeatherStr.sourceFusion(),
@@ -549,35 +511,6 @@ fun PreferenceSettingsScreen(
                                 dropdownColors = liquidGlassDropdownColors,
                             )
 
-                            val holidaySourceEntry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = PreferenceStr.stateCouncil(),
-                                        selected = holidaySource == HolidayManager.SOURCE_HOLIDAY_CALENDAR,
-                                        onClick = {
-                                            holidaySource = HolidayManager.SOURCE_HOLIDAY_CALENDAR
-                                            HolidayManager.setHolidaySource(holidaySource)
-                                        }
-                                    ),
-                                    DropdownItem(
-                                        text = "APIHubs",
-                                        selected = holidaySource == HolidayManager.SOURCE_APIHUBS,
-                                        onClick = {
-                                            holidaySource = HolidayManager.SOURCE_APIHUBS
-                                            HolidayManager.setHolidaySource(holidaySource)
-                                        }
-                                    ),
-                                )
-                            )
-
-                            OverlayDropdownMenu(
-                                title = PreferenceStr.holidayDataSource(),
-                                summary = PreferenceStr.holidayDataSourceSummary(),
-                                entry = holidaySourceEntry,
-                                collapseOnSelection = true,
-                                liquidGlassBackdrop = liquidGlassBackdrop,
-                                dropdownColors = liquidGlassDropdownColors,
-                            )
                         }
                     }
                 }

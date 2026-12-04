@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.i18n.AndroidMiscStr
 import com.haooz.chedule.reminder.CourseReminderHelper
@@ -15,10 +14,7 @@ import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
 import com.haooz.chedule.viewmodel.SettingsViewModel
-import com.haooz.chedule.viewmodel.ShiftViewModel
 import com.haooz.chedule.widget.WidgetUpdateCache
-import java.net.HttpURLConnection
-import java.net.URL
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 
 /**
@@ -30,10 +26,6 @@ fun AndroidSettingsPane(args: com.haooz.chedule.ui.activities.main.SettingsPaneA
         viewModel = args.viewModel,
         scheduleViewModel = args.scheduleViewModel,
         settingsViewModel = args.settingsViewModel,
-        shiftViewModel = args.shiftViewModel,
-        isShiftMode = args.isShiftMode,
-        onExitShiftMode = args.onExitShiftMode,
-        onEnterShiftMode = args.onEnterShiftMode,
         navBarStyle = args.navBarStyle,
         settingsScrollBehavior = args.settingsScrollBehavior,
         liquidGlassBackdrop = args.liquidGlassBackdrop,
@@ -51,10 +43,6 @@ fun AndroidSettingsScreen(
     viewModel: CourseViewModel,
     scheduleViewModel: ScheduleViewModel,
     settingsViewModel: SettingsViewModel,
-    shiftViewModel: ShiftViewModel,
-    isShiftMode: Boolean = false,
-    onExitShiftMode: () -> Unit = {},
-    onEnterShiftMode: () -> Unit = {},
     navBarStyle: String = "standard",
     settingsScrollBehavior: SharedScrollBehavior? = null,
     liquidGlassBackdrop: com.haooz.softglass.backdrop.GlassBackdrop? = null,
@@ -71,10 +59,6 @@ fun AndroidSettingsScreen(
         viewModel = viewModel,
         scheduleViewModel = scheduleViewModel,
         settingsViewModel = settingsViewModel,
-        shiftViewModel = shiftViewModel,
-        isShiftMode = isShiftMode,
-        onExitShiftMode = onExitShiftMode,
-        onEnterShiftMode = onEnterShiftMode,
         showUpdateSettings = showUpdateSettings,
         navBarStyle = navBarStyle,
         settingsScrollBehavior = settingsScrollBehavior,
@@ -108,16 +92,5 @@ fun AndroidSettingsScreen(
             WidgetUpdateCache.updateInstalledWidgets(context)
         },
         onHolidayDataChanged = { CourseReminderHelper.onHolidayDataChanged(context) },
-        // 节假日 API 拉取：原平板页内联 HttpURLConnection（10s 超时）+ parseSourceResponse 逐字迁入
-        fetchHolidayEntries = { year ->
-            val conn = URL(
-                HolidayManager.sourceUrlFor(year)
-            ).openConnection() as HttpURLConnection
-            conn.connectTimeout = 10_000
-            conn.readTimeout = 10_000
-            val text = conn.inputStream.bufferedReader().use { it.readText() }
-            conn.disconnect()
-            HolidayManager.parseSourceResponse(text)
-        },
     )
 }

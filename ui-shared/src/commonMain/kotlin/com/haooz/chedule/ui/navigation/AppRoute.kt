@@ -57,21 +57,6 @@ sealed interface AppRoute {
         override val id: String get() = "update_settings"
     }
 
-    /** 更新设置（更新通道 / 下载源）。 */
-    data object UpdatePreferences : AppRoute {
-        override val id: String get() = "update_preferences"
-    }
-
-    /** 问题反馈（「问题反馈」）。 */
-    data object Communication : AppRoute {
-        override val id: String get() = "communication"
-    }
-
-
-    /** 捐赠支持（「捐赠支持」）。 */
-    data object AppreciateAuthor : AppRoute {
-        override val id: String get() = "appreciate_author"
-    }
 
     /** 备份与同步。 */
     data object ScheduleBackup : AppRoute {
@@ -83,49 +68,9 @@ sealed interface AppRoute {
         override val id: String get() = "import_export"
     }
 
-    /** AI 文本导入（「AI 文本导入」）。 */
-    data object AiImport : AppRoute {
-        override val id: String get() = "ai_import"
-    }
-
-    /**
-     * AI 教务导入（模型自己读页面、打接口、写适配脚本）。
-     *
-     * 与 [AiImport] 不是一回事：那个是「你把 AI 的输出粘进来，本地解析」，
-     * 这个是「模型在教务网页里现场做适配」。
-     */
-    data object AiEduImport : AppRoute {
-        override val id: String get() = "ai_edu_import"
-    }
-
-    /** AI 教务导入第一步：输入教务网址（平板内嵌右栏；确定后跳全屏 [AiEduImport]）。 */
-    data object AiEduUrlEntry : AppRoute {
-        override val id: String get() = "ai_edu_url_entry"
-    }
-
-    /** AI 教务导入历史：AI 写过的每一版脚本。 */
-    data object AiEduImportHistory : AppRoute {
-        override val id: String get() = "ai_edu_import_history"
-    }
-
-    /** AI 教务导入的课程预览：确认后写入课表（草稿经 `AiEduPreviewHolder` 传入）。 */
-    data object AiEduPreview : AppRoute {
-        override val id: String get() = "ai_edu_preview"
-    }
-
     /** 桌面小部件引导（「桌面小部件」）。 */
     data object WidgetIntro : AppRoute {
         override val id: String get() = "widget_intro"
-    }
-
-    /** AI 功能（「AI 功能」）。 */
-    data object AiFeatures : AppRoute {
-        override val id: String get() = "ai_features"
-    }
-
-    /** MCP 服务（「AI 功能」页顶部的入口）：把课表以只读工具暴露给手机上的 AI 助手。 */
-    data object McpService : AppRoute {
-        override val id: String get() = "mcp_service"
     }
 
     /** 课程提醒（「课程提醒」）。 */
@@ -138,11 +83,6 @@ sealed interface AppRoute {
         override val id: String get() = "holiday_settings"
     }
 
-    /** WebDAV 云同步。 */
-    data object WebDavSettings : AppRoute {
-        override val id: String get() = "webdav_settings"
-    }
-
     /** 上课时间（「上课时间」）。 */
     data object CourseTimeSettings : AppRoute {
         override val id: String get() = "course_time_settings"
@@ -151,36 +91,6 @@ sealed interface AppRoute {
     /** 课程管理（「课程管理」）。 */
     data object CourseManage : AppRoute {
         override val id: String get() = "course_manage"
-    }
-
-    /**
-     * 教务系统导入 —— 学校/适配器选择。页面本体见 `ui/screens/EducationalImportScreen.kt`。
-     */
-    data object EducationalImport : AppRoute {
-        override val id: String get() = "educational_import"
-    }
-
-    /**
-     * 教务导入的网页导入页：选完学校/适配器后从右侧推入（独立一层，返回先回选择页）。
-     * 选中项经 `EduImportSelection` 传递：路由只有稳定 id，没有参数通道。
-     */
-    data object WebImport : AppRoute {
-        override val id: String get() = "web_import"
-    }
-
-    /** 应用内反馈（提交 Bug / 功能建议，替代原来的腾讯文档外链）。 */
-    data object Feedback : AppRoute {
-        override val id: String get() = "feedback"
-    }
-
-    /** 我的反馈（按 device_id + 可选邮箱查历史提交与状态时间线）。 */
-    data object FeedbackHistory : AppRoute {
-        override val id: String get() = "feedback_history"
-    }
-
-    /** 开发进度（后端维护的 roadmap，App 只读）。 */
-    data object FeedbackRoadmap : AppRoute {
-        override val id: String get() = "feedback_roadmap"
     }
 
     companion object {
@@ -195,29 +105,13 @@ sealed interface AppRoute {
             PrivacyPolicy.id -> PrivacyPolicy
             PreferenceSettings.id -> PreferenceSettings
             UpdateSettings.id -> UpdateSettings
-            UpdatePreferences.id -> UpdatePreferences
-            Communication.id -> Communication
-            AppreciateAuthor.id -> AppreciateAuthor
             ScheduleBackup.id -> ScheduleBackup
             ImportExport.id -> ImportExport
-            AiImport.id -> AiImport
-            AiEduImport.id -> AiEduImport
-            AiEduUrlEntry.id -> AiEduUrlEntry
-            AiEduImportHistory.id -> AiEduImportHistory
-            AiEduPreview.id -> AiEduPreview
             WidgetIntro.id -> WidgetIntro
-            AiFeatures.id -> AiFeatures
-            McpService.id -> McpService
             CourseReminder.id -> CourseReminder
             HolidaySettings.id -> HolidaySettings
-            WebDavSettings.id -> WebDavSettings
             CourseTimeSettings.id -> CourseTimeSettings
             CourseManage.id -> CourseManage
-            EducationalImport.id -> EducationalImport
-            WebImport.id -> WebImport
-            Feedback.id -> Feedback
-            FeedbackHistory.id -> FeedbackHistory
-            FeedbackRoadmap.id -> FeedbackRoadmap
             else -> null
         }
     }

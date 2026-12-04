@@ -1,6 +1,7 @@
 package com.haooz.chedule.ui.activities.weather
 
 import java.io.File
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Color
@@ -24,10 +25,12 @@ class WeatherShaderPreview {
     @Test
     fun previewRainAndSnow() {
         val page = pageShader()
-        render(WEATHER_RAIN_SHADER, page, rainUniforms(1.6f), "/tmp/wx_rain_1.png")
-        render(WEATHER_RAIN_SHADER, page, rainUniforms(4.4f), "/tmp/wx_rain_2.png")
-        render(WEATHER_SNOW_SHADER, page, mutableMapOf("uTime" to 6f, "uProgress" to 0.30f, "uAlpha" to 1f), "/tmp/wx_snow.png")
-        render(WEATHER_FROST_SHADER, page, mutableMapOf("uTime" to 8f, "uProgress" to 0.85f, "uAlpha" to 1f), "/tmp/wx_frost.png")
+        val outputDir = createTempDirectory("nexio-weather-preview-").toFile()
+        println("Weather shader previews: ${outputDir.absolutePath}")
+        render(WEATHER_RAIN_SHADER, page, rainUniforms(1.6f), outputDir.resolve("wx_rain_1.png"))
+        render(WEATHER_RAIN_SHADER, page, rainUniforms(4.4f), outputDir.resolve("wx_rain_2.png"))
+        render(WEATHER_SNOW_SHADER, page, mutableMapOf("uTime" to 6f, "uProgress" to 0.30f, "uAlpha" to 1f), outputDir.resolve("wx_snow.png"))
+        render(WEATHER_FROST_SHADER, page, mutableMapOf("uTime" to 8f, "uProgress" to 0.85f, "uAlpha" to 1f), outputDir.resolve("wx_frost.png"))
     }
 
     private fun rainUniforms(t: Float) = mutableMapOf<String, Any>(
@@ -46,7 +49,7 @@ class WeatherShaderPreview {
         "uCornerRadius" to 24f,
     )
 
-    private fun render(src: String, content: org.jetbrains.skia.Shader, uniforms: Map<String, Any>, out: String) {
+    private fun render(src: String, content: org.jetbrains.skia.Shader, uniforms: Map<String, Any>, out: File) {
         val builder = RuntimeShaderBuilder(RuntimeEffect.makeForShader(src))
         builder.child("content", content)
         builder.uniform("uSize", w.toFloat(), h.toFloat())
@@ -61,7 +64,7 @@ class WeatherShaderPreview {
         val paint = Paint().apply { shader = builder.makeShader(null) }
         surface.canvas.drawRect(Rect.makeWH(w.toFloat(), h.toFloat()), paint)
         val png = surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!
-        File(out).writeBytes(png.bytes)
+        out.writeBytes(png.bytes)
     }
 
     /** 造一张大致像天气页的"内容"：天空渐变 + 几张半透明卡片。 */

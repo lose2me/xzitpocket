@@ -116,8 +116,8 @@ kotlin {
             // Res / painterResource 被 :androidApp 直接引用，必须 api。
             api(compose.components.resources)
             implementation(libs.compottie)
-            api(libs.softglass)
-            api(libs.nexioui)
+            api(project(":softglass"))
+            api(project(":nexioui"))
             api(project(":core"))
             implementation(libs.materialKolor.utilities)
 
@@ -128,19 +128,6 @@ kotlin {
             }
             implementation(libs.jetbrains.lifecycle.viewmodel)
             implementation(libs.jetbrains.lifecycle.viewmodel.compose)
-        }
-    }
-}
-
-// Android 分享卡片读取 :androidApp 的 assets 版本，composeResources 这份只给 iOS / 鸿蒙。
-tasks.configureEach {
-    if (name == "copyAndroidMainComposeResourcesToAndroidAssets") {
-        doLast {
-            outputs.files.files.forEach { dir ->
-                dir.resolve(
-                    "composeResources/com.haooz.chedule.uishared.resources/drawable/share_card_template.png",
-                ).delete()
-            }
         }
     }
 }

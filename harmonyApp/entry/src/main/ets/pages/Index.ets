@@ -27,7 +27,6 @@ import { util } from '@kit.ArkTS';
 import { display } from '@kit.ArkUI';
 import { systemShare } from '@kit.ShareKit';
 import { uniformTypeDescriptor } from '@kit.ArkData';
-import { WebImportOverlay } from './WebImportOverlay';
 import { installReminderHost } from '../reminder/ReminderHost';
 
 /** 文本导入上限：与共享侧 `MAX_BACKUP_PARSE_BYTES` 同口径，防止把超大文件整个读进内存。 */
@@ -485,8 +484,6 @@ struct Index {
           .height('100%')
       }
 
-      // 网页导入覆盖层：纯 ArkUI 页面，压在整个 Compose 之上（网页本体只能由 ArkTS 建）
-      WebImportOverlay()
     }
     .width('100%')
     .height('100%')

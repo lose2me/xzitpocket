@@ -123,19 +123,6 @@ export const registerCalendarSync: (
 export const setCalendarResult: (requestId: number, ok: boolean, payload: string) => void;
 
 /**
- * 注册网页导入宿主（ArkUI `Web` 组件）。Kotlin 侧发指令，ArkTS 执行并回传事件。
- *
- * @param host (json) => void
- *   json 的 `op`：`open` / `close` / `evalJs` / `reload` / `goBack` / `desktop` / `resolve` / `reject`。
- */
-export const registerWebHost: (host: (json: string) => void) => void;
-
-/**
- * 网页事件回传：`{event: "title"|"progress"|"state"|"import"|"bridge", …}`。
- */
-export const webHostEvent: (json: string) => void;
-
-/**
  * 注册课程提醒 / 小组件宿主（`reminderAgentManager`、`notificationManager`、`formProvider`
  * 都只能由 ArkTS 调）。
  *

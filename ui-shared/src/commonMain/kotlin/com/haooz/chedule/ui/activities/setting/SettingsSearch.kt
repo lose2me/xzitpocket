@@ -142,8 +142,6 @@ internal enum class SettingsSearchGroup(val label: L10n) {
     Backup(SettingsStr.scheduleBackup),
     Update(SettingsStr.updateSettings),
     About(SettingsStr.aboutApp),
-    Donate(SettingsStr.destAppreciate),
-    Feedback(SettingsStr.destCommunication),
 }
 
 /**
@@ -203,12 +201,6 @@ internal fun settingsSearchIndex(): List<SettingsSearchEntry> = buildList {
         )
     )
     add(entry(schedule, SettingsStr.showNonCurrentWeek(), AppRoute.ScheduleSettings))
-    add(
-        entry(
-            schedule, SettingsStr.shiftMode(), AppRoute.ScheduleSettings,
-            summary = SettingsStr.shiftModeSummary(),
-        )
-    )
     add(
         entry(
             schedule, SettingsStr.newSemester(), AppRoute.ScheduleSettings,
@@ -315,61 +307,18 @@ internal fun settingsSearchIndex(): List<SettingsSearchEntry> = buildList {
     val dataSourceSection = PreferenceStr.dataSources()
     add(
         entry(
-            personalization, PreferenceStr.eduRepoSource(), AppRoute.PreferenceSettings,
-            summary = PreferenceStr.eduRepoSourceSummary(), section = dataSourceSection,
-        )
-    )
-    add(
-        entry(
             personalization, PreferenceStr.weatherDataSource(), AppRoute.PreferenceSettings,
             section = dataSourceSection,
-        )
-    )
-    add(
-        entry(
-            personalization, PreferenceStr.holidayDataSource(), AppRoute.PreferenceSettings,
-            summary = PreferenceStr.holidayDataSourceSummary(), section = dataSourceSection,
         )
     )
 
     // ── 导入导出 ──
     val importExport = SettingsSearchGroup.ImportExport
-    val importMethodsSection = BackupStr.importMethods()
     val shareCodeSection = BackupStr.shareCodeSection()
     val fileSection = BackupStr.fileSection()
     val exportSection = BackupStr.exportSchedule()
     val exportFormatSection = BackupStr.exportFormat()
     add(entry(importExport, SettingsStr.importExport(), AppRoute.ImportExport))
-    add(
-        entry(
-            importExport, BackupStr.aiTextImport(), AppRoute.ImportExport,
-            summary = BackupStr.aiTextImportSummary(), section = importMethodsSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.educationalImport(), AppRoute.ImportExport,
-            summary = BackupStr.educationalImportSummary(), section = importMethodsSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.shareCodeImport(), AppRoute.ImportExport,
-            summary = BackupStr.shareCodeImportSummary(), section = shareCodeSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.wakeUpCodeImport(), AppRoute.ImportExport,
-            summary = BackupStr.wakeUpCodeImportSummary(), section = shareCodeSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.starLinkCodeImport(), AppRoute.ImportExport,
-            summary = BackupStr.starLinkCodeImportSummary(), section = shareCodeSection,
-        )
-    )
     add(
         entry(
             importExport, BackupStr.jsonFileImport(), AppRoute.ImportExport,
@@ -396,12 +345,6 @@ internal fun settingsSearchIndex(): List<SettingsSearchEntry> = buildList {
     )
     add(
         entry(
-            importExport, BackupStr.shareCodeExport(), AppRoute.ImportExport,
-            summary = BackupStr.shareCodeExportSummary(), section = exportSection,
-        )
-    )
-    add(
-        entry(
             importExport, BackupStr.syncToCalendar(), AppRoute.ImportExport,
             summary = BackupStr.syncToCalendarSummary(), section = exportSection,
         )
@@ -417,12 +360,6 @@ internal fun settingsSearchIndex(): List<SettingsSearchEntry> = buildList {
     val backup = SettingsSearchGroup.Backup
     val backupSection = BackupStr.backupSection()
     add(entry(backup, SettingsStr.scheduleBackup(), AppRoute.ScheduleBackup))
-    add(
-        entry(
-            backup, BackupStr.webDavBackup(), AppRoute.WebDavSettings,
-            summary = BackupStr.webDavBackupSummary(), section = backupSection,
-        )
-    )
 
     // ── 更新 ──
     val update = SettingsSearchGroup.Update
@@ -439,10 +376,8 @@ internal fun settingsSearchIndex(): List<SettingsSearchEntry> = buildList {
     add(entry(about, AboutStr.privacyPolicy(), AppRoute.PrivacyPolicy))
 
     // ── 捐赠支持 ──
-    add(entry(SettingsSearchGroup.Donate, SettingsStr.destAppreciate(), AppRoute.AppreciateAuthor))
 
     // ── 问题反馈 ──
-    add(entry(SettingsSearchGroup.Feedback, SettingsStr.destCommunication(), AppRoute.Communication))
 }
 
 /**
@@ -622,8 +557,6 @@ private fun SettingsSearchGroupIcon(group: SettingsSearchGroup) {
         SettingsSearchGroup.Backup -> BackupSyncIcon()
         SettingsSearchGroup.Update -> UpdateSettingsIcon()
         SettingsSearchGroup.About -> AboutAppIcon()
-        SettingsSearchGroup.Donate -> DonateIcon()
-        SettingsSearchGroup.Feedback -> CommunicationIcon()
     }
 }
 

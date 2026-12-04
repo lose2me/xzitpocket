@@ -6,7 +6,7 @@ interface UpdateController {
     val currentVersion: String
 
     /** 检查更新。失败或无新版本时返回 `(false, null)`，不抛异常。 */
-    fun checkForUpdate(source: String, channel: String): Pair<Boolean, UpdateRelease?>
+    fun checkForUpdate(): Pair<Boolean, UpdateRelease?>
 
     /** 把一次检查到的 release 落到 `update_settings` 缓存（弹窗与设置页共用同一份）。 */
     fun persistRelease(release: UpdateRelease)
@@ -27,7 +27,7 @@ interface UpdateController {
     fun localApkPath(tag: String): String
 
     /** 解析下载地址（缓存优先，缓存不可用回源重查），解析不到返回 null。 */
-    fun resolveApkUrl(tag: String, source: String, channel: String): String?
+    fun resolveApkUrl(tag: String): String?
 
     /**
      * 下载 APK 到本地并做完整性校验。成功返回落盘文件的**绝对路径**；失败抛 `Exception`。
@@ -92,7 +92,7 @@ data class UpdateRelease(
 /** 桌面/iOS 的空实现：检查恒 `(false, null)`，无本地包，解析不到下载地址。 */
 object NoopUpdateController : UpdateController {
     override val currentVersion: String get() = "未知"
-    override fun checkForUpdate(source: String, channel: String): Pair<Boolean, UpdateRelease?> =
+    override fun checkForUpdate(): Pair<Boolean, UpdateRelease?> =
         Pair(false, null)
     override fun persistRelease(release: UpdateRelease) {}
     override fun rememberApkDigest(tag: String, sha256: String?, sizeBytes: Long?) {}
@@ -102,7 +102,7 @@ object NoopUpdateController : UpdateController {
     // hasValidApk 恒 false，正常流程走不到这里；返回空串只为满足非空签名
     override fun localApkPath(tag: String): String = ""
     override fun cleanOldApks(keepTag: String?) {}
-    override fun resolveApkUrl(tag: String, source: String, channel: String): String? = null
+    override fun resolveApkUrl(tag: String): String? = null
     // 同上，下载按钮拿到 null 后会提前 return
     override suspend fun downloadApk(
         apkUrl: String,

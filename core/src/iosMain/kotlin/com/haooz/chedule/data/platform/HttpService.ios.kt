@@ -114,7 +114,7 @@ private class NsUrlSessionHttpService(private val timeouts: HttpTimeouts) : Http
             config.setTimeoutIntervalForResource(timeoutSeconds(timeouts.callSeconds))
         }
         // 对齐 OkHttp 默认（无 Cookie 持久化、无响应缓存）：
-        // 不关的话 WebDAV 等服务端下发的 Cookie 会跨请求带上，Android 侧不会。
+        // 不关的话 服务端下发的 Cookie 会跨请求带上，Android 侧不会。
         config.setHTTPCookieStorage(null)
         config.setURLCache(null)
         return config

@@ -58,31 +58,6 @@ bool nexio_read_raw_cache(const char *path, uint8_t *dst,
 // 只读头部拿宽高（不加载正文），用于先分配位图再读正文。
 bool nexio_raw_cache_size(const char *path, uint32_t *width, uint32_t *height);
 
-// ── AI 信封加密 ────────────────────────────────────────────────────────────
-// RSA-OAEP(SHA-256) 包会话密钥 + AES-256-GCM（12 字节 IV、128 位 tag，密文 || tag）。
-// 句柄由 Rust 分配，用完必须交给 nexio_ai_session_destroy。
-
-typedef void *NexioAiSession;
-
-// 用 SPKI/DER 公钥建会话；失败返回 NULL。
-NexioAiSession nexio_ai_session_create(const uint8_t *der, int32_t der_len);
-
-// 销毁句柄；传 NULL 是安全的空操作。
-void nexio_ai_session_destroy(NexioAiSession session);
-
-// 取被公钥加密的会话密钥；返回字节数，-1 表示失败。
-int32_t nexio_ai_wrap_key(NexioAiSession session, uint8_t *out, int32_t capacity);
-
-// 加密正文：iv_out 写 12 字节，ct_out 写「密文 || tag」；返回密文长度，-1 表示失败。
-int32_t nexio_ai_encrypt(NexioAiSession session, const uint8_t *plain, int32_t plain_len,
-                         uint8_t *iv_out, int32_t iv_capacity,
-                         uint8_t *ct_out, int32_t ct_capacity);
-
-// 解密「密文 || tag」；返回明文字节数，-1 表示失败。
-int32_t nexio_ai_decrypt(NexioAiSession session, const uint8_t *iv, int32_t iv_len,
-                         const uint8_t *ciphertext, int32_t ct_len,
-                         uint8_t *out, int32_t out_capacity);
-
 #ifdef __cplusplus
 }
 #endif

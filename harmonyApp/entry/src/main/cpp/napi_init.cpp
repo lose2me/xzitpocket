@@ -375,55 +375,6 @@ static napi_value NapiSetCalendarResult(napi_env env, napi_callback_info info) {
     return nullptr;
 }
 
-// ── 网页导入：ArkUI 的 Web 组件只能由 ArkTS 建 ───────────────────────────────
-// Kotlin → ArkTS 发指令（open / evalJs / resolve…），ArkTS → Kotlin 回事件与脚本回调。
-static napi_ref g_webHostRef = nullptr;
-
-static napi_value NapiRegisterWebHost(napi_env env, napi_callback_info info) {
-    size_t argc = 1;
-    napi_value args[1] = {nullptr};
-    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
-    napi_valuetype type = napi_undefined;
-    napi_typeof(env, args[0], &type);
-    if (type != napi_function) return nullptr;
-    g_env = env;
-    napi_create_reference(env, args[0], 1, &g_webHostRef);
-    OH_LOG_Print(LOG_APP, LOG_INFO, LOG_DOMAIN, LOG_TAG, "web host registered");
-    return nullptr;
-}
-
-static void HostWebCommand(const char *json) {
-    if (g_env == nullptr || g_webHostRef == nullptr) return;
-    napi_value callback = nullptr;
-    if (napi_get_reference_value(g_env, g_webHostRef, &callback) != napi_ok || callback == nullptr) return;
-    napi_value undefined = nullptr;
-    napi_get_undefined(g_env, &undefined);
-    napi_value argv[1] = {nullptr};
-    napi_create_string_utf8(g_env, json, NAPI_AUTO_LENGTH, &argv[0]);
-    napi_value result = nullptr;
-    napi_call_function(g_env, undefined, callback, 1, argv, &result);
-}
-
-extern "C" void NexioOnWebHostReady(void (*fn)(const char *));
-extern "C" void NexioOnWebHostEvent(const char *json);
-
-/** ArkTS 侧回传：webHostEvent(json)。 */
-static napi_value NapiWebHostEvent(napi_env env, napi_callback_info info) {
-    size_t argc = 1;
-    napi_value args[1] = {nullptr};
-    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
-
-    char *json = nullptr;
-    size_t len = 0;
-    if (napi_get_value_string_utf8(env, args[0], nullptr, 0, &len) == napi_ok) {
-        json = new char[len + 1];
-        napi_get_value_string_utf8(env, args[0], json, len + 1, &len);
-    }
-    NexioOnWebHostEvent(json != nullptr ? json : "");
-    delete[] json;
-    return nullptr;
-}
-
 // 初始化协程的主线程调度器（Kotlin 侧 @CName("NexioInitMainHandler")）。
 // 不调的话 MainHandler.tsfn 恒为 null，Dispatchers.Main 会内联在调用方线程执行。
 extern "C" void NexioInitMainHandler(void *env);
@@ -528,10 +479,6 @@ static napi_value Init(napi_env env, napi_value exports) {
          nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setCalendarResult", nullptr, NapiSetCalendarResult,
          nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"registerWebHost", nullptr, NapiRegisterWebHost,
-         nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"webHostEvent", nullptr, NapiWebHostEvent,
-         nullptr, nullptr, nullptr, napi_default, nullptr},
         {"registerReminderHost", nullptr, NapiRegisterReminderHost,
          nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setReminderResult", nullptr, NapiSetReminderResult,
@@ -549,7 +496,6 @@ static napi_value Init(napi_env env, napi_value exports) {
     NexioOnFileHostReady(HostRequestFile);
     NexioOnShareHostReady(HostShareRequest);
     NexioOnCalendarHostReady(HostCalendarRequest);
-    NexioOnWebHostReady(HostWebCommand);
     NexioOnReminderHostReady(HostReminderRequest);
     return exports;
 }

@@ -14,7 +14,7 @@ kotlin {
         ohosArm64Main { dependsOn(ohosMain) }
 
         commonMain {
-            kotlin.srcDir(rootProject.file("../../softglass/src/commonMain/kotlin"))
+            kotlin.srcDir(rootProject.file("../third_party/softglass/src/commonMain/kotlin"))
             // org.jetbrains:annotations 只有 JVM 制品，这里用同名空注解桩
             kotlin.srcDir(rootProject.file("third_party/jetbrains-annotations-stub/commonMain"))
             dependencies {

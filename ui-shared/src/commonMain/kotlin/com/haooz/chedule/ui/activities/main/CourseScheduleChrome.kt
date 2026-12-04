@@ -92,7 +92,6 @@ internal fun MorePopupMenus(
     scheduleMaterialAlpha: Float = 0f,
     todayMaterialAlpha: Float = 0f,
     liquidGlassBackdrop: GlassBackdrop,
-    isShiftMode: Boolean = false,
     onJumpWeek: () -> Unit,
     onCourseManage: () -> Unit,
     onEnterCustomize: () -> Unit,
@@ -169,7 +168,7 @@ internal fun MorePopupMenus(
                 MoreMenuItems(
                     jumpLabel = ChromeStr.jumpToWeek(),
                     onJump = onJumpWeek,
-                    showCourseManage = !isShiftMode,
+                    showCourseManage = true,
                     onCourseManage = onCourseManage,
                     onEnterCustomize = onEnterCustomize,
                     onDismiss = onMorePopupDismiss,

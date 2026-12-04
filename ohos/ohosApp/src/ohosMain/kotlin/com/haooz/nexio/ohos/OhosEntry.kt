@@ -13,7 +13,6 @@ import androidx.compose.ui.window.ComposeArkUIViewController
 import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.platform.ScheduleEffects
-import com.haooz.chedule.data.platform.StatsReporter
 import com.haooz.chedule.ui.activities.main.CourseScheduleApp
 import com.haooz.chedule.ui.navigation.AppNavHost
 import com.haooz.chedule.ui.navigation.AppRouter
@@ -82,8 +81,6 @@ private fun OhosRoot() {
     LaunchedEffect(privacyAgreed) {
         // 合规：仅在用户已同意隐私政策后上报设备信息；首次同意发生在引导里，这里同样会触发
         if (privacyAgreed) {
-            StatsReporter.reportActive()
-            StatsReporter.reportInstallOnce()
         }
     }
     CourseScheduleTheme {

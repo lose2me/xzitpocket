@@ -31,8 +31,6 @@
          不声明 USE_EXACT_ALARM——该系统权限安装即自动授予，仅限核心功能为闹钟/日历/计时器的应用。 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
@@ -60,16 +58,6 @@
 
         <!-- 允许 release 包用 am profile 采样 / simpleperf 采样，无运行时开销 -->
         <profileable android:shell="true" />
-
-        <!-- 本地 MCP 服务保活（联调验证）：仅监听 127.0.0.1，见 McpForegroundService -->
-        <service
-            android:name=".mcp.McpForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="mcp" />
-        </service>
 
         <!-- HyperOS 无极窗口 2.0：支持窗口在一定尺寸范围内任意缩放 -->
         <property

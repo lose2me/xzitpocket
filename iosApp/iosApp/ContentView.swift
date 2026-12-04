@@ -328,7 +328,6 @@ private final class AppHostController: UIViewController {
         guard isViewLoaded else { return }
         chromeController.configure(
             tabCount: Int(host.tabCount),
-            shiftMode: host.shiftMode,
             selectedIndex: Int(host.selectedTab)
         )
         let hideChrome = !host.showsNativeTabBar
@@ -376,25 +375,15 @@ private final class AppHostController: UIViewController {
         let includeCustomize = !host.keepsNativeHeaderDuringCutout
         let targetItems: [UIBarButtonItem]
         if showHeader {
-            if host.shiftMode {
-                // ⚠ 排班模式只有两页，页序与非排班模式不同：0 = 排班课表，1 = 设置
-                if host.selectedTab == 0 {
-                    mainMoreItem.menu = scheduleMenu(includeCustomize: includeCustomize)
-                    targetItems = [mainMoreItem]
-                } else {
-                    targetItems = []
-                }
-            } else {
-                switch host.selectedTab {
-                case 0:
-                    mainMoreItem.menu = todayMenu(includeCustomize: includeCustomize)
-                    targetItems = [mainMoreItem]
-                case 1:
-                    mainMoreItem.menu = scheduleMenu(includeCustomize: includeCustomize)
-                    targetItems = [mainMoreItem, mainSwitchItem]
-                default:
-                    targetItems = []
-                }
+            switch host.selectedTab {
+            case 0:
+                mainMoreItem.menu = todayMenu(includeCustomize: includeCustomize)
+                targetItems = [mainMoreItem]
+            case 1:
+                mainMoreItem.menu = scheduleMenu(includeCustomize: includeCustomize)
+                targetItems = [mainMoreItem, mainSwitchItem]
+            default:
+                targetItems = []
             }
         } else {
             targetItems = []
@@ -468,27 +457,25 @@ private final class AppHostController: UIViewController {
         host.performMainAction(actionId: "switchSchedule")
     }
 
-    /// ⚠ `updateMainHeaderControls` 被 `applyState` 逐帧调用，每次新建 UIMenu 会让导航栏 platter 反复更新（观感即「顶栏重载」），按「排班模式 / 是否带课表外观项」缓存。
-    private var scheduleMenuCache: (shift: Bool, customize: Bool, menu: UIMenu)?
-    private var todayMenuCache: (shift: Bool, customize: Bool, menu: UIMenu)?
+    /// ⚠ `updateMainHeaderControls` 被 `applyState` 逐帧调用，每次新建 UIMenu 会让导航栏 platter 反复更新（观感即「顶栏重载」），按是否带课表外观项缓存。
+    private var scheduleMenuCache: (customize: Bool, menu: UIMenu)?
+    private var todayMenuCache: (customize: Bool, menu: UIMenu)?
 
     private func scheduleMenu(includeCustomize: Bool) -> UIMenu {
-        if let cached = scheduleMenuCache, cached.shift == host.shiftMode,
-           cached.customize == includeCustomize {
+        if let cached = scheduleMenuCache, cached.customize == includeCustomize {
             return cached.menu
         }
         let menu = makeScheduleMenu(includeCustomize: includeCustomize)
-        scheduleMenuCache = (host.shiftMode, includeCustomize, menu)
+        scheduleMenuCache = (includeCustomize, menu)
         return menu
     }
 
     private func todayMenu(includeCustomize: Bool) -> UIMenu {
-        if let cached = todayMenuCache, cached.shift == host.shiftMode,
-           cached.customize == includeCustomize {
+        if let cached = todayMenuCache, cached.customize == includeCustomize {
             return cached.menu
         }
         let menu = makeTodayMenu(includeCustomize: includeCustomize)
-        todayMenuCache = (host.shiftMode, includeCustomize, menu)
+        todayMenuCache = (includeCustomize, menu)
         return menu
     }
 
@@ -498,13 +485,11 @@ private final class AppHostController: UIViewController {
                 self?.host.performMainAction(actionId: "jumpWeek")
             }
         ]
-        if !host.shiftMode {
-            actions.append(
-                UIAction(title: AppL10n.tr("课程管理"), image: UIImage(systemName: "books.vertical")) { [weak self] _ in
-                    self?.host.performMainAction(actionId: "courseManage")
-                }
-            )
-        }
+        actions.append(
+            UIAction(title: AppL10n.tr("课程管理"), image: UIImage(systemName: "books.vertical")) { [weak self] _ in
+                self?.host.performMainAction(actionId: "courseManage")
+            }
+        )
         if includeCustomize {
             actions.append(
                 UIAction(title: AppL10n.tr("课表外观"), image: UIImage(systemName: "paintbrush")) { [weak self] _ in
@@ -717,7 +702,6 @@ private final class NativeChromeController: UITabBarController, UITabBarControll
     var onTransitionDirectionChange: ((Bool) -> Void)?
     /// tab bar 是否竖排到屏幕一侧 = 折叠屏 iPhone 折叠态（状态栏跑到右侧、顶部没有状态栏）
     var onVerticalBarEdgeChange: ((Bool) -> Void)?
-    private var configuredShiftMode: Bool?
     private var configuredTabCount = 0
 
     override func viewDidLoad() {
@@ -750,23 +734,17 @@ private final class NativeChromeController: UITabBarController, UITabBarControll
         onVerticalBarEdgeChange?(vertical && traitCollection.userInterfaceIdiom == .phone)
     }
 
-    func configure(tabCount: Int, shiftMode: Bool, selectedIndex: Int) {
+    func configure(tabCount: Int, selectedIndex: Int) {
         // 第三格是设置页入口（原「我的」已改名）
-        let titles = shiftMode ? [AppL10n.tr("排班课表"), AppL10n.tr("设置")] : [AppL10n.tr("今日"), AppL10n.tr("课程表"), AppL10n.tr("设置")]
+        let titles = [AppL10n.tr("今日"), AppL10n.tr("课程表"), AppL10n.tr("设置")]
         let count = min(titles.count, max(1, tabCount))
-        if configuredShiftMode != shiftMode || configuredTabCount != count {
-            configuredShiftMode = shiftMode
+        if configuredTabCount != count {
             configuredTabCount = count
             let shells = (0..<count).map { index -> UIViewController in
                 let controller = UIViewController()
                 controller.view.backgroundColor = .clear
                 controller.view.isOpaque = false
-                let icon: UIImage?
-                if shiftMode {
-                    icon = index == 0 ? MiuixTabIcons.imageMonths : MiuixTabIcons.imageSettings
-                } else {
-                    icon = MiuixTabIcons.tabIcon(index)
-                }
+                let icon = MiuixTabIcons.tabIcon(index)
                 let template = icon?.withRenderingMode(.alwaysTemplate)
                 controller.tabBarItem = UITabBarItem(
                     title: titles[index], image: template, selectedImage: template

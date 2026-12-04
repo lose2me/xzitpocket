@@ -27,7 +27,6 @@ import com.haooz.chedule.data.platform.NexioLog
 import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.platform.ScheduleChangeSink
 import com.haooz.chedule.data.platform.ScheduleEffects
-import com.haooz.chedule.data.platform.StatsReporter
 import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.storage.CourseStorage
@@ -38,25 +37,16 @@ import com.haooz.chedule.ui.activities.main.CourseScheduleApp
 import com.haooz.chedule.ui.activities.today.TodayAssistantCard
 import com.haooz.chedule.ui.activities.setting.LocalTabletSettingsPaneRouteContent
 import com.haooz.chedule.ui.navigation.AboutRoute
-import com.haooz.chedule.ui.navigation.AiFeaturesRoute
-import com.haooz.chedule.ui.navigation.AiImportRoute
 import com.haooz.chedule.ui.navigation.AppNavHost
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.AppRouter
-import com.haooz.chedule.ui.navigation.AppreciateAuthorRoute
 import com.haooz.chedule.ui.navigation.BackupAndMigrationRoute
 import com.haooz.chedule.ui.navigation.BackupCenterRoute
 import com.haooz.chedule.ui.navigation.ChangelogRoute
-import com.haooz.chedule.ui.navigation.McpServiceRoute
 import com.haooz.chedule.ui.navigation.WeatherRoute
-import com.haooz.chedule.ui.navigation.CommunicationRoute
 import com.haooz.chedule.ui.navigation.CourseManageRoute
 import com.haooz.chedule.ui.navigation.CourseReminderRoute
 import com.haooz.chedule.ui.navigation.CourseTimeSettingsRoute
-import com.haooz.chedule.ui.navigation.EducationalImportRoute
-import com.haooz.chedule.ui.navigation.FeedbackHistoryRoute
-import com.haooz.chedule.ui.navigation.FeedbackRoadmapRoute
-import com.haooz.chedule.ui.navigation.FeedbackRoute
 import com.haooz.chedule.ui.navigation.HolidaySettingsRoute
 import com.haooz.chedule.ui.navigation.LicenseRoute
 import com.haooz.chedule.ui.navigation.LocalAppRouter
@@ -64,25 +54,14 @@ import com.haooz.chedule.ui.navigation.PreferenceSettingsRoute
 import com.haooz.chedule.ui.navigation.PrivacyPolicyRoute
 import com.haooz.chedule.ui.navigation.ScheduleSettingsRoute
 import com.haooz.chedule.ui.navigation.SettingsRoute
-import com.haooz.chedule.ui.navigation.UpdatePreferencesRoute
-import com.haooz.chedule.ui.navigation.UpdateSettingsRoute
-import com.haooz.chedule.ui.navigation.WebDavSettingsRoute
-import com.haooz.chedule.ui.navigation.AiEduImportRoute
-import com.haooz.chedule.ui.navigation.AiEduUrlEntryRoute
-import com.haooz.chedule.ui.navigation.AiEduImportHistoryRoute
-import com.haooz.chedule.ui.navigation.AiEduPreviewRoute
-import com.haooz.chedule.ui.navigation.WebImportRoute
+import com.haooz.chedule.ui.navigation.ControlReleaseInfoRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
 import com.haooz.chedule.ui.screens.WeatherBootstrapIos
 import com.haooz.chedule.ui.screens.rememberWeatherIos
 import com.haooz.chedule.ui.utils.IosReminderController
-import com.haooz.chedule.ui.utils.IosWakeUpImport
-import com.haooz.chedule.ui.utils.ShareCodeImport
 import com.haooz.chedule.ui.utils.IosSharedFileReceiver
 import com.haooz.chedule.ui.utils.IosSystemBars
 import com.haooz.chedule.ui.utils.IosToast
-import com.haooz.chedule.ui.utils.rememberIosShareAction
-import com.haooz.chedule.ui.web.rememberIosWebHost
 import com.haooz.chedule.uishared.resources.Res
 import com.haooz.chedule.uishared.resources.about_app_icon
 import com.haooz.chedule.viewmodel.settingsViewModel
@@ -93,7 +72,6 @@ import org.jetbrains.compose.resources.imageResource
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.dataWithContentsOfFile
-import platform.UIKit.UIPasteboard
 
 /**
  * iOS 启动注入 —— 对应 Android `NexioApplication.onCreate()` 开头，须在 Swift `@main` 的 `init()` 中早于任何 Compose 调用。
@@ -104,9 +82,6 @@ fun bootstrapNexioIos() {
     val version = NSBundle.mainBundle
         .objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "unknown"
     AppInfo.init(version)
-
-    // WakeUp 导入要跑无头 WKWebView，实现是 iOS 专有的，注入给共享的 ShareCodeImport
-    ShareCodeImport.wakeUpRunner = { shareKey, script -> IosWakeUpImport.run(shareKey, script) }
 
     // 与 Android 同一个 nexio.db：键值表 + 课程行表同库同事务（退回 UserDefaults 会让两端 schema 分叉）。
     AppStorage.init { name -> IosSqlStorage.store(name) }
@@ -122,7 +97,6 @@ fun bootstrapNexioIos() {
     AppFiles.init(
         root = NsFileAppFile(defaultDocumentsDir()),
         readAsset = { path ->
-            // 内置学校索引引导用；失败需**抛**，由 SchoolRepository 捕获日志并跳过引导。
             val resolved = NSBundle.mainBundle.pathForResource(path, null)
                 ?: error(L("内置资源缺失：%s", "Missing built-in resource: %s", "內建資源缺失：%s", "內置資源缺失：%s", "組み込みリソースがありません：%s")(path))
             NSData.dataWithContentsOfFile(resolved)?.toByteArray()
@@ -195,13 +169,6 @@ internal fun NexioIosMain(host: IosAppHost) {
     // 合规：对齐 Android MainActivity —— 启动时同步同意状态，未同意前不触网（云同步/公告/统计）
     PrivacyConsent.refresh()
     val consented by PrivacyConsent.consented.collectAsState()
-    // 统计上报：同意之后才发（冷启动时 refresh 已同步状态；首次同意发生在引导里，这里同样会触发）
-    LaunchedEffect(consented) {
-        if (consented) {
-            StatsReporter.reportActive()
-            StatsReporter.reportInstallOnce()
-        }
-    }
     // 注入自检：编译通过 ≠ 落盘与还原类型正确（Int/Long 不分）；降级为启动日志是唯一运行时证据。
     LaunchedEffect(Unit) {
         runCatching {
@@ -240,8 +207,6 @@ internal fun NexioIosMain(host: IosAppHost) {
                     // 相册选壁纸：PHPicker→UIImage（系统已按 EXIF 校正）→降采样到屏幕像素→skia 解码。
                     // 降采样必须在 iOS 侧完成，共享层直接原样用。
                     onPickWallpaperImage = { onPicked -> wallpaperPicker.pick(onPicked) },
-                    // 分享课表：上传生成口令 → 复制剪贴板 → 模板图绘口令 → 系统分享面板
-                    onShareSchedule = rememberIosShareAction(),
                     // 今日助手卡：卡片本体在共享层，iOS 只提供天气+定位（CoreLocation）
                     todayAssistantCard = { d ->
                         val (weather, hasLocationPermission, requestLocation) = rememberWeatherIos()
@@ -267,7 +232,6 @@ internal fun NexioIosMain(host: IosAppHost) {
                     onShareIntentConsumed = { IosSharedFileReceiver.clear() },
                     onReadSharedFileText = { uri -> IosSharedFileReceiver.readText(uri) },
                     // iOS 走 App Store 更新 → 设置页的「更新」入口整个不渲染
-                    showUpdateSettings = false,
                     // 平板设置两栏的 8 个平台专有 dest 装配（对齐 Android 的 AndroidSettingsScreen）
                     settingsPane = { args ->
                         com.haooz.chedule.ui.screens.IosSettingsScreen(
@@ -310,7 +274,6 @@ internal fun NexioIosRouteContent(router: AppRouter, route: AppRoute) {
         AppRoute.Settings -> SettingsRoute(
             router = router,
             // iOS 走 App Store 更新 → 「更新」入口整个不渲染
-            showUpdateSettings = false,
             settingsPane = { args ->
                 com.haooz.chedule.ui.screens.IosSettingsScreen(
                     args = args,
@@ -337,33 +300,14 @@ internal fun NexioIosRouteContent(router: AppRouter, route: AppRoute) {
         AppRoute.Weather -> WeatherRoute(router)
         AppRoute.License -> LicenseRoute(router)
         AppRoute.PrivacyPolicy -> PrivacyPolicyRoute(router)
-        AppRoute.Communication -> CommunicationRoute(router)
-        AppRoute.Feedback -> FeedbackRoute(router)
-        AppRoute.FeedbackHistory -> FeedbackHistoryRoute(router)
-        AppRoute.FeedbackRoadmap -> FeedbackRoadmapRoute(router)
-        AppRoute.AiFeatures -> AiFeaturesRoute(router)
-        AppRoute.McpService -> McpServiceRoute(
-            router = router,
-            onCopyToClipboard = { text ->
-                UIPasteboard.generalPasteboard.string = text
-            },
-        )
-        AppRoute.AppreciateAuthor -> AppreciateAuthorRoute(router)
         // 带注入的文档壳：iOS 用默认 Noop 能力，剪贴板注入 UIPasteboard
         AppRoute.PreferenceSettings -> PreferenceSettingsRoute(router)
-        AppRoute.UpdateSettings -> UpdateSettingsRoute(router)
-        AppRoute.UpdatePreferences -> UpdatePreferencesRoute(router)
+        AppRoute.UpdateSettings -> ControlReleaseInfoRoute(router)
         // 备份中心：目录扫描+选文件都需原生文件能力，不传会落到 Noop 控制器。
         AppRoute.ScheduleBackup -> BackupCenterRoute(
             router = router,
             backupFileController = backupFileController,
             onHolidayDataChanged = onHolidayDataChanged,
-        )
-        AppRoute.AiImport -> AiImportRoute(
-            router = router,
-            onCopyToClipboard = { text ->
-                UIPasteboard.generalPasteboard.string = text
-            },
         )
         // 节假日：网络拉取走跨平台 HttpService（iOS = NSURLSession）
         AppRoute.HolidaySettings -> HolidaySettingsRoute(
@@ -394,42 +338,16 @@ internal fun NexioIosRouteContent(router: AppRouter, route: AppRoute) {
                 },
             )
         }
-        // WebDAV：备份/恢复本体已在 :core；恢复成功后要重排提醒
-        AppRoute.WebDavSettings -> WebDavSettingsRoute(
-            router = router,
-            backupFileController = backupFileController,
-            onHolidayDataChanged = onHolidayDataChanged,
-        )
         // iOS 文件选择器（UIDocumentPicker）+ 三条口令导入
-        // 口令取回与星链是纯 HTTP（共享 HttpService = NSURLSession），WakeUp 走无头
-        // WKWebView（IosWakeUpImport）。口令**导出**与手环推送仍是 Android 专有。
         AppRoute.ImportExport -> BackupAndMigrationRoute(
             router = router,
             mode = ScheduleDataManageMode.Import,
             switchableModes = listOf(ScheduleDataManageMode.Import, ScheduleDataManageMode.Export),
             scheduleFileController = fileController,
             onHolidayDataChanged = onHolidayDataChanged,
-            onFetchShareCode = { code -> ShareCodeImport.fetchShareCode(code) },
-            onImportThirdParty = { source, code -> ShareCodeImport.importThirdParty(source, code) },
         )
         // 上课时间 / 课程管理：iOS 没有自由小窗，传 false
         AppRoute.CourseTimeSettings -> CourseTimeSettingsRoute(router)
         AppRoute.CourseManage -> CourseManageRoute(router)
-        // 教务导入（学校选择）：外壳全在 :ui-shared，无需平台能力（索引更新走共享 HttpService）。
-        AppRoute.EducationalImport -> EducationalImportRoute(router = router)
-        // 网页导入：独立一层（右侧推入），网页宿主用 WKWebView + JS 桥 shim（见 IosWebHost）。
-        AppRoute.WebImport -> WebImportRoute(
-            router = router,
-            webHostFactory = { config, events -> rememberIosWebHost(config, events) },
-        )
-        // AI 教务导入：第一步输入网址（内嵌），第二步全屏网页
-        AppRoute.AiEduUrlEntry -> AiEduUrlEntryRoute(router = router)
-        // 同一套 WKWebView 宿主，脚本由模型现场写
-        AppRoute.AiEduImport -> AiEduImportRoute(
-            router = router,
-            webHostFactory = { config, events -> rememberIosWebHost(config, events) },
-        )
-        AppRoute.AiEduImportHistory -> AiEduImportHistoryRoute(router)
-        AppRoute.AiEduPreview -> AiEduPreviewRoute(router)
     }
 }

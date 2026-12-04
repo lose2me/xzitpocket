@@ -81,7 +81,6 @@ import com.haooz.chedule.ui.utils.LocalPageVisible
 import com.haooz.chedule.ui.utils.hostVerticalBarEdge
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.uishared.resources.Res
-import com.haooz.chedule.uishared.resources.ic_gitee
 import com.haooz.chedule.uishared.resources.ic_github
 import com.haooz.nexioui.arrowpreference.ArrowPreference
 import com.haooz.nexioui.background.BgEffectBackground
@@ -935,7 +934,7 @@ fun AboutScreen(
                             .clip(ContinuousRoundedRectangle(18.dp))
                             .clickable {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                uriHandler.openUri("https://github.com/HaoZai000/NexioSchedule")
+                                uriHandler.openUri("https://github.com/lose2me/xzitpocket")
                             }
                             .padding(horizontal = 24.dp, vertical = 12.dp)
                     ) {
@@ -948,28 +947,6 @@ fun AboutScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "GitHub",
-                            fontSize = 14.sp,
-                            color = NexioTheme.colorScheme.onSurface
-                        )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .clip(ContinuousRoundedRectangle(18.dp))
-                            .clickable {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                uriHandler.openUri("https://gitee.com/com_haooz_account/hyper_schedule")
-                            }
-                            .padding(horizontal = 24.dp, vertical = 12.dp)
-                    ) {
-                        Image(
-                            modifier = Modifier.size(48.dp),
-                            painter = painterResource(Res.drawable.ic_gitee),
-                            contentDescription = "Gitee"
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Gitee",
                             fontSize = 14.sp,
                             color = NexioTheme.colorScheme.onSurface
                         )

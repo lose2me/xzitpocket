@@ -118,7 +118,7 @@ import com.haooz.nexioui.icon.extended.Paste
 import com.haooz.nexioui.theme.NexioTheme
 
 /**
- * 课表主界面「浮层组」：浮动卡片 / 交换飞行、快捷菜单、课表外观页、课程展开大卡、详情页、切换课表、排班 loading。
+ * 课表主界面「浮层组」：浮动卡片 / 交换飞行、快捷菜单、课表外观页、课程展开大卡、详情页、切换课表。
  *
  * 层级顺序固定：课程展开大卡、详情页必须盖在弹窗层之上。
  */
@@ -137,7 +137,7 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                     shortcutMenuVisible || shortcutMenuCourse != null || emptyCellMenuTarget != null ||
                     showCustomizePage || isCustomizeExiting || isWindowCutoutActive || customizeCoverActive ||
                     snapshotCoverBitmap != null ||
-                    expandedCardRequest != null || showShiftLoading || shiftLoadingActive,
+                    expandedCardRequest != null,
         ) {
             // 浮层主题跟壁纸/应用设置
             val overlayEffectiveForcedDark =
@@ -1099,12 +1099,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                     switchContentRootY = y
                                 },
                                 pageScale = 1f,
-                                onShareSchedule = { name, changed ->
-                                    onShareSchedule?.invoke(name, changed)
-                                },
-                                isScheduleShareable = { name ->
-                                    buildShareScheduleMap(switchShareRepository, name) != null
-                                },
                                 onSaveScheduleImage = onSaveScheduleImage,
                                 initialScheduleNames = scheduleViewModel.scheduleNames.collectAsState().value,
                                 initialCurrentScheduleId = scheduleViewModel.currentScheduleName.collectAsState().value,
@@ -1131,24 +1125,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                 }
 
             }
-        }
-        HostedOverlay(active = showShiftLoading || shiftLoadingActive) {
-            ShiftLoadingOverlay(
-                show = showShiftLoading,
-                onShiftReady = {
-                    if (isExitingShift) {
-                        FeatureLog.shift("exit_confirmed")
-                        shiftViewModel.exitShiftMode()
-                        selectedTab = 0
-                        coroutineScope.launch { mainTabPosition.snapTo(0) }
-                    } else {
-                        FeatureLog.shift("enter_confirmed")
-                        shiftViewModel.enterShiftMode()
-                    }
-                },
-                onHide = { showShiftLoading = false },
-                onActivityChanged = { shiftLoadingActive = it },
-            )
         }
 
         // 添加 / 编辑课程弹窗：必须在最上层，盖住展开大卡、详情、切换课表等所有浮层

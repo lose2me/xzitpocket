@@ -9,7 +9,6 @@ import com.haooz.chedule.data.platform.AppInfo
 import com.haooz.chedule.data.platform.FileAppFile
 import com.haooz.chedule.data.platform.NexioLog
 import com.haooz.chedule.data.platform.ScheduleEffects
-import com.haooz.chedule.data.platform.initDeviceIdentity
 import com.haooz.chedule.data.platform.initToast
 import com.haooz.chedule.data.repo.CourseRepository
 import com.haooz.chedule.data.storage.AndroidSqlStorage
@@ -30,8 +29,6 @@ class NexioApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // 稳定设备标识要先于任何统计 / AI / 反馈调用接线（ANDROID_ID 需要 ContentResolver）。
-        initDeviceIdentity(this)
         // 必须最先初始化。工厂按名转发命名空间，不在此汇总键名。
         // 没有第二套存储：库不可用时直接抛，不静默降级。
         AndroidSqlStorage.init(this)
@@ -56,7 +53,7 @@ class NexioApplication : Application() {
                 packageManager.getPackageInfo(packageName, 0).versionName
             }.getOrNull() ?: "unknown",
         )
-        // :core 只认接口，Android 用 File 实现。readAsset 走 assets 供内置学校索引首启引导；失败让它抛，由 SchoolRepository 打日志跳过引导。
+        // :core 只认接口，Android 用 File 实现。readAsset 从应用 assets 读取内置文件。
         AppFiles.init(
             root = com.haooz.chedule.data.platform.FileAppFile(filesDir),
             readAsset = { name -> assets.open(name).use { it.readBytes() } },
@@ -114,30 +111,6 @@ class NexioApplication : Application() {
         warmUpStorage()
         cleanupTransientFiles()
         initWearableSync()
-        // 云端 MCP（可选扩展）：只在本机加密保存配置，未启用时不会发起任何网络请求
-        com.haooz.chedule.data.mcp.CloudMcpBridge.controller =
-            com.haooz.chedule.mcp.AndroidCloudMcpController(this)
-        // 本地 MCP 服务：仅监听 127.0.0.1，供手机上的 AI 助手读取课表
-        com.haooz.chedule.data.mcp.McpServiceBridge.supported = true
-        com.haooz.chedule.data.mcp.McpServiceBridge.start = {
-            com.haooz.chedule.mcp.McpForegroundService.start(this)
-        }
-        com.haooz.chedule.data.mcp.McpServiceBridge.stop = {
-            com.haooz.chedule.mcp.McpForegroundService.stop(this)
-        }
-        if (com.haooz.chedule.data.mcp.McpServicePrefs.isEnabled()) {
-            com.haooz.chedule.mcp.McpForegroundService.start(this)
-        }
-        enableWebViewRemoteDebugging()
-    }
-
-    /** 仅 debuggable 包开启 WebView 远程调试（chrome://inspect），排查资源加载问题时可直接看到每个请求状态码/MIME。 */
-    private fun enableWebViewRemoteDebugging() {
-        runCatching {
-            val debuggable =
-                (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            if (debuggable) android.webkit.WebView.setWebContentsDebuggingEnabled(true)
-        }
     }
 
     /** 手表课表推送：启动注册，课程变更走 CourseRepository 监听 */

@@ -48,9 +48,6 @@
 -keep class com.haooz.chedule.data.school.SchoolData { <fields>; }
 -keep class com.haooz.chedule.data.school.AdapterData { <fields>; }
 
-# WakeUp / 星链口令导入
--keep class com.haooz.chedule.ui.utils.WakeUpHeadlessBridge { *; }
--keep class com.haooz.chedule.ui.utils.WakeUpHeadlessBridge$* { <fields>; }
 -keep class com.haooz.chedule.ui.utils.ThirdPartyShareImporter$* { <fields>; }
 -keep class com.haooz.chedule.ui.utils.ThirdPartyCourse { <fields>; }
 -keep class com.haooz.chedule.ui.utils.ThirdPartySharePayload { <fields>; }

@@ -5,7 +5,7 @@ import com.haooz.chedule.data.storage.KeyValueStore
 import kotlin.text.iterator
 
 /**
- * 缩略态地点/课程名显示规则：先格式清理，再按 [METHOD_REGEX] 内置表或 [METHOD_AI] AI 表压缩。
+ * 缩略态地点/课程名显示规则：先格式清理，再按 [METHOD_REGEX] 内置表或 [METHOD_CUSTOM] 自定义对照表压缩。
  * 地点在缩略态与展开态都生效，课程名只作用于缩略态、只删修饰不压简称。
  * 括号可能是楼栋/房号而非注解（见 [keepBracket]）；课程名走 [cleanUpCourse]，只摘括号、不动前缀空格。
  */
@@ -14,8 +14,8 @@ object ClassroomLabel {
     /** 内置规则：格式清理 + 内置楼名缩写表。 */
     const val METHOD_REGEX = 0
 
-    /** AI 精简：格式清理 + 用户贴回来的楼名缩写表（内置表兜底）。 */
-    const val METHOD_AI = 1
+    /** 自定义简称：格式清理 + 用户贴回来的楼名缩写表（内置表兜底）。 */
+    const val METHOD_CUSTOM = 1
 
     const val KEY_METHOD = "classroom_label_method"
 
@@ -29,9 +29,9 @@ object ClassroomLabel {
     const val KEY_SCOPE = "classroom_label_scope"
 
     /**
-     * AI 精简产出的缩写，每行一条「原名=缩写」。
+     * 自定义简称产出的缩写，每行一条「原名=缩写」。
      *
-     * 由端上的 AI 一键生成后写进来（见设置页「精简方式 = AI 精简」那个按钮）。
+     * 由端上的 AI 一键生成后写进来（见设置页「精简方式 = 自定义简称」那个按钮）。
      */
     const val KEY_ABBREVIATIONS = "classroom_label_abbreviations"
 
@@ -186,7 +186,7 @@ object ClassroomLabel {
 
     /**
      * 按 [rule] 生成缩略态地点文案，关闭时与原文逐字相同。
-     * [METHOD_AI] 先套 AI 表再摘括号：替换先跑，AI 的键才匹配原文，摘括号仅兜底。
+     * [METHOD_CUSTOM] 先套 自定义对照表再摘括号：替换先跑，对照表的键才匹配原文，摘括号仅兜底。
      */
     fun apply(raw: String, rule: ClassroomLabelRule): String {
         if (raw.isBlank() || !rule.enabled) return raw
@@ -194,7 +194,7 @@ object ClassroomLabel {
         rule.overrideMap[raw]?.let { return it }
         if (!rule.shrinksClassroom) return raw
         return when (rule.method) {
-            METHOD_AI -> postClean(replaceByTable(raw, rule.abbreviations), forCourse = false)
+            METHOD_CUSTOM -> postClean(replaceByTable(raw, rule.abbreviations), forCourse = false)
             else -> abbreviatize(cleanUp(raw))
         }
     }
@@ -212,7 +212,7 @@ object ClassroomLabel {
         rule.overrideMap[raw]?.let { return it }
         if (!rule.shrinksCourse) return raw
         return when (rule.method) {
-            METHOD_AI -> postClean(replaceByTable(raw, rule.abbreviations), forCourse = true)
+            METHOD_CUSTOM -> postClean(replaceByTable(raw, rule.abbreviations), forCourse = true)
             else -> abbreviatizeCourse(cleanUpCourse(raw))
         }
     }
@@ -467,7 +467,7 @@ object ClassroomLabel {
     }
 
     /**
-     * 按「原名=缩写」对照表逐条替换。只给 [METHOD_AI] 用。
+     * 按「原名=缩写」对照表逐条替换。只给 [METHOD_CUSTOM] 用。
      *
      * 做的是纯文本替换，不剥前缀、不缩楼名：AI 看到的原文是什么，键就该是什么。
      * 按原名长度降序，避免「第五教学楼」被更短的「教学楼」先吃掉。
@@ -530,8 +530,8 @@ object ClassroomLabel {
  * [ClassroomLabel.apply] 的参数。默认值 = 关闭，即原样显示。
  *
  * @param enabled 关闭时结果就是课表原文。
- * @param method [ClassroomLabel.METHOD_REGEX] 或 [ClassroomLabel.METHOD_AI]。
- * @param abbreviations [ClassroomLabel.METHOD_AI] 下生效的「原名=缩写」文本。
+ * @param method [ClassroomLabel.METHOD_REGEX] 或 [ClassroomLabel.METHOD_CUSTOM]。
+ * @param abbreviations [ClassroomLabel.METHOD_CUSTOM] 下生效的「原名=缩写」文本。
  */
 data class ClassroomLabelRule(
     val enabled: Boolean = false,

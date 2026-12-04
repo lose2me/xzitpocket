@@ -45,7 +45,7 @@ object ChromeStr {
     // ── 底栏/侧栏导航 ──
 
     val schedule = L("课程表", "Schedule", "課程表", "課程表", "時間割")
-    val shiftSchedule = L("排班课表", "Shift Schedule", "排班課表", "排班課表", "シフト時間割")
+
     val switchSchedule = L("切换课表", "Switch Schedule", "切換課表", "切換課表", "時間割を切り替え")
     val navigationLabel = L("导航", "Navigation", "導航", "導航", "ナビゲーション")
     /** 平板侧栏「数据管理」分组。 */
@@ -62,22 +62,13 @@ object ChromeStr {
     val changelog = L("更新日志", "Changelog", "更新日誌", "更新日誌", "更新履歴")
     val openSourceLicenses = L("开源协议", "Open Source License", "開源協議", "開源協議", "オープンソースライセンス")
     val privacyPolicy = L("隐私政策", "Privacy Policy", "隱私政策", "隱私政策", "プライバシーポリシー")
-    val communityFeedback = L("问题反馈", "Report a Problem", "問題反饋", "問題反饋", "問題を報告")
-    val donate = L("捐赠支持", "Donate", "捐贈支援", "捐贈支持", "寄付で応援")
+    val communityFeedback = L("交流社区", "Community", "交流社群", "交流社群", "コミュニティ")
 
     val appPreferences = L("应用个性化", "Personalization", "應用個性化", "應用個性化", "アプリのパーソナライズ")
     val updateSettingsTitle = L("更新", "Update", "更新", "更新", "更新")
 
     /** 更新设置页（更新通道 / 下载源）。 */
     val updatePreferencesTitle = L("更新设置", "Update Settings", "更新設定", "更新設定", "更新設定")
-    val aiImport = L("AI 文本导入", "AI Text Import", "AI 文本匯入", "AI 文本導入", "AI テキスト読み込み")
-
-    /** 教务导入第一步（学校 / 适配器选择）与第二步（网页导入）的原生文档页标题。 */
-    val educationalImport = L("教务系统导入", "Academic System Import", "教務系統匯入", "教務系統導入", "学務システムから読み込み")
-    val webImport = L("网页导入", "Web Import", "網頁匯入", "網頁導入", "ウェブから読み込み")
-
-    /** AI 教务导入（模型现场读页面、写适配脚本）的原生文档页标题。 */
-    val aiEduImport = L("AI 教务导入", "AI Academic Import", "AI 教務匯入", "AI 教務導入", "AI 教務インポート")
 
     val updating = L("更新中", "Updating", "更新中", "更新中", "更新中")
     val holidaysTitle = L("节假日与调休", "Holidays & Adjusted Workdays", "節假日與調休", "節假日與調休", "祝日と振替休日")
@@ -93,13 +84,11 @@ object ChromeStr {
 
     val connected = L("已连接", "Connected", "已連線", "已連接", "接続済み")
     val testConnection = L("测试连接", "Test Connection", "測試連線", "測試連接", "接続テスト")
-    val webdavBackup = L("WebDAV 云同步", "WebDAV Cloud Sync", "WebDAV 雲同步", "WebDAV 雲同步", "WebDAV クラウド同期")
 
     /** %s = 能力名（口令导入 / 第三方来源显示名） */
     val platformUnsupported = L("当前平台不支持%s", "%s is not supported on this platform", "當前平臺不支援%s", "當前平台不支持%s", "このプラットフォームでは %s をサポートしていません")
-    val shareCodeImport = L("口令导入", "Share Code Import", "口令匯入", "口令導入", "共有コードで読み込む")
 
-    val scheduleBackup = L("备份与同步", "Backup & Sync", "備份與同步", "備份與同步", "バックアップと同期")
+    val scheduleBackup = L("本地备份", "Local Backup", "本機備份", "本地備份", "ローカルバックアップ")
     /** 导入导出页胶囊短标签。 */
     val importTab = L("导入", "Import", "匯入", "導入", "インポート")
     val exportTab = L("导出", "Export", "匯出", "導出", "エクスポート")

@@ -11,7 +11,7 @@ import java.io.File
  *
  * 与 [AndroidDiagnosticRecorder] 同套路：构造时捕获宿主注入的 context，接口层保持无参（`:ui-shared` 只依赖跨平台接口，
  * commonMain 无 android / java import）；宿主在调用点创建：`updateController = remember { AndroidUpdateController(context) }`。
- * 数据转换：`UpdateChecker.GiteeRelease`（internal，不能跨模块引用）与 `:core` 的 [UpdateRelease] 字段一一对应。
+ * 数据转换：`UpdateChecker.ControlRelease`（internal，不能跨模块引用）与 `:core` 的 [UpdateRelease] 字段一一对应。
  * APK 句柄在接口层用绝对路径 String，在此与 `java.io.File` 互转。
  */
 class AndroidUpdateController(private val context: Context) : UpdateController {
@@ -24,8 +24,8 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
             CommonStr.unknown()
         }
 
-    override fun checkForUpdate(source: String, channel: String): Pair<Boolean, UpdateRelease?> {
-        val (update, release) = UpdateChecker.checkForUpdate(context, source, channel)
+    override fun checkForUpdate(): Pair<Boolean, UpdateRelease?> {
+        val (update, release) = UpdateChecker.checkForUpdate(context)
         return update to release?.toCore()
     }
 
@@ -53,8 +53,8 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
         UpdateChecker.cleanOldApks(context, keepTag)
     }
 
-    override fun resolveApkUrl(tag: String, source: String, channel: String): String? =
-        UpdateChecker.resolveApkUrl(context, tag, source, channel)
+    override fun resolveApkUrl(tag: String): String? =
+        UpdateChecker.resolveApkUrl(context, tag)
 
     override suspend fun downloadApk(
         apkUrl: String,
@@ -75,17 +75,11 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
         )
     }
 
-    // 仅当用户设备品牌在已上架商店白名单内才显示入口（OPPO/vivo/华为）。
-    override val canOpenAppStore: Boolean get() = StoreOpener.isStoreListed()
-
-    override fun openAppStore(): Boolean =
-        if (StoreOpener.isStoreListed()) StoreOpener.open(context) else false
-
-    private fun UpdateRelease.toChecker() = UpdateChecker.GiteeRelease(
+    private fun UpdateRelease.toChecker() = UpdateChecker.ControlRelease(
         tagName, name, body, htmlUrl, apkUrl, createdAt, apkSha256, apkSize
     )
 
-    private fun UpdateChecker.GiteeRelease.toCore() = UpdateRelease(
+    private fun UpdateChecker.ControlRelease.toCore() = UpdateRelease(
         tagName, name, body, htmlUrl, apkUrl, createdAt, apkSha256, apkSize
     )
 }

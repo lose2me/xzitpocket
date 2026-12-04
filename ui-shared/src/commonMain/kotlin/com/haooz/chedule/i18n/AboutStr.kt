@@ -1,6 +1,6 @@
 package com.haooz.chedule.i18n
 
-/** 关于页 / 应用更新 / 交流反馈 / 赞赏作者 / 小组件引导相关文案 */
+/** 关于页 / 应用更新 / 小组件引导相关文案 */
 object AboutStr {
 
     // ---- 通用（关于页头部与全局提示） ----
@@ -122,37 +122,6 @@ object AboutStr {
     val getDownloadUrlFailedRetry = L("获取下载地址失败，请稍后重试", "Failed to get the download link. Try again later", "獲取下載地址失敗，請稍後重試", "獲取下載地址失敗，請稍後重試", "ダウンロード URL の取得に失敗しました。しばらくしてからもう一度お試しください")
     val getDownloadUrlFailedSettings = L("获取下载地址失败，请到「设置 - 更新」中重试", "Failed to get the download link. Try again in Settings - Update Settings", "獲取下載地址失敗，請到「設定 - 更新」中重試", "獲取下載地址失敗，請到「設定 - 更新」中重試", "ダウンロード先の取得に失敗しました。「設定 - 更新」で再試行してください")
     val downloadFailedN = L("下载失败：%s", "Download failed: %s", "下載失敗：%s", "下載失敗：%s", "ダウンロード失敗: %s")
-
-    // ---- 问题反馈 ----
-
-    val contactUs = L("联系我们", "Contact Us", "聯絡我們", "聯繫我們", "お問い合わせ")
-    val joinGroup = L("加入交流群", "Join the Group Chat", "加入交流群", "加入交流羣", "交流グループに参加")
-    val joinGroupSummary = L("加入QQ群与其他用户交流", "Chat with other users in the QQ group", "加入QQ群與其他使用者交流", "加入QQ羣與其他用户交流", "QQグループで他のユーザーと交流")
-    val joinChannel = L("加入频道", "Join the Channel", "加入頻道", "加入頻道", "チャンネルに参加")
-    val joinChannelSummary = L("加入QQ频道与其他用户交流", "Chat with other users in the QQ channel", "加入QQ頻道與其他使用者交流", "加入QQ頻道與其他用户交流", "QQ チャンネルに参加して他のユーザーと交流しよう")
-    val feedbackSuggestions = L("反馈与建议", "Feedback & Suggestions", "反饋與建議", "反饋與建議", "フィードバックとご提案")
-    val feedbackOnGitHub = L("前往GitHub反馈", "Feedback on GitHub", "前往GitHub反饋", "前往GitHub反饋", "GitHub でフィードバック")
-    val githubIssuesSummary = L("在GitHub Issues提交反馈和建议", "Submit feedback and suggestions on GitHub Issues", "在GitHub Issues提交反饋和建議", "在GitHub Issues提交反饋和建議", "GitHub Issues でフィードバックや提案を送信")
-    val feedbackForm = L("应用内反馈", "In-App Feedback", "應用內反饋", "應用內反饋", "アプリ内フィードバック")
-    val feedbackFormSummary = L("在应用内提交 Bug 报告或功能建议", "Report a bug or suggest a feature in the app", "在應用內提交 Bug 報告或功能建議", "在應用內提交 Bug 報告或功能建議", "アプリ内でバグ報告や機能提案を送信できます")
-    val featureProgress = L("开发进度", "Development Progress", "開發進度", "開發進度", "開発進捗")
-    val featureProgressTitle = L("查看开发进度", "View Progress", "檢視開發進度", "查看開發進度", "開発進捗を見る")
-    val featureProgressSummary = L("新功能开发与问题修复的进展", "What's being built and fixed", "新功能開發與問題修復的進展", "新功能開發與問題修復的進展", "新機能の開発と問題修正の進捗")
-
-    // ---- 赞赏作者 ----
-
-    val totalSponsorship = L("累计赞助", "Total Donations", "累計贊助", "累計贊助", "累計寄付")
-    val anonymous = L("匿名", "Anonymous", "匿名", "匿名", "匿名")
-    val donateQr = L("赞赏码", "Donation QR Code", "讚賞碼", "讚賞碼", "寄付用QRコード")
-    val donateHeroTitle = L("名字留在这一页", "Your name belongs on this page", "名字留在這一頁", "名字留在這一頁", "名前をこのページに残そう")
-    val donateHeroSubtitle = L("课表一直免费，服务器和域名不是。你的每一份支持，都会变成下一次更新。", "The schedule is free; servers and domains aren't. Every bit of support becomes the next update.", "課表一直免費，伺服器和域名不是。你的每一份支援，都會變成下一次更新。", "課表一直免費，伺服器和域名不是。你的每一份支持，都會變成下一次更新。", "時間割はずっと無料ですが、サーバーとドメインは違います。あなたのサポートが次の更新になります。")
-    val donateScanAction = L("微信扫码 · 金额随意", "Scan with WeChat · Any amount", "微信掃碼 · 金額隨意", "微信掃碼 · 金額隨意", "WeChat でスキャン · 金額はご自由に")
-    val donateScanHint = L("备注里留句话，名字会出现在下面的支持名单里", "Leave a note and your name will show up in the list below", "備註裡留句話，名字會出現在下面的支援名單裡", "備註裏留句話，名字會出現在下面的支持名單裏", "備考に一言残すと、名前が下のサポーターリストに表示されます")
-    val recentSupport = L("最近支持", "Recent Support", "最近支援", "最近支持", "最近のサポート")
-    val supportUpdated = L("持续更新", "Updated regularly", "持續更新", "持續更新", "継続的に更新")
-    val supportOpenSlot = L("虚位以待", "Open spot", "虛位以待", "虛位以待", "空き枠")
-    val donationEmpty = L("还没有公开的捐赠记录", "No public donations yet", "還沒有公開的捐贈記錄", "還沒有公開的捐贈記錄", "公開されている寄付記録はまだありません")
-    val donationLoadFailed = L("名单暂时没拉下来", "Couldn't load the list", "名單暫時沒拉下來", "名單暫時沒拉下來", "リストをまだ取得できません")
 
     // ---- 小组件使用引导 ----
 

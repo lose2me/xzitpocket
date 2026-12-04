@@ -13,7 +13,7 @@ object SettingsStr {
     val scheduleSettingsSummary = L("%s · 第%d周 / 共%d周", "%s · Week %d / %d weeks", "%s · 第%d周 / 共%d周", "%s · 第%d周 / 共%d周", "%s · 第%d週 / 全%d週")
     /** 未开学 / 放假中：当前周换成状态文案 */
     val scheduleSettingsIdleSummary = L("%s · %s / 共%d周", "%s · %s / %d weeks", "%s · %s / 共%d周", "%s · %s / 共%d周", "%s · %s / 全%d週")
-    val selectCompareSchedules = L("选择对比课表", "Schedules to Compare", "選擇對比課表", "選擇對比課表", "比較する時間割を選択")
+
     /** 导入 / 导出合并页入口。 */
     val importExport: L10n get() = ChromeStr.importExport
 
@@ -41,14 +41,9 @@ object SettingsStr {
     val holidayAndWorkswap = L("节假日与调休", "Holidays & Adjusted Workdays", "節假日與調休", "節假日與調休", "祝日と振替休日")
     val homeScreenWidget = L("桌面小部件", "Widgets", "桌面小部件", "桌面小部件", "ホーム画面ウィジェット")
     val aiFeatures = L("AI 功能", "AI Features", "AI 功能", "AI 功能", "AI 機能")
-    val shiftMode = L("排班模式", "Shift Mode", "排班模式", "排班模式", "シフトモード")
-    val shiftModeSummary = L("同时对比多个课表的排班情况", "Compare shifts across multiple schedules at once", "同時對比多個課表的排班情況", "同時對比多個課表的排班情況", "複数の時間割の編成を一度に比較できます")
-    val enterShiftMode = L("进入排班模式", "Enter Shift Mode", "進入排班模式", "進入排班模式", "シフトモードに入る")
-    val enterShiftModeSummary = L("将切换到排班课表模式，可同时对比多个课表的排班情况。确定进入？", "Switch to shift schedule mode to compare shifts across multiple schedules at once. Continue?", "將切換到排班課表模式，可同時比對多個課表的排班情況。確定進入嗎？", "將切換到排班課表模式，可同時對比多個課表的排班情況。確定進入？", "シフト時間割モードに切り替えます。複数の時間割のシフトを同時に比較できます。続けますか？")
-    val exitShiftMode = L("退出排班模式", "Exit Shift Mode", "退出排班模式", "退出排班模式", "シフトモードを終了")
 
     // ---- 导入导出 / 备份 ----
-    val scheduleBackup = L("备份与同步", "Backup & Sync", "備份與同步", "備份與同步", "バックアップと同期")
+    val scheduleBackup = L("本地备份", "Local Backup", "本機備份", "本地備份", "ローカルバックアップ")
 
     // ---- 开启新学期 ----
     val newSemester = L("开启新学期", "Start New Semester", "開啟新學期", "開啓新學期", "新学期を開始")
@@ -65,14 +60,8 @@ object SettingsStr {
     val updateSettings = L("更新", "Update", "更新", "更新", "更新")
     val aboutApp = L("关于应用", "About", "關於應用", "關於應用", "アプリについて")
 
-    val destAppreciate = L("捐赠支持", "Donate", "捐贈支援", "捐贈支持", "寄付で応援")
-    val destCommunication = L("问题反馈", "Report a Problem", "問題反饋", "問題反饋", "問題を報告")
-
     // ---- 小部件引导 ----
     val addToHomeScreen = L("添加到桌面", "Add to Home Screen", "新增到桌面", "添加到桌面", "ホーム画面に追加")
-
-    // ---- WebDAV ----
-    val connected = L("已连接", "Connected", "已連線", "已連接", "接続済み")
 
     // ---- 通知测试 ----
     val testXiaomiSuperIsland = L("测试小米超级岛", "Test Xiaomi Super Island", "測試小米超級島", "測試小米超級島", "Xiaomi スーパーアイランドをテスト")

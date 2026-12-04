@@ -18,7 +18,7 @@ import com.haooz.nexioui.theme.NexioTheme
 // 壁纸强制主题：非 null 时 isAppDarkTheme 直接用该值，今日页/课程表页按壁纸亮暗锁定。
 val LocalForcedDarkTheme = staticCompositionLocalOf<Boolean?> { null }
 
-/** 课程表 / 排班页底色（无壁纸时铺满页面的那一层），需对齐页面底色的元素统一取此处。 */
+/** 课程表底色（无壁纸时铺满页面的那一层），需对齐页面底色的元素统一取此处。 */
 @Composable
 fun schedulePageBackgroundColor(isDark: Boolean): Color =
     if (NexioTheme.isDynamicColor) NexioTheme.colorScheme.background

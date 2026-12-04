@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 /**
  * [NsFileAppFile] 的运行时契约测试（只在 iOS 模拟器上跑）。
- * 验证 `NSFileManager` 的路径语义，核心是 [AppFile.writeBytes] 自动建父目录 —— 调用点都默认它成立，不成立则学校索引 / 课程数据静默写不进去。
+ * 验证 `NSFileManager` 的路径语义，核心是 [AppFile.writeBytes] 自动建父目录 —— 调用点都默认它成立，不成立则嵌套目录下的数据会写入失败。
  * 跑法：`./gradlew -Pnexio.ios=true :core:iosSimulatorArm64Test`
  */
 class NsFileAppFileTest {
@@ -27,8 +27,8 @@ class NsFileAppFileTest {
     @Test
     fun writeBytesCreatesMissingParentDirectories() {
         val root = sandbox("parents")
-        // 逐级 resolve：模拟 SchoolRepository 的 repo/index/school_index.pb 三层
-        val deep = root.resolve("repo").resolve("index").resolve("school_index.pb")
+        // 逐级 resolve：验证三级文件路径
+        val deep = root.resolve("repo").resolve("index").resolve("course.json")
         deep.writeBytes(byteArrayOf(1, 2, 3))
 
         assertTrue(deep.exists(), "父目录未自动创建")

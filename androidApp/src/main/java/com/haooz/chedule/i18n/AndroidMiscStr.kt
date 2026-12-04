@@ -1,7 +1,7 @@
 package com.haooz.chedule.i18n
 
 /**
- * androidApp 宿主层杂项文案（导入/导出、更新、崩溃日志、Web 导入桥、
+ * androidApp 宿主层杂项文案（导入/导出、更新、崩溃日志、
  * 文件 SAF 通道、小组件状态、主页/设置注入层）。
  *
  * 与 CommonStr / BackupStr / ImportStr 等已有命名空间语义完全一致的字面量
@@ -9,35 +9,22 @@ package com.haooz.chedule.i18n
  */
 object AndroidMiscStr {
 
-    // ---- 课表导入（ScheduleImport / AndroidBridge）----
+    // ---- 课表导入----
 
     val importFailed = L("导入失败", "Import failed", "匯入失敗", "導入失敗", "読み込みに失敗しました")
     val parseFailed = L("课程数据解析失败", "Failed to parse course data", "課程資料解析失敗", "課程數據解析失敗", "授業データの解析に失敗しました")
     val parseFailedN = L("课程数据解析失败：%s", "Failed to parse course data: %s", "課程資料解析失敗：%s", "課程數據解析失敗：%s", "授業データの解析に失敗しました：%s")
     val noCourseData = L("未获取到课程数据", "No course data received", "未獲取到課程資料", "未獲取到課程數據", "授業データを取得できませんでした")
-    val shareCodeInvalidHttpN = L("分享码已失效或网络异常（HTTP %d）", "Share code expired or network error (HTTP %d)", "分享碼已失效或網路異常（HTTP %d）", "分享碼已失效或網絡異常（HTTP %d）", "共有コードの有効期限が切れた、またはネットワーク異常です（HTTP %d）")
-    val starLinkInvalidResponse = L("星链课表响应格式无效", "Invalid StarLink schedule response", "星鏈課表響應格式無效", "星鏈課表響應格式無效", "星链 時間割のレスポンス形式が無効です")
     val unknownTeacher = L("未知教师", "Unknown teacher", "未知教師", "未知教師", "担当教員不明")
     val noLocation = L("未排地点", "No location", "未排地點", "未排地點", "場所未設定")
-    val wakeUpScriptDownloadFailed = L("WakeUp 适配脚本下载失败，请检查网络后重试", "Failed to download the WakeUp adapter script. Check your network and try again", "WakeUp 適配指令碼下載失敗，請檢查網路後重試", "WakeUp 適配腳本下載失敗，請檢查網絡後重試", "WakeUp 対応スクリプトのダウンロードに失敗しました。ネットワークを確認して再試行してください")
-    val wakeUpScriptEmpty = L("WakeUp 适配脚本为空", "The WakeUp adapter script is empty", "WakeUp 適配指令碼為空", "WakeUp 適配腳本為空", "WakeUp 対応スクリプトが空です")
-    val wakeUpScriptStartFailed = L("WakeUp 脚本启动失败", "Failed to start the WakeUp script", "WakeUp 指令碼啟動失敗", "WakeUp 腳本啓動失敗", "WakeUp スクリプトの起動に失敗しました")
-    val wakeUpWebViewCreateFailed = L("WakeUp WebView 创建失败", "Failed to create the WakeUp WebView", "WakeUp WebView 建立失敗", "WakeUp WebView 創建失敗", "WakeUp WebView の作成に失敗")
-    val clipboardShareLabel = L("Nexio课表口令", "Nexio share code", "Nexio課表口令", "Nexio課表口令", "Nexio 時間割の共有コード")
 
     // ---- 课表导出（ScheduleExport）----
 
     val serverErrorHttpN = L("服务器错误 HTTP %d", "Server error HTTP %d", "伺服器錯誤 HTTP %d", "伺服器錯誤 HTTP %d", "サーバーエラー HTTP %d")
-    val serverNoCodeReturned = L("服务器未返回口令", "The server did not return a share code", "伺服器未返回口令", "伺服器未返回口令", "サーバーが共有コードを返しませんでした")
     val scheduleDataInvalid = L("课表数据无效", "Invalid schedule data", "課表資料無效", "課表數據無效", "時間割データが無効です")
     val sharedScheduleName = L("分享的课表", "Shared schedule", "分享的課表", "分享的課表", "共有された時間割")
-    // 有效期用服务端返回的 expires_in 渲染（此前写死「30 分钟」，服务端一调就与实际不符）
-    val shareTextNN = L("我分享了课表「%s」\n口令：%s\n打开 Nexio课程表，用口令导入即可（%s 分钟内有效）", "I shared my schedule \"%s\"\nCode: %s\nOpen Nexio Schedule and import with this code (valid for %s minutes)", "我分享了課表「%s」\n口令：%s\n開啟 Nexio課程表，用口令匯入即可（%s 分鐘內有效）", "我分享了課表「%s」\n口令：%s\n打開 Nexio課程表，用口令導入即可（%s 分鐘內有效）", "時間割「%s」を共有しました\n共有コード：%s\nNexio 時間割を開き、コードでインポートしてください（%s 分間有効）")
     val shareScheduleChooser = L("分享课表", "Share Schedule", "分享課表", "分享課表", "時間割を共有")
     val scheduleEmptyNoShareN = L("「%s」课表为空，无法分享", "\"%s\" is empty and cannot be shared", "「%s」課表為空，無法分享", "「%s」課表為空，無法分享", "「%s」の時間割は空のため共有できません")
-    val generatingShareCode = L("正在生成分享口令…", "Generating share code…", "正在生成分享口令…", "正在生成分享口令…", "共有コードを生成中…")
-    val codeCopiedValidN = L("口令已复制：「%s」%s 分钟内有效", "Code copied: \"%s\". Valid for %s minutes", "口令已複製：「%s」%s 分鐘內有效", "口令已複製：「%s」%s 分鐘內有效", "共有コードをコピーしました：「%s」%s 分間有効")
-    val codeCopiedImageFailedN = L("口令已复制「%s」，但生成图片失败", "Code copied: \"%s\", but generating the image failed", "口令已複製「%s」，但生成圖片失敗", "口令已複製「%s」，但生成圖片失敗", "コード「%s」をコピーしましたが、画像の生成に失敗しました")
     val shareFailedN = L("分享失败：%s", "Share failed: %s", "分享失敗：%s", "分享失敗：%s", "共有に失敗しました：%s")
     val saveImageFailed = L("生成课表图片失败", "Failed to generate the schedule image", "生成課表圖片失敗", "生成課表圖片失敗", "時間割画像の生成に失敗しました")
     val scheduleImageSaved = L("已保存到相册", "Saved to gallery", "已儲存到相簿", "已保存到相冊", "アルバムに保存しました")
@@ -103,28 +90,6 @@ object AndroidMiscStr {
     val moreCrashesN = L("…另有 %d 条未展开", "…%d more not shown", "…另有 %d 條未展開", "…另有 %d 條未展開", "…他 %d 件は折りたたみ中")
     val crashReportHeader = L("=== Nexio课程表 崩溃报告 ===", "=== Nexio Schedule crash report ===", "=== Nexio課程表 崩潰報告 ===", "=== Nexio課程表 崩潰報告 ===", "=== Nexio時間割 クラッシュレポート ===")
 
-    // ---- Web 教务导入（AndroidWebHost / AndroidBridge / WebCompatDelegate / WebViewRequestInterceptor / WebForwardHosts）----
-
-    val logParseSelectionFailedN = L("解析单选列表失败：%s", "Failed to parse the selection list: %s", "解析單選列表失敗：%s", "解析單選列表失敗：%s", "選択リストの解析に失敗しました: %s")
-    val selectionDataError = L("选项数据错误", "Invalid option data", "選項資料錯誤", "選項數據錯誤", "選択肢のデータが不正です")
-    val selectionJsonInvalidN = L("选项列表 JSON 无效：%s", "Invalid option list JSON: %s", "選項列表 JSON 無效：%s", "選項列表 JSON 無效：%s", "選択肢リストの JSON が無効です：%s")
-    val logReceivedCoursesN = L("接收到课程数据，大小：%d KB", "Received course data, size: %d KB", "接收到課程資料，大小：%d KB", "接收到課程數據，大小：%d KB", "授業データを受信しました。サイズ：%d KB")
-    val courseImportSuccess = L("课程导入成功", "Courses imported", "課程匯入成功", "課程導入成功", "授業の読み込みに成功しました")
-    val configImportSuccess = L("课表配置导入成功", "Schedule config imported", "課表配置匯入成功", "課表配置導入成功", "時間割設定のインポートに成功しました")
-    val timeSlotsImportSuccess = L("时间段导入成功", "Time slots imported", "時間段匯入成功", "時間段導入成功", "時間帯をインポートしました")
-    val comboImportSuccess = L("组合作息导入成功", "Combo routine imported", "組合作息匯入成功", "組合作息導入成功", "組合せ日課の読み込みに成功しました")
-    val logMethodRejectedN = L("%s 被拒绝：%s", "%s rejected: %s", "%s 被拒絕：%s", "%s 被拒絕：%s", "%s が拒否されました：%s")
-    val logMethodExceptionN = L("%s 处理异常", "%s failed with an exception", "%s 處理異常", "%s 處理異常", "%s の処理で例外が発生")
-    val reloadSiteDifferently = L("正在换一种方式重新加载该站点…", "Reloading this site a different way…", "正在換一種方式重新載入該站點…", "正在換一種方式重新加載該站點…", "別の方法でサイトを再読み込み中…")
-    val logSslProceedN = L("SSL 错误已放行：%s primaryError=%s", "SSL error proceeded: %s primaryError=%s", "SSL 錯誤已放行：%s primaryError=%s", "SSL 錯誤已放行：%s primaryError=%s", "SSL エラーを許可しました：%s primaryError=%s")
-    val loadFailedN = L("加载失败：%s", "Load failed: %s", "載入失敗：%s", "加載失敗：%s", "読み込みに失敗：%s")
-    val logSubresourceFailedN = L("子资源加载失败[%d]: %s —— %s", "Subresource load failed [%d]: %s — %s", "子資源載入失敗[%d]: %s —— %s", "子資源加載失敗[%d]: %s —— %s", "サブリソースの読み込みに失敗[%d]: %s —— %s")
-    val logNoDocStart = L("WebView 不支持 document-start 脚本，回退到 onPageFinished 注入", "WebView does not support document-start scripts; falling back to onPageFinished injection", "WebView 不支援 document-start 指令碼，回退到 onPageFinished 注入", "WebView 不支持 document-start 腳本，回退到 onPageFinished 注入", "WebView は document-start スクリプトに対応していないため、onPageFinished 注入にフォールバックします")
-    val logViewportInjectFailed = L("document-start 视口注入失败，回退到 onPageFinished 注入", "document-start viewport injection failed; falling back to onPageFinished injection", "document-start 視口注入失敗，回退到 onPageFinished 注入", "document-start 視口注入失敗，回退到 onPageFinished 注入", "document-start でのビューポート注入に失敗、onPageFinished 注入にフォールバックしました")
-    val logForwardN = L("转发 %s dest=%s %s", "Forward %s dest=%s %s", "轉發 %s dest=%s %s", "轉發 %s dest=%s %s", "転送 %s dest=%s %s")
-    val logForwardResultN = L("转发结果 %s %s %sB %s", "Forward result %s %s %sB %s", "轉發結果 %s %s %sB %s", "轉發結果 %s %s %sB %s", "転送結果 %s %s %sB %s")
-    val logForwardEnabledN = L("已对该站点启用请求转发（剥离 X-Requested-With）：%s", "Request forwarding enabled for this site (strips X-Requested-With): %s", "已對該站點啟用請求轉發（剝離 X-Requested-With）：%s", "已對該站點啓用請求轉發（剝離 X-Requested-With）：%s", "このサイトでリクエスト転送（X-Requested-With を除去）を有効にしました: %s")
-
     // ---- 文件导入导出 / 备份 SAF 通道（AndroidScheduleFileController / AndroidBackupFileController）----
 
     val cannotReadSelectedFile = L("无法读取所选文件", "Cannot read the selected file", "無法讀取所選檔案", "無法讀取所選檔案", "選択したファイルを読み込めません")
@@ -151,7 +116,6 @@ object AndroidMiscStr {
     val processingWallpaperWait = L("正在处理壁纸，请稍候", "Processing wallpaper, please wait", "正在處理桌布，請稍候", "正在處理壁紙，請稍候", "壁紙を処理中です。しばらくお待ちください")
     val processingWallpaper = L("正在处理壁纸…", "Processing wallpaper…", "正在處理桌布…", "正在處理壁紙…", "壁紙を処理中…")
     val wallpaperDecodeFailed = L("壁纸解码失败，请换一张图片", "Failed to decode the wallpaper; try another image", "桌布解碼失敗，請換一張圖片", "壁紙解碼失敗，請換一張圖片", "壁紙のデコードに失敗しました。別の画像を選んでください")
-    val aiImportClipLabel = L("课表导入提示词", "Schedule import prompt", "課表匯入提示詞", "課表導入提示詞", "時間割インポート用プロンプト")
     val islandTestSent = L("已发送超级岛测试通知", "Super Island test notification sent", "已傳送超級島測試通知", "已發送超級島測試通知", "スーパーアイランドのテスト通知を送信しました")
     val liveActivityTestSent = L("已发送实时活动测试通知", "Live Activity test notification sent", "已傳送即時活動測試通知", "已發送實時活動測試通知", "ライブアクティビティのテスト通知を送信しました")
 }

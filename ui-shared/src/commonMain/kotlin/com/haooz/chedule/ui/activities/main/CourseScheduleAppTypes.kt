@@ -27,7 +27,6 @@ import com.haooz.chedule.ui.activities.setting.SettingsSearchState
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
 import com.haooz.chedule.viewmodel.SettingsViewModel
-import com.haooz.chedule.viewmodel.ShiftViewModel
 import com.haooz.softglass.backdrop.GlassBackdrop
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
@@ -118,10 +117,6 @@ data class SettingsPaneArgs(
     val viewModel: CourseViewModel,
     val scheduleViewModel: ScheduleViewModel,
     val settingsViewModel: SettingsViewModel,
-    val shiftViewModel: ShiftViewModel,
-    val isShiftMode: Boolean,
-    val onExitShiftMode: () -> Unit,
-    val onEnterShiftMode: () -> Unit,
     val navBarStyle: String,
     val settingsScrollBehavior: SharedScrollBehavior?,
     val liquidGlassBackdrop: GlassBackdrop?,
@@ -151,10 +146,6 @@ internal fun RenderSettingsPane(
             viewModel = args.viewModel,
             scheduleViewModel = args.scheduleViewModel,
             settingsViewModel = args.settingsViewModel,
-            shiftViewModel = args.shiftViewModel,
-            isShiftMode = args.isShiftMode,
-            onExitShiftMode = args.onExitShiftMode,
-            onEnterShiftMode = args.onEnterShiftMode,
             navBarStyle = args.navBarStyle,
             settingsScrollBehavior = args.settingsScrollBehavior,
             liquidGlassBackdrop = args.liquidGlassBackdrop,

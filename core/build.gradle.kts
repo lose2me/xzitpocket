@@ -41,35 +41,11 @@ kotlin {
                     defFile = project.file("src/nativeInterop/cinterop/apple-sysctl.def")
                     packageName = "applesysctl"
                 }
-                // AI 信封加密走 Rust（与鸿蒙同一份实现，见 native/nexio-native/src/ai_crypto.rs）。
-                // 静态库由 :ui-shared 的 buildRustIos* 编出来，core 只声明绑定：
-                // klib 里记下 -libraryPath，真正的链接发生在上层的 NexioShared framework。
-                cinterops.create("nexio") {
-                    defFile = rootProject.file("native/nexio-native/nexio.def")
-                    includeDirs(rootProject.file("native/nexio-native/include"))
-                    extraOpts(
-                        "-libraryPath",
-                        rootProject.file("native/nexio-native/target/$rustTarget/release").absolutePath,
-                    )
-                }
             }
         }
     }
 
     sourceSets {
-        // 密钥文件存在时用真实值，否则用仓库内的空值兜底。
-        // 用 fileContents 而非 exists()，密钥增删才能让配置缓存失效。
-        val secretKey = layout.projectDirectory.file(
-            "src/accessKeySecret/kotlin/com/haooz/chedule/data/platform/AccessKey.kt",
-        )
-        commonMain {
-            kotlin.srcDir(
-                providers.fileContents(secretKey).asText.map { true }.orElse(false).map { exists ->
-                    if (exists) "src/accessKeySecret/kotlin" else "src/accessKeyFallback/kotlin"
-                },
-            )
-        }
-
         // Android 与桌面共用 java.io.File 系实现。
         androidMain {
             kotlin.srcDir("src/jvmShared/kotlin")
@@ -126,7 +102,6 @@ tasks.withType<Test>().configureEach {
 tasks.withType<Test>().matching { it.name == "testAndroidHostTest" }.configureEach {
     filter {
         excludeTestsMatching("com.haooz.chedule.data.PlatformInfoTest")
-        excludeTestsMatching("com.haooz.chedule.data.StatsReporterPayloadTest")
         excludeTestsMatching("com.haooz.chedule.data.DataFetcherLogicTest")
     }
 }

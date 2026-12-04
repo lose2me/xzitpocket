@@ -137,7 +137,7 @@ private val WidgetPreviewBlurBleed = 8.dp
  * @param onRequestWidgetRefresh 小组件边距改完后通知宿主刷新已添加的小组件。
  *   Android uses AppWidgetManager; iOS uses a shared WidgetKit snapshot.
  *   Platform-specific refresh behavior is supplied by the host.
- *   与 `SchoolSelectionScreen(onAdapterSelected)` / `CourseTimeSettingsScreen(onEditRoutine)`
+ *   与 `CourseTimeSettingsScreen(onEditRoutine)`
  *   同一套路：**平台专有能力留在宿主，页面本体保持平台中立**。
  */
 @Suppress("RememberReturnType")

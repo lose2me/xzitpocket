@@ -361,13 +361,4 @@ class HolidayManagerStorageTest {
         assertEquals("国庆节", entries[1].name)
     }
 
-    @Test
-    fun `数据源选择与地址成对`() {
-        freshStore()
-        assertEquals(HolidayManager.SOURCE_HOLIDAY_CALENDAR, HolidayManager.holidaySource())
-        assertTrue(HolidayManager.sourceUrlFor(2026).contains("holiday-calendar@1/data/CN/2026.json"))
-        HolidayManager.setHolidaySource(HolidayManager.SOURCE_APIHUBS)
-        assertEquals(HolidayManager.SOURCE_APIHUBS, HolidayManager.holidaySource())
-        assertTrue(HolidayManager.sourceUrlFor(2026).contains("apihubs.cn"))
-    }
 }

@@ -52,57 +52,9 @@ import com.haooz.nexioui.progressindicator.InfiniteProgressIndicator
 import com.haooz.nexioui.theme.NexioTheme
 
 /**
- * 课表主界面上的整屏过渡浮层：排班切换 loading、切换课表的卡片形变。
+ * 课表主界面上的整屏过渡浮层：切换课表的卡片形变。
  * 从 `CourseScheduleApp.kt` 拆出。
  */
-
-@Composable
-internal fun ShiftLoadingOverlay(
-    show: Boolean,
-    onShiftReady: () -> Unit,
-    onHide: () -> Unit,
-    onActivityChanged: (Boolean) -> Unit = {},
-) {
-    AnimatedVisibility(
-        visible = show,
-        enter = fadeIn(animationSpec = tween(100)),
-        exit = fadeOut(animationSpec = tween(100))
-    ) {
-        DisposableEffect(Unit) {
-            onActivityChanged(true)
-            onDispose { onActivityChanged(false) }
-        }
-        LaunchedEffect(Unit) {
-            delay(100.milliseconds)
-            onShiftReady()
-            delay(500.milliseconds)
-            onHide()
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(NexioTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                InfiniteProgressIndicator(
-                    size = 30.dp,
-                    strokeWidth = 2.8.dp,
-                    orbitingDotSize = 3.2.dp
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = ChromeStr.switching(),
-                    style = NexioTheme.textStyles.body1.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = NexioTheme.colorScheme.onSurfaceSecondary
-                )
-            }
-        }
-    }
-}
 
 @Composable
 internal fun SwitchMorphOverlay(

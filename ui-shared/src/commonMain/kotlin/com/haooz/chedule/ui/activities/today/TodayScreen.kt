@@ -533,7 +533,7 @@ fun TodayScreen(
     var pendingDatePage by remember { mutableIntStateOf(-1) }
     var showDatePicker by remember { mutableStateOf(false) }
     LaunchedEffect(showDatePicker) { onDatePickerShowChanged(showDatePicker) }
-    // 页面被销毁时（切排班模式等）要把上报复位，否则宿主的底栏采样层会一直挂着
+    // 页面被销毁时要把上报复位，否则宿主的底栏采样层会一直挂着
     DisposableEffect(Unit) { onDispose { onDatePickerShowChanged(false) } }
     var expandedCardRequest by remember { mutableStateOf<CourseExpandRequest?>(null) }
     var ownExpandedIds by remember { mutableStateOf(emptySet<String>()) }

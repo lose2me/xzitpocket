@@ -207,9 +207,7 @@ fun SwitchScheduleScreen(
     /** 平板左栏内嵌：无卡片形变、无返回关闭，标题由外层分栏绘制 */
     embedded: Boolean = false,
     /** 分享执行：由 Android 宿主注入（ScheduleExport.performScheduleShare 是 Android 专有） */
-    onShareSchedule: (scheduleName: String, onSharingChanged: (Boolean) -> Unit) -> Unit = { _, _ -> },
     /** 分享前置检查（课表是否为空）：宿主注入（buildShareScheduleMap 依赖 Gson=R2，留在宿主） */
-    isScheduleShareable: (scheduleName: String) -> Boolean = { true },
     /** 保存学期课表图片：宿主注入；`null` 时预览界面不显示下载按钮（非 Android 宿主） */
     onSaveScheduleImage: ((ImageBitmap) -> Unit)? = null,
     /** 内嵌时由外部指定内容顶距，替代按整屏状态栏+折叠标题推算 */
@@ -339,9 +337,6 @@ fun SwitchScheduleScreen(
     var editFolderName by remember { mutableStateOf("") }
     var showMoveDialog by remember { mutableStateOf(false) }
     var currentCardBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    var isSharingSchedule by remember { mutableStateOf(false) }
-    var showShareConfirmDialog by remember { mutableStateOf(false) }
-    var shareConfirmScheduleName by remember { mutableStateOf<String?>(null) }
     // —— 学期课表预览（手机端入口）：点课表行右侧「预览」打开 ——
     var previewScheduleName by remember { mutableStateOf<String?>(null) }
 
@@ -369,11 +364,6 @@ fun SwitchScheduleScreen(
     }
     fun closePreview() {
         previewScheduleName = null
-    }
-
-    fun performShareSchedule(scheduleName: String) {
-        if (isSharingSchedule) return
-        onShareSchedule(scheduleName) { isSharingSchedule = it }
     }
 
     // 返回/点当前课表：保持当前选中，不重排列表，只关闭页面
@@ -562,8 +552,7 @@ fun SwitchScheduleScreen(
     val isPreviewing = previewScheduleName != null
 
     val modalActive = showAddDialog || showEditDialog || showDeleteDialog ||
-        showAddFolderDialog || showEditFolderDialog || showMoveDialog ||
-        showShareConfirmDialog || isSharingSchedule
+        showAddFolderDialog || showEditFolderDialog || showMoveDialog
     val tintArgb = NexioTheme.colorScheme.primary.toArgb().toLong()
     SideEffect {
         nativeChrome?.title = displayTitle
@@ -954,26 +943,6 @@ fun SwitchScheduleScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 BottomBarItem(
-                                    icon = NexioIcons.Forward,
-                                    state = dragSelect,
-                                    index = 0,
-                                    label = SwitchStr.share(),
-                                    enabled = selectedFolders.isEmpty() && selectedSchedules.size == 1 && !isSharingSchedule,
-                                    onClick = {
-                                        com.haooz.chedule.ui.utils.FeatureLog.switchSchedule("share_dialog")
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.KeyboardTap)
-                                        val selected = selectedSchedules.firstOrNull()
-                                        if (selected != null && !isSharingSchedule) {
-                                            if (!isScheduleShareable(selected)) {
-                                                showToast(SwitchStr.cannotShareEmpty(selected))
-                                            } else {
-                                                shareConfirmScheduleName = selected
-                                                showShareConfirmDialog = true
-                                            }
-                                        }
-                                    }
-                                )
-                                BottomBarItem(
                                     icon = NexioIcons.Edit,
                                     state = dragSelect,
                                     index = 1,
@@ -1217,47 +1186,6 @@ fun SwitchScheduleScreen(
                 }
             }
 
-            OverlayDialog(
-                title = SwitchStr.shareScheduleTitle(),
-                summary = SwitchStr.shareConfirmSummary(shareConfirmScheduleName.orEmpty()),
-                show = showShareConfirmDialog,
-                liquidGlassBackdrop = dialogBackdrop,
-                onDismissRequest = {
-                    showShareConfirmDialog = false
-                    shareConfirmScheduleName = null
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    FlatTextButton(
-                        text = CommonStr.cancel(),
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            showShareConfirmDialog = false
-                            shareConfirmScheduleName = null
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FlatTextButton(
-                        text = SwitchStr.confirmShare(),
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            val name = shareConfirmScheduleName
-                            showShareConfirmDialog = false
-                            shareConfirmScheduleName = null
-                            if (name != null) {
-                                performShareSchedule(name)
-                            }
-                        },
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
 
             OverlayDialog(
                 title = SwitchStr.newSchedule(),
@@ -2111,4 +2039,3 @@ private fun RowScope.BottomBarItem(
         )
     }
 }
-

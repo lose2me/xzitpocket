@@ -13,7 +13,6 @@ import com.haooz.chedule.data.util.minusWeeks
 import com.haooz.chedule.data.util.todayLocalDate
 import com.haooz.chedule.data.util.weeksBetween
 import com.haooz.chedule.i18n.ImportStr
-import com.haooz.chedule.ui.utils.ThirdPartySharePayload
 import com.haooz.chedule.ui.utils.parseShareCourseNote
 import com.haooz.chedule.ui.utils.parseShareCourseWeekModel
 import com.haooz.chedule.ui.utils.parseShareCourseWeekNotes
@@ -480,102 +479,5 @@ fun applyScheduleData(
         )
     } catch (e: Exception) {
         return Pair(false, ImportStr.importFailedReason(e.message))
-    }
-}
-
-/** 将 WakeUp / 星链解析结果写入课表（课程 + 可选时间段/学期配置）；撞名语义同 [applyScheduleData] */
-fun applyThirdPartySharePayload(
-    courseViewModel: CourseViewModel,
-    scheduleViewModel: ScheduleViewModel,
-    settingsViewModel: SettingsViewModel,
-    scheduleName: String,
-    payload: ThirdPartySharePayload,
-    /** 撞名时是否允许覆盖（用户在确认弹窗点了「覆盖导入」）；默认仍是「只新建」 */
-    overwriteExisting: Boolean = false,
-): Pair<Boolean, String> {
-    return try {
-        val nameTaken = scheduleName in scheduleViewModel.scheduleNames.value
-        if (nameTaken && !overwriteExisting) {
-            return false to ImportStr.scheduleExists(scheduleName)
-        }
-
-        val colorMap = mutableMapOf<String, Long>()
-        var colorIndex = 0
-        val courses = payload.courses.map { item ->
-            val color = colorMap.getOrPut(item.name) {
-                Course.courseColors[colorIndex % Course.courseColors.size].also { colorIndex++ }
-            }
-            item.toCourse(scheduleName, color)
-        }
-        // 先判空再建表：原来先 addSchedule 再判空，解析不到课程时会留下一张空课表
-        if (courses.isEmpty()) {
-            return false to ImportStr.noCoursesParsed()
-        }
-        if (!nameTaken) scheduleViewModel.addSchedule(scheduleName)
-        scheduleViewModel.saveCoursesToSchedule(scheduleName, courses)
-
-        if (payload.timeSlots.isNotEmpty()) {
-            val repository = CourseRepository()
-            val maxSlot = payload.timeSlots.maxOf { it.number }
-            val morningSections = settingsViewModel.morningSections.value.coerceAtLeast(1)
-            val afternoonSections = settingsViewModel.afternoonSections.value.coerceAtLeast(1)
-            var eveningSections = settingsViewModel.eveningSections.value.coerceAtLeast(1)
-            val capacity = morningSections + afternoonSections + eveningSections
-            if (maxSlot > capacity) {
-                eveningSections = (maxSlot - morningSections - afternoonSections).coerceAtLeast(1)
-            }
-            val morningTimes = mutableMapOf<Int, String>()
-            val afternoonTimes = mutableMapOf<Int, String>()
-            val eveningTimes = mutableMapOf<Int, String>()
-            for ((number, startTime, endTime) in payload.timeSlots) {
-                val timeStr = "$startTime-$endTime"
-                when {
-                    number <= morningSections -> morningTimes[number] = timeStr
-                    number <= morningSections + afternoonSections ->
-                        afternoonTimes[number - morningSections] = timeStr
-                    else -> eveningTimes[number - morningSections - afternoonSections] = timeStr
-                }
-            }
-            repository.applyTimeImportToSchedule(
-                scheduleName,
-                morningSections,
-                afternoonSections,
-                eveningSections,
-                morningTimes,
-                afternoonTimes,
-                eveningTimes,
-            )
-        } else if (!nameTaken) {
-            // 无时间段时照抄当前课表的作息，但**复制成独立配置**：直接绑同一个 id 会让
-            // 两张课表共用一个 TimeConfig，改一张的作息另一张跟着变。
-            // 覆盖场景（nameTaken）反而要保留目标课表原有作息，别拿「当前课表那套」换掉它。
-            val currentConfigId = scheduleViewModel.getCurrentScheduleTimeConfigId()
-            if (currentConfigId != 0L) {
-                val sourceConfig = scheduleViewModel.getTimeConfig(currentConfigId)
-                val copiedConfigId = scheduleViewModel.addTimeConfig(
-                    sourceConfig.copy(id = 0L, name = scheduleName)
-                )
-                scheduleViewModel.setScheduleTimeConfigId(scheduleName, copiedConfigId)
-            }
-        }
-
-        scheduleViewModel.switchToSchedule(scheduleName)
-        payload.semesterStartDate?.takeIf { it.isNotBlank() }?.let {
-            courseViewModel.setClassStartTime(it)
-        }
-        payload.semesterTotalWeeks?.takeIf { it > 0 }?.let {
-            courseViewModel.setTotalWeeks(it)
-        }
-
-        courseViewModel.reloadCourses()
-        settingsViewModel.refreshSettings()
-        scheduleViewModel.refreshScheduleList()
-        true to if (nameTaken) {
-            ImportStr.importOverwritten(scheduleName, courses.size)
-        } else {
-            ImportStr.importSuccess(scheduleName, courses.size)
-        }
-    } catch (e: Exception) {
-        false to ImportStr.importFailedReason(e.message)
     }
 }

@@ -82,14 +82,12 @@ import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.uishared.resources.Res
 import com.haooz.chedule.uishared.resources.ic_settings_about
 import com.haooz.chedule.uishared.resources.ic_settings_data
-import com.haooz.chedule.uishared.resources.ic_settings_feedback
 import com.haooz.chedule.uishared.resources.ic_settings_personalization
 import com.haooz.chedule.uishared.resources.ic_settings_reminders
 import com.haooz.chedule.uishared.resources.ic_settings_update
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
 import com.haooz.chedule.viewmodel.SettingsViewModel
-import com.haooz.chedule.viewmodel.ShiftViewModel
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
 import kotlinx.datetime.number
 import kotlinx.datetime.LocalDate
@@ -290,19 +288,6 @@ internal fun HomeScreenWidgetIcon() {
     VectorEntryIcon(NexioIcons.All, SettingsAccents.Green)
 }
 
-/** AI 功能图标 */
-@Composable
-internal fun AiFeaturesIcon() {
-    val iconPath = remember { PathParser().parsePathString(AiIconPathData).toPath() }
-    if (LocalMonetColorEnabled.current) {
-        SettingsEntryIcon(SettingsAccents.Orange) { tint ->
-            AiGlyph(iconPath) { path -> drawPath(path, color = tint) }
-        }
-    } else {
-        BrandAiTile(iconPath)
-    }
-}
-
 /** 关掉莫奈时的品牌版：白底 + 灰色描边 + 橙蓝渐变。 */
 @Composable
 private fun BrandAiTile(iconPath: Path) {
@@ -388,27 +373,11 @@ internal fun AboutAppIcon() {
     DrawableEntryIcon(Res.drawable.ic_settings_about, SettingsAccents.Gray)
 }
 
-/** 捐赠支持图标。 */
-@Composable
-internal fun DonateIcon() {
-    VectorEntryIcon(NexioIcons.FavoritesFill, SettingsAccents.Red)
-}
-
-/** 问题反馈图标。 */
-@Composable
-internal fun CommunicationIcon() {
-    DrawableEntryIcon(Res.drawable.ic_settings_feedback, SettingsAccents.Blue)
-}
-
 @Composable
 fun SettingsScreen(
     viewModel: CourseViewModel,
     scheduleViewModel: ScheduleViewModel,
     settingsViewModel: SettingsViewModel,
-    shiftViewModel: ShiftViewModel,
-    isShiftMode: Boolean = false,
-    onExitShiftMode: () -> Unit = {},
-    onEnterShiftMode: () -> Unit = {},
     navBarStyle: String = "standard",
     settingsScrollBehavior: SharedScrollBehavior? = null,
     liquidGlassBackdrop: GlassBackdrop? = null,
@@ -429,17 +398,11 @@ fun SettingsScreen(
     onRefreshWidgets: () -> Unit = {},
     /** 节假日数据变更副作用（重排提醒 + 刷小部件） */
     onHolidayDataChanged: () -> Unit = {},
-    /** 节假日 API 拉取（Android 宿主实现）；null 时返回 emptyList */
-    fetchHolidayEntries: (suspend (year: Int) -> List<HolidayEntry>)? = null,
     /** 是否显示「更新」入口。
      */
     showUpdateSettings: Boolean = true,
     /** 是否显示「桌面小部件」入口（鸿蒙无小组件能力）。 */
     showWidgetEntry: Boolean = true,
-    /**
-     * 是否显示「排班模式」入口。
-     * 传 false 时 isShiftMode 必为 false；进入与退出两处都挡，防止状态被外部置起。
-     */
     /** 非 null 时入口交给平板右栏局部栈；手机端走全局路由。 */
     onOpenRoute: ((AppRoute) -> Unit)? = null,
     /** 平板左栏：右栏栈底页面（三级页压在它上面时本栏仍保持按压态）。 */
@@ -458,7 +421,6 @@ fun SettingsScreen(
     val scheduleNames by scheduleViewModel.scheduleNames.collectAsState()
     // 不可在 forEach 内 collectAsState：remember 槽位会随课表增删错位
     val scheduleSummaries by scheduleViewModel.scheduleSummaries.collectAsState()
-    val shiftSelectedSchedules by shiftViewModel.shiftSelectedSchedules.collectAsState()
     val hapticFeedback = LocalHapticFeedback.current
     // LocalAppRouter.current 是 @Composable 调用，必须在组合层取（各入口共用）
     val settingsRouter = LocalAppRouter.current
@@ -472,17 +434,12 @@ fun SettingsScreen(
             viewModel = viewModel,
             scheduleViewModel = scheduleViewModel,
             settingsViewModel = settingsViewModel,
-            shiftViewModel = shiftViewModel,
-            isShiftMode = isShiftMode,
-            onExitShiftMode = onExitShiftMode,
-            onEnterShiftMode = onEnterShiftMode,
             liquidGlassBackdrop = liquidGlassBackdrop,
             onSendTestNotification = onSendTestNotification,
             isIslandSupported = isIslandSupported,
             testActionLabel = testActionLabel,
             onRefreshWidgets = onRefreshWidgets,
             onHolidayDataChanged = onHolidayDataChanged,
-            fetchHolidayEntries = fetchHolidayEntries,
             // iOS 走 App Store 更新：入口整个不渲染（平板左栏也要挡）
             showUpdateSettings = showUpdateSettings,
             showWidgetEntry = showWidgetEntry,
@@ -501,7 +458,7 @@ fun SettingsScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val searchQuery = search.query
     val searchExpanded = search.expanded
-    val searchEnabled = showSearch && !isShiftMode
+    val searchEnabled = showSearch
     // 点开搜索框时收起大标题（与教务导入页同一交互）
     LaunchedEffect(searchExpanded) {
         if (searchExpanded) settingsScrollBehavior?.collapse() else search.query = ""
@@ -592,191 +549,103 @@ fun SettingsScreen(
                 }
             }
 
-            if (!isShiftMode) {
-                item(key = "features") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            SettingsEntryRow(
-                                title = SettingsStr.courseReminder(),
-                                icon = { CourseReminderIcon() },
-                                selected = selectedRoute == AppRoute.CourseReminder,
-                                onClick = {
-                                    FeatureLog.reminder("open")
-                                    openRoute(AppRoute.CourseReminder)
-                                }
-                            )
-                            if (showWidgetEntry) {
-                                SettingsEntryRow(
-                                    title = SettingsStr.homeScreenWidget(),
-                                    icon = { HomeScreenWidgetIcon() },
-                                    selected = selectedRoute == AppRoute.WidgetIntro,
-                                    onClick = {
-                                        FeatureLog.widget("open")
-                                        openRoute(AppRoute.WidgetIntro)
-                                    }
-                                )
+            item(key = "features") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(0.dp)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SettingsEntryRow(
+                            title = SettingsStr.courseReminder(),
+                            icon = { CourseReminderIcon() },
+                            selected = selectedRoute == AppRoute.CourseReminder,
+                            onClick = {
+                                FeatureLog.reminder("open")
+                                openRoute(AppRoute.CourseReminder)
                             }
+                        )
+                        if (showWidgetEntry) {
                             SettingsEntryRow(
-                                title = SettingsStr.aiFeatures(),
-                                icon = { AiFeaturesIcon() },
-                                selected = selectedRoute == AppRoute.AiFeatures,
-                                onClick = { openRoute(AppRoute.AiFeatures) }
+                                title = SettingsStr.homeScreenWidget(),
+                                icon = { HomeScreenWidgetIcon() },
+                                selected = selectedRoute == AppRoute.WidgetIntro,
+                                onClick = {
+                                    FeatureLog.widget("open")
+                                    openRoute(AppRoute.WidgetIntro)
+                                }
                             )
                         }
                     }
                 }
             }
 
-            if (isShiftMode) {
-                item(key = "shift_schedules") {
-                    SmallTitle(
-                        text = SettingsStr.selectCompareSchedules(),
-                    )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            scheduleNames.forEach { name ->
-                                CheckboxPreference(
-                                    title = name,
-                                    summary = scheduleSummaries[name] ?: "",
-                                    checked = name in shiftSelectedSchedules,
-                                    onCheckedChange = { checked ->
-                                        val newList = if (checked) {
-                                            shiftSelectedSchedules + name
-                                        } else {
-                                            shiftSelectedSchedules - name
-                                        }
-                                        shiftViewModel.setShiftSelectedSchedules(newList)
-                                    },
-                                    checkboxLocation = CheckboxLocation.End
-                                )
-                            }
-                        }
-                    }
-                }
 
-                item(key = "shift_exit") {
-                    Button(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 24.dp, end = tabletHorizontalPadding, start = tabletHorizontalPadding)
-                            .height(50.dp),
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onExitShiftMode()
-                        },
-                        colors = if (isDark) ButtonDefaults.buttonColors(
-                            color = Color(0xFF181818)
-                        ) else ButtonDefaults.buttonColors(),
+            item(key = "data_manage") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(0.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = SettingsStr.exitShiftMode(),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = ComposeColor(0xFFF44336)
+                        SettingsEntryRow(
+                            title = SettingsStr.appPreferences(),
+                            icon = { PersonalizationIcon() },
+                            selected = selectedRoute == AppRoute.PreferenceSettings,
+                            onClick = {
+                                FeatureLog.preference("open")
+                                openRoute(AppRoute.PreferenceSettings)
+                            }
+                        )
+                        SettingsEntryRow(
+                            title = SettingsStr.importExport(),
+                            icon = { ImportExportIcon() },
+                            selected = selectedRoute == AppRoute.ImportExport,
+                            onClick = {
+                                FeatureLog.import("open")
+                                openRoute(AppRoute.ImportExport)
+                            }
+                        )
+                        SettingsEntryRow(
+                            title = SettingsStr.scheduleBackup(),
+                            icon = { BackupSyncIcon() },
+                            selected = selectedRoute == AppRoute.ScheduleBackup,
+                            onClick = {
+                                FeatureLog.backup("open_backup")
+                                openRoute(AppRoute.ScheduleBackup)
+                            }
                         )
                     }
                 }
             }
 
-            if (!isShiftMode) {
-                item(key = "data_manage") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
+            item(key = "others_prefs") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(0.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        // iOS 走 App Store 更新 → 宿主传 showUpdateSettings=false，入口整个不渲染
+                        CardExpand(visible = showUpdateSettings) {
                             SettingsEntryRow(
-                                title = SettingsStr.appPreferences(),
-                                icon = { PersonalizationIcon() },
-                                selected = selectedRoute == AppRoute.PreferenceSettings,
+                                title = SettingsStr.updateSettings(),
+                                icon = { UpdateSettingsIcon() },
+                                selected = selectedRoute == AppRoute.UpdateSettings,
                                 onClick = {
-                                    FeatureLog.preference("open")
-                                    openRoute(AppRoute.PreferenceSettings)
-                                }
-                            )
-                            SettingsEntryRow(
-                                title = SettingsStr.importExport(),
-                                icon = { ImportExportIcon() },
-                                selected = selectedRoute == AppRoute.ImportExport,
-                                onClick = {
-                                    FeatureLog.import("open")
-                                    openRoute(AppRoute.ImportExport)
-                                }
-                            )
-                            SettingsEntryRow(
-                                title = SettingsStr.scheduleBackup(),
-                                icon = { BackupSyncIcon() },
-                                selected = selectedRoute == AppRoute.ScheduleBackup,
-                                onClick = {
-                                    FeatureLog.backup("open_backup")
-                                    openRoute(AppRoute.ScheduleBackup)
+                                    FeatureLog.update("open")
+                                    openRoute(AppRoute.UpdateSettings)
                                 }
                             )
                         }
-                    }
-                }
-            }
-
-            if (!isShiftMode) {
-                item(key = "others_prefs") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            // iOS 走 App Store 更新 → 宿主传 showUpdateSettings=false，入口整个不渲染
-                            CardExpand(visible = showUpdateSettings) {
-                                SettingsEntryRow(
-                                    title = SettingsStr.updateSettings(),
-                                    icon = { UpdateSettingsIcon() },
-                                    selected = selectedRoute == AppRoute.UpdateSettings,
-                                    onClick = {
-                                        FeatureLog.update("open")
-                                        openRoute(AppRoute.UpdateSettings)
-                                    }
-                                )
-                            }
-                            SettingsEntryRow(
-                                title = SettingsStr.aboutApp(),
-                                icon = { AboutAppIcon() },
-                                selected = selectedRoute == AppRoute.About,
-                                onClick = {
-                                    FeatureLog.about("open")
-                                    openRoute(AppRoute.About)
-                                }
-                            )
-                            SettingsEntryRow(
-                                title = SettingsStr.destAppreciate(),
-                                icon = { DonateIcon() },
-                                selected = selectedRoute == AppRoute.AppreciateAuthor,
-                                onClick = {
-                                    openRoute(AppRoute.AppreciateAuthor)
-                                }
-                            )
-                        }
-                    }
-                }
-                item(key = "community") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
                         SettingsEntryRow(
-                            title = SettingsStr.destCommunication(),
-                            icon = { CommunicationIcon() },
-                            selected = selectedRoute == AppRoute.Communication,
+                            title = SettingsStr.aboutApp(),
+                            icon = { AboutAppIcon() },
+                            selected = selectedRoute == AppRoute.About,
                             onClick = {
-                                openRoute(AppRoute.Communication)
+                                FeatureLog.about("open")
+                                openRoute(AppRoute.About)
                             }
                         )
                     }

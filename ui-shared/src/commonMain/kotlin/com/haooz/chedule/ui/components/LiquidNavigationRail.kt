@@ -26,7 +26,6 @@ fun LiquidNavigationRail(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
     backdrop: GlassBackdrop,
-    isShiftMode: Boolean,
     /** 屏幕圆角（px）；宿主从统一入口注入 */
     screenCornerRadiusPx: Float = 0f,
     modifier: Modifier = Modifier,
@@ -34,48 +33,33 @@ fun LiquidNavigationRail(
     showBackToNow: Boolean = false,
     onBackToNow: () -> Unit = {},
 ) {
-    val items = remember(isShiftMode) {
-        if (isShiftMode) {
-            listOf(
-                TabletNavItem(
-                    icon = NexioIcons.Months,
-                    label = ChromeStr.shiftSchedule(),
-                    inTopBar = true,
-                ),
-                TabletNavItem(
-                    icon = NexioIcons.Demibold.Settings,
-                    label = CommonStr.settings(),
-                    inTopBar = true,
-                ),
-            )
-        } else {
-            listOf(
-                TabletNavItem(
-                    icon = NexioIcons.Album,
-                    label = CommonStr.today(),
-                    inTopBar = true,
-                ),
-                TabletNavItem(
-                    icon = NexioIcons.Months,
-                    label = ChromeStr.schedule(),
-                    inTopBar = true,
-                ),
-                TabletNavItem(
-                    icon = NexioIcons.Demibold.Settings,
-                    label = CommonStr.settings(),
-                    inTopBar = true,
-                ),
-                TabletNavItem(
-                    icon = NexioIcons.Backup,
-                    label = ChromeStr.courseManage(),
-                    sectionTitle = ChromeStr.dataManagement(),
-                ),
-                TabletNavItem(
-                    icon = NexioIcons.ConvertFile,
-                    label = ChromeStr.switchSchedule(),
-                ),
-            )
-        }
+    val items = remember {
+        listOf(
+            TabletNavItem(
+                icon = NexioIcons.Album,
+                label = CommonStr.today(),
+                inTopBar = true,
+            ),
+            TabletNavItem(
+                icon = NexioIcons.Months,
+                label = ChromeStr.schedule(),
+                inTopBar = true,
+            ),
+            TabletNavItem(
+                icon = NexioIcons.Demibold.Settings,
+                label = CommonStr.settings(),
+                inTopBar = true,
+            ),
+            TabletNavItem(
+                icon = NexioIcons.Backup,
+                label = ChromeStr.courseManage(),
+                sectionTitle = ChromeStr.dataManagement(),
+            ),
+            TabletNavItem(
+                icon = NexioIcons.ConvertFile,
+                label = ChromeStr.switchSchedule(),
+            ),
+        )
     }
 
     LaunchedEffect(TabletNavSideState.expanded) {

@@ -55,13 +55,7 @@ import com.haooz.chedule.ui.components.WatchSyncController
 import com.haooz.chedule.ui.components.WatchSyncSheet
 import com.haooz.chedule.ui.components.pageTopExtra
 import com.haooz.chedule.ui.components.text.miuix.Text as Text
-import com.haooz.chedule.ui.navigation.AppRoute
-import com.haooz.chedule.ui.navigation.LocalAppRouter
 import com.haooz.chedule.ui.screens.applyScheduleData
-import com.haooz.chedule.ui.screens.applyThirdPartySharePayload
-import com.haooz.chedule.ui.utils.ShareCodeFetchResult
-import com.haooz.chedule.ui.utils.ThirdPartySharePayload
-import com.haooz.chedule.ui.utils.ThirdPartyShareSource
 import com.haooz.chedule.ui.utils.buildShareScheduleMap
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
@@ -108,29 +102,16 @@ fun BackupAndMigrationScreen(
     settingsViewModel: SettingsViewModel = settingsViewModel(),
     liquidGlassBackdrop: com.haooz.softglass.backdrop.GlassBackdrop? = null,
     mode: ScheduleDataManageMode = ScheduleDataManageMode.Import,
-    /** pad 设置右栏：导入页去掉「导入方式」，并把口令/文件拆成两个小标题 */
-    compactImport: Boolean = false,
     /** 内容顶部额外留出的高度。 */
     topExtra: Dp = 0.dp,
     /** 课表文件的选文件 / 另存为能力（Android 注入 `AndroidScheduleFileController`；桌面/iOS 用 [NoopScheduleFileController]）。 */
     scheduleFileController: ScheduleFileController = NoopScheduleFileController,
-    /** 分享口令取回（Android 专有，宿主注入）；不注入时按「取回失败」处理。 */
-    onFetchShareCode: suspend (code: String) -> Result<ShareCodeFetchResult> =
-        { Result.failure(IllegalStateException(BackupStr.platformNotSupportedShareCodeImport())) },
-    /** 第三方（WakeUp / 星链）口令抓取（Android 专有，宿主注入）。 */
-    onImportThirdParty: suspend (source: ThirdPartyShareSource, code: String)
-        -> Result<ThirdPartySharePayload> =
-        { source, _ -> Result.failure(IllegalStateException(BackupStr.platformNotSupportedN(source.displayName))) },
-    /** 口令分享导出（上传 + 出图 + 系统分享，Android 专有，宿主注入）。 */
-    onShareSchedule: (scheduleName: String, onSharingChanged: (Boolean) -> Unit) -> Unit = { _, _ -> },
     /** 导出到手环（Android 专有；未连接/不支持时返回 null） */
     onExportToWearable: suspend (scheduleName: String) -> String? = { null },
     /** 导出到手表（蓝牙）：扫描 + 分片推送，宿主注入；未注入的平台走占位实现 */
     watchSyncController: WatchSyncController = NoopWatchSyncController,
     /** 同步到系统日历（Android 专有；未实现的平台保持默认值 → 点按只提示不支持） */
     onSyncToCalendar: suspend (scheduleName: String) -> CalendarSyncResult = { CalendarSyncResult.Unsupported },
-    /** 是否展示「口令分享导出」（需要出图 + 系统分享能力）。 */
-    showShareCodeExport: Boolean = true,
     /** 是否展示「同步到日历」（需要系统日历写入能力）。 */
     showCalendarSync: Boolean = true,
     /** 是否展示「导出到手环」（Android 专有推送通道）。 */
@@ -152,25 +133,11 @@ fun BackupAndMigrationScreen(
     var showImportConfirmDialog by remember { mutableStateOf(false) }
     var pendingImportData by remember { mutableStateOf<Map<String, Any>?>(null) }
     var pendingImportScheduleName by remember { mutableStateOf("") }
-    var showShareCodeDialog by remember { mutableStateOf(false) }
-    var shareCodeInput by remember { mutableStateOf("") }
-    var isImportingShareCode by remember { mutableStateOf(false) }
-
-    // WakeUp / 星链：课表导入页直接输入口令导入
-    // 弹窗始终挂载、靠 show 驱动，避免 if/let 卸载导致关闭无退出动画
-    var showThirdPartyCodeDialog by remember { mutableStateOf(false) }
-    var thirdPartySource by remember { mutableStateOf(ThirdPartyShareSource.WakeUp) }
-    var thirdPartyCodeInput by remember { mutableStateOf("") }
-    var isImportingThirdParty by remember { mutableStateOf(false) }
-    var pendingThirdPartyPayload by remember { mutableStateOf<ThirdPartySharePayload?>(null) }
-    var showThirdPartyConfirmDialog by remember { mutableStateOf(false) }
 
     val scheduleNames by scheduleViewModel.scheduleNames.collectAsState()
     val currentScheduleName by scheduleViewModel.currentScheduleName.collectAsState()
     var selectedExportSchedule by remember { mutableStateOf(currentScheduleName) }
 
-    var showShareExportConfirmDialog by remember { mutableStateOf(false) }
-    var isSharingExport by remember { mutableStateOf(false) }
     // 导出到手表：面板常驻挂载（靠 show 驱动），发送途中切走也不会中断传输
     var showWatchSyncSheet by remember { mutableStateOf(false) }
 
@@ -239,147 +206,12 @@ fun BackupAndMigrationScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (mode == ScheduleDataManageMode.Import && !compactImport) {
-                item {
-                    SmallTitle(
-                        text = BackupStr.importMethods(),
-                    )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            // LocalAppRouter.current 是 @Composable 调用，必须在组合层取
-                            val aiImportRouter = LocalAppRouter.current
-                            ArrowPreference(
-                                title = BackupStr.aiTextImport(),
-                                summary = BackupStr.aiTextImportSummary(),
-                                onClick = {
-                                    aiImportRouter.navigate(AppRoute.AiImport)
-                                }
-                            )
-                            ArrowPreference(
-                                title = BackupStr.educationalImport(),
-                                summary = BackupStr.educationalImportSummary(),
-                                onClick = {
-                                    // 走路由，不再 startActivity
-                                    aiImportRouter.navigate(AppRoute.EducationalImport)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (mode == ScheduleDataManageMode.Import && compactImport) {
-                // pad：口令
-                item {
-                    SmallTitle(
-                        text = BackupStr.shareCodeSection(),
-                    )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            ArrowPreference(
-                                title = BackupStr.shareCodeImport(),
-                                summary = BackupStr.shareCodeImportSummary(),
-                                holdDownState = showShareCodeDialog,
-                                onClick = {
-                                    shareCodeInput = ""
-                                    showShareCodeDialog = true
-                                }
-                            )
-                            ArrowPreference(
-                                title = BackupStr.wakeUpCodeImport(),
-                                summary = BackupStr.wakeUpCodeImportSummary(),
-                                holdDownState = showThirdPartyCodeDialog && thirdPartySource == ThirdPartyShareSource.WakeUp,
-                                onClick = {
-                                    thirdPartySource = ThirdPartyShareSource.WakeUp
-                                    thirdPartyCodeInput = ""
-                                    showThirdPartyCodeDialog = true
-                                }
-                            )
-                            ArrowPreference(
-                                title = BackupStr.starLinkCodeImport(),
-                                summary = BackupStr.starLinkCodeImportSummary(),
-                                holdDownState = showThirdPartyCodeDialog && thirdPartySource == ThirdPartyShareSource.StarLink,
-                                onClick = {
-                                    thirdPartySource = ThirdPartyShareSource.StarLink
-                                    thirdPartyCodeInput = ""
-                                    showThirdPartyCodeDialog = true
-                                }
-                            )
-                        }
-                    }
-                }
+            if (mode == ScheduleDataManageMode.Import) {
                 // pad：文件
                 item {
                     SmallTitle(
                         text = BackupStr.fileSection(),
                     )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            ArrowPreference(
-                                title = BackupStr.jsonFileImport(),
-                                summary = BackupStr.jsonFileImportSummary(),
-                                onClick = { pickJsonFile() }
-                            )
-                            ArrowPreference(
-                                title = BackupStr.icsFileImport(),
-                                summary = BackupStr.icsFileImportSummary(),
-                                onClick = { pickIcsFile() }
-                            )
-                        }
-                    }
-                }
-            } else if (mode == ScheduleDataManageMode.Import) {
-                item {
-                    SmallTitle(
-                        text = BackupStr.fileAndCodeSection(),
-                    )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            ArrowPreference(
-                                title = BackupStr.shareCodeImport(),
-                                summary = BackupStr.shareCodeImportSummary(),
-                                holdDownState = showShareCodeDialog,
-                                onClick = {
-                                    shareCodeInput = ""
-                                    showShareCodeDialog = true
-                                }
-                            )
-                            ArrowPreference(
-                                title = BackupStr.wakeUpCodeImport(),
-                                summary = BackupStr.wakeUpCodeImportSummary(),
-                                holdDownState = showThirdPartyCodeDialog && thirdPartySource == ThirdPartyShareSource.WakeUp,
-                                onClick = {
-                                    thirdPartySource = ThirdPartyShareSource.WakeUp
-                                    thirdPartyCodeInput = ""
-                                    showThirdPartyCodeDialog = true
-                                }
-                            )
-                            ArrowPreference(
-                                title = BackupStr.starLinkCodeImport(),
-                                summary = BackupStr.starLinkCodeImportSummary(),
-                                holdDownState = showThirdPartyCodeDialog && thirdPartySource == ThirdPartyShareSource.StarLink,
-                                onClick = {
-                                    thirdPartySource = ThirdPartyShareSource.StarLink
-                                    thirdPartyCodeInput = ""
-                                    showThirdPartyCodeDialog = true
-                                }
-                            )
-                        }
-                    }
-                }
-                item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = PaddingValues(0.dp)
@@ -479,20 +311,6 @@ fun BackupAndMigrationScreen(
                                     }
                                 }
                             )
-                            if (showShareCodeExport) {
-                                ArrowPreference(
-                                    title = BackupStr.shareCodeExport(),
-                                    summary = BackupStr.shareCodeExportSummary(),
-                                    holdDownState = showShareExportConfirmDialog,
-                                    onClick = {
-                                        if (selectedExportSchedule.isBlank()) {
-                                            showToast(BackupStr.selectScheduleToShareFirst())
-                                        } else if (!isSharingExport) {
-                                            showShareExportConfirmDialog = true
-                                        }
-                                    }
-                                )
-                            }
                         }
                     }
                 }
@@ -608,245 +426,6 @@ fun BackupAndMigrationScreen(
     )
 
     // 始终挂载、靠 show 驱动：避免 if 卸载导致关闭无退出动画
-    OverlayDialog(
-        title = BackupStr.shareCodeExport(),
-        summary = BackupStr.shareExportConfirmSummaryN(selectedExportSchedule),
-        show = showShareExportConfirmDialog,
-        liquidGlassBackdrop = liquidGlassBackdrop,
-        onDismissRequest = {
-            if (!isSharingExport) {
-                showShareExportConfirmDialog = false
-            }
-        }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            FlatTextButton(
-                text = CommonStr.cancel(),
-                onClick = {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                    showShareExportConfirmDialog = false
-                },
-                modifier = Modifier.weight(1f)
-            )
-            FlatTextButton(
-                text = if (isSharingExport) BackupStr.sharing() else BackupStr.confirmShare(),
-                onClick = {
-                    if (isSharingExport) return@FlatTextButton
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                    val name = selectedExportSchedule
-                    showShareExportConfirmDialog = false
-                    // 上传 + 出图 + 系统分享全是 Android 专有能力，宿主注入
-                    onShareSchedule(name) { isSharingExport = it }
-                },
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-
-    OverlayDialog(
-        title = BackupStr.shareCodeImportTitle(),
-        summary = BackupStr.shareCodeDialogSummary(),
-        show = showShareCodeDialog,
-        liquidGlassBackdrop = liquidGlassBackdrop,
-        onDismissRequest = {
-            if (!isImportingShareCode) {
-                showShareCodeDialog = false
-                shareCodeInput = ""
-            }
-        }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            TextField(
-                value = shareCodeInput,
-                onValueChange = { shareCodeInput = it },
-                label = BackupStr.shareCodeLabel(),
-                modifier = Modifier.fillMaxWidth(),
-                requestFocus = showShareCodeDialog
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                FlatTextButton(
-                    text = CommonStr.cancel(),
-                    onClick = {
-                        if (!isImportingShareCode) {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            showShareCodeDialog = false
-                            shareCodeInput = ""
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                FlatTextButton(
-                    text = if (isImportingShareCode) BackupStr.importing() else BackupStr.fetchSchedule(),
-                    onClick = {
-                        if (isImportingShareCode) return@FlatTextButton
-                        val code = shareCodeInput.trim()
-                        if (code.isBlank()) {
-                            showToast(BackupStr.enterShareCode())
-                            return@FlatTextButton
-                        }
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                        isImportingShareCode = true
-                        scope.launch {
-                            try {
-                                onFetchShareCode(code).fold(
-                                    onSuccess = { fetched ->
-                                        showShareCodeDialog = false
-                                        shareCodeInput = ""
-                                        pendingImportData = fetched.scheduleData
-                                        pendingImportScheduleName = fetched.scheduleName
-                                        showImportConfirmDialog = true
-                                    },
-                                    onFailure = { e ->
-                                        showToast(e.message ?: BackupStr.shareCodeNotFound())
-                                    }
-                                )
-                            } finally {
-                                isImportingShareCode = false
-                            }
-                        }
-                    },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-
-    // WakeUp / 星链口令输入（始终挂载，靠 show 驱动退出动画）
-    OverlayDialog(
-        title = thirdPartySource.displayName,
-        summary = BackupStr.thirdPartyCodeSummaryN(thirdPartySource.inputLabel),
-        show = showThirdPartyCodeDialog,
-        liquidGlassBackdrop = liquidGlassBackdrop,
-        onDismissRequest = {
-            if (!isImportingThirdParty) {
-                showThirdPartyCodeDialog = false
-                thirdPartyCodeInput = ""
-            }
-        }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            TextField(
-                value = thirdPartyCodeInput,
-                onValueChange = { thirdPartyCodeInput = it },
-                label = thirdPartySource.inputLabel,
-                modifier = Modifier.fillMaxWidth(),
-                requestFocus = showThirdPartyCodeDialog
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                FlatTextButton(
-                    text = CommonStr.cancel(),
-                    onClick = {
-                        if (!isImportingThirdParty) {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            showThirdPartyCodeDialog = false
-                            thirdPartyCodeInput = ""
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                FlatTextButton(
-                    text = if (isImportingThirdParty) BackupStr.importing() else BackupStr.fetchSchedule(),
-                    onClick = {
-                        if (isImportingThirdParty) return@FlatTextButton
-                        val source = thirdPartySource
-                        val code = thirdPartyCodeInput.trim()
-                        if (code.isBlank()) {
-                            showToast(BackupStr.enterInputN(source.inputLabel))
-                            return@FlatTextButton
-                        }
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                        isImportingThirdParty = true
-                        scope.launch {
-                            try {
-                                onImportThirdParty(source, code).fold(
-                                    onSuccess = { payload ->
-                                        showThirdPartyCodeDialog = false
-                                        thirdPartyCodeInput = ""
-                                        pendingThirdPartyPayload = payload
-                                        pendingImportScheduleName = when (payload.source) {
-                                            ThirdPartyShareSource.WakeUp -> BackupStr.wakeUpImportedName()
-                                            ThirdPartyShareSource.StarLink -> BackupStr.starLinkImportedName()
-                                        }
-                                        showThirdPartyConfirmDialog = true
-                                    },
-                                    onFailure = { e ->
-                                        showToast(e.message ?: BackupStr.thirdPartyCodeInvalid(), longDuration = true)
-                                    }
-                                )
-                            } finally {
-                                isImportingThirdParty = false
-                            }
-                        }
-                    },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-
-    // WakeUp / 星链：确认课表名后导入（始终挂载，退出动画期间保留文案）
-    val thirdPartyConfirmSourceName = pendingThirdPartyPayload?.source?.displayName.orEmpty()
-    val thirdPartyConfirmCourseCount = pendingThirdPartyPayload?.courseCount ?: 0
-    // WakeUp / 星链：确认课表名后导入。与「文件 / 口令导入」共用同一个确认弹窗，
-    // 撞名时同样能选覆盖 —— 以前这里也是撞名即失败。
-    ScheduleImportConfirmDialog(
-        show = showThirdPartyConfirmDialog,
-        scheduleName = pendingImportScheduleName,
-        onScheduleNameChange = { pendingImportScheduleName = it },
-        existingNames = scheduleNames,
-        liquidGlassBackdrop = liquidGlassBackdrop,
-        newScheduleSummary = {
-            if (thirdPartyConfirmSourceName.isEmpty()) {
-                BackupStr.importCreatesNewSchedule()
-            } else {
-                BackupStr.thirdPartyConfirmSummaryN(thirdPartyConfirmSourceName, thirdPartyConfirmCourseCount)
-            }
-        },
-        onDismiss = {
-            if (!isImportingThirdParty) {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                showThirdPartyConfirmDialog = false
-            }
-        },
-        onConfirm = { name, overwrite ->
-            pendingThirdPartyPayload?.let { payload ->
-                val (_, message) = applyThirdPartySharePayload(
-                    courseViewModel = courseViewModel,
-                    scheduleViewModel = scheduleViewModel,
-                    settingsViewModel = settingsViewModel,
-                    scheduleName = name,
-                    payload = payload,
-                    overwriteExisting = overwrite,
-                )
-                showToast(message, longDuration = true)
-            }
-            showThirdPartyConfirmDialog = false
-        }
-    )
 }
 
 private fun buildExportJson(scheduleName: String): String? {

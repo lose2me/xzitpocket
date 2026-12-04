@@ -374,7 +374,7 @@ object IosCourseNotifier {
      */
     fun ensureAuthorization(onResult: (Boolean) -> Unit) {
         // 主线程收口：Swift 的回包在主线程清空 pendingAuthorization，而 reschedule()
-        // 可能从 IO 线程进来（WebDAV / 本地全量恢复的 onHolidayDataChanged 就在
+        // 可能从 IO 线程进来（本地全量恢复的 onHolidayDataChanged 就在
         // ioDispatcher 上调用），不收口就是普通 ArrayList 的并发读写
         if (!NSThread.currentThread.isMainThread) {
             dispatch_async(dispatch_get_main_queue()) { ensureAuthorization(onResult) }

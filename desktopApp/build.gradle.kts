@@ -70,7 +70,7 @@ kotlin {
         jvmMain.dependencies {
             implementation(project(":ui-shared"))
             implementation(project(":core"))
-            implementation(libs.softglass)
+            implementation(project(":softglass"))
             implementation(compose.desktop.currentOs)
             implementation(libs.jna)
             // 桌面端没有 ViewModelStoreOwner，由宿主补齐。

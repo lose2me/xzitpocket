@@ -24,7 +24,6 @@ import com.haooz.nexioui.theme.NexioTheme
 class HostNavigationState {
     var selectedTab by mutableIntStateOf(0)
     var tabCount by mutableIntStateOf(3)
-    var shiftMode by mutableStateOf(false)
     var showsNativeTabBar by mutableStateOf(true)
     var usesVerticalTabTransitions by mutableStateOf(false)
     var isDark by mutableStateOf(false)

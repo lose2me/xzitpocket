@@ -80,7 +80,6 @@ import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.data.model.TimeConfig
 import com.haooz.chedule.data.platform.DiagnosticRecorder
-import com.haooz.chedule.data.platform.FeedbackKind
 import com.haooz.chedule.data.platform.HttpTimeouts
 import com.haooz.chedule.data.platform.NexioLog
 import com.haooz.chedule.data.platform.NoopDiagnosticRecorder
@@ -88,6 +87,7 @@ import com.haooz.chedule.data.platform.NoopReminderController
 import com.haooz.chedule.data.platform.NoopUpdateController
 import com.haooz.chedule.data.platform.ReminderController
 import com.haooz.chedule.data.platform.UpdateController
+import com.haooz.chedule.data.platform.XzitControl
 import com.haooz.chedule.data.platform.createHttpService
 import com.haooz.chedule.data.platform.ioDispatcher
 import com.haooz.chedule.data.platform.showToast
@@ -97,33 +97,18 @@ import com.haooz.chedule.data.util.todayLocalDate
 import com.haooz.chedule.i18n.BackupStr
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
-import com.haooz.chedule.i18n.FeedbackStr
 import com.haooz.chedule.i18n.HolidayStr
-import com.haooz.chedule.i18n.ImportStr
-import com.haooz.chedule.i18n.McpStr
 import com.haooz.chedule.i18n.SettingsStr
 import com.haooz.chedule.i18n.WeatherStr
 import com.haooz.chedule.ui.activities.AboutScreen
-import com.haooz.chedule.ui.activities.eduimport.AiEduImportScreen
-import com.haooz.chedule.ui.activities.eduimport.AiEduUrlEntryScreen
-import com.haooz.chedule.ui.activities.eduimport.AiEduImportHistoryScreen
-import com.haooz.chedule.ui.activities.eduimport.AiEduPreviewScreen
-import com.haooz.chedule.ui.activities.AiImportScreen
-import com.haooz.chedule.ui.activities.AppreciateAuthorScreen
 import com.haooz.chedule.ui.activities.BackupAndMigrationScreen
 import com.haooz.chedule.ui.activities.BackupBottomActionState
 import com.haooz.chedule.ui.activities.BackupCenterScreen
 import com.haooz.chedule.ui.activities.CalendarSyncResult
 import com.haooz.chedule.ui.activities.ChangelogScreen
-import com.haooz.chedule.ui.activities.CommunicationScreen
 import com.haooz.chedule.ui.activities.CourseManageScreen
 import com.haooz.chedule.ui.activities.CourseReminderScreen
 import com.haooz.chedule.ui.activities.CourseTimeSettingsScreen
-import com.haooz.chedule.ui.activities.eduimport.EduImportUpdater
-import com.haooz.chedule.ui.activities.eduimport.EducationalImportScreen
-import com.haooz.chedule.ui.activities.FeedbackHistoryScreen
-import com.haooz.chedule.ui.activities.FeedbackRoadmapScreen
-import com.haooz.chedule.ui.activities.FeedbackScreen
 import com.haooz.chedule.ui.activities.HolidaySettingsScreen
 import com.haooz.chedule.ui.activities.LicenseScreen
 import com.haooz.chedule.ui.activities.PreferenceSettingsScreen
@@ -134,23 +119,15 @@ import com.haooz.chedule.ui.activities.TimeConfigCardBounds
 import com.haooz.chedule.ui.activities.UpdateChangelogMorphLayer
 import com.haooz.chedule.ui.activities.UpdateChangelogOrigin
 import com.haooz.chedule.ui.activities.UpdateHeroChromeState
-import com.haooz.chedule.ui.activities.UpdatePreferencesScreen
 import com.haooz.chedule.ui.activities.UpdateSettingsScreen
-import com.haooz.chedule.ui.activities.WebDavBottomActionState
-import com.haooz.chedule.ui.activities.WebDavSettingsScreen
-import com.haooz.chedule.ui.activities.eduimport.WebImportScreen
 import com.haooz.chedule.ui.activities.WidgetCustomizeOverlay
 import com.haooz.chedule.ui.activities.WidgetCustomizeRequest
 import com.haooz.chedule.ui.activities.WidgetIntroScreen
 import com.haooz.chedule.ui.activities.main.RenderSettingsPane
 import com.haooz.chedule.ui.activities.main.SettingsPaneArgs
-import com.haooz.chedule.ui.activities.rememberFeedbackFormState
 import com.haooz.chedule.ui.activities.weather.SkyPhase
 import com.haooz.chedule.ui.activities.weather.WeatherScreen
 import com.haooz.chedule.ui.activities.weather.skyPhaseOrNow
-import com.haooz.chedule.ui.basic.LiquidGlassDropdownMenu
-import com.haooz.chedule.ui.basic.LiquidGlassDropdownMenuItem
-import com.haooz.chedule.ui.basic.LiquidGlassDropdownShadowPadding
 import com.haooz.nexioui.textbutton.TextButton
 import com.haooz.nexioui.iconbutton.IconButton
 import com.haooz.chedule.ui.basic.ShortcutMenu
@@ -167,9 +144,7 @@ import com.haooz.nexioui.motion.MORPH_EXIT_MILLIS
 import com.haooz.nexioui.motion.MORPH_OPEN_MILLIS
 import com.haooz.nexioui.motion.OobeCubicOutEasing
 import com.haooz.nexioui.motion.OobeQuartOutEasing
-import com.haooz.chedule.ui.screens.AiFeaturesScreen
 import com.haooz.chedule.ui.screens.CourseEditScreen
-import com.haooz.chedule.ui.screens.McpServiceScreen
 import com.haooz.chedule.ui.screens.ScheduleSettingsScreen
 import com.haooz.chedule.ui.activities.setting.LocalTabletSettingsPaneChrome
 import com.haooz.chedule.ui.activities.setting.SettingsSearchHeader
@@ -183,23 +158,15 @@ import com.haooz.chedule.ui.utils.MirroredSnapshotBackdrop
 import com.haooz.chedule.ui.utils.NativeDocumentAction
 import com.haooz.chedule.ui.utils.NativeDocumentActionEffect
 import com.haooz.chedule.ui.utils.NativeDocumentOverlayEffect
-import com.haooz.chedule.ui.utils.ShareCodeFetchResult
-import com.haooz.chedule.ui.utils.ShiftModeRequest
-import com.haooz.chedule.ui.utils.ThirdPartySharePayload
-import com.haooz.chedule.ui.utils.ThirdPartyShareSource
 import com.haooz.chedule.ui.utils.TransitionLayerImage
 import com.haooz.chedule.ui.utils.TransitionLayerSnapshot
 import com.haooz.chedule.ui.utils.freezeSource
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.isIosPlatform
 import com.haooz.chedule.ui.utils.rememberScreenCornerRadiiPx
-import com.haooz.chedule.ui.web.WebHost
-import com.haooz.chedule.ui.web.WebHostConfig
-import com.haooz.chedule.ui.web.WebHostEvents
 import com.haooz.chedule.viewmodel.courseViewModel
 import com.haooz.chedule.viewmodel.scheduleViewModel
 import com.haooz.chedule.viewmodel.settingsViewModel
-import com.haooz.chedule.viewmodel.shiftViewModel
 import com.haooz.chedule.weather.WeatherStore
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
@@ -330,113 +297,6 @@ private fun RefreshTopBarAction(
 }
 
 /**
- * 教务导入路由（学校 / 适配器选择）。
- *
- * @param isInFreeformWindow Android 读 `Activity.isInMultiWindowMode`；桌面/iOS 没有自由窗口概念，传 false。
- */
-@Composable
-fun EducationalImportRoute(
-    router: AppRouter,
-    isInFreeformWindow: Boolean = false,
-) {
-    // 进入页面即触发脚本索引更新（原 EducationalImportActivity.onCreate 时机，7 天节流）
-    LaunchedEffect(Unit) { EduImportUpdater.startUpdateIfNeeded() }
-    val isUpdating by EduImportUpdater.isUpdating.collectAsState()
-    val dataVersion by EduImportUpdater.dataVersion.collectAsState()
-
-    EducationalImportScreen(
-        isInFreeformWindow = isInFreeformWindow,
-        isUpdating = isUpdating,
-        dataVersion = dataVersion,
-        onForceUpdate = { EduImportUpdater.forceUpdate() },
-        onFinish = { router.popBack() },
-        // 用路由自己的 router（不用 LocalAppRouter：iOS 原生文档页容器不 provide 它）
-        onOpenWebImport = { router.navigate(AppRoute.WebImport) },
-        onOpenAiImport = { router.navigate(AppRoute.AiEduUrlEntry) },
-    )
-}
-
-/**
- * AI 教务导入路由：模型自己读页面 / 打接口 / 写适配脚本。
- *
- * 网页宿主与 [WebImportRoute] 同一个契约（[WebHost]），区别是没有现成适配脚本：
- * 脚本由模型现场生成，执行前被沙箱接住，课程一律走本地预览确认。
- */
-@Composable
-fun AiEduImportRoute(
-    router: AppRouter,
-    webHostFactory: @Composable (WebHostConfig, WebHostEvents) -> WebHost,
-) {
-    AiEduImportScreen(
-        webHostFactory = webHostFactory,
-        onBack = { router.popBack() },
-        onOpenPreview = { router.navigate(AppRoute.AiEduPreview) },
-    )
-}
-
-/**
- * AI 教务导入第一步：输入教务网址（平板内嵌右栏，不走全屏）。
- *
- * 确定地址后经 `AiEduUrlHolder` 交给全屏的 [AiEduImportRoute]；
- * 命中本地适配则走现成适配器导入页。
- */
-@Composable
-fun AiEduUrlEntryRoute(router: AppRouter) {
-    AiEduUrlEntryScreen(
-        onBack = { router.popBack() },
-        onOpenHistory = { router.navigate(AppRoute.AiEduImportHistory) },
-        onOpenAdapterImport = { router.navigate(AppRoute.WebImport) },
-        onOpenWeb = { router.navigate(AppRoute.AiEduImport) },
-    )
-}
-
-/**
- * AI 教务导入的课程预览：确认写入后，预览页与 AI 导入页一起收掉。
- *
- * 草稿没有参数通道，经 `AiEduPreviewHolder` 带进来（出栈时清空）。
- */
-@Composable
-fun AiEduPreviewRoute(router: AppRouter) {
-    DocumentPageScaffold(
-        title = ImportStr.aiEduPreviewTitle(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, backdrop ->
-        AiEduPreviewScreen(
-            onImported = {
-                // 先退预览页，再退 AI 导入页
-                router.popBack()
-                router.popBack()
-            },
-            scrollBehavior = scrollBehavior,
-            liquidGlassBackdrop = backdrop,
-        )
-    }
-}
-
-/** AI 教务导入历史：AI 写过的每一版脚本。 */
-@Composable
-fun AiEduImportHistoryRoute(router: AppRouter) {
-    DocumentRoute(title = ImportStr.aiEduHistoryTitle(), router = router) { scrollBehavior ->
-        AiEduImportHistoryScreen(scrollBehavior = scrollBehavior)
-    }
-}
-
-/**
- * 网页导入路由：教务导入第二步，独立一层从右侧推入（返回先回学校选择页）。
- * 选中项由 `EduImportSelection` 带入。
- */
-@Composable
-fun WebImportRoute(
-    router: AppRouter,
-    webHostFactory: @Composable (WebHostConfig, WebHostEvents) -> WebHost,
-) {
-    WebImportScreen(
-        webHostFactory = webHostFactory,
-        onFinish = { router.popBack() },
-    )
-}
-
-/**
  * 关于页路由。版本号 / 应用名 / 应用图标 / 退出应用四个平台值全部参数注入。
  *
  * Android 从 `packageManager` / `Activity.finishAffinity()` 取，iOS 从 `NSBundle` 取，桌面给常量。
@@ -498,139 +358,6 @@ fun LicenseRoute(router: AppRouter) {
 fun PrivacyPolicyRoute(router: AppRouter) {
     DocumentRoute(title = ChromeStr.privacyPolicy(), router = router) { scrollBehavior ->
         PrivacyPolicyScreen(scrollBehavior = scrollBehavior)
-    }
-}
-
-/** 问题反馈路由。 */
-@Composable
-fun CommunicationRoute(router: AppRouter) {
-    DocumentPageScaffold(title = ChromeStr.communityFeedback(), onBack = { router.popBack() }) { scrollBehavior, _ ->
-        CommunicationScreen(
-            scrollBehavior = scrollBehavior,
-            onOpenFeedback = { router.navigate(AppRoute.Feedback) },
-            onOpenRoadmap = { router.navigate(AppRoute.FeedbackRoadmap) },
-        )
-    }
-}
-
-/** 应用内反馈路由。 */
-@Composable
-fun FeedbackRoute(router: AppRouter) {
-    val state = rememberFeedbackFormState()
-    val scope = rememberCoroutineScope()
-    val hapticFeedback = LocalHapticFeedback.current
-
-    DocumentPageScaffold(
-        title = FeedbackStr.title(),
-        onBack = { router.popBack() },
-        // 类型选择挂在标题下方：顶栏下方的兄弟层，随大标题高度变化上移
-        headerOverlay = { backdrop, scrollBehavior ->
-            if (state.submittedId == null) {
-                SegmentedControl(
-                    options = listOf(FeedbackStr.typeBug(), FeedbackStr.typeFeature()),
-                    selectedIndex = state.kind.ordinal,
-                    onSelect = { i -> state.kind = if (i == 0) FeedbackKind.Bug else FeedbackKind.Feature },
-                    backdrop = backdrop,
-                    surfaceAlpha = LocalTopBarMaterial.current?.alpha?.invoke() ?: 1f,
-                    modifier = segmentControlModifier(),
-                )
-            }
-        },
-        overlay = { backdrop ->
-            // 成功态由页面内的卡片给出口，底部不再压一个提交按钮
-            if (state.submittedId == null) {
-                BottomActionButton(
-                    text = if (state.submitting) FeedbackStr.submitting() else FeedbackStr.submit(),
-                    enabled = state.canSubmit,
-                    backdrop = backdrop,
-                    onClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        if (state.validateEmail()) {
-                            scope.launch {
-                                state.submit().onFailure { error ->
-                                    showToast(error.message ?: FeedbackStr.loadFailed())
-                                }
-                            }
-                        }
-                    },
-                )
-            }
-        },
-    ) { scrollBehavior, _ ->
-        FeedbackScreen(
-            state = state,
-            scrollBehavior = scrollBehavior,
-            onOpenHistory = { router.navigate(AppRoute.FeedbackHistory) },
-            onOpenRoadmap = { router.navigate(AppRoute.FeedbackRoadmap) },
-            // 头部控件占掉的高度 + 间距
-            topExtra = 64.dp,
-        )
-    }
-}
-
-/** 我的反馈路由。 */
-@Composable
-fun FeedbackHistoryRoute(router: AppRouter) {
-    DocumentPageScaffold(
-        title = FeedbackStr.historyTitle(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, backdrop ->
-        FeedbackHistoryScreen(
-            scrollBehavior = scrollBehavior,
-            onWriteFeedback = { router.navigate(AppRoute.Feedback) },
-            // 确认弹窗要接材质，需要页面采样层
-            liquidGlassBackdrop = backdrop,
-        )
-    }
-}
-
-/** 开发进度路由。 */
-@Composable
-fun FeedbackRoadmapRoute(router: AppRouter) {
-    var roadmapFilter by remember { mutableStateOf<FeedbackKind?>(null) }
-
-    DocumentPageScaffold(
-        title = FeedbackStr.roadmapTitle(),
-        onBack = { router.popBack() },
-        headerOverlay = { backdrop, scrollBehavior ->
-            SegmentedControl(
-                // 0 = 全部，1 = 新功能，2 = Bug 修复
-                options = listOf(
-                    FeedbackStr.filterAll(),
-                    FeedbackStr.filterFeature(),
-                    FeedbackStr.filterBug(),
-                ),
-                selectedIndex = when (roadmapFilter) {
-                    null -> 0
-                    FeedbackKind.Feature -> 1
-                    FeedbackKind.Bug -> 2
-                },
-                onSelect = { i ->
-                    roadmapFilter = when (i) {
-                        0 -> null
-                        1 -> FeedbackKind.Feature
-                        else -> FeedbackKind.Bug
-                    }
-                },
-                backdrop = backdrop,
-                surfaceAlpha = LocalTopBarMaterial.current?.alpha?.invoke() ?: 1f,
-                modifier = segmentControlModifier(),
-            )
-        },
-    ) { scrollBehavior, _ ->
-        FeedbackRoadmapScreen(
-            scrollBehavior = scrollBehavior,
-            filter = roadmapFilter,
-            topExtra = 64.dp,
-        )
-    }
-}
-
-/** 捐赠支持路由。 */
-@Composable
-fun AppreciateAuthorRoute(router: AppRouter) {
-    DocumentRoute(title = ChromeStr.donate(), router = router) { scrollBehavior ->
-        AppreciateAuthorScreen(scrollBehavior = scrollBehavior)
     }
 }
 
@@ -714,10 +441,7 @@ fun SettingsRoute(
     /** 覆盖返回动作：morph 浮层里返回要缩回按钮，不能直接出路由栈。 */
     onBack: (() -> Unit)? = null,
 ) {
-    val shiftViewModel = shiftViewModel()
     val settingsViewModel = settingsViewModel()
-    // 本页可能从普通模式进、也可能从排班模式进，状态直接读 VM
-    val isShiftMode by shiftViewModel.isShiftMode.collectAsState()
     // 设置页始终跟应用主题、不被壁纸锁深色。主题必须包住整个 DocumentPageScaffold：
     // 顶栏材质、玻璃返回按钮、页面底色都在脚手架里取色，包在内容层里会继续用外层主题。
     val settingsThemeColors =
@@ -734,12 +458,12 @@ fun SettingsRoute(
             DocumentPageScaffold(
                 title = CommonStr.settings(),
                 onBack = { onBack?.invoke() ?: router.popBack() },
-                // 主题 / 排班模式 / 搜索态 / 设置值任一变才重录；null 会每帧录整页
-                recordKey = remember(settingsVersion, settingsDark, isShiftMode, searchState.query, searchState.expanded) {
-                    listOf(settingsVersion, settingsDark, isShiftMode, searchState.query, searchState.expanded)
+                // 主题 / 搜索态 / 设置值任一变才重录；null 会每帧录整页
+                recordKey = remember(settingsVersion, settingsDark, searchState.query, searchState.expanded) {
+                    listOf(settingsVersion, settingsDark, searchState.query, searchState.expanded)
                 },
                 mustRecord = remember(settingsListState) { { settingsListState.isScrollInProgress } },
-                headerOverlay = if (isShiftMode) null else { backdrop, _ ->
+                headerOverlay = { backdrop, _ ->
                     SettingsSearchHeader(state = searchState, backdrop = backdrop)
                 },
             ) { scrollBehavior, backdrop ->
@@ -749,18 +473,8 @@ fun SettingsRoute(
                         viewModel = courseViewModel(),
                         scheduleViewModel = scheduleViewModel(),
                         settingsViewModel = settingsViewModel,
-                        shiftViewModel = shiftViewModel,
-                        isShiftMode = isShiftMode,
                         settingsListState = settingsListState,
                         // loading 转场与 pager 重排只能由主界面执行，这里只投递请求并退回主界面
-                        onExitShiftMode = {
-                            ShiftModeRequest.exit()
-                            router.popBack()
-                        },
-                        onEnterShiftMode = {
-                            ShiftModeRequest.enter()
-                            router.popBack()
-                        },
                         navBarStyle = "standard",
                         settingsScrollBehavior = scrollBehavior,
                         liquidGlassBackdrop = backdrop,
@@ -986,22 +700,6 @@ fun UpdateSettingsRoute(
             }
         },
     )
-    // 右上角「更多」+ 玻璃下拉。触发器由组件自己画（收起态那颗圆），这里只维护开合状态。
-    var moreOpen by remember { mutableStateOf(false) }
-    val moreFraction = remember { Animatable(0f) }
-    val moreSlotTopPx = remember { mutableFloatStateOf(0f) }
-    val moreSlotRightPx = remember { mutableFloatStateOf(0f) }
-    // 浮层自己的位置也要记：占位槽和浮层都在页面里，页面入场滑动时两者一起平移，
-    // 只有「相对差值」才是稳定的。直接拿槽的 root 坐标当位移，平移会被算两遍。
-    val overlayLeftPx = remember { mutableFloatStateOf(0f) }
-    val overlayTopPx = remember { mutableFloatStateOf(0f) }
-    val overlayWidthPx = remember { mutableFloatStateOf(0f) }
-    val moreMaterialAlpha = remember { mutableFloatStateOf(1f) }
-    val shadowPaddingPx = with(LocalDensity.current) { LiquidGlassDropdownShadowPadding.toPx() }
-    val fallbackAnchorTopPx = with(LocalDensity.current) {
-        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        (if (statusBarTop > 0.dp) statusBarTop - 20.dp else 17.dp).coerceAtLeast(0.dp).toPx()
-    }
     Box(modifier = Modifier.fillMaxSize()) {
         // 翻日志页时的背景：与连贯动画同款做法——整页按需录一层快照，
         // 缩放/模糊的是快照；快照覆盖期间实时页面整块不画，避免缩放重排
@@ -1025,82 +723,6 @@ fun UpdateSettingsRoute(
                 pageBlurDp = { pageBlur.value },
                 chromeBlocked = heroChrome.blocked,
                 onChromeBlockedTap = { heroChrome.dismiss() },
-                endAction = { barAlpha, _, _ ->
-                    SideEffect { moreMaterialAlpha.floatValue = barAlpha }
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .onGloballyPositioned {
-                                val pos = it.positionInRoot()
-                                moreSlotTopPx.floatValue = pos.y
-                                moreSlotRightPx.floatValue = pos.x + it.size.width
-                            }
-                    )
-                },
-                overlay = { backdrop ->
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        if (moreOpen) {
-                            // 点空白收起
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                    ) { moreOpen = false }
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .onGloballyPositioned {
-                                    val pos = it.positionInRoot()
-                                    overlayLeftPx.floatValue = pos.x
-                                    overlayTopPx.floatValue = pos.y
-                                    overlayWidthPx.floatValue = it.size.width.toFloat()
-                                }
-                                .graphicsLayer {
-                                    clip = false
-                                    // 占位槽顶边减掉阴影外扩，才是菜单内容顶边（相对浮层，去掉页面平移）
-                                    val measured = moreSlotTopPx.floatValue - overlayTopPx.floatValue - shadowPaddingPx
-                                    translationY = if (measured > 0f) measured else fallbackAnchorTopPx
-                                }
-                                .offset {
-                                    IntOffset(
-                                        x = (
-                                            moreSlotRightPx.floatValue -
-                                                (overlayLeftPx.floatValue + overlayWidthPx.floatValue)
-                                            ).roundToInt() + LiquidGlassDropdownShadowPadding.roundToPx(),
-                                        y = 0,
-                                    )
-                                },
-                            contentAlignment = Alignment.TopEnd,
-                        ) {
-                            LiquidGlassDropdownMenu(
-                                show = moreOpen,
-                                backdrop = backdrop,
-                                fraction = moreFraction,
-                                onDismiss = { moreOpen = false },
-                                onExpand = {
-                                    // 更新日志卡片翻开期间，更多按钮在这一层（压住顶栏）之上，
-                                    // 顶栏拦截盖不到：这里直接转成「退出卡片」，与点遮罩同义
-                                    if (heroChrome.blocked) heroChrome.dismiss() else moreOpen = true
-                                },
-                                triggerIcon = NexioIcons.More,
-                                triggerContentDescription = CommonStr.more(),
-                                materialAlpha = moreMaterialAlpha.floatValue,
-                            ) {
-                                LiquidGlassDropdownMenuItem(
-                                    text = ChromeStr.updatePreferencesTitle(),
-                                    onClick = {
-                                        moreOpen = false
-                                        router.navigate(AppRoute.UpdatePreferences)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                },
             ) { scrollBehavior, backdrop ->
                 UpdateSettingsScreen(
                     scrollBehavior = scrollBehavior,
@@ -1157,20 +779,6 @@ fun UpdateSettingsRoute(
     }
 }
 
-/** 更新设置路由（更新通道 / 下载源）。 */
-@Composable
-fun UpdatePreferencesRoute(router: AppRouter) {
-    DocumentPageScaffold(
-        title = ChromeStr.updatePreferencesTitle(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, backdrop ->
-        UpdatePreferencesScreen(
-            scrollBehavior = scrollBehavior,
-            liquidGlassBackdrop = backdrop,
-        )
-    }
-}
-
 /** 备份中心路由；本机文件能力由宿主注入，未注入的平台只显示云端记录。 */
 @Composable
 fun BackupCenterRoute(
@@ -1202,29 +810,6 @@ fun BackupCenterRoute(
             backupFileController = backupFileController,
             onHolidayDataChanged = onHolidayDataChanged,
             bottomAction = bottomAction,
-        )
-    }
-}
-
-/**
- * AI 文本导入路由。
- *
- * @param onCopyToClipboard 复制提示词到系统剪切板：Android 用 `ClipboardManager`，iOS 用 `UIPasteboard`，桌面用 `Toolkit`；默认空实现。
- */
-@Composable
-fun AiImportRoute(
-    router: AppRouter,
-    onCopyToClipboard: (String) -> Unit = {},
-) {
-    DocumentPageScaffold(
-        title = ChromeStr.aiImport(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, backdrop ->
-        AiImportScreen(
-            onBack = { router.popBack() },
-            scrollBehavior = scrollBehavior,
-            liquidGlassBackdrop = backdrop,
-            onCopyToClipboard = onCopyToClipboard,
         )
     }
 }
@@ -1263,23 +848,19 @@ fun HolidaySettingsRoute(
         loading = true
         scope.launch {
             try {
-                // 拉取路径不能用会吞错的 parseSourceResponse：空列表同时意味着「今年没有节假日」
-                // 和「响应是坏的」，后者被当成前者就成了「点了更新什么都没发生」。
                 val result = suspendRunCatching {
                     withContext(ioDispatcher) {
-                        val response = http.get(HolidayManager.sourceUrlFor(targetYear))
+                        val response = http.get(XzitControl.CALENDAR_URL)
                         check(response.isSuccessful) { "HTTP ${response.code}" }
-                        HolidayManager.parseSourceResponseOrThrow(response.text)
+                        XzitControl.parseCalendarYear(response.text, targetYear)
                     }
                 }.getOrElse {
                     NexioLog.w("HolidaySettingsRoute", "获取 $targetYear 年节假日失败", it)
                     showToast(HolidayStr.fetchFailed())
                     return@launch
                 }
-                val merged = HolidayManager.mergeApiEntries(targetYear, result)
-                if (targetYear == year) reload()
-                if (merged && result.isNotEmpty()) {
-                    // API 合并同样要重排提醒并刷小部件，不能只改本地 SP
+                if (result != null && HolidayManager.replaceSchoolCalendarYear(result)) {
+                    if (targetYear == year) reload()
                     onHolidayDataChanged()
                 }
             } finally {
@@ -1481,47 +1062,6 @@ fun WidgetIntroRoute(
 }
 
 /**
- * AI 功能路由：免费额度、自带服务商设置与各功能入口。
- */
-@Composable
-fun AiFeaturesRoute(router: AppRouter) {
-    DocumentPageScaffold(
-        title = SettingsStr.aiFeatures(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, backdrop ->
-        AiFeaturesScreen(
-            scrollBehavior = scrollBehavior,
-            liquidGlassBackdrop = backdrop,
-            onOpenMcp = { router.navigate(AppRoute.McpService) },
-            onOpenReminder = { router.navigate(AppRoute.CourseReminder) },
-            onOpenEduImport = { router.navigate(AppRoute.AiEduUrlEntry) },
-            onOpenTextImport = { router.navigate(AppRoute.AiImport) },
-        )
-    }
-}
-
-/**
- * MCP 服务路由：本地服务开关、地址与接入说明。
- *
- * @param onCopyToClipboard 复制服务器地址；各端注入系统剪切板实现，默认空实现。
- */
-@Composable
-fun McpServiceRoute(
-    router: AppRouter,
-    onCopyToClipboard: (String) -> Unit = {},
-) {
-    DocumentPageScaffold(
-        title = McpStr.title(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, _ ->
-        McpServiceScreen(
-            scrollBehavior = scrollBehavior,
-            onCopyToClipboard = onCopyToClipboard,
-        )
-    }
-}
-
-/**
  * 课程提醒路由。
  *
  * @param reminderController Android 注入 `AndroidReminderController(context)`（闹钟 / 电池优化 / 权限 / 系统设置页跳转）；桌面/iOS 用 [NoopReminderController]。
@@ -1559,64 +1099,6 @@ fun CourseReminderRoute(
     }
 }
 
-/** WebDAV 配置路由：服务器参数、连接测试，以及底部「立即恢复」最新云端备份。 */
-@Composable
-fun WebDavSettingsRoute(
-    router: AppRouter,
-    backupFileController: BackupFileController = NoopBackupFileController,
-    onHolidayDataChanged: () -> Unit = {},
-) {
-    var connected by remember { mutableStateOf(false) }
-    var onTestConnection by remember { mutableStateOf({}) }
-    // 「立即恢复」画在页面外的浮层上（玻璃要折射页面内容），状态由页面写入
-    val bottomAction = remember { WebDavBottomActionState() }
-    val hapticFeedback = LocalHapticFeedback.current
-
-    NativeDocumentActionEffect(NativeDocumentAction(
-        symbol = if (connected) "checkmark" else "play.fill",
-        label = if (connected) ChromeStr.connected() else ChromeStr.testConnection(),
-        successful = connected,
-        onClick = { onTestConnection() },
-    ))
-
-    DocumentPageScaffold(
-        title = ChromeStr.webdavBackup(),
-        onBack = { router.popBack() },
-        endAction = { backdropAlpha, shadowAlpha, backdrop ->
-            IconButton(
-                onClick = { onTestConnection() },
-                backdrop = backdrop,
-                icon = if (connected) NexioIcons.Ok else NexioIcons.Play,
-                contentDescription = if (connected) ChromeStr.connected() else ChromeStr.testConnection(),
-                backdropAlpha = backdropAlpha,
-                shadowAlpha = shadowAlpha,
-                iconOffset = if (!connected) DpOffset(x = 2.dp, y = 0.dp) else DpOffset.Zero,
-                iconTint = if (connected) Color(0xFF4CAF50) else Color.Unspecified,
-            )
-        },
-        overlay = { backdrop ->
-            BottomActionButton(
-                text = bottomAction.busy ?: BackupStr.restoreNow(),
-                enabled = bottomAction.enabled,
-                backdrop = backdrop,
-                onClick = {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                    bottomAction.onClick?.invoke()
-                },
-            )
-        },
-    ) { scrollBehavior, _ ->
-        WebDavSettingsScreen(
-            scrollBehavior = scrollBehavior,
-            onConnectedChange = { connected = it },
-            onTestConnectionReady = { onTestConnection = it },
-            onHolidayDataChanged = onHolidayDataChanged,
-            bottomAction = bottomAction,
-            backupFileController = backupFileController,
-        )
-    }
-}
-
 /**
  * 课表导入 / 导出（共用 [BackupAndMigrationScreen]，只差 [mode]）。
  *
@@ -1633,16 +1115,9 @@ fun BackupAndMigrationRoute(
     switchableModes: List<ScheduleDataManageMode> = emptyList(),
     scheduleFileController: ScheduleFileController = NoopScheduleFileController,
     onHolidayDataChanged: () -> Unit = {},
-    onFetchShareCode: suspend (code: String) -> Result<ShareCodeFetchResult> =
-        { Result.failure(IllegalStateException(ChromeStr.platformUnsupported(ChromeStr.shareCodeImport()))) },
-    onImportThirdParty: suspend (source: ThirdPartyShareSource, code: String)
-    -> Result<ThirdPartySharePayload> =
-        { source, _ -> Result.failure(IllegalStateException(ChromeStr.platformUnsupported(source.displayName))) },
-    onShareSchedule: (scheduleName: String, onSharingChanged: (Boolean) -> Unit) -> Unit = { _, _ -> },
     onExportToWearable: suspend (scheduleName: String) -> String? = { null },
     watchSyncController: WatchSyncController = NoopWatchSyncController,
     onSyncToCalendar: suspend (scheduleName: String) -> CalendarSyncResult = { CalendarSyncResult.Unsupported },
-    showShareCodeExport: Boolean = true,
     showCalendarSync: Boolean = true,
     showWearableExport: Boolean = true,
     showWatchExport: Boolean = true,
@@ -1690,13 +1165,9 @@ fun BackupAndMigrationRoute(
                 mode = pageMode,
                 topExtra = topExtra,
                 scheduleFileController = scheduleFileController,
-                onFetchShareCode = onFetchShareCode,
-                onImportThirdParty = onImportThirdParty,
-                onShareSchedule = onShareSchedule,
                 onExportToWearable = onExportToWearable,
                 watchSyncController = watchSyncController,
                 onSyncToCalendar = onSyncToCalendar,
-                showShareCodeExport = showShareCodeExport,
                 showCalendarSync = showCalendarSync,
                 showWearableExport = showWearableExport,
                 showWatchExport = showWatchExport,

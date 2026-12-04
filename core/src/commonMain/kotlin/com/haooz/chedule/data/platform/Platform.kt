@@ -41,7 +41,7 @@ var toastHandler: ((message: String, longDuration: Boolean) -> Unit)? = null
 /**
  * 设备与系统信息。
  *
- * 字段名是上报契约（`StatsReporter` 原样发给服务端），**不许改名**。
+ * 字段用于平台信息和诊断。
  */
 data class DeviceInfo(
     val model: String,
@@ -53,9 +53,3 @@ data class DeviceInfo(
 )
 
 expect fun currentDeviceInfo(): DeviceInfo
-
-/**
- * 平台稳定设备标识（卸载重装后不变）：Android 派生 ANDROID_ID、iOS Keychain UUID、桌面机器码、鸿蒙退化私有文件。
- * 返回空串表示拿不到，调用方不得再生成随机 ID 兜底。
- */
-expect fun stableDeviceId(): String

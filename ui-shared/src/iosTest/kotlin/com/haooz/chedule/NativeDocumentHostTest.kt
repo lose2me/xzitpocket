@@ -18,11 +18,11 @@ class NativeDocumentHostTest {
     @Test
     fun documentNavigationStaysInsideTheNativeStack() {
         val host = IosAppHost()
-        host.router.navigate(AppRoute.EducationalImport)
+        host.router.navigate(AppRoute.ImportExport)
         host.router.navigate(AppRoute.Changelog)
         assertEquals(2, host.nativeRouteIds.size)
         assertEquals(0, host.router.depth)
-        assertEquals("选择学校", host.nativeRouteTitle(host.nativeRouteIds.first()))
+        assertEquals("导入导出", host.nativeRouteTitle(host.nativeRouteIds.first()))
         assertEquals("更新日志", host.nativeRouteTitle(host.nativeRouteIds.last()))
     }
 
@@ -167,19 +167,12 @@ class NativeDocumentHostTest {
             AppRoute.Changelog to "更新日志",
             AppRoute.License to "开源协议",
             AppRoute.PrivacyPolicy to "隐私政策",
-            AppRoute.Communication to "问题反馈",
-            AppRoute.Feedback to "应用内反馈",
-            AppRoute.FeedbackHistory to "我的反馈",
-            AppRoute.FeedbackRoadmap to "开发进度",
-            AppRoute.AppreciateAuthor to "捐赠支持",
             AppRoute.PreferenceSettings to "应用个性化",
             AppRoute.UpdateSettings to "更新",
-            AppRoute.AiImport to "AI 文本导入",
             AppRoute.WidgetIntro to "桌面小部件",
             AppRoute.CourseReminder to "课程提醒",
             AppRoute.HolidaySettings to "节假日与调休",
-            AppRoute.WebDavSettings to "WebDAV 云同步",
-            AppRoute.ScheduleBackup to "备份与同步",
+            AppRoute.ScheduleBackup to "本地备份",
             AppRoute.ImportExport to "导入导出",
             AppRoute.About to "关于应用",
             AppRoute.CourseTimeSettings to "上课时间",
@@ -201,24 +194,13 @@ class NativeDocumentHostTest {
         val host = IosAppHost()
         host.router.navigate(AppRoute.ScheduleBackup)
         val backup = host.nativeRouteIds.single()
-        host.router.navigate(AppRoute.WebDavSettings)
+        host.router.navigate(AppRoute.HolidaySettings)
         assertEquals(2, host.nativeRouteIds.size)
         assertTrue(host.router.popBack())
         assertEquals(listOf(backup), host.nativeRouteIds)
         host.completeNativePop(1)
-        host.router.navigate(AppRoute.WebDavSettings)
+        host.router.navigate(AppRoute.HolidaySettings)
         assertEquals(2, host.nativeRouteIds.size)
-        assertEquals(0, host.router.depth)
-    }
-
-    /** 教务导入也是原生文档：从「课表导入/导出/备份」这些原生页跳进来才不会被上层挡住。 */
-    @Test
-    fun educationalImportIsNativeSoNestedPagesAreReachable() {
-        val host = IosAppHost()
-        assertTrue(AppRoute.EducationalImport.isNativeDocument())
-        host.router.navigate(AppRoute.EducationalImport)
-        assertEquals(1, host.nativeRouteIds.size)
-        assertEquals("选择学校", host.nativeRouteTitle(host.nativeRouteIds.single()))
         assertEquals(0, host.router.depth)
     }
 

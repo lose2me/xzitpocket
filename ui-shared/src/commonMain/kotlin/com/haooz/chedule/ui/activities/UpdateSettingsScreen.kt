@@ -106,8 +106,6 @@ import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.ui.components.DocumentPageScaffold
 import com.haooz.chedule.ui.components.pageTopExtra
 import com.haooz.chedule.ui.components.text.material.Text
-import com.haooz.chedule.ui.data.ChangelogEntry
-import com.haooz.chedule.ui.data.changelogData
 import com.haooz.chedule.ui.glass.ScheduleSoftGlassStyle
 import com.haooz.nexioui.motion.ArcBendAxis
 import com.haooz.nexioui.motion.ArcBendShape
@@ -254,32 +252,6 @@ private fun majorMinorVersion(version: String): String? {
 
 
 /**
- * 版本号去掉前缀与构建号：`1.6.7-1103` / `v1.6.7` → `1.6.7`。
- *
- * 必须带到 patch 位——只按「主.次」匹配的话，1.6.7 和 1.6.8 都会塌成 `1.6`，
- * 点「更新日志」就会拿错版本（比如 1.6.7 的包装机显示 1.6.8 的日志）。
- */
-private fun versionCore(version: String): String? {
-    val core = version.trim().removePrefix("v")
-        .takeWhile { it != '-' && it != '+' }
-    return core.takeIf { it.isNotEmpty() && it.all { c -> c.isDigit() || c == '.' } }
-}
-
-/**
- * 当前版本对应的那一条更新日志：先按完整版本号（含 patch）精确匹配，
- * 再退回「主.次」，最后才拿最新一条保底。
- */
-private fun changelogFor(version: String): ChangelogEntry? {
-    val core = versionCore(version)
-    if (core != null) {
-        changelogData.firstOrNull { versionCore(it.version) == core }?.let { return it }
-    }
-    val key = majorMinorVersion(version) ?: return changelogData.firstOrNull()
-    return changelogData.firstOrNull { majorMinorVersion(it.version) == key }
-        ?: changelogData.firstOrNull()
-}
-
-/**
  * 带 `v` 前缀的版本号：数字版本（`1.7.0`）补前缀；已经是文字（`未知版本`、`v1.7.0-beta`）就原样返回，
  * 免得降级成「v未知版本」这种别扭写法。
  */
@@ -325,23 +297,10 @@ fun UpdateSettingsScreen(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
-    val prefs = remember { AppStorage.store("update_settings") }
+    val prefs = remember { AppStorage.store("control_update_settings") }
     // 液态玻璃效果的透明下拉颜色
 
     var autoCheckUpdate by remember { mutableStateOf(prefs.getBoolean("auto_check_update", true)) }
-    var updateChannel by remember {
-        mutableStateOf(
-            prefs.getString("update_channel", "stable")
-        )
-    }
-    var downloadSource by remember {
-        mutableStateOf(
-            prefs.getString("download_source", "gitee")
-        )
-    }
-    val effectiveDownloadSource = if (updateChannel == "beta") "gitee" else downloadSource
-
-    // 版本号取自控制器（取不到显示「未知」）
     val currentVersion = remember { updateController.currentVersion }
 
     var isChecking by remember { mutableStateOf(false) }
@@ -387,7 +346,7 @@ fun UpdateSettingsScreen(
             if (lastCheckDate != today) {
                 isChecking = true
                 val (update, release) = withContext(ioDispatcher) {
-                    updateController.checkForUpdate(effectiveDownloadSource, updateChannel)
+                    updateController.checkForUpdate()
                 }
                 hasUpdate = update
                 latestRelease = release
@@ -407,24 +366,6 @@ fun UpdateSettingsScreen(
     }
 
     // 切换通道时清缓存，下次自动检查重新拉取。
-    var cachedChannel by remember { mutableStateOf(updateChannel) }
-    LaunchedEffect(updateChannel) {
-        if (updateChannel == cachedChannel) return@LaunchedEffect
-        cachedChannel = updateChannel
-        hasUpdate = false
-        latestRelease = null
-        prefs.edit {
-            remove("has_update")
-            remove("latest_url")
-            remove("latest_apk_url")
-            remove("latest_tag")
-            remove("latest_name")
-            remove("latest_body")
-            remove("latest_date")
-            remove("last_check_date")
-        }
-    }
-
     val isTablet = isTabletWidth()
     val tabletHorizontalPadding = if (isTablet) 20.dp else 16.dp
 
@@ -434,7 +375,6 @@ fun UpdateSettingsScreen(
     var heroMounted by remember { mutableStateOf(false) }
     // 落定后才允许点背面按钮：
     var heroSettled by remember { mutableStateOf(false) }
-    val heroEntry = remember(currentVersion) { changelogFor(currentVersion) }
     /** 有新版本、拿到了 release、且当前不在检查中，才算「可看新版本日志」 */
     val heroHasUpdate = hasUpdate && latestRelease != null && !isChecking
     val heroRectRef = remember { HeroRectRef() }
@@ -529,7 +469,6 @@ fun UpdateSettingsScreen(
                         ) {
                             HeroCardPlaceholder(
                                 version = currentVersion,
-                                entry = heroEntry,
                                 hasUpdate = heroHasUpdate,
                                 checking = isChecking,
                                 hidden = heroMounted || heroHidden,
@@ -542,7 +481,6 @@ fun UpdateSettingsScreen(
                                             UpdateChangelogOrigin(
                                                 rect = rect,
                                                 version = currentVersion,
-                                                entry = heroEntry,
                                                 hasUpdate = heroHasUpdate,
                                                 checking = isChecking,
                                             )
@@ -575,7 +513,7 @@ fun UpdateSettingsScreen(
                                         isChecking = true
                                         coroutineScope.launch {
                                             val (update, release) = withContext(ioDispatcher) {
-                                                updateController.checkForUpdate(effectiveDownloadSource, updateChannel)
+                                                updateController.checkForUpdate()
                                             }
                                             hasUpdate = update
                                             latestRelease = release
@@ -639,7 +577,6 @@ fun UpdateSettingsScreen(
                         rootHeightPx = rootHeightPx,
                         progress = { heroProgress.value },
                         version = currentVersion,
-                        entry = heroEntry,
                         release = latestRelease,
                         hasUpdate = heroHasUpdate,
                         checking = isChecking,
@@ -787,11 +724,7 @@ fun UpdateSettingsScreen(
                                         // 与启动弹窗走同一套解析逻辑：缓存为空时回源重查，
                                         // 避免本页能下、弹窗却提示「未找到下载链接」
                                         val apkUrl = withContext(ioDispatcher) {
-                                            updateController.resolveApkUrl(
-                                                tag,
-                                                effectiveDownloadSource,
-                                                updateChannel
-                                            )
+                                            updateController.resolveApkUrl(tag)
                                         }
                                         isResolvingApk = false
                                         if (apkUrl.isNullOrBlank()) {
@@ -858,7 +791,6 @@ private class HeroRectRef {
 @Composable
 private fun HeroCardPlaceholder(
     version: String,
-    entry: ChangelogEntry?,
     hasUpdate: Boolean,
     checking: Boolean,
     hidden: Boolean,
@@ -892,7 +824,6 @@ private fun HeroCardPlaceholder(
             HeroCardFace(sheenOnEnter = true, highlighted = hasUpdate) { glass ->
                 HeroCardFront(
                     version = version,
-                    entry = entry,
                     hasUpdate = hasUpdate,
                     checking = checking,
                     glass = glass,
@@ -915,7 +846,6 @@ internal fun HeroOpenCard(
     rootHeightPx: Float,
     progress: () -> Float,
     version: String,
-    entry: ChangelogEntry?,
     release: UpdateRelease?,
     hasUpdate: Boolean = false,
     checking: Boolean = false,
@@ -972,7 +902,6 @@ internal fun HeroOpenCard(
             HeroCardFace(highlighted = hasUpdate) { glass ->
                 HeroCardFront(
                     version = version,
-                    entry = entry,
                     // 用 hasUpdate 而非 release != null：没新版本时也可能回 release，会假报「发现新版本」。
                     hasUpdate = hasUpdate,
                     checking = checking,
@@ -1058,7 +987,6 @@ private class ChangelogRevealShape(
 class UpdateChangelogOrigin(
     val rect: Rect,
     val version: String,
-    val entry: ChangelogEntry?,
     val hasUpdate: Boolean,
     val checking: Boolean,
 )
@@ -1194,7 +1122,7 @@ internal fun UpdateChangelogMorphLayer(
                         title = ChromeStr.changelog(),
                         onBack = onClose,
                     ) { scrollBehavior, _ ->
-                        ChangelogScreen(scrollBehavior = scrollBehavior, settled = settled)
+                        ChangelogScreen(scrollBehavior = scrollBehavior)
                     }
                 }
             }
@@ -1239,7 +1167,6 @@ internal fun UpdateChangelogMorphLayer(
                 HeroCardFace(highlighted = origin.hasUpdate, replayEnter = false) { glass ->
                     HeroCardFront(
                         version = origin.version,
-                        entry = origin.entry,
                         hasUpdate = origin.hasUpdate,
                         checking = origin.checking,
                         glass = glass,
@@ -1429,7 +1356,6 @@ private fun HeroCardFace(
 @Composable
 private fun HeroCardFront(
     version: String,
-    entry: ChangelogEntry?,
     hasUpdate: Boolean,
     checking: Boolean = false,
     glass: GlassBackdrop? = null,
@@ -1502,34 +1428,6 @@ private fun HeroCardFront(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            if (entry != null) {
-                Spacer(modifier = Modifier.height(9.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = entry.date,
-                        fontSize = 12.sp,
-                        letterSpacing = 0.4.sp,
-                        color = onCard.copy(alpha = 0.42f),
-                        maxLines = 1,
-                    )
-                    if (entry.changes.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(3.dp)
-                                .clip(CircleShape)
-                                .background(onCard.copy(alpha = 0.22f))
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = AboutStr.changelogItemCount(entry.changes.size),
-                            fontSize = 12.sp,
-                            color = onCard.copy(alpha = 0.42f),
-                            maxLines = 1,
-                        )
-                    }
-                }
             }
         }
 
@@ -1956,4 +1854,3 @@ private fun NewVersionBack(
         }
     }
 }
-

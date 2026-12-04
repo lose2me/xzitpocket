@@ -32,7 +32,6 @@ import com.haooz.chedule.i18n.TimeCfgStr
 import com.haooz.chedule.i18n.orDefaultName
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.ui.components.pageTopExtra
-import com.haooz.chedule.ui.utils.ShiftModeRequest
 import com.haooz.chedule.i18n.SettingsStr
 import com.haooz.nexioui.cardexpand.CardExpand
 import com.haooz.chedule.ui.components.DocumentPageScaffold
@@ -46,7 +45,6 @@ import com.haooz.chedule.ui.utils.LocalHostNavigation
 import com.haooz.chedule.viewmodel.courseViewModel
 import com.haooz.chedule.viewmodel.scheduleViewModel
 import com.haooz.chedule.viewmodel.settingsViewModel
-import com.haooz.chedule.viewmodel.shiftViewModel
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -74,7 +72,6 @@ fun ScheduleSettingsScreen(router: AppRouter) {
     val viewModel = courseViewModel()
     val scheduleViewModel = scheduleViewModel()
     val settingsViewModel = settingsViewModel()
-    val shiftViewModel = shiftViewModel()
 
     val totalWeeks by viewModel.totalWeeks.collectAsState()
     val currentWeek by viewModel.currentWeek.collectAsState()
@@ -82,13 +79,11 @@ fun ScheduleSettingsScreen(router: AppRouter) {
     val classStartTime by viewModel.classStartTime.collectAsState()
     val smartWeekend by settingsViewModel.smartWeekend.collectAsState()
     val showNonCurrentWeek by settingsViewModel.showNonCurrentWeek.collectAsState()
-    val isShiftMode by shiftViewModel.isShiftMode.collectAsState()
 
     val hapticFeedback = LocalHapticFeedback.current
 
     var showNewSemesterDialog by remember { mutableStateOf(false) }
     var newSemesterName by remember { mutableStateOf("") }
-    var showShiftModeConfirmDialog by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     val timeRepository = remember { CourseRepository() }
@@ -135,15 +130,15 @@ fun ScheduleSettingsScreen(router: AppRouter) {
         // 右侧取值 / 弹窗把手 / 作息名变化才重录，否则静止也会逐帧录整页
         recordKey = remember(
             totalWeeks, currentWeek, isSemesterStarted, classStartTime, smartWeekend,
-            showNonCurrentWeek, isShiftMode, timeConfig,
+            showNonCurrentWeek, timeConfig,
             showStartDateDialog, showCurrentWeekDialog, showTotalWeeksDialog,
-            showSectionPicker, showShiftModeConfirmDialog, showNewSemesterDialog,
+            showSectionPicker, showNewSemesterDialog,
         ) {
             listOf(
                 totalWeeks, currentWeek, isSemesterStarted, classStartTime, smartWeekend,
-                showNonCurrentWeek, isShiftMode, timeConfig,
+                showNonCurrentWeek, timeConfig,
                 showStartDateDialog, showCurrentWeekDialog, showTotalWeeksDialog,
-                showSectionPicker, showShiftModeConfirmDialog, showNewSemesterDialog,
+                showSectionPicker, showNewSemesterDialog,
             )
         },
         mustRecord = remember(listState) { { listState.isScrollInProgress } },
@@ -296,13 +291,12 @@ fun ScheduleSettingsScreen(router: AppRouter) {
                                 checked = smartWeekend,
                                 onCheckedChange = { settingsViewModel.setSmartWeekend(it) },
                             )
-                            CardExpand(visible = !isShiftMode) {
-                                SwitchPreference(
-                                    title = SettingsStr.showNonCurrentWeek(),
-                                    checked = showNonCurrentWeek,
-                                    onCheckedChange = { settingsViewModel.setShowNonCurrentWeek(it) },
-                                )
-                            }
+                            SwitchPreference(
+                                title = SettingsStr.showNonCurrentWeek(),
+                                checked = showNonCurrentWeek,
+                                onCheckedChange = { settingsViewModel.setShowNonCurrentWeek(it) },
+                            )
+
                         }
                     }
                 }
@@ -314,14 +308,6 @@ fun ScheduleSettingsScreen(router: AppRouter) {
                         insideMargin = PaddingValues(0.dp),
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            CardExpand(visible = !isShiftMode) {
-                                ArrowPreference(
-                                    title = SettingsStr.shiftMode(),
-                                    summary = SettingsStr.shiftModeSummary(),
-                                    holdDownState = showShiftModeConfirmDialog,
-                                    onClick = { showShiftModeConfirmDialog = true },
-                                )
-                            }
                             ArrowPreference(
                                 title = SettingsStr.newSemester(),
                                 summary = SettingsStr.newSemesterSummary(),
@@ -413,49 +399,6 @@ fun ScheduleSettingsScreen(router: AppRouter) {
                                 timeRepository.notifyTimeConfigChanged()
                                 timeConfig = timeRepository.getWritableCurrentTimeConfig().ensureRoutine()
                                 showSectionPicker = false
-                            },
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-
-            OverlayDialog(
-                title = SettingsStr.enterShiftMode(),
-                summary = SettingsStr.enterShiftModeSummary(),
-                show = showShiftModeConfirmDialog,
-                liquidGlassBackdrop = backdrop,
-                onDismissRequest = { showShiftModeConfirmDialog = false },
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        FlatTextButton(
-                            text = CommonStr.cancel(),
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                showShiftModeConfirmDialog = false
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        FlatTextButton(
-                            text = CommonStr.ok(),
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                showShiftModeConfirmDialog = false
-                                coroutineScope.launch {
-                                    delay(100.milliseconds)
-                                    ShiftModeRequest.enter()
-                                    router.popBack()
-                                }
                             },
                             colors = ButtonDefaults.textButtonColorsPrimary(),
                             modifier = Modifier.weight(1f),

@@ -50,8 +50,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.chedule.data.ai.AiClient
-import com.haooz.chedule.data.ai.AiResult
 import com.haooz.chedule.data.model.ClassroomLabel
 import com.haooz.chedule.data.model.ClassroomLabelRule
 import com.haooz.chedule.data.platform.HttpTimeouts
@@ -113,9 +111,6 @@ private fun rlog(event: String, detail: String = "") {
 private fun rlog(event: String, detail: () -> String) {
     com.haooz.chedule.ui.utils.FeatureLog.reminderFlow(event, detail)
 }
-
-/** AI 请求超时。服务端自己上限 30s，客户端留宽一点，别先于服务端放弃。 */
-private val AI_TIMEOUTS = HttpTimeouts(connectSeconds = 10, readSeconds = 40, callSeconds = 40)
 
 /** 预览那一整块的圆角 */
 private val ClassroomPreviewShape = ContinuousRoundedRectangle(16.dp)
@@ -349,8 +344,6 @@ fun CourseReminderScreen(
         rlog("classroom_label_override", if (value == null) "clear" else "set")
     }
 
-    // AI 精简请求中：按钮换成转圈并禁用，避免连点重复计费
-    var aiShrinking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // 预览用课表里全部的真实地点：能看出自己学校的地名会被改成什么样，比固定样例有用。
     // CourseRepository 是单例且带课程缓存，这里只在页面进入时取一次。
@@ -1134,16 +1127,16 @@ fun CourseReminderScreen(
                                     }
                                 ),
                                 DropdownItem(
-                                    text = ReminderStr.methodAi(),
-                                    summary = ReminderStr.methodAiSummary(),
-                                    selected = classroomLabelMethod == ClassroomLabel.METHOD_AI,
+                                    text = ReminderStr.methodCustom(),
+                                    summary = ReminderStr.methodCustomSummary(),
+                                    selected = classroomLabelMethod == ClassroomLabel.METHOD_CUSTOM,
                                     onClick = {
-                                        rlog("classroom_label_method", "method=1 AI")
-                                        classroomLabelMethod = ClassroomLabel.METHOD_AI
+                                        rlog("classroom_label_method", "method=1 custom")
+                                        classroomLabelMethod = ClassroomLabel.METHOD_CUSTOM
                                         reminderPrefs.edit {
                                             putInt(
                                                 ClassroomLabel.KEY_METHOD,
-                                                ClassroomLabel.METHOD_AI
+                                                ClassroomLabel.METHOD_CUSTOM
                                             )
                                         }
                                     }
@@ -1171,89 +1164,6 @@ fun CourseReminderScreen(
                                     ArrowPreference(
                                         title = ReminderStr.viewAbbreviationPreview(),
                                         summary = ReminderStr.viewAbbreviationPreviewSummary(),
-                                        endActions = {
-                                            if (classroomLabelMethod == ClassroomLabel.METHOD_AI) {
-                                                FlatIconButton(
-                                                    onClick = {
-                                                        if (aiShrinking) return@FlatIconButton
-                                                        hapticFeedback.performHapticFeedback(
-                                                            HapticFeedbackType.Confirm
-                                                        )
-                                                        rlog(
-                                                            "classroom_label_ai_shrink",
-                                                            "count=${previewClassrooms.size}"
-                                                        )
-                                                        aiShrinking = true
-                                                        scope.launch {
-                                                            val outcome = runCatching {
-                                                                AiClient(createHttpService(AI_TIMEOUTS))
-                                                                    .shrinkLabels(
-                                                                        classrooms = previewClassrooms.take(60),
-                                                                        courses = previewCourses.take(60),
-                                                                    )
-                                                            }.getOrElse { AiResult.Error(it.message ?: ReminderStr.unknownError()) }
-                                                            aiShrinking = false
-                                                            // 失败必须把原因说出来：
-                                                            if (outcome is AiResult.Error) {
-                                                                rlog("classroom_label_ai_shrink_fail", outcome.message)
-                                                                showToast(ReminderStr.aiShrinkFailedS(outcome.message))
-                                                                return@launch
-                                                            }
-                                                            val ok = outcome as AiResult.Ok
-                                                            val lines = ok.value
-                                                            // 空结果是正常的：楼名本来就短（「博105」「安503」），
-                                                            // 没什么可缩。这时别把已有偏好覆盖成空。
-                                                            if (lines.isEmpty()) {
-                                                                rlog("classroom_label_ai_shrink_noop")
-                                                                showToast(ReminderStr.alreadyShort())
-                                                                return@launch
-                                                            }
-                                                            val text = lines.joinToString("\n") { (from, to) -> "$from=$to" }
-                                                            classroomLabelAbbreviations = text
-                                                            reminderPrefs.edit {
-                                                                putString(ClassroomLabel.KEY_ABBREVIATIONS, text)
-                                                            }
-                                                            rlog(
-                                                                "classroom_label_ai_shrink_ok",
-                                                                "lines=${lines.size} remaining=${ok.remaining}"
-                                                            )
-                                                            // 每天有次数上限，把剩多少顺带说清楚，免得用户点着点着突然被拦
-                                                            showToast(
-                                                                if (ok.remaining != null) {
-                                                                    ReminderStr.aiShrinkDoneRemaining(lines.size, ok.remaining)
-                                                                } else {
-                                                                    ReminderStr.aiShrinkDone(lines.size)
-                                                                }
-                                                            )
-                                                        }
-                                                    },
-                                                    enabled = !aiShrinking,
-                                                    backgroundColor = NexioTheme.colorScheme.primary.copy(0.8f),
-                                                    modifier = Modifier.size(36.dp),
-                                                ) {
-                                                    if (aiShrinking) {
-                                                        CircularProgressIndicator(
-                                                            size = 20.dp,
-                                                            strokeWidth = 2.dp,
-                                                            // 底色是主题色，转圈要跟着变白才看得见
-                                                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                                                                foregroundColor = Color.White,
-                                                                backgroundColor = Color.Transparent,
-                                                            ),
-                                                        )
-                                                    } else {
-                                                        Icon(
-                                                            imageVector = AiSparkleIcon,
-                                                            contentDescription = ReminderStr.oneTapAbbreviate(),
-                                                            modifier = Modifier
-                                                                .size(24.dp)
-                                                                .offset(x = 1.dp),
-                                                            tint = Color.White
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        },
                                         onClick = {
                                             rlog("classroom_label_preview_open")
                                             showClassroomPreviewDialog = true
@@ -1561,8 +1471,8 @@ fun CourseReminderScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (classroomLabelMethod == ClassroomLabel.METHOD_AI) {
-                                    ReminderStr.methodAi()
+                                text = if (classroomLabelMethod == ClassroomLabel.METHOD_CUSTOM) {
+                                    ReminderStr.methodCustom()
                                 } else {
                                     ReminderStr.methodRegex()
                                 },

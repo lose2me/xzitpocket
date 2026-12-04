@@ -7,7 +7,4 @@
     <string name="widget_course_reminder_pad">課堂提醒（Pad）</string>
     <string name="widget_today_course_pad">今日課堂（Pad）</string>
     <string name="widget_no_classes_today">今日無課</string>
-    <string name="mcp_notification_channel">MCP 服務</string>
-    <string name="mcp_notification_title">MCP 服務運行中</string>
-    <string name="mcp_notification_text">讓 AI 助理讀取時間表</string>
 </resources>

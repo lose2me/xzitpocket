@@ -9,14 +9,6 @@ publish = false
 name = "nexio_native"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
-[dependencies]
-# AI 信封加密（iOS / 鸿蒙共用），纯 Rust。大版本钉死：rsa 0.10 换了 rand_core
-# 版本，会连带升级整棵依赖树。
-rsa = { version = "0.9", default-features = false, features = ["std"] }
-aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
-sha2 = { version = "0.10", features = ["oid"] }
-rand_core = { version = "0.6", features = ["getrandom"] }
-
 # 仅基准用：不进 .so，也不影响发布产物体积。
 [dev-dependencies]
 criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }

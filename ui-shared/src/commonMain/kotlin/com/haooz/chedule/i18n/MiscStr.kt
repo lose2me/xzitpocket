@@ -2,7 +2,7 @@ package com.haooz.chedule.i18n
 
 /**
  * 杂项工具与页面的文案：分享编解码（ShareScheduleCodec）、玻璃材质档位（AppMaterialSettings）、
- * 隐私政策入口、第三方口令导入（ThirdPartyShare）、WebDAV 设置页。
+ * 隐私政策入口。
  */
 object MiscStr {
 
@@ -44,31 +44,4 @@ object MiscStr {
     // ---- 隐私政策 ----
 
     val privacyPolicyLink = L("《Nexio 课程表隐私政策》", "Nexio Schedule Privacy Policy", "《Nexio 課程表隱私政策》", "《Nexio 課程表隱私政策》", "『Nexio 時間割プライバシーポリシー』")
-
-    // ---- 第三方口令导入（WakeUp / 星链） ----
-
-    val wakeUpImportTitle = L("WakeUp课程表口令导入", "WakeUp Share Code Import", "WakeUp課程表口令匯入", "WakeUp課程表口令導入", "WakeUp 時間割の共有コード読み込み")
-    val starLinkImportTitle = L("星链课表分享码导入", "StarLink Share Code Import", "星鏈課表分享碼匯入", "星鏈課表分享碼導入", "星链の共有コードをインポート")
-    val wakeUpInputLabel = L("分享口令", "Share Code", "分享口令", "分享口令", "共有コード")
-    val starLinkInputLabel = L("分享码", "Share Code", "分享碼", "分享碼", "共有コード")
-
-    // ---- WebDAV 设置页 ----
-
-    val lastOperationN = L("上次操作：%s", "Last operation: %s", "上次操作：%s", "上次操作：%s", "前回の操作：%s")
-    val connectionFailed = L("连接失败", "Connection failed", "連線失敗", "連接失敗", "接続に失敗しました")
-    val serverConfigSection = L("服务器配置", "Server Configuration", "伺服器配置", "伺服器配置", "サーバー設定")
-    val serverAddress = L("服务器地址", "Server address", "伺服器地址", "伺服器地址", "サーバーアドレス")
-    val backupPath = L("备份路径", "Backup path", "備份路徑", "備份路徑", "バックアップ先パス")
-    val accountLabel = L("用户名", "Username", "使用者名稱", "用户名", "ユーザー名")
-    val appPasswordLabel = L("应用密码", "App password", "應用密碼", "應用密碼", "アプリのパスワード")
-    val hintLeaveEmptyForRoot = L("留空=根目录", "Leave empty for root", "留空=根目錄", "留空=根目錄", "空欄＝ルートディレクトリ")
-    val requiredHint = L("必填", "Required", "必填", "必填", "必須")
-    val configureServerFirst = L("请先配置服务器信息", "Configure the server info first", "請先配置伺服器資訊", "請先配置伺服器資訊", "先にサーバー情報を設定してください")
-    val noOperationRecord = L("暂无操作记录", "No operations yet", "暫無操作記錄", "暫無操作記錄", "操作履歴はまだありません")
-    val cloudBackupAfterConfig = L("配置后即可使用云同步功能", "Cloud sync is available after configuration", "配置後即可使用雲同步功能", "配置後即可使用雲同步功能", "設定後はクラウド同期機能をご利用いただけます")
-    val neverOperated = L("从未操作", "Never used", "從未操作", "從未操作", "操作履歴なし")
-    val nutstoreStepsTitle = L("关联坚果云步骤：", "Link Nutstore (Jianguoyun):", "關聯堅果雲步驟：", "關聯堅果雲步驟：", "Nutstore（坚果云）連携手順：")
-    val nutstoreStepsDetail = L("① 下载并安装坚果云客户端\n② 登录后前往「设置 → 第三方应用管理」获取应用密码\n③ 将应用密码填入上方「应用密码」", "① Download and install the Nutstore client\n② Sign in and go to \"Settings → Third-party App Management\" to get an app password\n③ Enter the app password in \"App password\" above", "① 下載並安裝堅果雲用戶端\n② 登入後前往「設定 → 第三方應用程式管理」取得應用程式密碼\n③ 將應用程式密碼填入上方「應用程式密碼」", "① 下載並安裝堅果雲客戶端\n② 登入後前往「設定 → 第三方應用程式管理」取得應用程式密碼\n③ 將應用程式密碼填入上方「應用程式密碼」", "① Nutstore クライアントをダウンロードしてインストール\n② ログイン後、「設定 → サードパーティアプリ管理」にアクセスしてアプリパスワードを取得\n③ 上の「アプリパスワード」に入力してください")
-    val backupRestoreNotesTitle = L("备份与恢复说明", "Backup and Restore Notes", "備份與恢復說明", "備份與恢復説明", "バックアップと復元の説明")
-    val backupRestoreNotesDetail = L("本页只配置服务器。备份、上传与恢复都在「备份与同步」页完成，在那里可以选择备份到本机、云端或两者。", "This page only configures the server. Backups, uploads and restores happen on the Backup & Sync page, where you choose whether to save to this device, the cloud or both.", "本頁只設定伺服器。備份、上傳與還原都在「備份與同步」頁完成，在那裡可以選擇備份到本機、雲端或兩者。", "本頁只設定伺服器。備份、上傳與還原都在「備份與同步」頁完成，在那裡可以選擇備份到本機、雲端或兩者。", "このページではサーバーの設定のみ行います。バックアップ、アップロード、復元は「バックアップと同期」ページで行い、端末・クラウド・両方から選択できます。")
 }

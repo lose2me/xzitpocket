@@ -49,27 +49,15 @@ import com.haooz.chedule.ui.components.tabletNavChromeTitleSlot
 import com.haooz.chedule.ui.components.tabletNavExpandedWidthDp
 import com.haooz.chedule.ui.components.text.material.Text
 import com.haooz.chedule.ui.navigation.AboutRoute
-import com.haooz.chedule.ui.navigation.AiEduImportHistoryRoute
-import com.haooz.chedule.ui.navigation.AiEduUrlEntryRoute
-import com.haooz.chedule.ui.navigation.AiEduPreviewRoute
-import com.haooz.chedule.ui.navigation.AiFeaturesRoute
-import com.haooz.chedule.ui.navigation.AiImportRoute
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.AppRouter
-import com.haooz.chedule.ui.navigation.AppreciateAuthorRoute
 import com.haooz.chedule.ui.navigation.BackupAndMigrationRoute
 import com.haooz.chedule.ui.navigation.BackupCenterRoute
 import com.haooz.chedule.ui.navigation.ChangelogRoute
-import com.haooz.chedule.ui.navigation.CommunicationRoute
 import com.haooz.chedule.ui.navigation.CourseManageRoute
 import com.haooz.chedule.ui.navigation.CourseReminderRoute
 import com.haooz.chedule.ui.navigation.CourseTimeSettingsRoute
-import com.haooz.chedule.ui.navigation.EducationalImportRoute
-import com.haooz.chedule.ui.navigation.FeedbackHistoryRoute
-import com.haooz.chedule.ui.navigation.FeedbackRoadmapRoute
-import com.haooz.chedule.ui.navigation.FeedbackRoute
 import com.haooz.chedule.ui.navigation.HolidaySettingsRoute
-import com.haooz.chedule.ui.navigation.McpServiceRoute
 import com.haooz.chedule.ui.navigation.LicenseRoute
 import com.haooz.chedule.ui.navigation.LocalAppRouter
 import com.haooz.chedule.ui.navigation.NAV_ENTER_DURATION
@@ -81,9 +69,7 @@ import com.haooz.chedule.ui.navigation.NavDirection
 import com.haooz.chedule.ui.navigation.PreferenceSettingsRoute
 import com.haooz.chedule.ui.navigation.PrivacyPolicyRoute
 import com.haooz.chedule.ui.navigation.ScheduleSettingsRoute
-import com.haooz.chedule.ui.navigation.UpdatePreferencesRoute
 import com.haooz.chedule.ui.navigation.UpdateSettingsRoute
-import com.haooz.chedule.ui.navigation.WebDavSettingsRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
 import com.haooz.chedule.ui.navigation.NAV_BG_DIM
 import com.haooz.chedule.ui.navigation.rememberNavTransitionState
@@ -94,7 +80,6 @@ import com.haooz.chedule.ui.utils.screenWidthDp
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
 import com.haooz.chedule.viewmodel.SettingsViewModel
-import com.haooz.chedule.viewmodel.ShiftViewModel
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
 import com.haooz.nexioui.topappbar.CollapsibleTopAppBarDefaults
@@ -128,26 +113,15 @@ private fun DefaultTabletSettingsPaneRouteContent(router: AppRouter, route: AppR
         AppRoute.ScheduleSettings -> ScheduleSettingsRoute(router)
         AppRoute.PreferenceSettings -> PreferenceSettingsRoute(router)
         AppRoute.UpdateSettings -> UpdateSettingsRoute(router)
-        AppRoute.UpdatePreferences -> UpdatePreferencesRoute(router)
         AppRoute.About -> AboutRoute(router)
         AppRoute.Changelog -> ChangelogRoute(router)
         AppRoute.License -> LicenseRoute(router)
         AppRoute.PrivacyPolicy -> PrivacyPolicyRoute(router)
-        AppRoute.AppreciateAuthor -> AppreciateAuthorRoute(router)
-        AppRoute.Communication -> CommunicationRoute(router)
-        AppRoute.Feedback -> FeedbackRoute(router)
-        AppRoute.FeedbackHistory -> FeedbackHistoryRoute(router)
-        AppRoute.FeedbackRoadmap -> FeedbackRoadmapRoute(router)
         AppRoute.CourseReminder -> CourseReminderRoute(router)
         AppRoute.HolidaySettings -> HolidaySettingsRoute(router)
         AppRoute.CourseTimeSettings -> CourseTimeSettingsRoute(router)
         AppRoute.CourseManage -> CourseManageRoute(router)
         AppRoute.WidgetIntro -> WidgetIntroRoute(router)
-        AppRoute.AiFeatures -> AiFeaturesRoute(router)
-        AppRoute.McpService -> McpServiceRoute(router)
-        AppRoute.WebDavSettings -> WebDavSettingsRoute(router)
-        AppRoute.AiImport -> AiImportRoute(router)
-        AppRoute.EducationalImport -> EducationalImportRoute(router)
         AppRoute.ImportExport -> BackupAndMigrationRoute(
             router = router,
             mode = ScheduleDataManageMode.Import,
@@ -157,15 +131,9 @@ private fun DefaultTabletSettingsPaneRouteContent(router: AppRouter, route: AppR
             ),
         )
         AppRoute.ScheduleBackup -> BackupCenterRoute(router = router)
-        AppRoute.AiEduImportHistory -> AiEduImportHistoryRoute(router)
-        AppRoute.AiEduPreview -> AiEduPreviewRoute(router)
-        // 输入网址这步内嵌右栏；确定后才跳全屏网页
-        AppRoute.AiEduUrlEntry -> AiEduUrlEntryRoute(router)
-        // Settings 会套娃；Weather / WebImport / AiEduImport 走全局全屏路由，右栏无兜底实现
+        // 设置和天气由全局路由承载。
         AppRoute.Settings,
         AppRoute.Weather,
-        AppRoute.WebImport,
-        AppRoute.AiEduImport,
         -> Box(Modifier.fillMaxSize())
     }
 }
@@ -345,17 +313,12 @@ fun TabletSettingsScreen(
     viewModel: CourseViewModel,
     scheduleViewModel: ScheduleViewModel,
     settingsViewModel: SettingsViewModel,
-    shiftViewModel: ShiftViewModel,
-    isShiftMode: Boolean,
-    onExitShiftMode: () -> Unit,
-    onEnterShiftMode: () -> Unit = {},
     liquidGlassBackdrop: GlassBackdrop? = null,
     onSendTestNotification: () -> Unit = {},
     isIslandSupported: () -> Boolean = { false },
     testActionLabel: String? = null,
     onRefreshWidgets: () -> Unit = {},
     onHolidayDataChanged: () -> Unit = {},
-    fetchHolidayEntries: (suspend (year: Int) -> List<HolidayEntry>)? = null,
     showUpdateSettings: Boolean = true,
     showWidgetEntry: Boolean = true,
 ) {
@@ -364,13 +327,9 @@ fun TabletSettingsScreen(
     val paneRouter = remember(globalRouter) {
         AppRouter().also {
             it.navigate(AppRoute.ScheduleSettings)
-            // 全屏页：Web 导入、AI 教务导入（网页宿主）、开源协议、隐私政策，不塞进右栏
+            // 开源协议与隐私政策由全局路由承载。
             it.nativeRouteHandler = { route ->
-                if (route == AppRoute.WebImport ||
-                    route == AppRoute.AiEduImport ||
-                    route == AppRoute.License ||
-                    route == AppRoute.PrivacyPolicy
-                ) {
+                if (route == AppRoute.License || route == AppRoute.PrivacyPolicy) {
                     globalRouter.navigate(route)
                     true
                 } else false
@@ -438,7 +397,6 @@ fun TabletSettingsScreen(
             ) {
                 // 列表与搜索框共用一份状态
                 val leftSearchState = rememberSettingsSearchState()
-                val searchVisible = !isShiftMode
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -453,10 +411,6 @@ fun TabletSettingsScreen(
                             viewModel = viewModel,
                             scheduleViewModel = scheduleViewModel,
                             settingsViewModel = settingsViewModel,
-                            shiftViewModel = shiftViewModel,
-                            isShiftMode = isShiftMode,
-                            onExitShiftMode = onExitShiftMode,
-                            onEnterShiftMode = onEnterShiftMode,
                             navBarStyle = "standard",
                             settingsScrollBehavior = null,
                             showUpdateSettings = showUpdateSettings,
@@ -465,9 +419,9 @@ fun TabletSettingsScreen(
                             // 栈底就是左栏选中的那一项，进三级页后仍然保持按下态
                             selectedRoute = paneRouter.routes.firstOrNull(),
                             searchState = leftSearchState,
-                            showSearch = searchVisible,
+                            showSearch = true,
                             listTopPaddingOverride = chromeTop +
-                                    (if (searchVisible) SettingsSearchBarBlockHeight else 0.dp),
+                                    (if (true) SettingsSearchBarBlockHeight else 0.dp),
                         )
                     }
                 }
@@ -476,7 +430,7 @@ fun TabletSettingsScreen(
                     modifier = Modifier.align(Alignment.TopStart),
                 )
                 // 搜索框画在糊层之上
-                if (searchVisible) {
+                if (true) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)

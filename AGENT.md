@@ -4,22 +4,23 @@
 
 ## 1. 工程结构
 
-主构建 **4 个 Gradle 模块**，另有 2 套独立构建（iOS、鸿蒙）。
+主构建包含 4 个应用模块与 2 个 UI 库模块。iOS 宿主由 Xcode 构建，鸿蒙使用独立 Gradle 构建。
 
 | 目录 | 职责 |
 |---|---|
-| `androidApp/` | Android 宿主：Single Activity、小部件、课程提醒、Shizuku、穿戴同步、本地 MCP 服务 |
-| `ui-shared/` | 共享 UI：页面、组件、主题、动效、天气、AI 教务导入、i18n（android + jvm + ios） |
-| `core/` | 共享数据层：SQLDelight 表、仓库、备份编解码、节假日、WebDAV、平台接口 |
+| `androidApp/` | Android 宿主：Single Activity、小部件、课程提醒、Shizuku、穿戴同步 |
+| `ui-shared/` | 共享 UI：页面、组件、主题、动效、天气、i18n（android + jvm + ios） |
+| `core/` | 共享数据层：SQLDelight 表、仓库、备份编解码、节假日、平台接口 |
 | `desktopApp/` | 桌面宿主（Compose Desktop / JVM），只有 3 个文件：窗口、JNA 原生能力、`ViewModelStoreOwner` |
-| `native/` | Rust 算子 `libnexio_native`：像素金字塔、模糊、行拷贝、原始像素缓存、顶栏主色、AI 信封加密；Android 走 JNI，其余走 C ABI |
+| `native/` | Rust 算子 `libnexio_native`：像素金字塔、模糊、行拷贝、原始像素缓存、顶栏主色；Android 走 JNI，其余走 C ABI |
 | `iosApp/` | iOS 宿主（Xcode 工程）+ CourseWidget |
 | `ohos/` | 鸿蒙宿主（独立 Gradle 构建，见 §3.4） |
 | `docs/` | 官网静态页（index / license / privacy）+ 截图素材 |
+| `third_party/` | 主构建与鸿蒙共用的 NexioUI、SoftGlass 源码与许可证 |
 
 依赖单向：`androidApp / desktopApp / iosApp / ohos → ui-shared → core`，没有任何反向边。**宿主只做装配**，页面在 `ui-shared`，数据在 `core`。
 
-包结构：`core` 按 `data/{model,repo,storage,backup,holiday,ai,mcp,platform,util,school,appearance}` 分；`ui-shared` 按 `ui/{activities,screens,components,theme,navigation,glass,effects,web}` + `viewmodel/` + `i18n/` + `weather/` 分。
+包结构：`core` 按 `data/{model,repo,storage,backup,holiday,platform,util,appearance}` 分；`ui-shared` 按 `ui/{activities,screens,components,theme,navigation,glass,effects}` + `viewmodel/` + `i18n/` + `weather/` 分。
 
 ## 2. 依赖与版本
 
@@ -29,7 +30,7 @@
 
 ### 2.2 两个独立库：SoftGlass 与 NexioUI
 
-柔光玻璃（`softglass`）与控件库（`nexioui`）是独立仓库，不在本仓库内。`settings.gradle.kts` 的 `includeLocalBuild()` 会在同级目录存在源码时自动切到复合构建，否则回落 JitPack 制品。**AGP 版本必须与这两个库一致**，否则复合构建因插件冲突直接失败。
+柔光玻璃和控件库在 `third_party/` 中通过 Gradle 本地项目引用，与应用共用版本目录。上游版本与许可证见 [UI 库说明](third_party/README.md)。
 
 ### 2.3 关键版本
 
@@ -63,6 +64,8 @@
 | Rust + `cargo-ndk` + Android NDK | **`preBuild` 抛异常，Android 完全编不了** |
 
 Rust 是硬门槛：`androidApp/build.gradle.kts` 在缺工具链时把 `buildRustJniLibs` 置为 disabled 并在 `preBuild` 抛异常。源码在 `native/nexio-native/`，产物只写构建目录，不落源码树。
+
+Android 需要安装 Rust 目标 `aarch64-linux-android`。Gradle 从 `CARGO_HOME/bin` 或 `PATH` 查找 Cargo，Windows 使用 `cargo.exe`。
 
 ### 3.2 常用命令
 
@@ -121,7 +124,7 @@ cd native/nexio-native && cargo bench --bench ops   # 算子基线，改算法�
 
 ### 4.2 平台分叉只有一处
 
-平台能力全部收在 `core/.../data/platform/Platform.kt` 的 `expect` 声明里（`synchronizedOn`、`ioDispatcher`、`compareByChineseCollator`、`showToast`、`currentDeviceInfo`、`stableDeviceId`）。加新能力先想能不能在这里表达，**不要往业务代码里塞 `if (isAndroid)`**。
+平台能力全部收在 `core/.../data/platform/Platform.kt` 的 `expect` 声明里（`synchronizedOn`、`ioDispatcher`、`compareByChineseCollator`、`showToast`、`currentDeviceInfo`）。加新能力先想能不能在这里表达，**不要往业务代码里塞 `if (isAndroid)`**。
 
 各平台 `actual` 的差异是有意为之：`synchronizedOn` 在 Native 用 `NSRecursiveLock` 按对象身份分发（`edit{}` 会嵌套取锁）；`ioDispatcher` 在 Native 用 `Dispatchers.Default`（`Dispatchers.IO` 在 Native 上是 internal）；`compareByChineseCollator` 在 Native 退化为码点比较，是已知降级不是 bug。
 
@@ -131,7 +134,7 @@ cd native/nexio-native && cargo bench --bench ops   # 算子基线，改算法�
 
 - 只写 `zh` + `en` 时繁台 / 繁港跟随 `zh`、日文跟随 `en`；两岸用词有差异时显式写 `zhTw` / `zhHk`；
 - 英文单复数用 `Lp(zh, enOne, enOther)`；占位符按顺序替换 `%s` / `%d`，也支持 `%1$s` 与 `%%`；
-- 按功能域分文件（`McpStr`、`HolidayStr`、`ReminderStr`…），新文案放进对应域，不要新建散装对象。
+- 按功能域分文件（`HolidayStr`、`ReminderStr` 等），新文案放进对应域，不要新建散装对象。
 
 ### 4.4 注释写「为什么」
 
@@ -143,20 +146,14 @@ cd native/nexio-native && cargo bench --bench ops   # 算子基线，改算法�
 
 ### 4.6 平台能力注入：Bridge 模式
 
-`ui-shared` 不能直接碰 Android API，需要宿主能力的入口用 Bridge：**core 里放默认「不支持」的 `@Volatile var` 装配点（`McpServiceBridge` 那种形状），宿主在 `NexioApplication` 里覆盖**。这样桌面 / iOS 不用写空实现，页面也能自动降级。路由同理：`ui-shared` 定义 `AppRoute` 与 `*Route` composable，平台能力（剪贴板、系统设置等）由宿主的 `AppRouteContent` 以 lambda 注入。
+`ui-shared` 不能直接碰 Android API，需要宿主能力的入口用 Bridge：**core 里放默认「不支持」的 `@Volatile var` 装配点，宿主在 `NexioApplication` 里覆盖**。这样桌面 / iOS 不用写空实现，页面也能自动降级。路由同理：`ui-shared` 定义 `AppRoute` 与 `*Route` composable，平台能力（剪贴板、系统设置等）由宿主的 `AppRouteContent` 以 lambda 注入。
 
-### 4.7 原生加密：Rust 一份，JCA 一份
-
-AI 信封加密只有两套实现：iOS / 鸿蒙走 Rust（`native/nexio-native/src/ai_crypto.rs`），Android / 桌面走 JVM 自带的 JCA（`core/src/jvmShared/.../AiTransport.jvmShared.kt`）。Android 虽已带 `.so`，但链 `rsa` + `aes-gcm` 要多 50KB；桌面走 Rust 还得多一层 JNA 与动态库解压 —— 都不划算。
-
-两套是否等价不靠注释约定，靠同一组向量：`ai_crypto.rs` 的 `aes_gcm_matches_server_vector` 与 `AiCryptoSessionTest` 的「与 Rust 实现共用同一组向量」。**不要再往这加第三套。**
-
-### 4.8 什么该进 Rust
+### 4.7 什么该进 Rust
 
 三条同时成立才值得：**逐像素/逐字节的大数组**、**纯函数不碰平台 API**、**每帧或每次进出页面都跑**。
 不够就别搬 —— FFI 边界成本、失去断点、多一套构建，都会盖过那点算力收益。课表布局、日期解析、
 备份 JSON、节假日存储都留在 Kotlin（对象小、语义绑 kotlinx-datetime）；光场在 GPU 上跑，Rust 更慢；
-提醒调度与 MCP 服务卡在系统 API，不在算力。
+提醒调度依赖平台系统 API。
 
 落地三条：算子配 `cargo test` + `cargo bench --bench ops`；JNI 与 C ABI 必须调同一个 `pub fn`；
 业务侧留降级（`.so` 缺失、色彩类型不支持时退回原行为）。
@@ -168,7 +165,6 @@ AI 信封加密只有两套实现：iOS / 鸿蒙走 Rust（`native/nexio-native/
 | Gradle 守护进程 | `./gradlew` 静默 exit 1，一行输出都没有 | 加 `--no-daemon` |
 | `toolchainVersion` | 改成 21 后构建直接失败（本机只装了 JDK 25） | 别动 `gradle/gradle-daemon-jvm.properties` |
 | 本机 JDK 路径 | `gradle.properties` 混进 `C:/Program Files/Java/...` | 绝对路径不进版本库，用 `JAVA_HOME` |
-| JitPack 缓存 | 上游移动 release tag 后可能长期缓存旧的失败构建 | 换新 tag，或锁 commit hash |
 | 中文项目名 | `compose.resources` 拿项目名拼包名会生成非法类名 | 必须显式设 `packageOfResClass`（已设，别删） |
 | R8 重复定义 | `miuix` 相关类被 NexioUI 传递引入 | 已 `exclude` `miuix-ui-android` / `miuix-squircle`，别放开 |
 | 手绘 vector 双份 | 改了一侧忘了另一侧 | 跑 `checkMirroredDrawables` |
@@ -180,10 +176,9 @@ AI 信封加密只有两套实现：iOS / 鸿蒙走 Rust（`native/nexio-native/
 | `core/src/commonTest` | 平台中立逻辑：模型、编解码、节假日计算 |
 | `core/src/jvmTest` | 真 Gson 对拍 `ScheduleCodec`、真 SQLite 验行表、备份往返 |
 | `ui-shared/src/jvmTest` | shader 冒烟、连续曲率几何对拍 |
-| `androidApp/src/test` | 云端 MCP 客户端拦截器单测（不发真实请求） |
 | `native/nexio-native`（`cargo test`） | 算子纯计算逻辑：模糊对拍朴素实现、缓存格式往返、主色取值与滞回 |
 
-`core` 有 3 个测试类依赖设备字段 / `Application` 生命周期，已在 `core/build.gradle.kts` 排除：`PlatformInfoTest`、`StatsReporterPayloadTest`、`DataFetcherLogicTest`。`commonTest` 里 `::class.java`、`String.format`、`java.io.File` 一律编不过，JVM 专用测试放 `jvmTest`。
+`PlatformInfoTest` 中的设备字段测试不参与 Android 单元测试。`commonTest` 里 `::class.java`、`String.format`、`java.io.File` 一律编不过，JVM 专用测试放 `jvmTest`。
 
 ## 7. 发布
 

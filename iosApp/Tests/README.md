@@ -27,7 +27,7 @@ They also explicitly skip when invoked directly without the opt-in XCTest runner
 
 Every method that asserts a native navigation bar for a settings destination is phone-scoped: on a build 600 pt wide or wider it calls `requirePhoneWidthSettings()` and skips, because the tablet rail renders settings destinations inline in the right pane and never pushes those native routes.
 
-Production currently enables 18 native route kinds: Changelog, License, PrivacyPolicy, Communication, AppreciateAuthor, PreferenceSettings, UpdateSettings, LocalBackup, AiImport, WidgetIntro, CourseReminder, HolidaySettings, WebDavSettings, ScheduleExport, ScheduleBackup, ScheduleImport, About, and CourseTimeSettings. CourseManage and EducationalImport retain Compose navigation. CourseTimeSettings retains its route-local Compose card morph with native cancel/save controls. The bar stays visible: entry immediately selects editor controls, and exit immediately restores parent back. A parent-back tap during closing is accepted and deferred until save and disposal finish. UpdateSettings has no normal iOS entry, so this UI suite does not claim coverage of that hidden route.
+The expanded suite covers preferences, local backup, file import and export, holiday settings, course reminders, widgets, and course management. The time editor uses native cancel and save controls.
 
 ## System appearance regression
 
@@ -58,7 +58,6 @@ hardware are separate checks.
 - Final code uses separate native back/cancel UIBarButtonItems matched by the same iOS 26 identifier and animated navigation-item setters. The earlier SF Symbol-only replacement and animation-progress disabling are removed; content morph timings, geometry and easing remain unchanged.
 - 25 iOS tests and seven JVM tests passed; purity, Android/desktop compilation and simulator/device builds passed. Kotlin checks: `/tmp/nexio-editor-native-intent-unit.log`; platform checks: `/tmp/nexio-editor-native-intent-platforms.log`; final builds: `/tmp/nexio-editor-native-uikit-build.log`, `/tmp/nexio-editor-native-uikit-device-build.log`.
 - The existing app on physical iPhone 15 was updated and launched, without uninstalling or changing its data: `/tmp/nexio-editor-native-uikit-device-install.log`, `/tmp/nexio-editor-native-uikit-device-launch.log`. UI automation was only on the simulator, not on the user's physical phone.
-- Earlier runs remain distinct: initial single editor method passed (`/tmp/nexio-editor-native-ui-pass1/Smoke.xcresult`); neutral-color confirmation passed Backup/WebDAV but failed editor cancellation (`/tmp/nexio-editor-native-ui-confirm/Smoke.xcresult`); destination-intent revision passed both editor methods (`/tmp/nexio-editor-native-intent-ui/Smoke.xcresult`). The first command also named a nonexistent WebDAV test, so it ran only one test; no second-method coverage is claimed for that run.
 - Conflict validation is retained in the shared save callback but no new invalid-time UI fixture was created. Full-suite, dark mode, older OS, Reduce Motion and wide-screen native-editor coverage are not claimed.
 
 ## About and course-time follow-up (before native editor controls)
@@ -87,12 +86,11 @@ All runs below used the real simulator app, not a mocked page. Result bundles co
 | Run | Result | Finalized evidence |
 | --- | --- | --- |
 | iPhone full expanded suite | 11 tests: 10 passed, 1 failed | `/tmp/nexio-native-header-expanded-phone.hx8YRK/Smoke.xcresult` |
-| iPhone final nested Backup/WebDAV confirmation | 1 test passed, 0 failures | `/tmp/nexio-native-header-webdav-final.7PsARR/Smoke.xcresult` |
 | iPad final original-document entry confirmation | 1 test failed before entering a native document | `/tmp/nexio-native-header-ipad-final.I6zR02/Smoke.xcresult` |
 
 All 11 iPhone test methods now have passing evidence across the full run and the final targeted confirmation. The suite has **not** been rerun together after the last test-only selector fix.
 
-Passing coverage: original three documents and original About entries; one native back/no trial menu; original phone title padding; fixed header during scrolling; cancelled/completed edge back and reopened scroll state; Preferences/Reminder controls; settings -> Communication/Donation; Widget dialog above native chrome; Holiday actual update tap (`更新中` spinner) and rotation; original Compose Import -> native AI Import -> retained Import; native Export entries/empty-schedule feedback; native Backup -> LocalBackup -> Backup; and native Backup -> WebDAV -> explicitly tapped `UITextView` -> keyboard exists -> native pop clears keyboard -> retained native Backup -> Compose settings.
+Current assertions cover the retained pages, including local backup and file import and export.
 
 The full run's sole failure was the test querying `TextField` instead of the existing UIKit `TextView`. The final targeted confirmation passed after correcting that selector. Earlier fling-timing failures were fixed by waiting for three stable frame samples before taking scroll baselines or tapping. **All original assertions and the 3-point scroll tolerance remain unchanged.** No production source was changed for these test corrections.
 
@@ -111,7 +109,6 @@ Paths are relative to each run's directory:
 - Phone full: `Attachments/17176A38-33FC-40C3-BE6E-3360959A0FF4.png` — Holiday busy state
 - Phone full: `Attachments/F4D81240-648E-477F-8103-138AFFF65C0C.png` — Widget dialog above native chrome
 - Phone full: `Attachments/7871A5FF-B4B9-4059-8325-55C6A5F3CECE.png` — Export's original file entries
-- Phone final: `Attachments/A39B9FEC-9CCB-45AE-B879-7642150A0B68.png` — explicitly focused WebDAV input; keyboard existence was verified by XCTest, but this app-only screenshot does not visibly show the keyboard
 - Phone final: `Attachments/BA03A89D-2E10-4D1C-9B63-59521EBF436F.png` — restored native Backup with no keyboard
 - iPad final: `Attachments/35086872-ED63-4E87-AB53-2874FDAACF5C.png` — selected About and empty retained tablet detail pane
 

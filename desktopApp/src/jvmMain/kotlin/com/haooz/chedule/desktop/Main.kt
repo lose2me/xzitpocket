@@ -34,19 +34,15 @@ import com.haooz.chedule.data.storage.CourseStorage
 import com.haooz.chedule.data.storage.DesktopSqlStorage
 import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.i18n.DesktopStr
-import com.haooz.chedule.ui.activities.AppreciateAuthorScreen
 import com.haooz.chedule.ui.activities.ChangelogScreen
-import com.haooz.chedule.ui.activities.CommunicationScreen
 import com.haooz.chedule.ui.activities.CourseTimeSettingsScreen
 import com.haooz.chedule.ui.activities.LicenseScreen
 import com.haooz.chedule.ui.activities.PrivacyPolicyScreen
-import com.haooz.chedule.ui.activities.WebDavSettingsScreen
 import com.haooz.chedule.ui.activities.WidgetIntroScreen
 import com.haooz.chedule.ui.components.DocumentPageScaffold
 import com.haooz.chedule.ui.components.text.miuix.Text as Text
 import com.haooz.chedule.ui.screens.AddCourseDialog
 import com.haooz.chedule.ui.screens.CourseEditScreen
-import com.haooz.chedule.ui.activities.eduimport.SchoolSelectionScreen
 import com.haooz.chedule.ui.theme.CourseScheduleTheme
 import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.rememberScreenCornerRadiiPx
@@ -116,20 +112,15 @@ fun main() {
 
 /**
  * 页面栈（极简：首页 + 若干详情页，够当前验证阶段用）。
- * 桌面壳与 `:ui-shared` 的 `AppRoute` 各持一份路由知识：SchoolSelection / AddCourse 无对应路由，映射又带 Android 触点。新增路由时需同步补入口，正式路由接入后删除本注释。
  */
 private enum class DesktopPage {
     Home,
     Changelog,
     License,
     PrivacyPolicy,
-    Communication,
-    SchoolSelection,
     CourseTimeSettings,
-    AppreciateAuthor,
     AddCourse,
     WidgetIntro,
-    WebDavSettings,
     CourseEdit;
 
     fun displayTitle(): String = when (this) {
@@ -137,13 +128,9 @@ private enum class DesktopPage {
         Changelog -> com.haooz.chedule.i18n.DesktopStr.changelog()
         License -> com.haooz.chedule.i18n.DesktopStr.license()
         PrivacyPolicy -> com.haooz.chedule.i18n.DesktopStr.privacyPolicy()
-        Communication -> com.haooz.chedule.i18n.DesktopStr.communication()
-        SchoolSelection -> com.haooz.chedule.i18n.DesktopStr.schoolSelection()
         CourseTimeSettings -> com.haooz.chedule.i18n.DesktopStr.courseTimeSettings()
-        AppreciateAuthor -> com.haooz.chedule.i18n.DesktopStr.appreciateAuthor()
         AddCourse -> com.haooz.chedule.i18n.DesktopStr.addCourse()
         WidgetIntro -> com.haooz.chedule.i18n.DesktopStr.widgetIntro()
-        WebDavSettings -> com.haooz.chedule.i18n.DesktopStr.webDavSettings()
         CourseEdit -> com.haooz.chedule.i18n.DesktopStr.courseEdit()
     }
 }
@@ -172,12 +159,6 @@ private fun DesktopShell() {
                         DesktopPage.Changelog -> ChangelogScreen(scrollBehavior)
                         DesktopPage.License -> LicenseScreen(scrollBehavior)
                         DesktopPage.PrivacyPolicy -> PrivacyPolicyScreen(scrollBehavior)
-                        DesktopPage.Communication -> CommunicationScreen(scrollBehavior)
-                        // 教务导入的学校/适配器选择页；onAdapterSelected 在 Android 侧接「打开 WebView 导入」
-                        DesktopPage.SchoolSelection -> SchoolSelectionScreen(
-                            scrollBehavior = scrollBehavior,
-                            onAdapterSelected = { _, _ -> },
-                        )
                         // 上课时间（onEditRoutine 指向宿主路由，桌面端给空实现）
                         // 没有二级页 ⇒ morphActive 保持 null，点作息行不隐藏源行
                         DesktopPage.CourseTimeSettings -> CourseTimeSettingsScreen(
@@ -185,14 +166,6 @@ private fun DesktopShell() {
                             scrollBehavior = scrollBehavior,
                         )
                         DesktopPage.Home -> Unit // 上面已分流，不可达
-                        // WebDAV 云同步（节假日副作用回调桌面端给空实现）
-                        DesktopPage.WebDavSettings -> WebDavSettingsScreen(
-                            scrollBehavior = scrollBehavior,
-                        )
-                        // 赞赏作者（捐赠明细，走 :core 的 AppreciationFetcher）
-                        DesktopPage.AppreciateAuthor -> AppreciateAuthorScreen(
-                            scrollBehavior = scrollBehavior,
-                        )
                         // 添加课程弹窗（自带 OverlayDialog 浮层，不套页面脚手架）
                         DesktopPage.AddCourse -> AddCourseDialog(
                             show = true,

@@ -103,7 +103,7 @@ fun scheduleContentTopPadding(statusBarHeight: Dp, verticalBarEdge: Boolean): Dp
 }
 
 /**
- * 课表 / 排班页顶栏的宿主注入数据。
+ * 课表顶栏的宿主注入数据。
  *
  * 翻周位置、当前周等直接读页面内的 PageSwitchState，这里只传外部动作与周数据。
  */
@@ -126,7 +126,6 @@ class SchedulePageChrome(
     val onJumpWeek: () -> Unit = {},
     val onEnterCustomize: () -> Unit = {},
     val onCourseManage: () -> Unit = {},
-    val isShiftMode: Boolean = false,
     val titleEndPadding: Dp = 0.dp,
     val blurResampleKey: Int = 0,
     val blurSampleTrack: () -> Float = { 0f },
@@ -150,7 +149,6 @@ fun ScheduleTopBar(
     onJumpWeek: () -> Unit = {},
     onEnterCustomize: () -> Unit = {},
     isTablet: Boolean = false,
-    isShiftMode: Boolean = false,
     liquidGlassBackdrop: GlassBackdrop?,
     scrollBehavior: SharedScrollBehavior? = null,
     blurResampleKey: Int = 0,
@@ -248,7 +246,7 @@ fun ScheduleTopBar(
                                     shadowAlpha = shadowAlpha,
                                 )
                             } else {
-                                if (!isShiftMode && !hostOwnsTopRight) {
+                                if (!hostOwnsTopRight) {
                                     IconButton(
                                         onClick = onOpenSwitchSchedule,
                                         backdrop = liquidGlassBackdrop,
