@@ -95,17 +95,6 @@ class NexioApplication : Application() {
             .getBoolean(PredictiveBackSettings.KEY_PREDICTIVE_BACK_ANIMATION, true)
         // 加载应用材质档位。
         com.haooz.chedule.ui.utils.AppMaterialSettings.load()
-        com.haooz.chedule.ui.utils.CrashLogHelper.install(this)
-        // FeatureLog 已抽 :core，轨迹记录在此接回 CrashLogHelper。必须在 install 之后；未注入静默丢弃但录制轨迹会丢。
-        com.haooz.chedule.ui.utils.FeatureLog.init(
-            trace = { feature, event, detail ->
-                com.haooz.chedule.ui.utils.CrashLogHelper.trace(feature, event, detail)
-            },
-            recording = { feature, event, detail ->
-                com.haooz.chedule.ui.utils.CrashLogHelper.traceRecording(feature, event, detail)
-            },
-            isRecording = { com.haooz.chedule.ui.utils.CrashLogHelper.isRecording },
-        )
         // 莫奈取色开关或系统壁纸色变化时重刷小部件
         com.haooz.chedule.widget.WidgetMonetColors.installRefresh(this)
         warmUpStorage()
@@ -178,7 +167,6 @@ class NexioApplication : Application() {
             "reminder_sent_history",   // 提醒去重
             "reminder_alarm_registry", // 闹钟 requestCode 登记
             "day_change_state",
-            "crash_log_prefs",         // 崩溃日志录制状态
         )
     }
 

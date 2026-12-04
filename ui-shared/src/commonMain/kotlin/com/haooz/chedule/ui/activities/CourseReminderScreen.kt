@@ -98,20 +98,6 @@ import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.overscroll.overScrollVertical
 import com.haooz.nexioui.scrollhaptic.scrollEndHaptic
 
-/** 课程提醒页详细流程日志：仅「开始录制」后写入 */
-private fun rlog(event: String, detail: String = "") {
-    com.haooz.chedule.ui.utils.FeatureLog.reminderFlow(event, detail)
-}
-
-/**
- * lambda 版：未录制时 detail 不求值，用于带补零格式化参数的埋点。
- *
- * 非 inline：FeatureLog.reminderFlow 已是非 inline（跨模块 target 不一致，inline 编不过），inline 参数无法下传。
- */
-private fun rlog(event: String, detail: () -> String) {
-    com.haooz.chedule.ui.utils.FeatureLog.reminderFlow(event, detail)
-}
-
 /** 预览那一整块的圆角 */
 private val ClassroomPreviewShape = ContinuousRoundedRectangle(16.dp)
 
@@ -341,7 +327,6 @@ fun CourseReminderScreen(
         if (text == classroomLabelOverrides) return
         classroomLabelOverrides = text
         reminderPrefs.edit { putString(ClassroomLabel.KEY_OVERRIDES, text) }
-        rlog("classroom_label_override", if (value == null) "clear" else "set")
     }
 
     val scope = rememberCoroutineScope()
@@ -402,11 +387,9 @@ fun CourseReminderScreen(
     //  调用点必须传 { onDndPermissionResult() }，让读取发生在结果返回时）
     val onDndPermissionResult by rememberUpdatedState {
         dndPermissionGranted = reminderController.isDndPermissionGranted()
-        rlog("permission_dnd_result", "granted=$dndPermissionGranted")
         permissionRefreshKey++
         if (dndPermissionGranted && masterEnabled) {
             reminderController.startReminderService()
-            rlog("reminder_service", "start_after_dnd_grant")
         }
     }
     // 实况通知设置页返回：重读能否发布实况通知
@@ -416,20 +399,12 @@ fun CourseReminderScreen(
     // 精确闹钟授权页返回：重读精确闹钟权限 → 已授权且总开关开着则重启提醒服务（同上 rememberUpdatedState）
     val onExactAlarmResult by rememberUpdatedState {
         canScheduleExactAlarms = reminderController.canScheduleExactAlarms()
-        rlog("permission_exact_alarm_result", "granted=$canScheduleExactAlarms")
         if (canScheduleExactAlarms && masterEnabled) {
             reminderController.startReminderService()
-            rlog("reminder_service", "start_after_exact_alarm_grant")
         }
     }
 
     LaunchedEffect(masterEnabled) {
-        rlog("page_state_snapshot") {
-            "master=$masterEnabled pre=$preClassReminder next=$nextDayReminder " +
-                "inClass=$inClassEnabled dnd=$classDndEnabled dndMode=$classDndMode " +
-                "island=$islandNotification preMin=$preClassReminderMinutes " +
-                "nextTime=${pad2(nextDayReminderHour, nextDayReminderMinute)}"
-        }
         if (masterEnabled) {
             isIgnoringBattery = reminderController.isIgnoringBatteryOptimizations()
             canPostPromoted = reminderController.canPostPromotedNotifications()
@@ -463,12 +438,10 @@ fun CourseReminderScreen(
     var pendingPermissionAction by remember { mutableStateOf<Boolean?>(null) }
     // 通知权限弹窗返回（body 只读状态持有者，逐字保留原 launcher 回调逻辑）
     val onNotificationPermissionResult: (Boolean) -> Unit = { granted ->
-        rlog("permission_notification_result", "granted=$granted pending=$pendingPermissionAction")
         notificationGranted = granted
         if (granted) {
             reminderController.startReminderService()
             pendingPermissionAction?.let { enable ->
-                rlog("permission_notification_apply_pending", "enable=$enable")
                 settingsViewModel.setPreClassReminder(enable)
                 settingsViewModel.setNextDayReminder(enable)
                 if (!enable) {
@@ -476,16 +449,13 @@ fun CourseReminderScreen(
                 }
                 if (enable) {
                     reminderController.startReminderService()
-                    rlog("reminder_service", "start_after_notif_grant")
                 } else {
                     reminderController.stopReminderService()
-                    rlog("reminder_service", "stop_after_notif_grant")
                 }
             }
             pendingPermissionAction = null
         } else {
             pendingPermissionAction = null
-            rlog("permission_notification_denied")
             showToast(ReminderStr.notificationPermissionRequired())
         }
     }
@@ -541,12 +511,10 @@ fun CourseReminderScreen(
                                 onCheckedChange = {
                                     val hasPermission = reminderController.hasNotificationPermission()
                                     if (!hasPermission) {
-                                        rlog("master_switch_permission_blocked", "want=$it")
                                         pendingPermissionAction = it
                                         reminderController.requestNotificationPermission(onNotificationPermissionResult)
                                         return@SwitchPreference
                                     }
-                                    rlog("master_switch", "on=$it")
                                     settingsViewModel.setPreClassReminder(it)
                                     settingsViewModel.setNextDayReminder(it)
                                     if (!it) {
@@ -554,10 +522,8 @@ fun CourseReminderScreen(
                                     }
                                     if (it) {
                                         reminderController.startReminderService()
-                                        rlog("reminder_service", "start")
                                     } else {
                                         reminderController.stopReminderService()
-                                        rlog("reminder_service", "stop")
                                     }
                                 }
                             )
@@ -579,15 +545,12 @@ fun CourseReminderScreen(
                                 onCheckedChange = {
                                     val hasPermission = reminderController.hasNotificationPermission()
                                     if (!hasPermission) {
-                                        rlog("preclass_permission_blocked", "want=$it")
                                         pendingPermissionAction = it
                                         reminderController.requestNotificationPermission(onNotificationPermissionResult)
                                         return@SwitchPreference
                                     }
-                                    rlog("preclass_switch", "on=$it")
                                     settingsViewModel.setPreClassReminder(it)
                                     reminderController.startReminderService()
-                                    rlog("reminder_service", "start_after_preclass")
                                 }
                             )
                             CardExpand(visible = preClassReminder) {
@@ -603,7 +566,6 @@ fun CourseReminderScreen(
                                     },
                                     holdDownState = showMinutesDialog,
                                     onClick = {
-                                        rlog("preclass_minutes_dialog_open", "cur=${preClassReminderMinutes}min")
                                         tempMinutes = preClassReminderMinutes
                                         showMinutesDialog = true
                                     }
@@ -634,10 +596,6 @@ fun CourseReminderScreen(
                                     },
                                     holdDownState = showSectionRangeDialog,
                                     onClick = {
-                                        rlog(
-                                            "preclass_sections_dialog_open",
-                                            "start=$preClassReminderStartSection end=$preClassReminderEndSection total=$totalSections"
-                                        )
                                         tempStartSection = preClassReminderStartSection
                                             .coerceIn(1, totalSections)
                                         tempEndSection = if (preClassReminderEndSection <= 0) {
@@ -658,15 +616,12 @@ fun CourseReminderScreen(
                                 onCheckedChange = {
                                     val hasPermission = reminderController.hasNotificationPermission()
                                     if (!hasPermission) {
-                                        rlog("nextday_permission_blocked", "want=$it")
                                         pendingPermissionAction = it
                                         reminderController.requestNotificationPermission(onNotificationPermissionResult)
                                         return@SwitchPreference
                                     }
-                                    rlog("nextday_switch", "on=$it")
                                     settingsViewModel.setNextDayReminder(it)
                                     reminderController.startReminderService()
-                                    rlog("reminder_service", "start_after_nextday")
                                 }
                             )
                             CardExpand(visible = nextDayReminder) {
@@ -682,9 +637,6 @@ fun CourseReminderScreen(
                                     },
                                     holdDownState = showTimeDialog,
                                     onClick = {
-                                        rlog("nextday_time_dialog_open") {
-                                            "cur=${pad2(nextDayReminderHour, nextDayReminderMinute)}"
-                                        }
                                         tempHour = nextDayReminderHour
                                         tempMinute = nextDayReminderMinute
                                         showTimeDialog = true
@@ -697,7 +649,6 @@ fun CourseReminderScreen(
                                 checked = inClassEnabled,
                                 enabled = masterEnabled,
                                 onCheckedChange = {
-                                    rlog("inclass_switch", "on=$it")
                                     inClassEnabled = it
                                     reminderPrefs.edit { putBoolean(ReminderController.KEY_IN_CLASS, it) }
                                 }
@@ -719,10 +670,6 @@ fun CourseReminderScreen(
                                     },
                                     holdDownState = showInClassTimingDialog,
                                     onClick = {
-                                        rlog(
-                                            "inclass_timing_dialog_open",
-                                            "mode=$inClassTimingMode lead=${inClassLeadMinutes}min"
-                                        )
                                         tempInClassTimingMode = inClassTimingMode
                                         tempInClassLeadMinutes = inClassLeadMinutes
                                         showInClassTimingDialog = true
@@ -740,28 +687,22 @@ fun CourseReminderScreen(
                                 // 仅受总开关约束：无权限时仍可点开，会跳到授权卡片引导
                                 enabled = masterEnabled,
                                 onCheckedChange = { enable ->
-                                    rlog("dnd_switch", "on=$enable perm=$dndPermissionGranted")
                                     settingsViewModel.setClassDndEnabled(enable)
                                     if (enable && !reminderController.isDndPermissionGranted()) {
-                                        rlog("dnd_permission_launch")
                                         reminderController.openNotificationAccessSettings { onDndPermissionResult() }
                                     }
                                     reminderController.startReminderService()
-                                    rlog("reminder_service", "start_after_dnd")
                                 }
                             )
                             val selectMode: (Int) -> Unit = { mode ->
-                                rlog("dnd_mode_select", "mode=$mode")
                                 settingsViewModel.setClassDndMode(mode)
                                 // 三个档位都要「免打扰访问权限」：静音档走 setRingerMode，
                                 // Android N 起同样被判定为切换勿扰，未授权会直接抛异常
                                 if (!reminderController.isDndPermissionGranted()) {
-                                    rlog("dnd_mode_permission_needed", "mode=$mode")
                                     showToast(ReminderStr.dndModeNeedsPermission())
                                     reminderController.openNotificationAccessSettings { onDndPermissionResult() }
                                 }
                                 reminderController.startReminderService()
-                                rlog("reminder_service", "start_after_dnd_mode")
                             }
                             val modeEntry = remember(classDndMode, AppLanguage.resolved) {
                                 DropdownEntry(
@@ -822,7 +763,6 @@ fun CourseReminderScreen(
                                     },
                                     checked = islandNotification,
                                     onCheckedChange = {
-                                        rlog("island_switch", "on=$it hyper=$isHyperIsland")
                                         settingsViewModel.setIslandNotification(it)
                                     }
                                 )
@@ -876,9 +816,7 @@ fun CourseReminderScreen(
                                             FlatTextButton(
                                                 text = ReminderStr.authorizeShizuku(),
                                                 onClick = {
-                                                    rlog("shizuku_authorize_request")
                                                     reminderController.requestShizukuPermission { granted ->
-                                                        rlog("shizuku_authorize_result", "granted=$granted")
                                                         shizukuAuthorized = granted
                                                         if (!granted) {
                                                             showToast(ReminderStr.shizukuAuthFailed())
@@ -906,7 +844,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.courseName(),
                                 selected = liveRightMode == 0,
                                 onClick = {
-                                    rlog("live_right_mode", "mode=0 课程名称")
                                     liveRightMode = 0
                                     reminderPrefs.edit { putInt("live_right_mode", 0) }
                                 }
@@ -915,7 +852,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.classLocation(),
                                 selected = liveRightMode == 1,
                                 onClick = {
-                                    rlog("live_right_mode", "mode=1 上课地点")
                                     liveRightMode = 1
                                     reminderPrefs.edit { putInt("live_right_mode", 1) }
                                 }
@@ -924,7 +860,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.countdown(),
                                 selected = liveRightMode == 2,
                                 onClick = {
-                                    rlog("live_right_mode", "mode=2 倒计时")
                                     liveRightMode = 2
                                     reminderPrefs.edit { putInt("live_right_mode", 2) }
                                 }
@@ -936,7 +871,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.courseName(),
                                 selected = islandLeftMode == 0,
                                 onClick = {
-                                    rlog("island_left_mode", "mode=0 课程名称")
                                     islandLeftMode = 0
                                     reminderPrefs.edit { putInt("island_left_mode", 0) }
                                 }
@@ -945,7 +879,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.classLocation(),
                                 selected = islandLeftMode == 1,
                                 onClick = {
-                                    rlog("island_left_mode", "mode=1 上课地点")
                                     islandLeftMode = 1
                                     reminderPrefs.edit { putInt("island_left_mode", 1) }
                                 }
@@ -954,7 +887,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.countdown(),
                                 selected = islandLeftMode == 2,
                                 onClick = {
-                                    rlog("island_left_mode", "mode=2 倒计时")
                                     islandLeftMode = 2
                                     reminderPrefs.edit { putInt("island_left_mode", 2) }
                                 }
@@ -966,7 +898,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.courseName(),
                                 selected = islandRightMode == 0,
                                 onClick = {
-                                    rlog("island_right_mode", "mode=0 课程名称")
                                     islandRightMode = 0
                                     reminderPrefs.edit { putInt("island_right_mode", 0) }
                                 }
@@ -975,7 +906,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.classLocation(),
                                 selected = islandRightMode == 1,
                                 onClick = {
-                                    rlog("island_right_mode", "mode=1 上课地点")
                                     islandRightMode = 1
                                     reminderPrefs.edit { putInt("island_right_mode", 1) }
                                 }
@@ -984,7 +914,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.countdown(),
                                 selected = islandRightMode == 2,
                                 onClick = {
-                                    rlog("island_right_mode", "mode=2 倒计时")
                                     islandRightMode = 2
                                     reminderPrefs.edit { putInt("island_right_mode", 2) }
                                 }
@@ -996,7 +925,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.courseName(),
                                 selected = islandAodMode == 0,
                                 onClick = {
-                                    rlog("island_aod_mode", "mode=0 课程名称")
                                     islandAodMode = 0
                                     reminderPrefs.edit { putInt("island_aod_mode", 0) }
                                 }
@@ -1005,7 +933,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.classLocation(),
                                 selected = islandAodMode == 1,
                                 onClick = {
-                                    rlog("island_aod_mode", "mode=1 上课地点")
                                     islandAodMode = 1
                                     reminderPrefs.edit { putInt("island_aod_mode", 1) }
                                 }
@@ -1018,7 +945,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.inClassNow(),
                                 selected = islandInClassRightMode == 0,
                                 onClick = {
-                                    rlog("island_inclass_right_mode", "mode=0 正在上课")
                                     islandInClassRightMode = 0
                                     reminderPrefs.edit { putInt("island_in_class_right_mode", 0) }
                                 }
@@ -1027,7 +953,6 @@ fun CourseReminderScreen(
                                 text = ReminderStr.countdown(),
                                 selected = islandInClassRightMode == 1,
                                 onClick = {
-                                    rlog("island_inclass_right_mode", "mode=1 倒计时")
                                     islandInClassRightMode = 1
                                     reminderPrefs.edit { putInt("island_in_class_right_mode", 1) }
                                 }
@@ -1102,7 +1027,6 @@ fun CourseReminderScreen(
                                     text = label,
                                     selected = classroomLabelScope == value,
                                     onClick = {
-                                        rlog("classroom_label_scope", "scope=$value")
                                         classroomLabelScope = value
                                         reminderPrefs.edit {
                                             putInt(ClassroomLabel.KEY_SCOPE, value)
@@ -1116,7 +1040,6 @@ fun CourseReminderScreen(
                                     summary = ReminderStr.methodRegexSummary(),
                                     selected = classroomLabelMethod == ClassroomLabel.METHOD_REGEX,
                                     onClick = {
-                                        rlog("classroom_label_method", "method=0 正则")
                                         classroomLabelMethod = ClassroomLabel.METHOD_REGEX
                                         reminderPrefs.edit {
                                             putInt(
@@ -1131,7 +1054,6 @@ fun CourseReminderScreen(
                                     summary = ReminderStr.methodCustomSummary(),
                                     selected = classroomLabelMethod == ClassroomLabel.METHOD_CUSTOM,
                                     onClick = {
-                                        rlog("classroom_label_method", "method=1 custom")
                                         classroomLabelMethod = ClassroomLabel.METHOD_CUSTOM
                                         reminderPrefs.edit {
                                             putInt(
@@ -1165,7 +1087,6 @@ fun CourseReminderScreen(
                                         title = ReminderStr.viewAbbreviationPreview(),
                                         summary = ReminderStr.viewAbbreviationPreviewSummary(),
                                         onClick = {
-                                            rlog("classroom_label_preview_open")
                                             showClassroomPreviewDialog = true
                                         }
                                     )
@@ -1199,9 +1120,7 @@ fun CourseReminderScreen(
                                         )
                                     },
                                     onClick = {
-                                        rlog("permission_notification_click", "granted=$notificationGranted")
                                         if (!notificationGranted) {
-                                            rlog("permission_notification_launch")
                                             reminderController.requestNotificationPermission(onNotificationPermissionResult)
                                         }
                                     }
@@ -1223,9 +1142,7 @@ fun CourseReminderScreen(
                                             )
                                         },
                                         onClick = {
-                                            rlog("permission_promoted_click", "granted=$canPostPromoted")
                                             if (!canPostPromoted) {
-                                                rlog("permission_promoted_launch")
                                                 // 首选「实况通知管理页」、失败退回「应用通知设置」的兜底在 Android 包装层内逐字保留
                                                 reminderController.openPromotedNotificationSettings(onPromotedSettingsResult)
                                             }
@@ -1249,9 +1166,7 @@ fun CourseReminderScreen(
                                         )
                                     },
                                     onClick = {
-                                        rlog("permission_exact_alarm_click", "granted=$canScheduleExactAlarms")
                                         if (!canScheduleExactAlarms) {
-                                            rlog("permission_exact_alarm_launch")
                                             reminderController.openExactAlarmSettings { onExactAlarmResult() }
                                         }
                                     }
@@ -1274,9 +1189,7 @@ fun CourseReminderScreen(
                                         )
                                     },
                                     onClick = {
-                                        rlog("permission_battery_click", "ignoring=$isIgnoringBattery")
                                         if (!isIgnoringBattery) {
-                                            rlog("permission_battery_launch")
                                             // 首选「请求忽略电池优化」、失败退回「白名单列表」的兜底在 Android 包装层内逐字保留
                                             reminderController.openBatteryOptimizationSettings(onBatterySettingsResult)
                                         }
@@ -1300,9 +1213,7 @@ fun CourseReminderScreen(
                                         )
                                     },
                                     onClick = {
-                                        rlog("permission_dnd_click", "granted=$dndPermissionGranted")
                                         if (!dndPermissionGranted) {
-                                            rlog("permission_dnd_launch")
                                             try {
                                                 reminderController.openNotificationAccessSettings { onDndPermissionResult() }
                                             } catch (_: Exception) {
@@ -1324,7 +1235,6 @@ fun CourseReminderScreen(
                                         )
                                     },
                                     onClick = {
-                                        rlog("permission_autostart_click")
                                         reminderController.openAppDetailsSettings(onBatterySettingsResult)
                                     }
                                 )
@@ -1405,7 +1315,6 @@ fun CourseReminderScreen(
                             text = CommonStr.cancel(),
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                rlog("inclass_timing_dialog_cancel")
                                 showInClassTimingDialog = false
                             },
                             modifier = Modifier.weight(1f)
@@ -1414,10 +1323,6 @@ fun CourseReminderScreen(
                             text = CommonStr.ok(),
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                rlog(
-                                    "inclass_timing_dialog_ok",
-                                    "mode=$tempInClassTimingMode lead=${tempInClassLeadMinutes}min"
-                                )
                                 inClassTimingMode = tempInClassTimingMode
                                 inClassLeadMinutes = tempInClassLeadMinutes
                                 reminderPrefs.edit {
@@ -1577,7 +1482,6 @@ fun CourseReminderScreen(
                                     previewEditRaw = null
                                     classroomLabelOverrides = ""
                                     reminderPrefs.edit { putString(ClassroomLabel.KEY_OVERRIDES, "") }
-                                    rlog("classroom_label_override", "clear_all")
                                     showToast(ReminderStr.allRestoredAuto())
                                 },
                                 modifier = Modifier.weight(1f),
@@ -1628,7 +1532,6 @@ fun CourseReminderScreen(
                             text = CommonStr.cancel(),
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                rlog("preclass_minutes_dialog_cancel")
                                 showMinutesDialog = false
                             },
                             modifier = Modifier.weight(1f)
@@ -1637,11 +1540,9 @@ fun CourseReminderScreen(
                             text = CommonStr.ok(),
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                rlog("preclass_minutes_dialog_ok", "minutes=$tempMinutes")
                                 settingsViewModel.setPreClassReminderMinutes(tempMinutes)
                                 showMinutesDialog = false
                                 reminderController.startReminderService()
-                                rlog("reminder_service", "start_after_preclass_minutes")
                             },
                             colors = ButtonDefaults.textButtonColorsPrimary(),
                             modifier = Modifier.weight(1f)
@@ -1713,7 +1614,6 @@ fun CourseReminderScreen(
                             text = CommonStr.cancel(),
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                rlog("preclass_sections_dialog_cancel")
                                 showSectionRangeDialog = false
                             },
                             modifier = Modifier.weight(1f)
@@ -1728,12 +1628,10 @@ fun CourseReminderScreen(
                                 val end = tempEndSection
                                     .coerceIn(start, totalSections)
                                     .let { if (it >= totalSections) 0 else it }
-                                rlog("preclass_sections_dialog_ok", "start=$start end=$end")
                                 settingsViewModel.setPreClassReminderStartSection(start)
                                 settingsViewModel.setPreClassReminderEndSection(end)
                                 showSectionRangeDialog = false
                                 reminderController.startReminderService()
-                                rlog("reminder_service", "start_after_preclass_sections")
                             },
                             colors = ButtonDefaults.textButtonColorsPrimary(),
                             modifier = Modifier.weight(1f)
@@ -1794,7 +1692,6 @@ fun CourseReminderScreen(
                             text = CommonStr.cancel(),
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                rlog("nextday_time_dialog_cancel")
                                 showTimeDialog = false
                             },
                             modifier = Modifier.weight(1f)
@@ -1803,14 +1700,10 @@ fun CourseReminderScreen(
                             text = CommonStr.ok(),
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                rlog("nextday_time_dialog_ok") {
-                                    pad2(tempHour, tempMinute)
-                                }
                                 settingsViewModel.setNextDayReminderHour(tempHour)
                                 settingsViewModel.setNextDayReminderMinute(tempMinute)
                                 showTimeDialog = false
                                 reminderController.startReminderService()
-                                rlog("reminder_service", "start_after_nextday_time")
                             },
                             colors = ButtonDefaults.textButtonColorsPrimary(),
                             modifier = Modifier.weight(1f)

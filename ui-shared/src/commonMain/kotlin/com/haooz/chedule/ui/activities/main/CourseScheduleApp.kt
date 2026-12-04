@@ -63,7 +63,6 @@ import com.haooz.chedule.ui.components.rememberPageSwitchState
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.LocalAppRouter
 import com.haooz.chedule.ui.utils.AppMaterialSettings
-import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.LocalHostNavigation
 import com.haooz.chedule.ui.utils.LocalNativeBottomBarHost
 import com.haooz.chedule.ui.utils.isAppDarkTheme

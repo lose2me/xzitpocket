@@ -21,9 +21,7 @@ object AboutStr {
     val icpNumber = L("闽ICP备2026037367号-2A", "闽ICP备2026037367号-2A", "閩ICP備2026037367號-2A", "閩ICP備2026037367號-2A", "闽ICP备2026037367号-2A")
 
     /** 日志分享按钮。 */
-    val share = L("分享", "Share", "分享", "分享", "共有")
 
-    val opFailedRetry = L("操作失败，请重试", "Operation failed, please try again", "操作失敗，請重試", "操作失敗，請重試", "操作に失敗しました。もう一度お試しください")
 
     // ---- 关于页 ----
 
@@ -39,23 +37,6 @@ object AboutStr {
     val revokeDialogTitle = L("撤回隐私政策同意", "Revoke Privacy Consent", "撤回隱私政策同意", "撤回隱私政策同意", "プライバシー政策への同意を取り消す")
     val revokeDialogSummary = L("撤回后将关闭应用，且需要重新同意隐私政策才能继续使用。确定撤回吗？", "Revoking will close the app, and you will need to accept the Privacy Policy again to keep using it. Revoke?", "撤回後將關閉應用，且需要重新同意隱私政策才能繼續使用。確定撤回嗎？", "撤回後將關閉應用，且需要重新同意隱私政策才能繼續使用。確定撤回嗎？", "取り消すとアプリが終了し、利用を続けるにはプライバシーポリシーに再度同意する必要があります。取り消しますか？")
     val revokeAndExit = L("撤回并退出", "Revoke & Exit", "撤回並退出", "撤回並退出", "取り消して終了")
-
-    // ---- 功能日志录制 ----
-
-    val diagRecording = L("功能日志录制", "Diagnostic Log Recording", "功能日誌錄製", "功能日誌錄製", "機能ログの記録")
-    val recordingRemaining = L("录制中… 剩余 %s \n正在记入日志，崩溃/被杀自动结束", "Recording… %s left \nLogging in progress, ends automatically on crash or kill", "錄製中… 剩餘 %s \n正在記入日誌，崩潰/被殺自動結束", "錄製中… 剩餘 %s \n正在記入日誌，崩潰/被殺自動結束", "録画中… 残り %s \nログを記録中、クラッシュ／強制終了時に自動で停止します")
-    val diagCrashSaved = L("检测到崩溃，日志已自动保存，可直接分享", "Crash detected. The log has been saved automatically and is ready to share", "檢測到崩潰，日誌已自動儲存，可直接分享", "檢測到崩潰，日誌已自動保存，可直接分享", "クラッシュを検出しました。ログは自動保存されたため、そのまま共有できます")
-    val diagKilled = L("上次进程被杀，已自动结束录制，可分享", "The process was killed last time. Recording ended automatically and is ready to share", "上次程序被殺，已自動結束錄製，可分享", "上次進程被殺，已自動結束錄製，可分享", "前回プロセスが強制終了されたため、録画は自動的に終了しました。共有できます")
-    val diagTimeout = L("录制已达 30 分钟上限，可分享", "Recording reached the 30-minute limit and is ready to share", "錄製已達 30 分鐘上限，可分享", "錄製已達 30 分鐘上限，可分享", "録画は 30 分の上限に達しました。共有できます")
-    val diagEnded = L("录制已结束，可分享给开发者", "Recording finished. You can share it with the developer", "錄製已結束，可分享給開發者", "錄製已結束，可分享給開發者", "録画が終了しました。開発者に共有できます")
-    val diagIdleHint = L("点击开始录制后请复现问题，结束后点分享。\n日志仅存本机，需你主动分享才会离开设备", "Tap Start Recording, reproduce the issue, then tap Share when done.\nThe log stays on this device and only leaves it when you share it", "點選開始錄製後請復現問題，結束後點分享。\n日誌僅存本機，需你主動分享才會離開裝置", "點擊開始錄製後請復現問題，結束後點分享。\n日誌僅存本機，需你主動分享才會離開設備", "「録画開始」をタップして問題を再現し、終わったら共有をタップしてください。\nログはこの端末にのみ保存され、あなたが共有しない限り端末の外に出ることはありません")
-    val diagStart = L("开始录制", "Start Recording", "開始錄製", "開始錄製", "録画を開始")
-    val diagStop = L("结束录制", "Stop Recording", "結束錄製", "結束錄製", "録音を終了")
-    val diagAlreadyRecording = L("录制已在进行", "Recording is already in progress", "錄製已在進行", "錄製已在進行", "録画はすでに進行中です")
-    val diagStarted = L("已开始录制，最长 30 分钟", "Recording started, up to 30 minutes", "已開始錄製，最長 30 分鐘", "已開始錄製，最長 30 分鐘", "録音を開始しました。最大30分です")
-    val diagEndedShort = L("录制已结束，可分享", "Recording finished, ready to share", "錄製已結束，可分享", "錄製已結束，可分享", "録音が終了しました。共有できます")
-    val shareOpened = L("已打开分享，请把日志发给开发者", "Share sheet opened. Please send the log to the developer", "已開啟分享，請把日誌發給開發者", "已打開分享，請把日誌發給開發者", "共有シートを開きました。ログを開発者に送信してください")
-    val shareFailedRetry = L("分享失败，请重试", "Share failed, please try again", "分享失敗，請重試", "分享失敗，請重試", "共有に失敗しました。もう一度お試しください")
 
     // ---- 应用更新（设置页 + 更新弹窗共用） ----
 

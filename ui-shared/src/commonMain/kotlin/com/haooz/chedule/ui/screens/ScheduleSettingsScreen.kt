@@ -40,7 +40,6 @@ import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.AppRouter
 import com.haooz.chedule.ui.activities.setting.getDaysInMonth
 import com.haooz.chedule.ui.activities.setting.parseDate
-import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.LocalHostNavigation
 import com.haooz.chedule.viewmodel.courseViewModel
 import com.haooz.chedule.viewmodel.scheduleViewModel
@@ -184,7 +183,6 @@ fun ScheduleSettingsScreen(router: AppRouter) {
                                     )
                                 },
                                 onClick = {
-                                    FeatureLog.t("设置", "start_date_dialog")
                                     val (y, m, d) = parseDate(classStartTime)
                                     tempYear = y
                                     tempMonth = m
@@ -208,7 +206,6 @@ fun ScheduleSettingsScreen(router: AppRouter) {
                                     )
                                 },
                                 onClick = {
-                                    FeatureLog.t("设置", "current_week_dialog")
                                     tempCurrentWeek = currentWeek.coerceIn(1, totalWeeks)
                                     showCurrentWeekDialog = true
                                 },
@@ -225,7 +222,6 @@ fun ScheduleSettingsScreen(router: AppRouter) {
                                     )
                                 },
                                 onClick = {
-                                    FeatureLog.t("设置", "total_weeks_dialog")
                                     tempTotalWeeks = totalWeeks
                                     showTotalWeeksDialog = true
                                 },
@@ -265,14 +261,12 @@ fun ScheduleSettingsScreen(router: AppRouter) {
                                     )
                                 },
                                 onClick = {
-                                    FeatureLog.timeConfig("open")
                                     router.navigate(AppRoute.CourseTimeSettings)
                                 },
                             )
                             ArrowPreference(
                                 title = SettingsStr.holidayAndWorkswap(),
                                 onClick = {
-                                    FeatureLog.holiday("open")
                                     router.navigate(AppRoute.HolidaySettings)
                                 },
                             )
@@ -313,7 +307,6 @@ fun ScheduleSettingsScreen(router: AppRouter) {
                                 summary = SettingsStr.newSemesterSummary(),
                                 holdDownState = showNewSemesterDialog,
                                 onClick = {
-                                    FeatureLog.t("设置", "new_semester_dialog")
                                     newSemesterName = ""
                                     showNewSemesterDialog = true
                                 },

@@ -79,10 +79,8 @@ import com.haooz.chedule.data.backup.ScheduleFileController
 import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.data.model.TimeConfig
-import com.haooz.chedule.data.platform.DiagnosticRecorder
 import com.haooz.chedule.data.platform.HttpTimeouts
 import com.haooz.chedule.data.platform.NexioLog
-import com.haooz.chedule.data.platform.NoopDiagnosticRecorder
 import com.haooz.chedule.data.platform.NoopReminderController
 import com.haooz.chedule.data.platform.NoopUpdateController
 import com.haooz.chedule.data.platform.ReminderController
@@ -308,7 +306,6 @@ fun AboutRoute(
     appName: String = ChromeStr.appName(),
     appIcon: ImageBitmap? = null,
     onExitApp: () -> Unit = {},
-    diagnosticRecorder: DiagnosticRecorder = NoopDiagnosticRecorder,
     appIconShape: Shape = RectangleShape,
 ) {
     // 平板设置右栏是左栏导航切换的页，不需要自己的返回按钮；手机独立路由才要。
@@ -326,7 +323,6 @@ fun AboutRoute(
         appIcon = appIcon,
         appIconShape = appIconShape,
         onExitApp = onExitApp,
-        diagnosticRecorder = diagnosticRecorder,
     )
 }
 

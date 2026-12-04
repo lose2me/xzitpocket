@@ -76,7 +76,6 @@ import com.haooz.chedule.ui.components.text.material.Text
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.LocalAppRouter
 import com.haooz.chedule.ui.theme.LocalMonetColorEnabled
-import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.LocalHostNavigation
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.uishared.resources.Res
@@ -560,7 +559,6 @@ fun SettingsScreen(
                             icon = { CourseReminderIcon() },
                             selected = selectedRoute == AppRoute.CourseReminder,
                             onClick = {
-                                FeatureLog.reminder("open")
                                 openRoute(AppRoute.CourseReminder)
                             }
                         )
@@ -570,7 +568,6 @@ fun SettingsScreen(
                                 icon = { HomeScreenWidgetIcon() },
                                 selected = selectedRoute == AppRoute.WidgetIntro,
                                 onClick = {
-                                    FeatureLog.widget("open")
                                     openRoute(AppRoute.WidgetIntro)
                                 }
                             )
@@ -593,7 +590,6 @@ fun SettingsScreen(
                             icon = { PersonalizationIcon() },
                             selected = selectedRoute == AppRoute.PreferenceSettings,
                             onClick = {
-                                FeatureLog.preference("open")
                                 openRoute(AppRoute.PreferenceSettings)
                             }
                         )
@@ -602,7 +598,6 @@ fun SettingsScreen(
                             icon = { ImportExportIcon() },
                             selected = selectedRoute == AppRoute.ImportExport,
                             onClick = {
-                                FeatureLog.import("open")
                                 openRoute(AppRoute.ImportExport)
                             }
                         )
@@ -611,7 +606,6 @@ fun SettingsScreen(
                             icon = { BackupSyncIcon() },
                             selected = selectedRoute == AppRoute.ScheduleBackup,
                             onClick = {
-                                FeatureLog.backup("open_backup")
                                 openRoute(AppRoute.ScheduleBackup)
                             }
                         )
@@ -634,7 +628,6 @@ fun SettingsScreen(
                                 icon = { UpdateSettingsIcon() },
                                 selected = selectedRoute == AppRoute.UpdateSettings,
                                 onClick = {
-                                    FeatureLog.update("open")
                                     openRoute(AppRoute.UpdateSettings)
                                 }
                             )
@@ -644,7 +637,6 @@ fun SettingsScreen(
                             icon = { AboutAppIcon() },
                             selected = selectedRoute == AppRoute.About,
                             onClick = {
-                                FeatureLog.about("open")
                                 openRoute(AppRoute.About)
                             }
                         )

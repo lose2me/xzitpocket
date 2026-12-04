@@ -33,13 +33,11 @@ import com.haooz.chedule.ui.activities.decodeWallpaperSampled
 import com.haooz.chedule.ui.screens.AndroidSettingsPane
 import com.haooz.chedule.ui.screens.invalidateWeatherCache
 import com.haooz.chedule.ui.utils.AndroidBackupFileController
-import com.haooz.chedule.ui.utils.AndroidDiagnosticRecorder
 import com.haooz.chedule.ui.utils.AndroidReminderController
 import com.haooz.chedule.ui.utils.AndroidScheduleFileController
 import com.haooz.chedule.ui.utils.AndroidUpdateController
 import com.haooz.chedule.data.platform.XzitControl
 import com.haooz.chedule.ui.navigation.ControlReleaseInfoRoute
-import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.applyThemeAwareSystemBars
 import com.haooz.chedule.viewmodel.SettingsViewModel
 import com.haooz.chedule.wearable.WearableScheduleSync
@@ -197,17 +195,11 @@ fun AppRouteContent(
                 reminderController = remember { AndroidReminderController(context) },
                 testActionLabel = if (islandEnabled) SettingsStr.testXiaomiSuperIsland() else SettingsStr.testLiveActivity(),
                 onSendTestNotification = {
-                    FeatureLog.reminderFlow(
-                        "test_notification",
-                        if (islandEnabled) "island" else "live"
-                    )
                     if (islandEnabled) {
                         IslandNotificationHelper.sendTestIslandNotification(context)
-                        FeatureLog.reminderFlow("test_island_sent")
                         showToast(AndroidMiscStr.islandTestSent())
                     } else {
                         CourseReminderHelper.sendTestLiveNotification(context)
-                        FeatureLog.reminderFlow("test_live_sent")
                         showToast(AndroidMiscStr.liveActivityTestSent())
                     }
                 },
@@ -280,7 +272,7 @@ private fun isInFreeformWindow(): Boolean {
  * 关于页（原来内联在 AboutActivity 的 1200 行，已抽到 `:ui-shared` commonMain 的 `AboutScreen.kt`）。
  *
  * 平台专有的一半留在宿主：版本号 / 应用名 / **裁边后的应用图标**（`packageManager` +
- * AdaptiveIcon 透明边裁剪，Compose 没有跨平台等价物）/ `finishAffinity` / 诊断录制器。
+ * AdaptiveIcon 透明边裁剪，Compose 没有跨平台等价物）及应用退出操作。
  * 其余（路由跳转、子页面导航）走 `:ui-shared` 的 [com.haooz.chedule.ui.navigation.AboutRoute]。
  */
 @Composable
@@ -336,6 +328,5 @@ private fun AndroidAboutRoute(router: AppRouter) {
         },
         appIcon = aboutIcon,
         onExitApp = { activity?.finishAffinity() },
-        diagnosticRecorder = remember { AndroidDiagnosticRecorder(context) },
     )
 }

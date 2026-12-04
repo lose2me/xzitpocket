@@ -15,7 +15,6 @@ import com.haooz.chedule.data.repo.CourseRepository
 import com.haooz.chedule.data.util.formatSlashDate
 import com.haooz.chedule.data.util.minusDays
 import com.haooz.chedule.data.util.todayLocalDate
-import com.haooz.chedule.ui.utils.FeatureLog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -225,7 +224,6 @@ class CourseViewModel : ViewModel() {
 
     // 返回 Job：调用方需等待加载完成后再截取新课表快照
     fun reloadCourses(): Job {
-        com.haooz.chedule.ui.utils.FeatureLog.t("课程数据", "reload")
         return viewModelScope.launch(ioDispatcher) {
             synchronizedOn(courseRefreshLock) { loadData() }
         }
@@ -249,7 +247,6 @@ class CourseViewModel : ViewModel() {
     // Rebase the semester start so the selected teaching week remains stable under merge rules.
     fun setCurrentWeek(week: Int) {
         synchronizedOn(courseRefreshLock) {
-            FeatureLog.t("课表", "set_week", "week=$week")
             val oldWeek = _currentWeek.value
             val newStartDate = if (week != oldWeek) {
                 val semesterStartDate = LocalDate.parse(_classStartTime.value.replace("/", "-"))

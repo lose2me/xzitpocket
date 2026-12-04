@@ -473,33 +473,12 @@ object CourseReminderHelper {
             if (now - lastServiceStartAt < SERVICE_START_COALESCE_MS) {
                 // 命中窗口：本次不立即执行，只在窗口末尾补跑一次，保证最终状态一定生效
                 scheduleCoalescedStartLocked(context)
-                com.haooz.chedule.ui.utils.FeatureLog.reminderFlow("service_start_coalesced") {
-                    "sinceLast=${now - lastServiceStartAt}ms from=${callSite()}"
-                }
                 return
             }
             // 立即占位：检查与更新必须原子，否则两条并发线程会同时通过判断、各全量重排一次
             lastServiceStartAt = now
         }
         doStartReminderService(context, repository)
-    }
-
-    /**
-     * 调用来源：跳过自身栈帧，回溯到第一个外部调用点。
-     * 只在录制时求值（走 lambda 惰性），正式版未录制零成本。
-     */
-    private fun callSite(): String {
-        val st = Thread.currentThread().stackTrace
-        for (i in st.indices) {
-            val e = st[i]
-            val cn = e.className
-            // 跳过自身与抓栈本身产生的内部帧（VMStack / Thread.getStackTrace）
-            if (cn.contains("CourseReminderHelper") || cn.contains("VMStack") ||
-                cn == "java.lang.Thread"
-            ) continue
-            return "${e.fileName}:${e.lineNumber} ${e.methodName}"
-        }
-        return "unknown"
     }
 
     private fun scheduleCoalescedStartLocked(context: Context) {
@@ -557,7 +536,7 @@ object CourseReminderHelper {
         }
         var ok = true
         try {
-            startReminderServiceLocked(context, repository, fromCoalesced)
+            startReminderServiceLocked(context, repository)
         } catch (e: Exception) {
             // 半途失败可能只清了场没重装：留一次补跑，别把这一天静默丢在这里
             NexioLog.e(TAG, "reschedule failed", e)
@@ -572,20 +551,13 @@ object CourseReminderHelper {
     private fun startReminderServiceLocked(
         context: Context,
         repository: CourseRepository,
-        fromCoalesced: Boolean
     ) {
         lastServiceStartAt = android.os.SystemClock.elapsedRealtime()
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pre = repository.getPreClassReminder()
         val next = repository.getNextDayReminder()
-        // detail 惰性求值：未录制时连 dnd 这次 SP 读、这次抓栈都不做
-        com.haooz.chedule.ui.utils.FeatureLog.reminderFlow("service_start") {
-            "pre=$pre next=$next dnd=${repository.getClassDndEnabled()} " +
-                "coalesced=$fromCoalesced from=${callSite()}"
-        }
         if (!pre && !next) {
             // 提醒关闭：取消本应用闹钟/通知，但 widget 刷新闹钟必须保留（只用小组件也要刷新）
-            com.haooz.chedule.ui.utils.FeatureLog.reminderFlow("service_start_path", "all_off_cleanup")
             cancelAllAlarms(context, alarmManager)
             cancelIslandExpandAlarms(context, alarmManager)
             cancelCourseStartAlarms(context, alarmManager)
@@ -595,7 +567,6 @@ object CourseReminderHelper {
             scheduleNextWidgetRefresh(context, alarmManager)
             return
         }
-        com.haooz.chedule.ui.utils.FeatureLog.reminderFlow("service_start_path", "schedule_all")
         // 只关了「上课提醒」而「次日提醒」还开着时走不到上面的全清路径，
         // 已经弹出的课前倒计时/岛会继续走到上课瞬间才切换 —— 用户刚关掉的功能还在提醒。
         // 这里只收「还没上课」的那一份，课中态归「课中提醒」开关管，不能在这里一起砍掉。
@@ -701,7 +672,6 @@ object CourseReminderHelper {
     }
 
     fun stopReminderService(context: Context) {
-        com.haooz.chedule.ui.utils.FeatureLog.reminderFlow("service_stop")
         cancelCoalescedStart()
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         // 与全量重排互斥：否则正在跑的那次重排会在停用之后把闹钟又排回来

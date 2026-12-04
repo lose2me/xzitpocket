@@ -10,7 +10,6 @@ import com.haooz.chedule.reminder.CourseReminderHelper
 import com.haooz.chedule.reminder.IslandNotificationHelper
 import com.haooz.chedule.ui.activities.setting.SettingsScreen
 import com.haooz.chedule.ui.activities.setting.SettingsSearchState
-import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
 import com.haooz.chedule.viewmodel.SettingsViewModel
@@ -64,25 +63,19 @@ fun AndroidSettingsScreen(
         settingsScrollBehavior = settingsScrollBehavior,
         liquidGlassBackdrop = liquidGlassBackdrop,
         searchState = searchState,
-        // 提醒页底部「测试通知」：原平板页覆盖层 onClick（FeatureLog + 超级岛/实时活动 + toast）逐字迁入
+        // 根据设备能力发送超级岛或实时活动测试通知。
         onSendTestNotification = {
             val islandEnabled = islandNotification &&
                     IslandNotificationHelper.isIslandSupported(context)
-            FeatureLog.reminderFlow(
-                "test_notification",
-                if (islandEnabled) "island" else "live"
-            )
             if (islandEnabled) {
                 IslandNotificationHelper.sendTestIslandNotification(
                     context
                 )
-                FeatureLog.reminderFlow("test_island_sent")
                 showToast(AndroidMiscStr.islandTestSent())
             } else {
                 CourseReminderHelper.sendTestLiveNotification(
                     context
                 )
-                FeatureLog.reminderFlow("test_live_sent")
                 showToast(AndroidMiscStr.liveActivityTestSent())
             }
         },

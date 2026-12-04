@@ -53,7 +53,6 @@ import com.haooz.chedule.ui.components.PageSwitchState
 import com.haooz.chedule.ui.components.SharedFileIntent
 import com.haooz.chedule.ui.navigation.AppRouter
 import com.haooz.chedule.ui.screens.CourseExpandRequest
-import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.HostNavigationState
 import com.haooz.chedule.ui.utils.ScreenCornerRadiiPx
 import com.haooz.chedule.ui.utils.TodayViewMode
@@ -678,7 +677,6 @@ class CourseScheduleAppState {
             (if (includeNativeChrome) captureScreenWithNativeChrome() else null)
                 ?: screenGraphicsLayer.toImageBitmap()
         } catch (_: OutOfMemoryError) {
-            FeatureLog.t("主页", "main_snapshot_oom")
             null
         } catch (_: Exception) {
             null
@@ -798,11 +796,6 @@ class CourseScheduleAppState {
                             mainTabPosition.snapTo(index)
                         }
                     } else mainTabPosition.animateTo(index)
-                    FeatureLog.t(
-                        "主页",
-                        "tab",
-                        "idx=$index rail=${navBarStyle == "rail"}"
-                    )
                 } finally {
                     if (mainTabGeneration[0] == generation) {
                         // 动画被手势 / 生命周期掐断时：进度、旧页登记、layer 开关全部归位，
@@ -1402,7 +1395,6 @@ class CourseScheduleAppState {
     // 顶栏「课表外观」与长按按钮共用；所有入口都直接调这个，延迟统一在这里
     // （见 CUSTOMIZE_ENTRY_DELAY_MS），调用点不要再各自加 delay。
     val enterCustomizePage: () -> Unit = {
-        FeatureLog.t("课表外观", "enter")
         coroutineScope.launch {
             delay(CUSTOMIZE_ENTRY_DELAY_MS.milliseconds)
             val oldCombSnapshots = combinations.mapNotNull { it.snapshot }

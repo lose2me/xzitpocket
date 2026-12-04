@@ -31,13 +31,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,11 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.chedule.data.platform.DiagnosticRecorder
-import com.haooz.chedule.data.platform.NoopDiagnosticRecorder
 import com.haooz.chedule.data.platform.PrivacyConsent
-import com.haooz.chedule.data.platform.ioDispatcher
-import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.i18n.AboutStr
 import com.haooz.chedule.i18n.AppLanguage
 import com.haooz.chedule.i18n.CommonStr
@@ -84,7 +78,6 @@ import com.haooz.chedule.uishared.resources.Res
 import com.haooz.chedule.uishared.resources.ic_github
 import com.haooz.nexioui.arrowpreference.ArrowPreference
 import com.haooz.nexioui.background.BgEffectBackground
-import com.haooz.nexioui.button.ButtonDefaults
 import com.haooz.nexioui.button.FlatTextButton
 import com.haooz.nexioui.card.Card
 import com.haooz.nexioui.card.CardDefaults
@@ -108,15 +101,12 @@ import com.haooz.nexioui.topbarmaterial.rememberTopBarMaterialState
 import com.haooz.nexioui.window.isTabletWidth
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
-import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop as liquidGlassLayerBackdrop
 
@@ -140,8 +130,6 @@ fun AboutScreen(
     appIcon: ImageBitmap? = null,
     /** 撤回隐私同意后退出应用（Android = activity.finishAffinity）；桌面/iOS 空实现 */
     onExitApp: () -> Unit = {},
-    /** 诊断录制控制器（Android = CrashLogHelper 包装）；桌面/iOS 用 NoopDiagnosticRecorder */
-    diagnosticRecorder: DiagnosticRecorder = NoopDiagnosticRecorder,
     appIconShape: Shape = RectangleShape,
 ) {
     // Embedded panes keep their own chrome even when an ancestor has a native page.
@@ -168,37 +156,6 @@ fun AboutScreen(
     val noneTier = AppMaterialSettings.isNoneTier()
     val glassCards = backdrop != null && !noneTier
     val lazyListState = rememberLazyListState()
-    val uiScope = rememberCoroutineScope()
-    var recordingActive by remember { mutableStateOf(diagnosticRecorder.isRecording) }
-    var canShareRecording by remember { mutableStateOf(diagnosticRecorder.hasReadyRecording) }
-    var recordingElapsedSec by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    var exportingCrashLog by remember { mutableStateOf(false) }
-
-    // 恢复上次被中断的录制：Application 启动已在后台做，这里兜底等待一次再读状态
-    // （ensureRecovered 是磁盘恢复，保持在 IO 调度器上；commonMain 无 Dispatchers.IO，用 :core 的 ioDispatcher）
-    LaunchedEffect(Unit) {
-        withContext(ioDispatcher) {
-            diagnosticRecorder.ensureRecovered()
-        }
-        recordingActive = diagnosticRecorder.isRecording
-        canShareRecording = diagnosticRecorder.hasReadyRecording
-        recordingElapsedSec = (diagnosticRecorder.recordingElapsedMs() / 1000L).toInt()
-    }
-
-    // 录制倒计时；到 30 分钟自动结束并点亮分享
-    LaunchedEffect(recordingActive) {
-        if (!recordingActive) return@LaunchedEffect
-        while (recordingActive) {
-            diagnosticRecorder.ensureRecordingNotExpired()
-            recordingActive = diagnosticRecorder.isRecording
-            canShareRecording = diagnosticRecorder.hasReadyRecording
-            recordingElapsedSec = (diagnosticRecorder.recordingElapsedMs() / 1000L).toInt()
-            if (!diagnosticRecorder.isRecording) break
-            kotlinx.coroutines.delay(1000.milliseconds)
-        }
-        canShareRecording = diagnosticRecorder.hasReadyRecording
-    }
-
     // 顶部留白高度：spacer 与滚动进度共用同一个来源，别再两处各写一个 340
     val logoSpacerHeightPx = with(LocalDensity.current) { LogoSpacerHeight.toPx() }
     val scrollProgress by remember(lazyListState, logoSpacerHeightPx) {
@@ -751,130 +708,6 @@ fun AboutScreen(
                                                 )
                                             }
                                         }
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                                    .then(
-                                        if (glassCards) {
-                                            Modifier.textureBlur(
-                                                backdrop = backdrop,
-                                                shape = ContinuousRoundedRectangle(20.dp),
-                                                blurRadius = 60f,
-                                                colors = BlurDefaults.blurColors(blendColors = cardBlend),
-                                            )
-                                        } else {
-                                            Modifier
-                                        }
-                                    ),
-                                colors = if (glassCards) {
-                                    CardDefaults.defaultColors(Color.Transparent, Color.Transparent)
-                                } else {
-                                    // 无材质档：卡片标准实色
-                                    CardDefaults.defaultColors()
-                                },
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 18.dp, vertical = 16.dp)
-                                ) {
-                                    Text(
-                                        text = AboutStr.diagRecording(),
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = NexioTheme.colorScheme.onSurface
-                                    )
-                                    val remainSec =
-                                        ((diagnosticRecorder.maxRecordMs / 1000L) - recordingElapsedSec)
-                                            .coerceAtLeast(0)
-                                    val mm = remainSec / 60
-                                    val ss = remainSec % 60
-                                    val statusText = when {
-                                        recordingActive ->
-                                            // 跨平台替代 String.format("%02d")（checkKmpPurity 拦截 + Locale 字形问题）
-                                            AboutStr.recordingRemaining("${mm}:${ss.toString().padStart(2, '0')}")
-                                        canShareRecording ->
-                                            when (diagnosticRecorder.readyReason) {
-                                                "crash" -> AboutStr.diagCrashSaved()
-                                                "process_killed" -> AboutStr.diagKilled()
-                                                "timeout_30min" -> AboutStr.diagTimeout()
-                                                else -> AboutStr.diagEnded()
-                                            }
-                                        else ->
-                                            AboutStr.diagIdleHint()
-                                    }
-                                    Text(
-                                        text = statusText,
-                                        fontSize = 13.sp,
-                                        color = NexioTheme.colorScheme.onSurfaceVariantActions,
-                                        modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        FlatTextButton(
-                                            text = if (recordingActive) AboutStr.diagStop() else AboutStr.diagStart(),
-                                            onClick = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                exportingCrashLog = true
-                                                uiScope.launch {
-                                                    val ok = withContext(ioDispatcher) {
-                                                        if (diagnosticRecorder.isRecording) {
-                                                            diagnosticRecorder.stopRecording("manual")
-                                                        } else {
-                                                            diagnosticRecorder.startRecording()
-                                                        }
-                                                    }
-                                                    exportingCrashLog = false
-                                                    recordingActive = diagnosticRecorder.isRecording
-                                                    canShareRecording = diagnosticRecorder.hasReadyRecording
-                                                    recordingElapsedSec =
-                                                        (diagnosticRecorder.recordingElapsedMs() / 1000L).toInt()
-                                                    showToast(when {
-                                                            !ok && recordingActive -> AboutStr.diagAlreadyRecording()
-                                                            ok && recordingActive -> AboutStr.diagStarted()
-                                                            ok && !recordingActive -> AboutStr.diagEndedShort()
-                                                            else -> AboutStr.opFailedRetry()
-                                                        })
-                                                }
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                            enabled = !exportingCrashLog,
-                                            colors = if (recordingActive) {
-                                                ButtonDefaults.textButtonColorsPrimary()
-                                            } else {
-                                                ButtonDefaults.textButtonColors()
-                                            }
-                                        )
-                                        FlatTextButton(
-                                            text = AboutStr.share(),
-                                            onClick = {
-                                                if (!canShareRecording) return@FlatTextButton
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                exportingCrashLog = true
-                                                uiScope.launch {
-                                                    val ok = withContext(ioDispatcher) {
-                                                        diagnosticRecorder.shareReadyRecording()
-                                                    }
-                                                    exportingCrashLog = false
-                                                    showToast(if (ok) AboutStr.shareOpened() else AboutStr.shareFailedRetry())
-                                                }
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                            enabled = canShareRecording && !exportingCrashLog,
-                                            colors = if (canShareRecording) {
-                                                ButtonDefaults.textButtonColorsPrimary()
-                                            } else {
-                                                ButtonDefaults.textButtonColors()
-                                            }
-                                        )
                                     }
                                 }
                             }

@@ -289,10 +289,6 @@ fun SwitchScheduleScreen(
         )
     }
     LaunchedEffect(Unit) {
-        com.haooz.chedule.ui.utils.FeatureLog.switchSchedule(
-            "screen_compose",
-            "names=${scheduleNames.size} current=$currentScheduleId"
-        )
         if (initialCurrentScheduleId == null) {
             currentScheduleId = repository.getCurrentScheduleId()
         }
@@ -368,7 +364,6 @@ fun SwitchScheduleScreen(
 
     // 返回/点当前课表：保持当前选中，不重排列表，只关闭页面
     val dismissKeepCurrent = {
-        com.haooz.chedule.ui.utils.FeatureLog.switchSchedule("select_current", currentScheduleId)
         if (!embedded) {
             onBackStart()
             scope.launch {
@@ -384,7 +379,6 @@ fun SwitchScheduleScreen(
             dismissKeepCurrent()
             return
         }
-        com.haooz.chedule.ui.utils.FeatureLog.switchSchedule("select_other", scheduleName)
         // 不重排列表，只切换当前课表
         repository.switchToSchedule(scheduleName)
         currentScheduleId = scheduleName
@@ -976,7 +970,6 @@ fun SwitchScheduleScreen(
                                     label = SwitchStr.move(),
                                     enabled = selectedSchedules.isNotEmpty() && selectedFolders.isEmpty(),
                                     onClick = {
-                                        com.haooz.chedule.ui.utils.FeatureLog.switchSchedule("move_dialog")
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                                         showMoveDialog = true
                                     }
@@ -1234,7 +1227,6 @@ fun SwitchScheduleScreen(
                                 val name = newScheduleName
                                 showAddDialog = false
                                 newScheduleName = ""
-                                com.haooz.chedule.ui.utils.FeatureLog.switchSchedule("add", name)
                                 scheduleNames = repository.addSchedule(name)
                                 // 手动新建课表：自动新建默认专属时间配置（跟随课表名）
                                 repository.createDefaultTimeConfigForSchedule(name)
@@ -1303,7 +1295,6 @@ fun SwitchScheduleScreen(
                                 }
                                 val oldName = editingScheduleName
                                 val newName = editScheduleName
-                                com.haooz.chedule.ui.utils.FeatureLog.switchSchedule("rename", "$oldName->$newName")
                                 val wasChecked = oldName in selectedSchedules
                                 showEditDialog = false
                                 editScheduleName = ""
@@ -1374,9 +1365,6 @@ fun SwitchScheduleScreen(
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                                 val selectedNames = selectedSchedules.toList()
                                 val folderIds = selectedFolders.toList()
-                                com.haooz.chedule.ui.utils.FeatureLog.switchSchedule(
-                                    "delete", selectedNames.joinToString()
-                                )
                                 showDeleteDialog = false
                                 exitEditMode()
                                 // 先解散文件夹：课表回到根目录再删，避免删完留下空壳文件夹
@@ -1450,7 +1438,6 @@ fun SwitchScheduleScreen(
                                     return@FlatTextButton
                                 }
                                 val name = newFolderName
-                                com.haooz.chedule.ui.utils.FeatureLog.switchSchedule("add_folder", name)
                                 val created = repository.addScheduleFolder(name)
                                 folders = created
                                 // 刚建的文件夹直接展开，方便接着往里搬课表
@@ -1516,9 +1503,6 @@ fun SwitchScheduleScreen(
                                     showToast(SwitchStr.duplicateFolder())
                                     return@FlatTextButton
                                 }
-                                com.haooz.chedule.ui.utils.FeatureLog.switchSchedule(
-                                    "rename_folder", editFolderName
-                                )
                                 folders = repository.renameScheduleFolder(editingFolderId, editFolderName)
                                 showEditFolderDialog = false
                                 editFolderName = ""

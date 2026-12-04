@@ -47,7 +47,6 @@ import com.haooz.chedule.ui.theme.KEY_MONET_COLOR
 import com.haooz.chedule.ui.theme.LocalSystemDarkTheme
 import com.haooz.chedule.ui.theme.isMonetColorAvailable
 import com.haooz.chedule.ui.utils.AppMaterialSettings
-import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.KEY_TODAY_INFO_CARDS
 import com.haooz.chedule.ui.utils.PredictiveBackSettings
 import com.haooz.chedule.ui.utils.rememberWeatherVisible
@@ -295,7 +294,6 @@ fun PreferenceSettingsScreen(
                                             text = label,
                                             selected = effectiveMaterialLevel == value,
                                             onClick = {
-                                                FeatureLog.preference("app_material=$value")
                                                 appMaterialLevel = value
                                                 AppMaterialSettings.apply(value)
                                                 appPrefs.edit {
@@ -318,9 +316,6 @@ fun PreferenceSettingsScreen(
                             // 与「应用材质效果」同一张卡片：默认样式 / COUI 样式，无材质档（含能力锁定）时禁用
                             // 两种样式只差一个布尔值，日志 / 全局状态 / 落盘一次写清
                             fun selectProgressiveBlurStyle(defaultStyle: Boolean) {
-                                FeatureLog.preference(
-                                    "progressive_blur_style=" + if (defaultStyle) "default" else "coui"
-                                )
                                 progressiveBlurDefaultStyle = defaultStyle
                                 AppMaterialSettings.applyProgressiveBlurStyle(defaultStyle)
                                 appPrefs.edit {
@@ -385,7 +380,6 @@ fun PreferenceSettingsScreen(
                                         text = CommonStr.today(),
                                         selected = defaultHomepage == "今日",
                                         onClick = {
-                                            FeatureLog.preference("default_homepage=今日")
                                             settingsViewModel.setDefaultHomepage("今日")
                                         }
                                     ),
@@ -393,7 +387,6 @@ fun PreferenceSettingsScreen(
                                         text = PreferenceStr.schedule(),
                                         selected = defaultHomepage == "课程表",
                                         onClick = {
-                                            FeatureLog.preference("default_homepage=课程表")
                                             settingsViewModel.setDefaultHomepage("课程表")
                                         }
                                     ),

@@ -1,7 +1,7 @@
 package com.haooz.chedule.i18n
 
 /**
- * androidApp 宿主层杂项文案（导入/导出、更新、崩溃日志、
+ * androidApp 宿主层杂项文案（导入/导出、更新、
  * 文件 SAF 通道、小组件状态、主页/设置注入层）。
  *
  * 与 CommonStr / BackupStr / ImportStr 等已有命名空间语义完全一致的字面量
@@ -69,26 +69,6 @@ object AndroidMiscStr {
     val execError = L("执行异常", "Execution error", "執行異常", "執行異常", "実行エラー")
     val apkNotFoundN = L("APK 不存在：%s", "APK not found: %s", "APK 不存在：%s", "APK 不存在：%s", "APK が見つかりません: %s")
     val silentInstallSuccess = L("静默安装成功", "Silent install succeeded", "靜默安裝成功", "靜默安裝成功", "サイレントインストールに成功しました")
-
-    // ---- 崩溃 / 轨迹日志（CrashLogHelper）----
-
-    val recordingHeader = L("=== Nexio课程表 功能录制 ===", "=== Nexio Schedule feature recording ===", "=== Nexio課程表 功能錄製 ===", "=== Nexio課程表 功能錄製 ===", "=== Nexio時間割 機能録画 ===")
-    val otherCrashesHeader = L("=== 其它崩溃记录 ===", "=== Other crash records ===", "=== 其它崩潰記錄 ===", "=== 其它崩潰記錄 ===", "=== その他のクラッシュ記録 ===")
-    val noneEntry = L("(无)", "(none)", "(無)", "(無)", "(なし)")
-    val recordingLogSubject = L("Nexio课程表功能录制日志", "Nexio Schedule feature recording log", "Nexio課程表功能錄製日誌", "Nexio課程表功能錄製日誌", "Nexio時間割 機能録画ログ")
-    val fullContentInAttachment = L("…(完整内容见附件)", "… (full content in the attachment)", "…(完整內容見附件)", "…(完整內容見附件)", "…（全文は添付ファイルをご覧ください）")
-    val shareRecordingChooser = L("分享录制日志", "Share Recording Log", "分享錄製日誌", "分享錄製日誌", "録画ログを共有")
-    val crashTraceLogSubject = L("Nexio课程表崩溃/轨迹日志", "Nexio Schedule crash/trace log", "Nexio課程表崩潰/軌跡日誌", "Nexio課程表崩潰/軌跡日誌", "Nexio時間割のクラッシュ／トレースログ")
-    val exportCrashLogChooser = L("导出崩溃日志", "Export Crash Log", "匯出崩潰日誌", "導出崩潰日誌", "クラッシュログを書き出す")
-    val exportHeader = L("=== Nexio课程表 崩溃/轨迹日志导出 ===", "=== Nexio Schedule crash/trace log export ===", "=== Nexio課程表 崩潰/軌跡日誌匯出 ===", "=== Nexio課程表 崩潰/軌跡日誌導出 ===", "=== Nexio時間割 クラッシュ／トレースログのエクスポート ===")
-    val localSessionHeader = L("=== 本机会话 ===", "=== Local session ===", "=== 本機會話 ===", "=== 本機會話 ===", "=== ローカルセッション ===")
-    val traceWindowHeaderN = L("=== 功能轨迹（最近 %d 分钟） ===", "=== Feature trace (last %d min) ===", "=== 功能軌跡（最近 %d 分鐘） ===", "=== 功能軌跡（最近 %d 分鐘） ===", "=== 機能トレース（直近 %d 分） ===")
-    val logcatHeader = L("=== Logcat（release 可能受 ROM 限制） ===", "=== Logcat (may be restricted by the ROM on release builds) ===", "=== Logcat（release 可能受 ROM 限制） ===", "=== Logcat（release 可能受 ROM 限制） ===", "=== Logcat（リリース版では ROM により制限される場合があります） ===")
-    val noTraceInWindowN = L("(最近 %d 分钟无功能轨迹)", "(no feature trace in the last %d min)", "(最近 %d 分鐘無功能軌跡)", "(最近 %d 分鐘無功能軌跡)", "（直近 %d 分間に機能の痕跡なし）")
-    val capturedCrashesHeaderN = L("=== 已捕获崩溃 (%d) ===", "=== Captured crashes (%d) ===", "=== 已捕獲崩潰 (%d) ===", "=== 已捕獲崩潰 (%d) ===", "=== 捕捉したクラッシュ (%d) ===")
-    val noCrashRecords = L("(尚无 Java/Kotlin 崩溃记录。若为原生崩溃，请附上 logcat / 功能轨迹。)", "(no Java/Kotlin crash records yet. For native crashes, attach logcat / feature trace.)", "(尚無 Java/Kotlin 崩潰記錄。若為原生崩潰，請附上 logcat / 功能軌跡。)", "(尚無 Java/Kotlin 崩潰記錄。若為原生崩潰，請附上 logcat / 功能軌跡。)", "(Java/Kotlin のクラッシュ記録はまだありません。ネイティブクラッシュの場合は logcat / フィーチャートレースを添付してください。)")
-    val moreCrashesN = L("…另有 %d 条未展开", "…%d more not shown", "…另有 %d 條未展開", "…另有 %d 條未展開", "…他 %d 件は折りたたみ中")
-    val crashReportHeader = L("=== Nexio课程表 崩溃报告 ===", "=== Nexio Schedule crash report ===", "=== Nexio課程表 崩潰報告 ===", "=== Nexio課程表 崩潰報告 ===", "=== Nexio時間割 クラッシュレポート ===")
 
     // ---- 文件导入导出 / 备份 SAF 通道（AndroidScheduleFileController / AndroidBackupFileController）----
 

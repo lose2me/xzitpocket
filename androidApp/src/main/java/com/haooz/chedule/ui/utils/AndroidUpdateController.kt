@@ -9,7 +9,7 @@ import java.io.File
 /**
  * [UpdateController] 的 Android 实现：包装全局单例 [UpdateChecker] / [UpdateInstaller]。
  *
- * 与 [AndroidDiagnosticRecorder] 同套路：构造时捕获宿主注入的 context，接口层保持无参（`:ui-shared` 只依赖跨平台接口，
+ * 构造时接收宿主注入的 context，接口层保持无参（`:ui-shared` 只依赖跨平台接口，
  * commonMain 无 android / java import）；宿主在调用点创建：`updateController = remember { AndroidUpdateController(context) }`。
  * 数据转换：`UpdateChecker.ControlRelease`（internal，不能跨模块引用）与 `:core` 的 [UpdateRelease] 字段一一对应。
  * APK 句柄在接口层用绝对路径 String，在此与 `java.io.File` 互转。

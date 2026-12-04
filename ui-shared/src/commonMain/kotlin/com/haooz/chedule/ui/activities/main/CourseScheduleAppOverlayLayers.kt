@@ -87,7 +87,6 @@ import com.haooz.chedule.ui.navigation.LocalAppRouter
 import com.haooz.chedule.ui.navigation.SettingsRoute
 import com.haooz.chedule.ui.theme.AppNexioTheme
 import com.haooz.chedule.ui.theme.rememberAppThemeColors
-import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.HostedOverlay
 import com.haooz.chedule.ui.utils.LocalForcedDarkTheme
 import com.haooz.chedule.ui.utils.LocalHostOverlays
@@ -363,7 +362,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                 icon = NexioIcons.Edit,
                                 label = CommonStr.edit(),
                                 onClick = {
-                                    FeatureLog.course("edit_shortcut")
                                     dismissShortcutMenu { shortcutMenuCourse = null }
                                     viewModel.showEditDialog(activeShortcutCourse)
                                 }
@@ -377,7 +375,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                     icon = NexioIcons.Copy,
                                     label = CommonStr.copy(),
                                     onClick = {
-                                        FeatureLog.course("copy_shortcut")
                                         copiedCourseForPaste = activeShortcutCourse
                                         dismissShortcutMenu { shortcutMenuCourse = null }
                                         showToast(CommonStr.copied())
@@ -390,7 +387,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                 icon = NexioIcons.Delete,
                                 label = CommonStr.delete(),
                                 onClick = {
-                                    FeatureLog.course("delete_shortcut")
                                     deleteConfirmCourse = activeShortcutCourse
                                     dismissShortcutMenu { shortcutMenuCourse = null }
                                     showDeleteConfirmDialog = true
@@ -930,7 +926,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                     if (!switchExiting || (switchAnimRunning && !switchAnimForward)) {
                                         return@SwitchScheduleScreen
                                     }
-                                    val wasForward = switchAnimForward
                                     switchAnimForward = false
                                     switchAnimRunning = true
                                     switchAnimJob?.cancel()
@@ -1002,7 +997,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                             )
                                         )
                                         showSwitchSchedule = false
-                                        FeatureLog.t("切换课表", "close", "forward=$wasForward")
                                         switchOverlayActive = false
                                         switchCardSnapshot = null
                                         switchCardBitmap = null
@@ -1016,7 +1010,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                     }
                                 },
                                 onScheduleChanged = {
-                                    FeatureLog.t("切换课表", "schedule_changed")
                                     switchReloadJob = viewModel.reloadCourses()
                                     scheduleChanged = true
                                     // 切换页直接改 repository，须把 ScheduleViewModel 拉回一致；摘要放 IO
@@ -1025,21 +1018,10 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                     }
                                 },
                                 onScreenReady = { cardBounds ->
-                                    if (!switchPendingReverse || switchExiting) {
-                                        FeatureLog.t(
-                                            "切换课表",
-                                            "screen_ready_stale",
-                                            "pending=false"
-                                        )
-                                    } else {
+                                    if (switchPendingReverse && !switchExiting) {
                                         switchPendingReverse = false
                                         switchAnimForward = true
                                         switchAnimRunning = true
-                                        FeatureLog.t(
-                                            "切换课表",
-                                            "anim_enter_start",
-                                            "bounds=$cardBounds"
-                                        )
                                         switchAnimJob?.cancel()
                                         val cardBoundsInScreen = Rect(
                                             left = switchContentRootX + cardBounds.left,
@@ -1079,11 +1061,6 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                                                     remainingDuration,
                                                     easing = OobeCubicOutEasing
                                                 )
-                                            )
-                                            FeatureLog.t(
-                                                "切换课表",
-                                                "anim_enter_end",
-                                                "p=${switchAnimProgress.value}"
                                             )
                                             switchOverlayActive = false
                                             switchCardSnapshot = null
