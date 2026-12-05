@@ -33,4 +33,19 @@ class XzitControlTest {
         assertEquals("2026-10-06", calendar.entries.last().followDate)
         assertNull(XzitControl.parseCalendarYear(json, 2025))
     }
+
+    @Test
+    fun schoolRoutineKeepsMiddayLabSlotsInThePublishedSectionOrder() {
+        val json = """{"slots":[
+            {"index":1,"start":"11:00","end":"11:45"},
+            {"index":2,"start":"12:00","end":"12:45","lab":true},
+            {"index":3,"start":"14:00","end":"14:45"},
+            {"index":4,"start":"17:55","end":"18:40"}
+        ]}"""
+        val routine = assertNotNull(XzitControl.parseSchoolRoutine(json))
+        assertEquals(mapOf(1 to "11:00-11:45"), routine.morning)
+        assertEquals(mapOf(1 to "12:00-12:45", 2 to "14:00-14:45"), routine.afternoon)
+        assertEquals(mapOf(1 to "17:55-18:40"), routine.evening)
+        assertNull(XzitControl.parseSchoolRoutine(json.replace("\"index\":4", "\"index\":5")))
+    }
 }

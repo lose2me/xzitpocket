@@ -539,8 +539,10 @@ class CourseRepository private constructor() : PeriodTimeSource {
      * 保存整个课表的课程列表。调用点都是「读全量 → 改内存 → 存全量」，
      * 差分在存储层做，改一门课只写一行。**写失败就抛**，不落第二份副本。
      */
-    fun saveCourses(courses: List<Course>, notify: Boolean = true) {
-        val scheduleId = getCurrentScheduleId()
+    fun saveCourses(courses: List<Course>, notify: Boolean = true) =
+        saveCoursesForSchedule(getCurrentScheduleId(), courses, notify)
+
+    fun saveCoursesForSchedule(scheduleId: String, courses: List<Course>, notify: Boolean = true) {
         val normalized = courses.normalizeScheduleId(scheduleId)
         val rows = CourseStorage.rows
             ?: error("课程保存失败：课程行表没有接线 schedule=$scheduleId")
@@ -2004,7 +2006,7 @@ class CourseRepository private constructor() : PeriodTimeSource {
             val routineId = base.effectiveRoutineId()
             saveTimeConfig(
                 if (routineId == null) updated
-                else base.withRoutineTimesApplied(routineId, updated)
+                else updated.withRoutineTimesApplied(routineId, updated)
             )
         } else {
             val newId = addTimeConfig(

@@ -793,9 +793,16 @@ object HolidayManager {
     fun updateEntries(
         years: Set<Int>,
         transform: (Map<Int, List<HolidayEntry>>) -> Map<Int, List<HolidayEntry>>,
+    ): Boolean = updateEntriesFor(currentScheduleId(), years, transform = transform)
+
+    private fun updateEntriesFor(
+        scheduleId: String,
+        years: Set<Int>,
+        skipUnchanged: Boolean = false,
+        transform: (Map<Int, List<HolidayEntry>>) -> Map<Int, List<HolidayEntry>>,
     ): Boolean = synchronizedOn(lock) {
         if (years.isEmpty()) return@synchronizedOn true
-        val store = store()
+        val store = storeFor(scheduleId)
         val currentRaw = years.associateWith { year ->
             val key = "$KEY_PREFIX$year"
             if (store.contains(key)) store.getString(key, "") else null
@@ -808,7 +815,7 @@ object HolidayManager {
         }
         if (!canWrite) return@synchronizedOn false
 
-        val currentEntries = years.associateWith { loadLocked(it) }
+        val currentEntries = years.associateWith { loadLocked(store, it) }
         val updatedEntries = transform(currentEntries)
         if (updatedEntries.keys != years || updatedEntries.values.flatten()
                 .any { !isValidEntry(it) }
@@ -819,6 +826,10 @@ object HolidayManager {
         val serializedEntries = updatedEntries.mapValues { (_, entries) ->
             JsonArray(entries.sortedBy { it.date }.map { it.toJson() }).toString()
         }
+        if (skipUnchanged && serializedEntries.all { (year, raw) ->
+                raw == currentRaw[year] || (raw == "[]" && currentRaw[year] == null)
+            }
+        ) return@synchronizedOn true
         // 单调递增：同一毫秒内两次 save 也要变号，避免 UI 版本对比失效
         val prev = store.getLong(KEY_VERSION, 0L)
         val newVersion = maxOf(Clock.System.now().toEpochMilliseconds(), prev + 1L)
@@ -826,8 +837,10 @@ object HolidayManager {
             serializedEntries.forEach { (year, raw) -> putString("$KEY_PREFIX$year", raw) }
             putLong(KEY_VERSION, newVersion)
         }
-        _dataRevision.value = newVersion
-        ScheduleEffects.syncWearable("holiday-mutate")
+        if (scheduleId == currentScheduleId()) {
+            _dataRevision.value = newVersion
+            ScheduleEffects.syncWearable("holiday-mutate")
+        }
         true
     }
 
@@ -836,6 +849,8 @@ object HolidayManager {
 
     /** 假期/调休数据的版本号，保存时更新，供 UI 判断是否需要刷新 */
     fun getVersion(): Long = store().getLong(KEY_VERSION, 0L)
+
+    internal fun getVersionFor(scheduleId: String): Long = storeFor(scheduleId).getLong(KEY_VERSION, 0L)
 
     fun isHoliday(date: LocalDate): Boolean {
         val hit = entriesForDate(loadAllByYear(), date)
@@ -858,8 +873,15 @@ object HolidayManager {
             .firstOrNull { it.type == TYPE_WORKSWAP }
 
     fun replaceSchoolCalendarYear(calendar: com.haooz.chedule.data.platform.SchoolCalendarYear): Boolean {
+        return replaceSchoolCalendarYearFor(currentScheduleId(), calendar)
+    }
+
+    fun replaceSchoolCalendarYearFor(
+        scheduleId: String,
+        calendar: com.haooz.chedule.data.platform.SchoolCalendarYear,
+    ): Boolean {
         val year = calendar.firstDate.year
-        return updateEntries(setOf(year)) { current ->
+        return updateEntriesFor(scheduleId, setOf(year), skipUnchanged = true) { current ->
             val preserved = current[year].orEmpty().flatMap { entry ->
                 val start = LocalDate.parse(entry.date)
                 val end = entry.endDate.takeIf { it.isNotBlank() }?.let(LocalDate::parse) ?: start
