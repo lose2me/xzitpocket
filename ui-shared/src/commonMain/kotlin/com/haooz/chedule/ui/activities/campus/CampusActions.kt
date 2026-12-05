@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.platform.CampusCarrier
@@ -78,6 +80,7 @@ import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.Add
 import com.haooz.nexioui.icon.extended.AddCircle
 import com.haooz.nexioui.icon.extended.Blocklist
+import com.haooz.nexioui.icon.extended.ChevronForward
 import com.haooz.nexioui.icon.extended.Ok
 import com.haooz.nexioui.icon.extended.Image
 import com.haooz.nexioui.icon.extended.Link
@@ -582,8 +585,26 @@ private fun CampusEvaluationCard(task: CampusEvaluationTask, busy: Boolean, eval
             }
         }
         if (task.courses.size > 5) {
-            FlatTextButton(if (expanded) CampusStr.collapseCourses() else CampusStr.expandCourses(task.courses.size - 5),
-                onClick = { expanded = !expanded })
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .heightIn(min = 32.dp)
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = if (expanded) CampusStr.collapseCourses() else CampusStr.expandCourses(task.courses.size - 5),
+                    style = NexioTheme.textStyles.body2,
+                    color = colors.primary,
+                    fontWeight = FontWeight.Medium,
+                )
+                CampusIcon(
+                    NexioIcons.ChevronForward,
+                    Modifier.size(14.dp).graphicsLayer { rotationZ = if (expanded) -90f else 90f },
+                )
+            }
         }
         if (task.open) {
             FlatTextButton(if (completed < task.courses.size) CampusStr.evaluateTask() else CampusStr.taskEvaluated(),
