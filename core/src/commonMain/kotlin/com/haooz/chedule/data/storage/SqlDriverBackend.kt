@@ -34,7 +34,7 @@ class SqlDriverBackend(private val driver: SqlDriver) : SqlBackend {
      * 连接级 pragma。`foreign_keys` 漏了外键全是装饰；`journal_mode = WAL` 会返回结果集，
      * 只能走 query API；`synchronous = NORMAL` 是 WAL 下的推荐值，失败方式是静默无效，改完回读。
      *
-     * 桌面端这三条从连接属性注入（JDBC 的 execute 走事务路径，pragma 静默失效），见 `DesktopSqlStorage`。
+     * JVM 测试用的 JDBC 驱动通过连接属性设置这些值。
      * 失败只记日志：库打不开会在别处以更明确的方式失败。
      */
     private fun applyPragmas() {

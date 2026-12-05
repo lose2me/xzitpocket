@@ -1,4 +1,4 @@
-// 共享 UI 模块：commonMain 平台中立，Android / 桌面共用，iOS 走 framework。
+// 共享 UI 模块：Android 直接依赖，iOS 使用 framework，鸿蒙独立编译。
 @file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
 
 plugins {
@@ -53,7 +53,7 @@ if (enableIos) {
 }
 
 kotlin {
-    // 桌面 / iOS / 鸿蒙共用 Skiko 后端；Android 单独使用 androidMain。
+    // JVM 测试与 iOS 复用 Skiko 源集。鸿蒙在独立工程中编译该源集。
     applyDefaultHierarchyTemplate {
         common {
             group("skiko") {
@@ -70,7 +70,7 @@ kotlin {
         // CMP 1.8+ 的 androidLibrary 必须显式开资源。
         androidResources.enable = true
     }
-    jvm()
+    jvm() // 宿主机测试
 
     if (enableIos) {
         listOf(
@@ -104,7 +104,7 @@ kotlin {
             implementation(kotlin("test"))
         }
 
-        // shader 冒烟测试需要 Skia 的运行时编译器。
+        // shader 冒烟测试使用当前主机的 Skia 运行时。
         jvmTest.dependencies {
             implementation(compose.desktop.currentOs)
         }

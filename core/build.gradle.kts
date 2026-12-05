@@ -27,7 +27,7 @@ kotlin {
         minSdk = 26
         withHostTest {}
     }
-    jvm()
+    jvm() // 宿主机测试
 
     // iOS 默认关闭（-Pnexio.ios=true 开启）。
     val enableIos = (project.findProperty("nexio.ios") as? String)?.toBoolean() ?: false
@@ -46,7 +46,7 @@ kotlin {
     }
 
     sourceSets {
-        // Android 与桌面共用 java.io.File 系实现。
+        // Android 与 JVM 测试共用 java.io.File 实现。
         androidMain {
             kotlin.srcDir("src/jvmShared/kotlin")
         }
@@ -66,10 +66,6 @@ kotlin {
             // 网络走 OkHttp；Ktor 会带进自己的 coroutines / datetime 版本。
             implementation(libs.okhttp)
             implementation(libs.sqldelight.android.driver)
-        }
-
-        jvmMain.dependencies {
-            implementation(libs.sqldelight.sqlite.driver)
         }
 
         if (enableIos) {

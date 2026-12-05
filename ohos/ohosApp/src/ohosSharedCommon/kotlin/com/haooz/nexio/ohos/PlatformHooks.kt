@@ -10,7 +10,7 @@ import com.haooz.chedule.data.platform.CampusRepairImage
  *
  * UI 里的选图按钮在 `:ui-shared`（`CourseScheduleApp.onPickWallpaperImage`），
  * 但系统选图器只有 ArkTS 能起，所以实现放在 `ohosMain`。
- * 没有选图能力时返回 null（桌面端同口径：外观页不显示选壁纸入口）。
+ * 没有选图能力时返回 null，外观页隐藏选壁纸入口。
  */
 expect val PlatformWallpaperPicker: (((ImageBitmap?) -> Unit) -> Unit)?
 

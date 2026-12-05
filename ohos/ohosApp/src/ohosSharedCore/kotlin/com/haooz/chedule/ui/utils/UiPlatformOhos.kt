@@ -15,18 +15,12 @@ import androidx.compose.ui.platform.LocalWindowInfo
  * `ui-shared` 平台抽象在鸿蒙端（ohosArm64）的实现。
  *
  * 口径：**能拿到真值的就给真值，拿不到的降级成「零/空」并写清后果** —— 不假装支持。
- * 参照的是 iOS / 桌面侧的同类实现（native 端没有 Activity/LocalViewModelStoreOwner 那一套）。
+ * 参照 iOS 的原生实现。
  */
 
-/**
- * 当前平台。
- *
- * `AppPlatform` 只有 Android / Ios / Desktop 三值，鸿蒙取 [AppPlatform.Desktop]——它代表「无 Android 专属语义、也无 iOS 原生 chrome 接管」，与鸿蒙最接近。
- * 目前 UI 层无调用点，取值暂无行为影响；将来按平台分叉时应给枚举加 `Ohos` 值而非复用别的。
- */
-actual fun currentAppPlatform(): AppPlatform = AppPlatform.Desktop
+actual fun currentAppPlatform(): AppPlatform = AppPlatform.Ohos
 
-/** 窗口宽度（dp）。与 iOS/桌面同口径：窗口像素 ÷ 密度。 */
+/** 窗口宽度（dp）由窗口像素除以密度得到。 */
 @Composable
 actual fun screenWidthDp(): Int {
     val widthPx = LocalWindowInfo.current.containerSize.width.toFloat()
@@ -72,7 +66,7 @@ actual fun rememberNativeImeDismiss(): () -> Unit = remember { {} }
  * 带原生 chrome 的屏幕快照。
  *
  * 返回 null = 「没有原生 chrome 需要额外录」，调用方沿用 Compose 自己录的 `GraphicsLayer` 快照 ——
- * 这正是 Android/桌面的口径。鸿蒙没有 ArkTS 层的外壳视图，语义与它们一致。
+ * 鸿蒙由 Compose 渲染页面装饰，与 Android 使用相同的布局逻辑。
  */
 actual fun captureScreenWithNativeChrome(): ImageBitmap? = null
 

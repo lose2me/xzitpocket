@@ -9,7 +9,7 @@ import java.util.Properties
 /**
  * 测试用内存库：外键必须走连接属性，不能用 `driver.execute("PRAGMA foreign_keys = ON")`。
  * sqlite-jdbc 上该 pragma 静默无效（回读仍为 0），且 `foreign_keys` 不能在事务里改（SQLDelight `execute` 走事务路径）；靠 execute 开外键的测试等于没开。
- * 连接属性在建立时生效、不受事务影响；`DesktopSqlStorage.openDriver` 用同一套做法。
+ * 连接属性在建立时生效，不受事务影响。
  */
 internal fun openInMemoryDriver(): JdbcSqliteDriver =
     JdbcSqliteDriver(

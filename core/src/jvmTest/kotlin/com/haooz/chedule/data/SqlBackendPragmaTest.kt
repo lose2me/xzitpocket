@@ -2,18 +2,18 @@ package com.haooz.chedule.data
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.haooz.chedule.data.db.NexioDatabase
-import com.haooz.chedule.data.storage.DesktopSqlStorage
 import com.haooz.chedule.data.storage.SqlDriverBackend
 import java.io.File
+import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
  * [com.haooz.chedule.data.storage.SqlDriverBackend] 开库时钉住的三条连接级 pragma（迁移带不上，只能建完 driver 立刻设）：
- * `foreign_keys` 漏则外键约束与级联删静默失效；`journal_mode` 漏则桌面/iOS 落在默认 DELETE 模式、每次 commit fsync；`synchronous` 需与 journal 配套，WAL 下留 FULL 白等磁盘。
- * 用真文件库（`:memory:` 不支持 WAL）并读驱动回出的值：sqlite-jdbc 的 `execute("PRAGMA synchronous")` 静默无效，桌面端须靠连接属性，见 [com.haooz.chedule.data.storage.DesktopSqlStorage.openDriver]。
+ * 用磁盘数据库回读外键、WAL 和同步级别。JDBC 驱动需要通过连接属性应用这些设置。
  */
 class SqlBackendPragmaTest {
 
@@ -34,8 +34,12 @@ class SqlBackendPragmaTest {
     fun `开库即钉住 WAL 与 NORMAL，外键同时打开`() {
         val db = File.createTempFile("nexio-pragma", ".db").also { it.delete() }
         dbFile = db
-        // 与桌面端同一条建库路径：三条连接属性 + backend 里的 pragma
-        val d = DesktopSqlStorage.openDriver(db)
+        val properties = Properties().apply {
+            setProperty("foreign_keys", "true")
+            setProperty("journal_mode", "WAL")
+            setProperty("synchronous", "NORMAL")
+        }
+        val d = JdbcSqliteDriver("jdbc:sqlite:${db.absolutePath}", properties)
         driver = d
         NexioDatabase.Schema.create(d)
 

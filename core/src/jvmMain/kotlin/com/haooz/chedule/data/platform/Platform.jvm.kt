@@ -3,10 +3,7 @@ package com.haooz.chedule.data.platform
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
-/**
- * 桌面（JVM）侧平台实现。桌面定位是「迁移验证壳」：能真跑库与网络，不追求平台观感。
- */
-
+/** JVM 宿主机测试的同步实现。 */
 actual fun <T> synchronizedOn(lock: Any, block: () -> T): T = synchronized(lock) { block() }
 
 actual val ioDispatcher: CoroutineDispatcher get() = Dispatchers.IO

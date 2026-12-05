@@ -34,7 +34,7 @@ actual fun showToast(message: String, longDuration: Boolean) {
  * 设备信息用于平台诊断。
  *
  * 真实型号要走 ArkTS 桥（`deviceInfo`），这里先给合规兜底值：
- * `sdkLevel = 0` 在 core 里表示「非 Android」，与桌面端一致。
+ * `sdkLevel = 0` 在 core 里表示非 Android 平台。
  */
 actual fun currentDeviceInfo(): DeviceInfo = DeviceInfo(
     model = "HarmonyOS",

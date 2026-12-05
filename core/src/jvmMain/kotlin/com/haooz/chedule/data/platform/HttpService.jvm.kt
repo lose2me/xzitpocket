@@ -7,7 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 
 /**
- * JVM / 桌面实现：`HttpURLConnection`（纯 JDK）。仅用于验证 commonMain 可编译。
+ * JVM 测试使用 JDK 的 `HttpURLConnection`。
  * 与 Android 的差异：`PROPFIND`/`MKCOL` 等方法可能抛 `ProtocolException`，4xx/5xx 走 `errorStream`。
  */
 actual fun createPlatformHttpService(timeouts: HttpTimeouts): HttpService = UrlConnectionHttpService(timeouts)
@@ -35,7 +35,7 @@ private class UrlConnectionHttpService(private val timeouts: HttpTimeouts) : Htt
         headers: Map<String, String>,
     ): HttpResult = execute(method, url, body?.encodeToByteArray(), contentType, headers)
 
-    /** 真流式（桌面调试用）：`HttpURLConnection` 直接给 InputStream，逐行读即可。 */
+    /** 从 `HttpURLConnection` 的响应流逐行读取。 */
     override suspend fun streamPost(
         url: String,
         body: String,

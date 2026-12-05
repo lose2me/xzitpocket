@@ -4,21 +4,20 @@
 
 ## 1. 工程结构
 
-主构建包含 4 个应用模块与 2 个 UI 库模块。iOS 宿主由 Xcode 构建，鸿蒙使用独立 Gradle 构建。
+主构建包含 Android 宿主、两个共享模块和两个 UI 库模块。iOS 宿主由 Xcode 构建，鸿蒙使用独立 Gradle 构建。
 
 | 目录 | 职责 |
 |---|---|
 | `androidApp/` | Android 宿主：Single Activity、小部件、课程提醒、Shizuku、穿戴同步 |
-| `ui-shared/` | 共享 UI：页面、组件、主题、动效、天气、i18n（android + jvm + ios） |
+| `ui-shared/` | Android、iOS 和鸿蒙共享的页面、组件、主题、动效、天气、i18n |
 | `core/` | 共享数据层：SQLDelight 表、仓库、备份编解码、节假日、平台接口 |
-| `desktopApp/` | 桌面宿主（Compose Desktop / JVM），只有 3 个文件：窗口、JNA 原生能力、`ViewModelStoreOwner` |
 | `native/` | Rust 算子 `libnexio_native`：像素金字塔、模糊、行拷贝、原始像素缓存、顶栏主色；Android 走 JNI，其余走 C ABI |
 | `iosApp/` | iOS 宿主（Xcode 工程）+ CourseWidget |
 | `ohos/` | 鸿蒙宿主（独立 Gradle 构建，见 §3.4） |
 | `docs/` | 官网静态页（index / license / privacy）+ 截图素材 |
 | `third_party/` | 主构建与鸿蒙共用的 NexioUI、SoftGlass 源码与许可证 |
 
-依赖单向：`androidApp / desktopApp / iosApp / ohos → ui-shared → core`，没有任何反向边。**宿主只做装配**，页面在 `ui-shared`，数据在 `core`。
+依赖单向：`androidApp / iosApp / ohos → ui-shared → core`，没有任何反向边。**宿主只做装配**，页面在 `ui-shared`，数据在 `core`。共享模块的 JVM 目标用于本机自动化测试。
 
 包结构：`core` 按 `data/{model,repo,storage,backup,holiday,platform,util,appearance}` 分；`ui-shared` 按 `ui/{activities,screens,components,theme,navigation,glass,effects}` + `viewmodel/` + `i18n/` + `weather/` 分。
 
@@ -72,7 +71,6 @@ Android 需要安装 Rust 目标 `aarch64-linux-android`。Gradle 从 `CARGO_HOM
 ```bash
 ./gradlew :androidApp:assembleDebug          # 调试包
 ./gradlew :androidApp:minifyReleaseWithR8    # Release（含 R8 压缩与混淆）
-./gradlew :desktopApp:compileKotlinJvm       # 桌面端
 ./gradlew :ui-shared:compileKotlinJvm        # 改过 ui-shared / core 后先过这条
 
 cd native/nexio-native && cargo test         # 算子单测（host 目标，不碰 NDK）
@@ -83,8 +81,7 @@ cd native/nexio-native && cargo bench --bench ops   # 算子基线，改算法�
 
 ```bash
 ./gradlew checkKmpPurity checkMirroredDrawables \
-  :core:jvmTest :ui-shared:check \
-  :desktopApp:compileKotlinJvm :androidApp:assembleDebug
+  :core:jvmTest :ui-shared:check :androidApp:assembleDebug
 ```
 
 | 任务 | 检查什么 |

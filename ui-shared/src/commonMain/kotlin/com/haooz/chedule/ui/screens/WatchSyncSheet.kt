@@ -59,7 +59,7 @@ interface WatchSyncController {
     fun stopScan()
 }
 
-/** 未注入时的占位实现（桌面端 / iOS / Harmony 等无蓝牙通道的平台） */
+/** 宿主未注入穿戴同步通道时的占位实现。 */
 object NoopWatchSyncController : WatchSyncController {
     override suspend fun scan(timeoutMs: Long): List<WatchTarget> = emptyList()
     override suspend fun send(target: WatchTarget, scheduleName: String): Result<Unit> =

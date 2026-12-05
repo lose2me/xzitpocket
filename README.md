@@ -133,7 +133,6 @@
 |---|---|
 | Android 8.0+（API 26） | 主发布平台 |
 | iOS | 仓库内含宿主工程与共享 framework |
-| 桌面（Windows / macOS / Linux） | 仓库内含 Compose Desktop 宿主 |
 | 鸿蒙 | 仓库内含独立构建的宿主 |
 
 ## 下载与安装
@@ -154,16 +153,16 @@
 
 ## 技术栈
 
-Kotlin Multiplatform + Compose Multiplatform，四个 Gradle 模块：`androidApp` / `ui-shared` / `core` / `desktopApp`。
+主 Gradle 工程包含 `androidApp`、`ui-shared`、`core` 和两套 UI 库。iOS 使用 Xcode 工程，鸿蒙使用独立 Gradle 工程。
 
 | 层 | 选型 |
 |---|---|
 | 语言 / 构建 | Kotlin / AGP / Gradle |
-| 跨端 UI | Compose Multiplatform（Android / 桌面 / iOS） |
+| 跨端 UI | Compose Multiplatform（Android / iOS / 鸿蒙） |
 | 控件库 | [NexioUI](https://github.com/HaoZai000/NexioUI) |
 | 柔光玻璃 | [SoftGlass](https://github.com/HaoZai000/SoftGlass) |
 | 本地数据 | SQLDelight（SQLite，单库 `nexio.db`） |
-| 网络 | OkHttp（Android）/ `HttpURLConnection`（JVM）/ `NSURLSession`（iOS） |
+| 网络 | OkHttp（Android）/ `NSURLSession`（iOS）/ Network Kit（鸿蒙） |
 
 完整版本号、模块依赖关系、构建门禁与编码约定见 **[AGENT.md](AGENT.md)**。
 

@@ -8,7 +8,6 @@ androidApp/build
 androidApp/release
 core/build
 ui-shared/build
-desktopApp/build
 local.properties
 
 # --- IDE 配置 ---

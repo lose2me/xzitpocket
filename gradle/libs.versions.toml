@@ -26,7 +26,6 @@ kotlinxDatetime = "0.8.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
 jetbrainsLifecycle = "2.11.0"
-jna = "5.19.1"
 
 okhttp = "5.5.1"
 gson = "2.15.0"
@@ -61,7 +60,6 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 jetbrains-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "jetbrainsLifecycle" }
 jetbrains-lifecycle-viewmodel-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "jetbrainsLifecycle" }
-jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 
 # 网络 / 序列化
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
