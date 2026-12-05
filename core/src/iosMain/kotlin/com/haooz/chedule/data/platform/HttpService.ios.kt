@@ -12,6 +12,7 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequestReloadIgnoringLocalCacheData
+import platform.Foundation.NSURLRequest
 import platform.Foundation.NSURLResponse
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
@@ -54,7 +55,7 @@ private class NsUrlSessionHttpService(private val timeouts: HttpTimeouts) : Http
         body: String,
         contentType: String,
         headers: Map<String, String>,
-    ): HttpResult = execute("POST", url, body, contentType, headers)
+    ): HttpResult = execute("POST", url, body.encodeToByteArray(), contentType, headers)
 
     override suspend fun request(
         method: String,
@@ -62,12 +63,20 @@ private class NsUrlSessionHttpService(private val timeouts: HttpTimeouts) : Http
         body: String?,
         contentType: String?,
         headers: Map<String, String>,
+    ): HttpResult = execute(method, url, body?.encodeToByteArray(), contentType, headers)
+
+    override suspend fun requestBytes(
+        method: String,
+        url: String,
+        body: ByteArray,
+        contentType: String,
+        headers: Map<String, String>,
     ): HttpResult = execute(method, url, body, contentType, headers)
 
     private suspend fun execute(
         method: String,
         url: String,
-        body: String?,
+        body: ByteArray?,
         contentType: String?,
         headers: Map<String, String>,
         maxBytes: Long = -1,
@@ -86,9 +95,9 @@ private class NsUrlSessionHttpService(private val timeouts: HttpTimeouts) : Http
         headers.forEach { (k, v) -> request.setValue(value = v, forHTTPHeaderField = k) }
         // Content-Type 单独传参时覆盖 headers（与 OkHttp 一致：MediaType 无条件写入 Content-Type 头）
         if (contentType != null) request.setValue(value = contentType, forHTTPHeaderField = "Content-Type")
-        if (body != null) request.setHTTPBody(body.encodeToByteArray().toNSData())
+        if (body != null) request.setHTTPBody(body.toNSData())
 
-        val delegate = DataTaskDelegate(maxBytes = maxBytes, url = url)
+        val delegate = DataTaskDelegate(maxBytes, url, timeouts.followRedirects)
         val session = NSURLSession.sessionWithConfiguration(
             configuration = config,
             delegate = delegate,
@@ -131,6 +140,7 @@ private class NsUrlSessionHttpService(private val timeouts: HttpTimeouts) : Http
 private class DataTaskDelegate(
     private val maxBytes: Long,
     private val url: String,
+    private val followRedirects: Boolean,
 ) : NSObject(), NSURLSessionDataDelegateProtocol {
 
     /** 请求结束的唯一收口。在 `task.resume()` 之前赋值，之后只读。 */
@@ -140,8 +150,19 @@ private class DataTaskDelegate(
     private val chunks = ArrayList<ByteArray>()
     private var totalSize = 0L
     private var statusCode = 0
+    private var responseHeaders: Map<String, List<String>> = emptyMap()
     private var truncated = false
     private var cancelledByLimit = false
+
+    override fun URLSession(
+        session: NSURLSession,
+        task: NSURLSessionTask,
+        willPerformHTTPRedirection: NSHTTPURLResponse,
+        newRequest: NSURLRequest,
+        completionHandler: (NSURLRequest?) -> Unit,
+    ) {
+        completionHandler(newRequest.takeIf { followRedirects })
+    }
 
     override fun URLSession(
         session: NSURLSession,
@@ -149,7 +170,11 @@ private class DataTaskDelegate(
         didReceiveResponse: NSURLResponse,
         completionHandler: (NSURLSessionResponseDisposition) -> Unit,
     ) {
-        statusCode = (didReceiveResponse as? NSHTTPURLResponse)?.statusCode?.toInt() ?: 0
+        val response = didReceiveResponse as? NSHTTPURLResponse
+        statusCode = response?.statusCode?.toInt() ?: 0
+        responseHeaders = response?.allHeaderFields.orEmpty().entries.associate { (key, value) ->
+            key.toString() to listOf(value.toString())
+        }
         // 先看声明长度：明知超限就一个字节都不收（对齐 Android 的「declared > maxBytes」分支）
         if (maxBytes > 0 && didReceiveResponse.expectedContentLength > maxBytes) {
             truncated = true
@@ -197,11 +222,11 @@ private class DataTaskDelegate(
         val cont = continuation ?: return
         when {
             didCompleteWithError == null ->
-                cont.resume(HttpResult(statusCode, concatChunks(), truncated))
+                cont.resume(HttpResult(statusCode, concatChunks(), truncated, responseHeaders))
 
             cancelledByLimit ->
                 // maxBytes 触发的中止按「截断」处理：调用方按失败对待（契约如此），不是异常
-                cont.resume(HttpResult(statusCode, concatChunks(), truncated = true))
+                cont.resume(HttpResult(statusCode, concatChunks(), truncated = true, headers = responseHeaders))
 
             else ->
                 // 网络异常/超时照常抛出、不吞（契约）；协程已取消时 resume 会被安全忽略（值丢弃）

@@ -25,7 +25,7 @@ private class UrlConnectionHttpService(private val timeouts: HttpTimeouts) : Htt
         body: String,
         contentType: String,
         headers: Map<String, String>,
-    ): HttpResult = execute("POST", url, body, contentType, headers)
+    ): HttpResult = execute("POST", url, body.encodeToByteArray(), contentType, headers)
 
     override suspend fun request(
         method: String,
@@ -33,7 +33,7 @@ private class UrlConnectionHttpService(private val timeouts: HttpTimeouts) : Htt
         body: String?,
         contentType: String?,
         headers: Map<String, String>,
-    ): HttpResult = execute(method, url, body, contentType, headers)
+    ): HttpResult = execute(method, url, body?.encodeToByteArray(), contentType, headers)
 
     /** 真流式（桌面调试用）：`HttpURLConnection` 直接给 InputStream，逐行读即可。 */
     override suspend fun streamPost(
@@ -68,10 +68,18 @@ private class UrlConnectionHttpService(private val timeouts: HttpTimeouts) : Htt
         }
     }
 
+    override suspend fun requestBytes(
+        method: String,
+        url: String,
+        body: ByteArray,
+        contentType: String,
+        headers: Map<String, String>,
+    ): HttpResult = execute(method, url, body, contentType, headers)
+
     private suspend fun execute(
         method: String,
         url: String,
-        body: String?,
+        body: ByteArray?,
         contentType: String?,
         headers: Map<String, String>,
         maxBytes: Long = -1,
@@ -84,13 +92,13 @@ private class UrlConnectionHttpService(private val timeouts: HttpTimeouts) : Htt
             headers.forEach { (k, v) -> setRequestProperty(k, v) }
             if (contentType != null) setRequestProperty("Content-Type", contentType)
             // 与 OkHttp 默认一致
-            instanceFollowRedirects = true
+            instanceFollowRedirects = timeouts.followRedirects
         }
 
         try {
             if (body != null) {
                 conn.doOutput = true
-                conn.outputStream.use { it.write(body.toByteArray()) }
+                conn.outputStream.use { it.write(body) }
             }
             val code = conn.responseCode
             var truncated = false
@@ -101,7 +109,7 @@ private class UrlConnectionHttpService(private val timeouts: HttpTimeouts) : Htt
                 bytes = ByteArray(0)
             } else {
                 // 4xx/5xx 走 errorStream，否则 HttpURLConnection 会抛 IOException
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val stream = if (code in 200..399) conn.inputStream else conn.errorStream
                 bytes = if (stream == null) {
                     ByteArray(0)
                 } else {
@@ -116,7 +124,7 @@ private class UrlConnectionHttpService(private val timeouts: HttpTimeouts) : Htt
                     }
                 }
             }
-            HttpResult(code, bytes, truncated)
+            HttpResult(code, bytes, truncated, conn.headerFields.filterKeys { it != null })
         } finally {
             conn.disconnect()
         }

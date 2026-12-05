@@ -9,6 +9,8 @@ import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.invoke
 import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.toKString
+import kotlin.io.encoding.Base64
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
@@ -16,6 +18,10 @@ import kotlinx.cinterop.ptr
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -66,8 +72,8 @@ private object HttpBridge {
         }
     }
 
-    fun onResult(requestId: Int, code: Int, bytes: ByteArray, truncated: Boolean) {
-        pending.remove(requestId)?.complete(HttpResult(code, bytes, truncated))
+    fun onResult(requestId: Int, result: HttpResult) {
+        pending.remove(requestId)?.complete(result)
     }
 }
 
@@ -85,9 +91,18 @@ fun NexioOnHttpResult(
     data: CPointer<ByteVar>?,
     length: Int,
     truncated: Boolean,
+    headersJson: CPointer<ByteVar>?,
 ) {
     val bytes = if (data == null || length <= 0) ByteArray(0) else data.readBytes(length)
-    HttpBridge.onResult(requestId, code, bytes, truncated)
+    val raw = runCatching { Json.parseToJsonElement(headersJson?.toKString().orEmpty()) as? JsonObject }.getOrNull()
+    val headers = raw.orEmpty().mapValues { (_, value) ->
+        when (value) {
+            is JsonArray -> value.mapNotNull { (it as? JsonPrimitive)?.content }
+            is JsonPrimitive -> listOf(value.content)
+            else -> emptyList()
+        }
+    }
+    HttpBridge.onResult(requestId, HttpResult(code, bytes, truncated, headers))
 }
 
 actual fun createPlatformHttpService(timeouts: HttpTimeouts): HttpService = ArkTsHttpService(timeouts)
@@ -115,6 +130,14 @@ private class ArkTsHttpService(private val timeouts: HttpTimeouts) : HttpService
         headers: Map<String, String>,
     ): HttpResult = execute(method, url, body, contentType, headers, -1)
 
+    override suspend fun requestBytes(
+        method: String,
+        url: String,
+        body: ByteArray,
+        contentType: String,
+        headers: Map<String, String>,
+    ): HttpResult = execute(method, url, null, contentType, headers, -1, Base64.encode(body))
+
     private suspend fun execute(
         method: String,
         url: String,
@@ -122,11 +145,14 @@ private class ArkTsHttpService(private val timeouts: HttpTimeouts) : HttpService
         contentType: String?,
         headers: Map<String, String>,
         maxBytes: Long,
+        bodyBase64: String? = null,
     ): HttpResult {
         val payload = buildJsonObject {
             put("method", method)
             put("url", url)
             if (body != null) put("body", body)
+            if (bodyBase64 != null) put("bodyBase64", bodyBase64)
+            put("followRedirects", timeouts.followRedirects)
             if (contentType != null) put("contentType", contentType)
             put("connectTimeout", timeouts.connectSeconds * 1000)
             put("readTimeout", timeouts.readSeconds * 1000)

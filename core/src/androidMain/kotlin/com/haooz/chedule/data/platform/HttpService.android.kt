@@ -23,6 +23,8 @@ private fun clientFor(timeouts: HttpTimeouts): OkHttpClient =
             OkHttpClient.Builder()
                 .connectTimeout(timeouts.connectSeconds, TimeUnit.SECONDS)
                 .readTimeout(timeouts.readSeconds, TimeUnit.SECONDS)
+                .followRedirects(timeouts.followRedirects)
+                .followSslRedirects(timeouts.followRedirects)
                 .also { builder ->
                     if (timeouts.callSeconds > 0) {
                         builder.callTimeout(timeouts.callSeconds, TimeUnit.SECONDS)
@@ -49,7 +51,7 @@ private class OkHttpHttpService(private val timeouts: HttpTimeouts) : HttpServic
         body: String,
         contentType: String,
         headers: Map<String, String>,
-    ): HttpResult = execute("POST", url, body, contentType, headers)
+    ): HttpResult = execute("POST", url, body.encodeToByteArray(), contentType, headers)
 
     override suspend fun request(
         method: String,
@@ -57,7 +59,7 @@ private class OkHttpHttpService(private val timeouts: HttpTimeouts) : HttpServic
         body: String?,
         contentType: String?,
         headers: Map<String, String>,
-    ): HttpResult = execute(method, url, body, contentType, headers)
+    ): HttpResult = execute(method, url, body?.encodeToByteArray(), contentType, headers)
 
     /**
      * 真流式：逐行把 SSE 交出去。
@@ -100,10 +102,18 @@ private class OkHttpHttpService(private val timeouts: HttpTimeouts) : HttpServic
         }
     }
 
+    override suspend fun requestBytes(
+        method: String,
+        url: String,
+        body: ByteArray,
+        contentType: String,
+        headers: Map<String, String>,
+    ): HttpResult = execute(method, url, body, contentType, headers)
+
     private suspend fun execute(
         method: String,
         url: String,
-        body: String?,
+        body: ByteArray?,
         contentType: String?,
         headers: Map<String, String>,
         maxBytes: Long = -1,
@@ -143,7 +153,7 @@ private class OkHttpHttpService(private val timeouts: HttpTimeouts) : HttpServic
             } else {
                 bytes = bodyOrNull?.bytes() ?: ByteArray(0)
             }
-            HttpResult(code = response.code, bytes = bytes, truncated = truncated)
+            HttpResult(response.code, bytes, truncated, response.headers.toMultimap())
         } finally {
             response.close()
         }

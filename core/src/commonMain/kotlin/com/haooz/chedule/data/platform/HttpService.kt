@@ -36,6 +36,15 @@ interface HttpService {
         headers: Map<String, String> = emptyMap(),
     ): HttpResult
 
+    /** Requests a resource with a binary body, for example multipart uploads. */
+    suspend fun requestBytes(
+        method: String,
+        url: String,
+        body: ByteArray,
+        contentType: String,
+        headers: Map<String, String> = emptyMap(),
+    ): HttpResult = throw UnsupportedOperationException("Binary requests are unavailable on this platform")
+
     /**
      * 流式 POST：每收到完整一行回调 [onLine]，供 AI SSE 显示思考中间态。
      * @param onLine 在 IO 线程调用，勿做耗时操作以免拖住读取；默认实现退化为一次性读完再切行（iOS）。
@@ -64,8 +73,15 @@ class HttpResult(
     val code: Int,
     val bytes: ByteArray,
     val truncated: Boolean = false,
+    val headers: Map<String, List<String>> = emptyMap(),
 ) {
     val isSuccessful: Boolean get() = code in 200..299
+
+    fun headerValues(name: String): List<String> = headers.entries
+        .filter { it.key.equals(name, ignoreCase = true) }
+        .flatMap { it.value }
+
+    fun header(name: String): String? = headerValues(name).firstOrNull()
 
     /** 响应体按 UTF-8 解码。 */
     val text: String get() = bytes.decodeToString()
@@ -122,6 +138,7 @@ data class HttpTimeouts(
     val readSeconds: Long = 10,
     /** <=0 表示不设置（对应 OkHttp 不调 callTimeout）。 */
     val callSeconds: Long = 0,
+    val followRedirects: Boolean = true,
 )
 
 /** 平台实现（Android→OkHttp / JVM→UrlConnection / iOS→NSURLSession）。外部请用 [createHttpService]。 */

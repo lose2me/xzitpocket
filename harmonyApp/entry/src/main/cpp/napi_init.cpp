@@ -6,6 +6,7 @@
 
 #include <napi/native_api.h>
 #include <hilog/log.h>
+#include <vector>
 
 // Compose 的 XComponent 桥（实现在 libnexioohos.so，头文件来自 third_party）
 #include "compose/xcomponent_holder.h"
@@ -157,12 +158,12 @@ static void HostHttpSend(int32_t requestId, const char *payloadJson, double maxB
 }
 
 extern "C" void NexioOnHttpHostReady(void (*fn)(int32_t, const char *, double));
-extern "C" void NexioOnHttpResult(int32_t requestId, int32_t code, const uint8_t *data, int32_t length, bool truncated);
+extern "C" void NexioOnHttpResult(int32_t requestId, int32_t code, const uint8_t *data, int32_t length, bool truncated, const char *headersJson);
 
-/** ArkTS 侧回传：setHttpResult(requestId, code, Uint8Array, truncated)。 */
+/** ArkTS 侧回传：setHttpResult(requestId, code, Uint8Array, truncated, headersJson)。 */
 static napi_value NapiSetHttpResult(napi_env env, napi_callback_info info) {
-    size_t argc = 4;
-    napi_value args[4] = {nullptr, nullptr, nullptr, nullptr};
+    size_t argc = 5;
+    napi_value args[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
 
     int32_t requestId = 0;
@@ -171,6 +172,10 @@ static napi_value NapiSetHttpResult(napi_env env, napi_callback_info info) {
     napi_get_value_int32(env, args[1], &code);
     bool truncated = false;
     napi_get_value_bool(env, args[3], &truncated);
+    size_t headerLength = 0;
+    if (argc > 4) napi_get_value_string_utf8(env, args[4], nullptr, 0, &headerLength);
+    std::vector<char> headers(headerLength + 1, '\0');
+    if (headerLength > 0) napi_get_value_string_utf8(env, args[4], headers.data(), headers.size(), &headerLength);
 
     napi_typedarray_type taType = napi_uint8_array;
     void *buf = nullptr;
@@ -178,10 +183,10 @@ static napi_value NapiSetHttpResult(napi_env env, napi_callback_info info) {
     napi_value bufObj = nullptr;
     size_t offset = 0;
     if (napi_get_typedarray_info(env, args[2], &taType, &len, &buf, &bufObj, &offset) != napi_ok || buf == nullptr) {
-        NexioOnHttpResult(requestId, code, nullptr, 0, truncated);
+        NexioOnHttpResult(requestId, code, nullptr, 0, truncated, headers.data());
         return nullptr;
     }
-    NexioOnHttpResult(requestId, code, static_cast<const uint8_t *>(buf), static_cast<int32_t>(len), truncated);
+    NexioOnHttpResult(requestId, code, static_cast<const uint8_t *>(buf), static_cast<int32_t>(len), truncated, headers.data());
     return nullptr;
 }
 

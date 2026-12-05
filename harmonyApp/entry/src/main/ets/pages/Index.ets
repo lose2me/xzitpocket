@@ -34,7 +34,7 @@ const MAX_TEXT_FILE_BYTES: number = 8 * 1024 * 1024;
 
 function sendHttp(requestId: number, payloadJson: string, maxBytes: number): void {
   const fail = (message: string): void => {
-    setHttpResult(requestId, -1, new util.TextEncoder().encodeInto(message), false);
+    setHttpResult(requestId, -1, new util.TextEncoder().encodeInto(message), false, "{}");
   };
 
   let payload: Record<string, Object>;
@@ -49,15 +49,19 @@ function sendHttp(requestId: number, payloadJson: string, maxBytes: number): voi
   const url = payload.url as string;
   const headers = (payload.headers as Record<string, string>) ?? {};
   const body = payload.body as string | undefined;
+  const binary = payload.bodyBase64 as string | undefined;
 
   const options: http.HttpRequestOptions = {
     method: method as http.RequestMethod,
     header: headers,
+    maxRedirects: (payload.followRedirects as boolean | undefined) === false ? 0 : 30,
     expectDataType: http.HttpDataType.ARRAY_BUFFER,
     connectTimeout: (payload.connectTimeout as number) ?? 10000,
     readTimeout: (payload.readTimeout as number) ?? 10000,
   };
-  if (body !== undefined && body !== null) {
+  if (binary !== undefined && binary !== null) {
+    options.extraData = new util.Base64Helper().decodeSync(binary).buffer;
+  } else if (body !== undefined && body !== null) {
     options.extraData = body;
   }
   if (maxBytes > 0) {
@@ -79,7 +83,7 @@ function sendHttp(requestId: number, payloadJson: string, maxBytes: number): voi
         bytes = bytes.subarray(0, maxBytes);
         truncated = true;
       }
-      setHttpResult(requestId, response.responseCode, bytes, truncated);
+      setHttpResult(requestId, response.responseCode, bytes, truncated, JSON.stringify(response.header ?? {}));
       request.destroy();
     })
     .catch((err: BusinessError) => {

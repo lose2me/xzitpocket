@@ -58,7 +58,8 @@ export const setHttpResult: (
   requestId: number,
   code: number,
   bytes: Uint8Array,
-  truncated: boolean
+  truncated: boolean,
+  headersJson: string
 ) => void;
 
 /**
