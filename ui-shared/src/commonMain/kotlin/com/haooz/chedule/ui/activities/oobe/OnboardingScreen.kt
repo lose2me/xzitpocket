@@ -15,7 +15,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -223,7 +222,7 @@ private val LocationStep = OobeStep(
 
 private val FinishStep = OobeStep(
     "",
-    OnboardingStr.finishTitle,
+    OnboardingStr.brandName,
     OnboardingStr.finishDesc,
     OobeKind.Finish,
 )
@@ -511,8 +510,7 @@ internal fun OnboardingSetupScreen(
                         },
                     )
 
-                    // 完成页用首页那套 HyperOS 光场（与欢迎页同一渲染链），随切页进度淡入；
-                    // 流光与字标（光场 shader 绘制）都须留在这一层，玻璃按钮才采得到。
+                    // 光场和标志都留在采样层，完成页的玻璃按钮才能采到它们。
                     if (finishIncoming) {
                         val finishGlowState = remember {
                             HyperOSBackdropState().apply {
@@ -523,7 +521,6 @@ internal fun OnboardingSetupScreen(
                                 waveProgress = 1.2f
                                 waveOpacity = 0.8f
                                 waveCenterY = 0.5f
-                                // 字标交给光场：与欢迎页同一套纹理/流光，停在入场完成态
                                 logoOpacity = 1f
                                 logoScale = 1f
                                 logoYRef = 0f
@@ -539,12 +536,9 @@ internal fun OnboardingSetupScreen(
                             HyperOSWelcomeBackdrop(
                                 state = finishGlowState,
                                 modifier = Modifier.fillMaxSize(),
+                                description = shown.desc(),
                             )
                         }
-                        OobeFinishHero(
-                            desc = shown.desc,
-                            progress = { stepProgress.value },
-                        )
                     }
 
                     Column(
@@ -788,43 +782,11 @@ private fun OobeStepContent(
             },
         )
 
-        // 完成页字标由光场 shader 绘制，这里不画内容
+        // 完成页内容随光场在玻璃采样层中绘制。
         OobeKind.Finish -> Unit
 
         // 语言页是独立页面，不会走到这里
         OobeKind.Language -> Unit
-    }
-}
-
-/**
- * 完成页说明文字：字标由光场 shader 画（与欢迎页同一套），中心在 41%，
- * 行高约 47dp，说明落在字标下方。坐标按整屏算，不吃安全区。
- *
- * @param progress 切页进度，整页按它淡入
- */
-@Composable
-private fun OobeFinishHero(
-    desc: L10n,
-    progress: () -> Float,
-    modifier: Modifier = Modifier,
-) {
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            // 进度只在绘制阶段读，淡入不触发重组
-            .graphicsLayer { alpha = progress() },
-    ) {
-        Text(
-            text = desc(),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = maxHeight * 0.41f + 13.dp + 74.dp)
-                .padding(horizontal = 32.dp),
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            textAlign = TextAlign.Center,
-            color = SummaryColor,
-        )
     }
 }
 

@@ -101,13 +101,14 @@ import org.jetbrains.compose.resources.painterResource
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
-// ===== 反编译常量 =====
-/** morph_button_height：圆形按钮 96dp。 */
-private val ButtonSize = 96.dp
+private val ButtonSize = 80.dp
+internal val WelcomeArrowColor = Color(0xFF185B76)
+internal val WelcomeArrowShaft = 32.dp
+internal val WelcomeArrowHead = 15.dp
 
-/** 圆形按钮中心距屏幕底部（数字键盘安全区内）。 */
-private val ButtonCenterFromBottom = 148.dp
+private val MaxButtonCenterFromBottom = 138.dp
 
+// ===== 语言页布局常量 =====
 /** list_item_min_height / miuix_theme_radius_medium：语言卡片 60dp、圆角 20dp。 */
 private val CardHeight = 60.dp
 private val CardRadius = 20.dp
@@ -433,6 +434,9 @@ fun HyperOSActivationScreen(
     ) {
         val screenW = maxWidth
         val screenH = maxHeight
+        // 矮窗口把按钮下移，给居中的标志和字标留出空间。
+        val buttonCenterFromBottom = (screenH * 0.18f).coerceIn(ButtonSize / 2 + 8.dp, MaxButtonCenterFromBottom)
+        val buttonCenterY = screenH - buttonCenterFromBottom
         val listWidth = screenW - ListSidePadding * 2
         // 列表顶部 = statusBar(46) + actionbar(56) + lottie(10+70+6) + titleArea(96) + contentMarginTop(20)
         val headerTop = StatusBarHeight + ActionBarHeight +
@@ -512,7 +516,7 @@ fun HyperOSActivationScreen(
                         val out = bgOutNow()
                         backdrop.settingProgress = out
                         backdrop.buttonShadowAlpha = buttonAlphaNow()
-                        backdrop.buttonCenterY = (screenH - ButtonCenterFromBottom).toPx() + buttonDropPx(this)
+                        backdrop.buttonCenterY = buttonCenterY.toPx() + buttonDropPx(this)
                         alpha = 1f - out
                     },
                 // 淡出到全透明后光场不可见，停逐帧重绘；返回时 bgOut 回落自动恢复。
@@ -520,7 +524,7 @@ fun HyperOSActivationScreen(
             )
         }
 
-        // 按钮阴影的几何中心跟随欢迎页玻璃按钮（圆心距底 ButtonCenterFromBottom、直径 ButtonSize）。
+        // 阴影与形变用同一套按钮几何尺寸。
         // 圆心 Y 随返回落位逐帧变，改由光场那一层的 graphicsLayer 写（见上），这里只固定不变量。
         LaunchedEffect(screenW, screenH) {
             val px = with(density) { ButtonSize.toPx() }
@@ -669,13 +673,14 @@ fun HyperOSActivationScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = (ButtonCenterFromBottom - ButtonSize / 2))
+                    .padding(bottom = buttonCenterFromBottom - ButtonSize / 2)
                     .size(ButtonSize)
                     // 返回落位：自上方一点点滑下（跟随语言页下滑方向），与首项卡片缩回按钮同段收住
                     .graphicsLayer { translationY = buttonDropPx(this) }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
+                        onClickLabel = OnboardingStr.next(),
                         onClick = startTransition,
                     ),
                 contentAlignment = Alignment.Center,
@@ -695,7 +700,7 @@ fun HyperOSActivationScreen(
                 pageT = { pageTNow() },
                 buttonHandoff = { buttonHandoffNow() },
                 reversing = reversing,
-                screenH = screenH,
+                buttonCenterY = buttonCenterY,
                 listTop = listTop,
                 listWidth = listWidth,
                 listState = listState,
@@ -827,8 +832,8 @@ private fun WelcomeButtonContent(
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.7.dp.toPx()),
             )
             // 箭头：MorphingButton.drawArrow
-            val shaft = 38.dp.toPx()
-            val head = 18.dp.toPx()
+            val shaft = WelcomeArrowShaft.toPx()
+            val head = WelcomeArrowHead.toPx()
             val dx = head * kotlin.math.cos(kotlin.math.PI / 4).toFloat()
             val dy = head * kotlin.math.sin(kotlin.math.PI / 4).toFloat()
             val tipX = center.x + shaft / 2f
@@ -842,7 +847,7 @@ private fun WelcomeButtonContent(
             }
             drawPath(
                 path = path,
-                color = Color(0xFF6B5A42),
+                color = WelcomeArrowColor,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(
                     width = 3.dp.toPx(),
                     cap = androidx.compose.ui.graphics.StrokeCap.Round,
@@ -865,7 +870,7 @@ private fun BoxScope.CardMorphOverlay(
     pageT: () -> Float,
     buttonHandoff: () -> Float,
     reversing: Boolean,
-    screenH: Dp,
+    buttonCenterY: Dp,
     listTop: Dp,
     listWidth: Dp,
     listState: LazyListState,
@@ -886,7 +891,7 @@ private fun BoxScope.CardMorphOverlay(
 
     // 形变卡片的中心 Y（px）：以列表首项的实际位置为终点，形变期间列表被滚动也不会脱节
     fun centerY(d: Density, scrollPx: Float): Float = with(d) {
-        val startPx = (screenH - ButtonCenterFromBottom).toPx()
+        val startPx = buttonCenterY.toPx()
         val slotPx = (listTop + CardHeight / 2).toPx() - scrollPx
         startPx + (slotPx - startPx) * m
     }
@@ -923,8 +928,8 @@ private fun BoxScope.CardMorphOverlay(
                 .size(ButtonSize)
                 .zIndex(1.6f),
         ) {
-            val shaft = 38.dp.toPx()
-            val head = 18.dp.toPx()
+            val shaft = WelcomeArrowShaft.toPx()
+            val head = WelcomeArrowHead.toPx()
             val dx = head * kotlin.math.cos(kotlin.math.PI / 4).toFloat()
             val dy = head * kotlin.math.sin(kotlin.math.PI / 4).toFloat()
             val tipX = center.x + shaft / 2f
@@ -938,7 +943,7 @@ private fun BoxScope.CardMorphOverlay(
             }
             drawPath(
                 path = path,
-                color = Color(0xFF6B5A42).copy(alpha = arrowT),
+                color = WelcomeArrowColor.copy(alpha = arrowT),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(
                     width = 3.dp.toPx(),
                     cap = androidx.compose.ui.graphics.StrokeCap.Round,

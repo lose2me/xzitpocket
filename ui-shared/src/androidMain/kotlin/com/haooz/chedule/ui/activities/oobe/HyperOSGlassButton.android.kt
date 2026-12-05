@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewOutlineProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.cos
 import kotlin.math.sin
@@ -41,7 +42,7 @@ internal actual fun HyperOSPlatformGlassButton(
 private class HyperOSGlassButtonView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
     private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = COLOR_ARROW
+        color = WelcomeArrowColor.toArgb()
         style = Paint.Style.STROKE
         strokeWidth = ARROW_STROKE_WIDTH_DP * density
         strokeCap = Paint.Cap.ROUND
@@ -79,9 +80,8 @@ private class HyperOSGlassButtonView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        // MorphingButton.drawArrow：中心绘制，线段 38dp、箭头 18dp/45°、3dp 圆头。
-        val shaft = ARROW_SHAFT_LENGTH_DP * density
-        val head = ARROW_HEAD_LENGTH_DP * density
+        val shaft = WelcomeArrowShaft.value * density
+        val head = WelcomeArrowHead.value * density
         val radians = Math.toRadians(45.0)
         val cosA = cos(radians).toFloat()
         val sinA = sin(radians).toFloat()
@@ -100,9 +100,6 @@ private class HyperOSGlassButtonView(context: Context) : View(context) {
     }
 
     private companion object {
-        const val COLOR_ARROW = 0xFF6B5A42.toInt()
-        const val ARROW_SHAFT_LENGTH_DP = 38f
-        const val ARROW_HEAD_LENGTH_DP = 18f
         const val ARROW_STROKE_WIDTH_DP = 3f
     }
 }

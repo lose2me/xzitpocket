@@ -1,26 +1,34 @@
 /** HyperOS 4 实时背景的状态与平台入口。 */
 package com.haooz.chedule.ui.activities.oobe
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.chedule.i18n.ChromeStr
-import com.haooz.chedule.ui.components.text.material.Text
+import com.haooz.chedule.i18n.OnboardingStr
+import com.haooz.chedule.ui.components.text.miuix.Text
+import com.haooz.chedule.uishared.resources.Res
+import com.haooz.chedule.uishared.resources.xzit_welcome_logo
 import com.haooz.softglass.platform.isRenderEffectSupported
+import org.jetbrains.compose.resources.painterResource
 
 internal class HyperOSBackdropState {
     /** AdmissionAnimator.mLightProgress（0 → 1，影响网格形变幅度）。 */
@@ -63,28 +71,51 @@ internal fun HyperOSWelcomeBackdrop(
     state: HyperOSBackdropState,
     modifier: Modifier,
     active: Boolean = true,
+    description: String? = null,
 ) {
     BoxWithConstraints(modifier) {
         val height = maxHeight
         PlatformHyperOSWelcomeBackdrop(state, Modifier.fillMaxSize(), active)
-        if (active) Text(
-            text = ChromeStr.appName(),
-            modifier = Modifier.align(Alignment.Center).graphicsLayer {
-                alpha = state.logoOpacity
-                scaleX = state.logoScale
-                scaleY = state.logoScale
-                translationY = height.toPx() * (-0.09f + state.logoYRef / 2608f)
-                val radius = state.logoBlur
-                renderEffect = if (radius > 0.1f && isRenderEffectSupported()) {
-                    BlurEffect(null, radius, radius, TileMode.Clamp)
-                } else null
-            },
-            fontSize = 40.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFFFCFAFF),
-            style = TextStyle(shadow = Shadow(Color(0xD9362C50), Offset(0f, 3f), 12f)),
-            maxLines = 1,
-        )
+        if (active) {
+            Column(
+                modifier = Modifier.align(Alignment.Center).graphicsLayer {
+                    alpha = state.logoOpacity
+                    scaleX = state.logoScale
+                    scaleY = state.logoScale
+                    translationY = height.toPx() * (-0.065f + state.logoYRef / 2608f)
+                    val radius = state.logoBlur
+                    renderEffect = if (radius > 0.1f && isRenderEffectSupported()) {
+                        BlurEffect(null, radius, radius, TileMode.Clamp)
+                    } else null
+                }.padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    painter = painterResource(Res.drawable.xzit_welcome_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size((height * 0.14f).coerceIn(48.dp, 108.dp)),
+                )
+                Text(
+                    text = OnboardingStr.brandName(),
+                    modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.sp,
+                    color = Color(0xFF14283C),
+                    textAlign = TextAlign.Center,
+                )
+                if (description != null) {
+                    Text(
+                        text = description,
+                        modifier = Modifier.padding(top = 12.dp),
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        color = Color(0xFF455970),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
     }
 }
 

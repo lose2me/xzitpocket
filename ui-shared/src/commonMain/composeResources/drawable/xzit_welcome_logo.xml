@@ -1,0 +1,11 @@
+<!-- Source artwork: icon/welcome-logo.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="104dp"
+    android:viewportWidth="112"
+    android:viewportHeight="104">
+    <path android:fillColor="#16C6AB"
+        android:pathData="M69.62,45.85 A31,31 0 1 1 67.74,29.39 L60.33,32.38 A23,23 0 1 0 61.72,44.6 Z" />
+    <path android:fillColor="#3C8FFE"
+        android:pathData="M42.38,58.15 A31,31 0 1 1 44.26,74.61 L51.67,71.62 A23,23 0 1 0 50.28,59.4 Z" />
+</vector>

@@ -8,6 +8,7 @@ package com.haooz.chedule.i18n
  */
 object OnboardingStr {
 
+    val brandName = L("掌上徐工", "掌上徐工")
     val back = L("返回", "Back", "返回", "返回", "戻る")
     val next = L("继续", "Continue", "繼續", "繼續", "続ける")
     val start = L("开始使用", "Get started", "開始使用", "開始使用", "使い始める")
@@ -43,8 +44,5 @@ object OnboardingStr {
     val locationSwitch = L("使用位置信息", "Use location", "使用位置資訊", "使用位置資訊", "位置情報を使用する")
 
     // ---- 完成页 ----
-    // 完成页正文只有一句说明：标题位置留给与欢迎页同款的「掌上徐工」字标，
-    // 这条 title 只作为该步骤的语义标题，不参与渲染。
-    val finishTitle = L("掌上徐工", "xzitpocket", "掌上徐工", "掌上徐工", "xzitpocket")
     val finishDesc = L("设置已完成，开始安排你的课程吧。", "You're all set. Start planning your classes.", "設定已完成，開始安排你的課程吧。", "設定已完成，開始安排你的課程吧。", "設定が完了しました。授業の計画を始めましょう。")
 }
