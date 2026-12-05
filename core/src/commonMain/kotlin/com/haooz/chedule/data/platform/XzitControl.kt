@@ -45,6 +45,11 @@ object XzitControl {
         return UpdateRelease(version, version, payload.optString("changelog"), url, url, payload.optString("updatedAt"))
     }
 
+    suspend fun fetchRelease(): UpdateRelease? = campusAttempt {
+        val response = createHttpService(HttpTimeouts(10, 10, 20)).get(RELEASE_URL)
+        if (response.isSuccessful) parseRelease(response.text) else null
+    }
+
     /** Maps the campus calendar to the schedule engine. Null means the server did not publish this year. */
     fun parseCalendarYear(json: String, year: Int): SchoolCalendarYear? {
         return parseCalendar(json).filter { it.date.year == year }.toCalendarYear()

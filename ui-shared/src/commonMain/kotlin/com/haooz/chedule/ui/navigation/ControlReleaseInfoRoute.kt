@@ -1,14 +1,20 @@
 package com.haooz.chedule.ui.navigation
 
 import androidx.compose.runtime.Composable
-import com.haooz.chedule.i18n.ChromeStr
-import com.haooz.chedule.ui.activities.ChangelogScreen
-import com.haooz.chedule.ui.components.DocumentPageScaffold
+import com.haooz.chedule.data.platform.AppInfo
+import com.haooz.chedule.data.platform.NoopUpdateController
+import com.haooz.chedule.data.platform.UpdateController
+import com.haooz.chedule.data.platform.UpdateRelease
+import com.haooz.chedule.data.platform.XzitControl
 
-/** Shows release notes on platforms and builds that cannot install the APK. */
 @Composable
 fun ControlReleaseInfoRoute(router: AppRouter) {
-    DocumentPageScaffold(title = ChromeStr.updateSettingsTitle(), onBack = { router.popBack() }) { scrollBehavior, _ ->
-        ChangelogScreen(scrollBehavior)
-    }
+    UpdateSettingsRoute(router, updateController = ControlReleaseInfoController)
+}
+
+private object ControlReleaseInfoController : UpdateController by NoopUpdateController {
+    override val currentVersion: String get() = AppInfo.version
+
+    override suspend fun checkForUpdate(): Pair<Boolean, UpdateRelease?> =
+        false to XzitControl.fetchRelease()
 }

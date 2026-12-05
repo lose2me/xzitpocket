@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -163,9 +162,6 @@ import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.graphics.Color as ComposeColor
 
-/** 版本卡宽高比（宽 / 高）：横向短卡，和设置页里的普通卡片同呼吸，不做海报式竖版。 */
-private const val HeroCardAspect = 1.0f
-
 /** 版本卡平板端宽度上限：不做满宽，避免短卡被拉成一条横带。 */
 private val HeroCardMaxWidth = 440.dp
 
@@ -284,7 +280,7 @@ class UpdateHeroChromeState {
 fun UpdateSettingsScreen(
     scrollBehavior: SharedScrollBehavior? = null,
     liquidGlassBackdrop: GlassBackdrop? = null,
-    /** 更新能力控制器（Android 注入 `AndroidUpdateController`；桌面/iOS 用 [NoopUpdateController]）。 */
+    /** 由宿主提供发布查询与安装能力。 */
     updateController: UpdateController = NoopUpdateController,
     /** 从版本卡翻进完整更新日志：把卡片当前矩形与内容交出去，由路由层在同一位置翻成整页 */
     onOpenChangelog: (UpdateChangelogOrigin) -> Unit = {},
@@ -298,13 +294,14 @@ fun UpdateSettingsScreen(
     val hapticFeedback = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
     val prefs = remember { AppStorage.store("control_update_settings") }
-    // 液态玻璃效果的透明下拉颜色
-
-    var autoCheckUpdate by remember { mutableStateOf(prefs.getBoolean("auto_check_update", true)) }
-    val currentVersion = remember { updateController.currentVersion }
+    val autoCheckUpdate = remember { prefs.getBoolean("auto_check_update", true) }
+    val canInstallApk = updateController.canInstallApk
+    val currentVersion = remember(updateController) { updateController.currentVersion }
 
     var isChecking by remember { mutableStateOf(false) }
-    var hasUpdate by remember { mutableStateOf(prefs.getBoolean("has_update", false)) }
+    var hasUpdate by remember(canInstallApk) {
+        mutableStateOf(canInstallApk && prefs.getBoolean("has_update", false))
+    }
     var latestRelease by remember {
         // KeyValueStore.getString 收非空默认值，取「键可能不存在」的语义要用 getStringOrNull
         val savedUrl = prefs.getStringOrNull("latest_url")
@@ -339,33 +336,44 @@ fun UpdateSettingsScreen(
     /** 已下载安装包的句柄（绝对路径；commonMain 无平台文件类型，经 UpdateController 以 String 传递） */
     var downloadedFile by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        if (autoCheckUpdate) {
-            val lastCheckDate = prefs.getString("last_check_date", "")
-            val today = todayIsoDate()
-            if (lastCheckDate != today) {
-                isChecking = true
-                val (update, release) = withContext(ioDispatcher) {
-                    updateController.checkForUpdate()
-                }
-                hasUpdate = update
+    suspend fun checkForRelease(showFeedback: Boolean) {
+        if (isChecking) return
+        isChecking = true
+        try {
+            val (update, release) = updateController.checkForUpdate()
+            if (release == null) {
+                if (showFeedback) showToast(AboutStr.checkUpdateFailedNetwork())
+            } else {
+                hasUpdate = canInstallApk && update
                 latestRelease = release
-                isChecking = false
-                prefs.edit {
-                    // KeyValueEditor 的 putXxx 返回 Unit（不像 Android KTX 的 Editor 可链式），
-                    // 因此必须逐条写，不能 .putString(...).putBoolean(...)
-                    putString("last_check_date", today)
-                    putBoolean("has_update", update)
-                }
-                if (update && release != null) {
-                    updateController.persistRelease(release)
+                updateController.persistRelease(release)
+                if (hasUpdate) {
                     updateController.rememberApkDigest(release.tagName, release.apkSha256, release.apkSize)
                 }
+                prefs.edit {
+                    putString("last_check_date", todayIsoDate())
+                    putBoolean("has_update", hasUpdate)
+                }
+                if (showFeedback && !canInstallApk) {
+                    showToast(AboutStr.latestPublishedVersionN(release.tagName))
+                } else if (showFeedback && !hasUpdate) {
+                    showToast(AboutStr.upToDate())
+                }
             }
+        } finally {
+            isChecking = false
         }
     }
 
-    // 切换通道时清缓存，下次自动检查重新拉取。
+    LaunchedEffect(updateController, autoCheckUpdate) {
+        if (autoCheckUpdate && (latestRelease == null || prefs.getString("last_check_date", "") != todayIsoDate())) {
+            checkForRelease(showFeedback = false)
+        }
+    }
+
+    val releaseStatus = if (canInstallApk) null else {
+        latestRelease?.let { AboutStr.latestPublishedVersionN(it.tagName) } ?: AboutStr.releaseInformation()
+    }
     val isTablet = isTabletWidth()
     val tabletHorizontalPadding = if (isTablet) 20.dp else 16.dp
 
@@ -471,6 +479,7 @@ fun UpdateSettingsScreen(
                                 version = currentVersion,
                                 hasUpdate = heroHasUpdate,
                                 checking = isChecking,
+                                releaseStatus = releaseStatus,
                                 hidden = heroMounted || heroHidden,
                                 onBoundsChanged = { heroRectRef.rect = it },
                                 onOpenChangelog = {
@@ -483,6 +492,8 @@ fun UpdateSettingsScreen(
                                                 version = currentVersion,
                                                 hasUpdate = heroHasUpdate,
                                                 checking = isChecking,
+                                                releaseStatus = releaseStatus,
+                                                release = latestRelease,
                                             )
                                         )
                                     }
@@ -507,33 +518,10 @@ fun UpdateSettingsScreen(
                                 // 这里不再顺手拉下载弹窗，点一次就是重查一次
                                 ArrowPreference(
                                     title = AboutStr.checkForUpdates(),
+                                    enabled = !isChecking,
                                     onClick = {
-                                        if (isChecking) return@ArrowPreference
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                        isChecking = true
-                                        coroutineScope.launch {
-                                            val (update, release) = withContext(ioDispatcher) {
-                                                updateController.checkForUpdate()
-                                            }
-                                            hasUpdate = update
-                                            latestRelease = release
-                                            isChecking = false
-                                            prefs.edit {
-                                                // KeyValueEditor 不可链式，逐条写
-                                                putBoolean("has_update", update)
-                                                putString("last_check_date", todayIsoDate())
-                                            }
-                                            if (update && release != null) {
-                                                updateController.persistRelease(release)
-                                                updateController.rememberApkDigest(
-                                                    release.tagName, release.apkSha256, release.apkSize
-                                                )
-                                            } else if (release == null) {
-                                                showToast(AboutStr.checkUpdateFailedNetwork())
-                                            } else {
-                                                showToast(AboutStr.upToDate())
-                                            }
-                                        }
+                                        coroutineScope.launch { checkForRelease(showFeedback = true) }
                                     }
                                 )
                                 // 应用商店更新：仅 Android 支持（其余端 canOpenAppStore=false，自动隐藏）。
@@ -793,6 +781,7 @@ private fun HeroCardPlaceholder(
     version: String,
     hasUpdate: Boolean,
     checking: Boolean,
+    releaseStatus: String?,
     hidden: Boolean,
     onBoundsChanged: (Rect) -> Unit,
     onOpenChangelog: () -> Unit,
@@ -807,12 +796,11 @@ private fun HeroCardPlaceholder(
         modifier = Modifier
             .widthIn(max = HeroCardMaxWidth)
             .fillMaxWidth()
-            .aspectRatio(HeroCardAspect)
             .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) }
     ) {
         Box(
             modifier = Modifier
-                .matchParentSize()
+                .fillMaxWidth()
                 .graphicsLayer {
                     // 浮层打开时留坑不画：位置不能变，否则关回来会错位
                     alpha = if (hidden) 0f else enter.value
@@ -826,6 +814,7 @@ private fun HeroCardPlaceholder(
                     version = version,
                     hasUpdate = hasUpdate,
                     checking = checking,
+                    releaseStatus = releaseStatus,
                     glass = glass,
                     onOpenChangelog = onOpenChangelog,
                     onOpenUpdate = onOpenUpdate,
@@ -989,6 +978,8 @@ class UpdateChangelogOrigin(
     val version: String,
     val hasUpdate: Boolean,
     val checking: Boolean,
+    val releaseStatus: String? = null,
+    val release: UpdateRelease? = null,
 )
 
 /**
@@ -1122,7 +1113,7 @@ internal fun UpdateChangelogMorphLayer(
                         title = ChromeStr.changelog(),
                         onBack = onClose,
                     ) { scrollBehavior, _ ->
-                        ChangelogScreen(scrollBehavior = scrollBehavior)
+                        ChangelogScreen(scrollBehavior = scrollBehavior, initialRelease = origin.release)
                     }
                 }
             }
@@ -1169,6 +1160,7 @@ internal fun UpdateChangelogMorphLayer(
                         version = origin.version,
                         hasUpdate = origin.hasUpdate,
                         checking = origin.checking,
+                        releaseStatus = origin.releaseStatus,
                         glass = glass,
                         animateIn = false,
                         onOpenChangelog = onClose,
@@ -1358,6 +1350,7 @@ private fun HeroCardFront(
     version: String,
     hasUpdate: Boolean,
     checking: Boolean = false,
+    releaseStatus: String? = null,
     glass: GlassBackdrop? = null,
     animateIn: Boolean = true,
     onOpenChangelog: () -> Unit,
@@ -1366,9 +1359,7 @@ private fun HeroCardFront(
     val onCard = NexioTheme.colorScheme.onSurface
     val summary = NexioTheme.colorScheme.onSurfaceVariantSummary
     val heroNumber = majorMinorVersion(version)
-    // 内容比卡片晚半拍落定：先看到卡，再看到版本号浮上来。
-    // 但浮层卡是「同一张卡接着翻面」，不是新进场：必须直接落到终态，
-    // 否则版本号 / 日期 / 「共 N 项」会在点下去的瞬间重新从透明淡入，看起来就是立刻消失。
+    // 初次进场时版本号稍晚浮现。翻面的替身沿用终态，避免文字在点下去时闪烁。
     val lift = remember(animateIn) { Animatable(if (animateIn) 0f else 1f) }
     LaunchedEffect(animateIn) {
         if (animateIn) {
@@ -1377,8 +1368,9 @@ private fun HeroCardFront(
     }
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 22.dp, vertical = 20.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 22.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1407,8 +1399,6 @@ private fun HeroCardFront(
             }
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
         Column(
             modifier = Modifier.graphicsLayer {
                 alpha = lift.value
@@ -1431,8 +1421,6 @@ private fun HeroCardFront(
             }
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
         // 底部一行：左边看状态（柔光玻璃胶囊），右边进更新日志
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1441,6 +1429,7 @@ private fun HeroCardFront(
             UpdateStatusAction(
                 hasUpdate = hasUpdate,
                 checking = checking,
+                releaseStatus = releaseStatus,
                 glass = glass,
                 onClick = onOpenUpdate,
             )
@@ -1539,6 +1528,7 @@ private fun HeroMonogram() {
 private fun UpdateStatusAction(
     hasUpdate: Boolean,
     checking: Boolean,
+    releaseStatus: String?,
     glass: GlassBackdrop?,
     onClick: () -> Unit,
 ) {
@@ -1550,7 +1540,7 @@ private fun UpdateStatusAction(
     val label = when {
         checking -> AboutStr.heroChecking()
         hasUpdate -> AboutStr.newVersionFound()
-        else -> AboutStr.heroNoUpdate()
+        else -> releaseStatus ?: AboutStr.heroNoUpdate()
     }
     val containerColor = if (actionable) {
         colorScheme.primary.copy(
@@ -1727,22 +1717,6 @@ private fun ChangelogLink(onClick: () -> Unit) {
         )
     }
 }
-
-/**
- * 更新说明轻量清洗：去掉井号标题与星号加粗，列表标记换成 `·`，丢空行。
- * 服务端发的是 markdown 原文，直接当纯文本画会满屏井号和星号。
- */
-private fun prettyReleaseBody(raw: String): String =
-    raw.lineSequence()
-        .map { it.trim().replace("**", "") }
-        .filter { it.isNotEmpty() }.joinToString("\n") { line ->
-            when {
-                line.startsWith("- ") || line.startsWith("* ") -> "· " + line.substring(2).trim()
-                line.startsWith("#") -> line.trimStart('#').trim()
-                else -> line
-            }
-        }
-        .trim()
 
 /** 背面（新版本）：标题 + 新版本号/日期 + 更新说明 + 开始更新。 */
 @Composable

@@ -3,8 +3,11 @@ package com.haooz.chedule.ui.utils
 import android.content.Context
 import com.haooz.chedule.data.platform.UpdateController
 import com.haooz.chedule.data.platform.UpdateRelease
+import com.haooz.chedule.data.platform.XzitControl
+import com.haooz.chedule.data.platform.ioDispatcher
 import com.haooz.chedule.i18n.CommonStr
 import java.io.File
+import kotlinx.coroutines.withContext
 
 /**
  * [UpdateController] 的 Android 实现：包装全局单例 [UpdateChecker] / [UpdateInstaller]。
@@ -24,9 +27,11 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
             CommonStr.unknown()
         }
 
-    override fun checkForUpdate(): Pair<Boolean, UpdateRelease?> {
+    override val canInstallApk: Boolean get() = context.packageName == XzitControl.ANDROID_APP_ID
+
+    override suspend fun checkForUpdate(): Pair<Boolean, UpdateRelease?> = withContext(ioDispatcher) {
         val (update, release) = UpdateChecker.checkForUpdate(context)
-        return update to release?.toCore()
+        (canInstallApk && update) to release?.toCore()
     }
 
     override fun persistRelease(release: UpdateRelease) {
@@ -44,7 +49,7 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
         UpdateChecker.rememberedApkSize(context, tag)
 
     override fun hasValidApk(tag: String): Boolean =
-        UpdateInstaller.hasValidApk(context, tag)
+        canInstallApk && UpdateInstaller.hasValidApk(context, tag)
 
     override fun localApkPath(tag: String): String =
         UpdateInstaller.apkFile(context, tag).absolutePath
@@ -54,19 +59,23 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
     }
 
     override fun resolveApkUrl(tag: String): String? =
-        UpdateChecker.resolveApkUrl(context, tag)
+        if (canInstallApk) UpdateChecker.resolveApkUrl(context, tag) else null
 
     override suspend fun downloadApk(
         apkUrl: String,
         tag: String,
         onProgress: suspend (Float) -> Unit,
-    ): String = UpdateInstaller.downloadApk(context, apkUrl, tag, onProgress).absolutePath
+    ): String {
+        check(canInstallApk)
+        return UpdateInstaller.downloadApk(context, apkUrl, tag, onProgress).absolutePath
+    }
 
     override fun installApk(
         apkPath: String,
         onInstallingChanged: (Boolean) -> Unit,
         onFinished: (() -> Unit)?,
     ) {
+        if (!canInstallApk) return
         UpdateInstaller.installApk(
             context = context,
             file = File(apkPath),

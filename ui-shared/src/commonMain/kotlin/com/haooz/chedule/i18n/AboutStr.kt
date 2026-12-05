@@ -5,7 +5,7 @@ object AboutStr {
 
     // ---- 通用（关于页头部与全局提示） ----
 
-    /** 关于页标题（顶栏 / 桌面端原生标题）。 */
+    /** 关于页顶栏标题。 */
     val aboutApp = L("关于应用", "About", "關於應用", "關於應用", "アプリについて")
 
     /** 应用名（桌面/iOS 未注入时的默认值）。 */
@@ -41,6 +41,8 @@ object AboutStr {
     // ---- 应用更新（设置页 + 更新弹窗共用） ----
 
     val latestVersionN = L("最新版本：%s", "Latest version: %s", "最新版本：%s", "最新版本：%s", "最新バージョン：%s")
+    val releaseInformation = L("发布信息", "Release info", "發布資訊", "發佈資訊", "リリース情報")
+    val latestPublishedVersionN = L("最新发布 %s", "Latest release %s", "最新發布 %s", "最新發佈 %s", "最新リリース %s")
     val checkForUpdates = L("检查更新", "Check for Updates", "檢查更新", "檢查更新", "更新を確認")
 
     /** 更新弹窗标题。 */

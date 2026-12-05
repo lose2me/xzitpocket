@@ -1,12 +1,15 @@
 package com.haooz.chedule.data.platform
 
-/** 应用更新控制器；[checkForUpdate] 等为阻塞 IO，调用方须用 withContext(ioDispatcher) 包裹。 */
+/** 应用更新控制器。文件校验等阻塞操作由调用方放到 IO 线程。 */
 interface UpdateController {
     /** 当前安装的版本号；取不到时为 `"未知"`。 */
     val currentVersion: String
 
-    /** 检查更新。失败或无新版本时返回 `(false, null)`，不抛异常。 */
-    fun checkForUpdate(): Pair<Boolean, UpdateRelease?>
+    /** 当前应用能否安装 Control 分发的 APK。 */
+    val canInstallApk: Boolean get() = false
+
+    /** 第一个值表示有可安装的更新。请求成功时同时返回发布信息。 */
+    suspend fun checkForUpdate(): Pair<Boolean, UpdateRelease?>
 
     /** 把一次检查到的 release 落到 `update_settings` 缓存（弹窗与设置页共用同一份）。 */
     fun persistRelease(release: UpdateRelease)
@@ -89,10 +92,10 @@ data class UpdateRelease(
     val apkSize: Long? = null,
 )
 
-/** 桌面/iOS 的空实现：检查恒 `(false, null)`，无本地包，解析不到下载地址。 */
+/** 尚未接入更新服务时的空实现。 */
 object NoopUpdateController : UpdateController {
     override val currentVersion: String get() = "未知"
-    override fun checkForUpdate(): Pair<Boolean, UpdateRelease?> =
+    override suspend fun checkForUpdate(): Pair<Boolean, UpdateRelease?> =
         Pair(false, null)
     override fun persistRelease(release: UpdateRelease) {}
     override fun rememberApkDigest(tag: String, sha256: String?, sizeBytes: Long?) {}

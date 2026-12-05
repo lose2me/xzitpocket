@@ -37,8 +37,6 @@ import com.haooz.chedule.ui.utils.AndroidBackupFileController
 import com.haooz.chedule.ui.utils.AndroidReminderController
 import com.haooz.chedule.ui.utils.AndroidScheduleFileController
 import com.haooz.chedule.ui.utils.AndroidUpdateController
-import com.haooz.chedule.data.platform.XzitControl
-import com.haooz.chedule.ui.navigation.ControlReleaseInfoRoute
 import com.haooz.chedule.ui.utils.applyThemeAwareSystemBars
 import com.haooz.chedule.viewmodel.SettingsViewModel
 import com.haooz.chedule.wearable.WearableScheduleSync
@@ -103,11 +101,7 @@ fun AppRouteContent(
 
         AppRoute.UpdateSettings -> {
             val context = LocalContext.current
-            if (context.packageName == XzitControl.ANDROID_APP_ID) {
-                UpdateSettingsRoute(router, updateController = remember { AndroidUpdateController(context) })
-            } else {
-                ControlReleaseInfoRoute(router)
-            }
+            UpdateSettingsRoute(router, updateController = remember(context) { AndroidUpdateController(context) })
         }
 
 

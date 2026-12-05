@@ -70,7 +70,7 @@ import com.haooz.chedule.ui.navigation.NavDirection
 import com.haooz.chedule.ui.navigation.PreferenceSettingsRoute
 import com.haooz.chedule.ui.navigation.PrivacyPolicyRoute
 import com.haooz.chedule.ui.navigation.ScheduleSettingsRoute
-import com.haooz.chedule.ui.navigation.UpdateSettingsRoute
+import com.haooz.chedule.ui.navigation.ControlReleaseInfoRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
 import com.haooz.chedule.ui.navigation.NAV_BG_DIM
 import com.haooz.chedule.ui.navigation.rememberNavTransitionState
@@ -114,7 +114,7 @@ private fun DefaultTabletSettingsPaneRouteContent(router: AppRouter, route: AppR
         is AppRoute.Campus -> CampusRoute(router, route)
         AppRoute.ScheduleSettings -> ScheduleSettingsRoute(router)
         AppRoute.PreferenceSettings -> PreferenceSettingsRoute(router)
-        AppRoute.UpdateSettings -> UpdateSettingsRoute(router)
+        AppRoute.UpdateSettings -> ControlReleaseInfoRoute(router)
         AppRoute.About -> AboutRoute(router)
         AppRoute.Changelog -> ChangelogRoute(router)
         AppRoute.License -> LicenseRoute(router)
