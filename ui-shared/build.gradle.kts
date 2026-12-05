@@ -98,6 +98,8 @@ kotlin {
         // 鸿蒙构建通过 srcDir 编这里，保持同一模块以维持 internal 可见性。
         commonMain {
             kotlin.srcDir("src/portable/kotlin")
+            // 鸿蒙独立构建有自己的引导动画播放器。
+            kotlin.srcDir("src/compottie/kotlin")
         }
 
         commonTest.dependencies {

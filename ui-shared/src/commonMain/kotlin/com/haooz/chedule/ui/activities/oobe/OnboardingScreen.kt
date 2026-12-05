@@ -38,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -54,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -102,15 +100,10 @@ import com.haooz.chedule.ui.utils.rememberScreenCornerRadiiPx
 import com.haooz.chedule.ui.utils.screenWidthDp
 import com.haooz.nexioui.window.isTabletWidth
 import com.haooz.nexioui.window.toShape
-import com.haooz.chedule.uishared.resources.Res
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
 import com.haooz.softglass.platform.isRenderEffectSupported
-import io.github.alexzhirkevich.compottie.Lottie
-import io.github.alexzhirkevich.compottie.LottieCompositionSpec
-import io.github.alexzhirkevich.compottie.rememberLottieComposition
-import io.github.alexzhirkevich.compottie.rememberLottiePainter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -1199,51 +1192,4 @@ private fun ToggleCard(label: L10n, checked: Boolean, onCheckedChange: (Boolean)
             trailing = { Switch(checked = checked, onCheckedChange = onCheckedChange) },
         )
     }
-}
-
-/** Lottie JSON 文本缓存：切页回来不重复读资源。 */
-private object LottieJson {
-
-    private val cache = mutableMapOf<String, String>()
-
-    suspend fun load(asset: String): String {
-        cache[asset]?.let { return it }
-        val text = Res.readBytes("files/lottie/$asset.json").decodeToString()
-        cache[asset] = text
-        return text
-    }
-}
-
-/**
- * 原样播放 APK 里的 Lottie 素材，只播一次并停在末帧。
- * @param active 页面露脸前保持 false，避免组合时即播完、露出时只剩静止末帧；翻回 true 会重播。
- */
-@Composable
-internal fun HyperLottie(
-    asset: String,
-    modifier: Modifier = Modifier,
-    active: Boolean = true,
-) {
-    val json by produceState<String?>(initialValue = null, asset) {
-        value = runCatching { LottieJson.load(asset) }.getOrNull()
-    }
-    val text = json ?: return
-
-    val composition by rememberLottieComposition(LottieCompositionSpec.JsonString(text))
-    val painter = rememberLottiePainter(
-        composition = composition,
-        isPlaying = active,
-        // 返回再进来要重播，不能接着上次停下的末帧
-        restartOnPlay = true,
-        iterations = 1,
-        useCompositionFrameRate = true,
-        // 动画里的图层会画到合成边界之外，默认会被裁掉
-        clipToCompositionBounds = false,
-    )
-    Lottie(
-        painter = painter,
-        contentDescription = null,
-        modifier = modifier,
-        contentScale = ContentScale.Fit,
-    )
 }

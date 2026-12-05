@@ -246,6 +246,9 @@ val syncComposeResources = tasks.register<Copy>("syncComposeResourcesToHarmony")
     from(layout.buildDirectory.dir("generated/compose/resourceGenerator/preparedResources/commonMain/composeResources")) {
         into("com.haooz.chedule.uishared.resources")
     }
+    from(layout.projectDirectory.dir("src/ohosSharedCommon/resources")) {
+        into("com.haooz.chedule.uishared.resources")
+    }
     into(rootProject.file("../harmonyApp/entry/src/main/resources/rawfile/composeResources"))
 }
 
