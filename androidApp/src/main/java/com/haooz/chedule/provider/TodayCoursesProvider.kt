@@ -307,7 +307,7 @@ val subText = when {
     )
 
     companion object {
-        const val AUTHORITY = "com.haooz.chedule.courses"
+        const val AUTHORITY = "live.xuda.xzitpocket.courses"
         // sx=1 设计基准字号，用于 App 端测量截断
         const val NAME_TEXT_SIZE = 14f
         const val SUB_TEXT_SIZE = 12f

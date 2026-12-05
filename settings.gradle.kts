@@ -24,7 +24,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Nexio课程表"
+rootProject.name = "xzitpocket"
 
 include(":softglass", ":nexioui")
 project(":softglass").projectDir = file("third_party/softglass")

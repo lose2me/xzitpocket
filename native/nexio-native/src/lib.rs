@@ -7,6 +7,9 @@ pub mod pixels;
 pub mod pyramid;
 pub mod raw_cache;
 
+#[cfg(feature = "control-crypto")]
+mod control_crypto;
+
 #[cfg(not(target_os = "android"))]
 pub mod capi;
 

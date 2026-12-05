@@ -49,6 +49,7 @@ import com.haooz.chedule.data.platform.CampusDevice
 import com.haooz.chedule.data.platform.CampusEvaluation
 import com.haooz.chedule.data.platform.CampusEvaluationResult
 import com.haooz.chedule.data.platform.CampusEvaluationTask
+import com.haooz.chedule.data.platform.CampusFailure
 import com.haooz.chedule.data.platform.CampusField
 import com.haooz.chedule.data.platform.CampusNetwork
 import com.haooz.chedule.data.platform.CampusNetworkData
@@ -59,6 +60,7 @@ import com.haooz.chedule.data.platform.CampusRepairDetails
 import com.haooz.chedule.data.platform.CampusRepairForm
 import com.haooz.chedule.data.platform.CampusRepairImage
 import com.haooz.chedule.data.platform.CampusRepairList
+import com.haooz.chedule.data.platform.CampusServiceCache
 import com.haooz.chedule.data.platform.HttpTimeouts
 import com.haooz.chedule.data.platform.createHttpService
 import com.haooz.chedule.data.platform.ioDispatcher
@@ -97,13 +99,19 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun CampusNetworkPage(router: AppRouter, credentials: CampusCredentials) {
     val service = remember { CampusNetwork() }
-    val query = rememberCampusQuery<CampusNetworkData>(credentials)
+    val query = rememberCachedCampusQuery(credentials, CampusServiceCache.network)
     val mutation = rememberCampusQuery<Unit>(credentials)
     val change by CampusActionResults.carrierChanges.collectAsState()
     var unbinding by remember { mutableStateOf<CampusDevice?>(null) }
     var pendingMac by remember { mutableStateOf<String?>(null) }
-    val load: suspend () -> CampusNetworkData = { service.query(credentials) }
-    launchCampusQuery(query, change, load = load)
+    val load: suspend () -> CampusNetworkData = {
+        val result = service.query(credentials)
+        if (!result.devicesAvailable && query.value?.devicesAvailable == true) {
+            throw CampusFailure(CampusFailure.Kind.CampusNetwork)
+        }
+        result
+    }
+    launchCampusQuery(query, change, keepData = true, load = load)
     CampusPage(CampusStr.network(), router, onRefresh = { query.run(keepData = true, load = load) }) {
         queryStatus(query)
         mutation.error?.let { error -> item { CampusNote(campusError(error)) } }
@@ -203,6 +211,7 @@ internal fun CampusCarrierPage(router: AppRouter, credentials: CampusCredentials
                         mutation.run {
                             CampusNetwork().bind(credentials, carrier, account.trim(), password)
                             password = ""
+                            CampusServiceCache.invalidate(credentials, CampusServiceCache.network)
                             CampusActionResults.carrierChanges.value++
                             showToast(CampusStr.completed())
                         }
@@ -214,10 +223,10 @@ internal fun CampusCarrierPage(router: AppRouter, credentials: CampusCredentials
 
 @Composable
 internal fun CampusRepairPage(router: AppRouter, credentials: CampusCredentials) {
-    val query = rememberCampusQuery<CampusRepairList>(credentials)
+    val query = rememberCachedCampusQuery(credentials, CampusServiceCache.repair)
     val change by CampusActionResults.repairChanges.collectAsState()
     val load: suspend () -> CampusRepairList = { CampusRepair.connect(credentials).list() }
-    launchCampusQuery(query, change, load = load)
+    launchCampusQuery(query, change, keepData = true, load = load)
     CampusPage(CampusStr.repair(), router, onRefresh = { query.run(keepData = true, load = load) },
         action = CampusHeaderAction(NexioIcons.Add, "plus", CampusStr.repairNewTitle()) {
             router.navigate(AppRoute.Campus(CampusDestination.RepairNew))
@@ -332,6 +341,7 @@ internal fun CampusRepairFormPage(router: AppRouter, credentials: CampusCredenti
                     submitted.run {
                         val id = client.submit(CampusRepairForm(site, item, address.trim(), issue.trim(),
                             user.second, user.first, "", images))
+                        CampusServiceCache.invalidate(credentials, CampusServiceCache.repair)
                         CampusActionResults.repairChanges.value++
                         showToast(CampusStr.completed())
                         router.popBack()
@@ -410,12 +420,12 @@ internal fun CampusRepairDetailPage(
     id: String?,
     savePhoto: CampusPhotoSaver?,
 ) {
-    val query = rememberCampusQuery<CampusRepairDetails>(credentials, id)
+    val query = rememberCachedCampusQuery(credentials, id?.let(CampusServiceCache::repairDetail))
     var preview by remember { mutableStateOf<String?>(null) }
     val load: suspend () -> CampusRepairDetails = { CampusRepair.connect(credentials).detail(requireNotNull(id)) }
     if (!id.isNullOrBlank()) launchCampusQuery(query, load = load)
     CampusPage(CampusStr.repairProgress(), router,
-        onRefresh = if (id.isNullOrBlank()) null else ({ query.run(load = load) })) {
+        onRefresh = if (id.isNullOrBlank()) null else ({ query.run(keepData = true, load = load) })) {
         queryStatus(query)
         if (id.isNullOrBlank()) item { CampusEmpty(CampusStr.noRepairSteps()) }
         query.value?.let { detail ->
@@ -483,7 +493,7 @@ private fun CampusPhotoPreview(url: String, dismiss: () -> Unit, savePhoto: Camp
     val uriHandler = LocalUriHandler.current
     var zoom by remember(url) { mutableStateOf(1f) }
     var offset by remember(url) { mutableStateOf(Offset.Zero) }
-    val transform = rememberTransformableState { _, scale, pan, _ ->
+    val transform = rememberTransformableState { scale: Float, pan: Offset, _: Float ->
         zoom = (zoom * scale).coerceIn(1f, 5f)
         offset = if (zoom == 1f) Offset.Zero else offset + pan
     }
@@ -536,7 +546,7 @@ private fun rememberCampusRemotePhoto(url: String): ImageBitmap? {
 @Composable
 internal fun CampusEvaluationPage(router: AppRouter, credentials: CampusCredentials) {
     val service = remember { CampusEvaluation() }
-    val query = rememberCampusQuery<List<CampusEvaluationTask>>(credentials)
+    val query = rememberCachedCampusQuery(credentials, CampusServiceCache.evaluation)
     val submit = rememberCampusQuery<CampusEvaluationResult>(credentials)
     var confirm by remember { mutableStateOf(false) }
     val load: suspend () -> List<CampusEvaluationTask> = { service.status(credentials) }

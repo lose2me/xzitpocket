@@ -36,6 +36,24 @@
         "compatibleSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS",
         "buildOption": {
+          "externalNativeOptions": {
+            "abiFilters": ["arm64-v8a"]
+          },
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      },
+      {
+        "name": "emulator",
+        "targetSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "externalNativeOptions": {
+            "abiFilters": ["x86_64"]
+          },
           "strictMode": {
             "caseSensitiveCheck": true,
             "useNormalizedOHMUrl": true
@@ -60,7 +78,8 @@
         {
           "name": "default",
           "applyToProducts": [
-            "default"
+            "default",
+            "emulator"
           ]
         }
       ]

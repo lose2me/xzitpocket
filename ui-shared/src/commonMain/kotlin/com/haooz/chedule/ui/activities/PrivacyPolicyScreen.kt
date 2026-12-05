@@ -49,7 +49,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         title = L("一、引言与适用范围", "1. Introduction and Scope of Application", "一、引言與適用範圍", "一、引言與適用範圍", "1. はじめに・適用範囲"),
         blocks = listOf(
             PolicyBlock.Para(
-                L("感谢您使用 Nexio 课程表（以下简称「本应用」）。我们深知个人信息对您的重要性，并按照《中华人民共和国个人信息保护法》《中华人民共和国网络安全法》《移动互联网应用程序信息服务管理规定》等法律法规的要求，遵循合法、正当、必要和诚信原则处理您的信息。", "Thank you for using Nexio Schedule (hereinafter referred to as “the App”). We fully recognize the importance of your personal information. In accordance with laws and regulations such as the Personal Information Protection Law of the People's Republic of China (PIPL), the Cybersecurity Law of the PRC, and the Provisions on the Administration of Mobile Internet Application Information Services, we process your information under the principles of legality, legitimacy, necessity, and good faith.", "感謝您使用 Nexio 課程表（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網路安全法》《移動網際網路應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "感謝您使用 Nexio 課程表（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網絡安全法》《移動互聯網應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "Nexio 時間割（以下「本アプリ」）をご利用いただきありがとうございます。個人情報の重要性を十分に認識し、《中華人民共和国個人情報保護法》《中華人民共和国サイバーセキュリティ法》《移動インターネットアプリケーション情報サービス管理規定》などの法令に基づき、合法・正当・必要・誠実の原則に従って情報を取り扱います。")
+                L("感谢您使用 掌上徐工（以下简称「本应用」）。我们深知个人信息对您的重要性，并按照《中华人民共和国个人信息保护法》《中华人民共和国网络安全法》《移动互联网应用程序信息服务管理规定》等法律法规的要求，遵循合法、正当、必要和诚信原则处理您的信息。", "Thank you for using xzitpocket (hereinafter referred to as “the App”). We fully recognize the importance of your personal information. In accordance with laws and regulations such as the Personal Information Protection Law of the People's Republic of China (PIPL), the Cybersecurity Law of the PRC, and the Provisions on the Administration of Mobile Internet Application Information Services, we process your information under the principles of legality, legitimacy, necessity, and good faith.", "感謝您使用 掌上徐工（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網路安全法》《移動網際網路應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "感謝您使用 掌上徐工（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網絡安全法》《移動互聯網應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "xzitpocket（以下「本アプリ」）をご利用いただきありがとうございます。個人情報の重要性を十分に認識し、《中華人民共和国個人情報保護法》《中華人民共和国サイバーセキュリティ法》《移動インターネットアプリケーション情報サービス管理規定》などの法令に基づき、合法・正当・必要・誠実の原則に従って情報を取り扱います。")
             ),
             PolicyBlock.Note(
                 L("课表和外观设置默认保存在本机。使用校园服务时，您可在设置中登录学校账号。登录凭据保存在设备的安全存储中，并用于向学校服务发起您选择的操作。", "Your timetable and appearance settings are stored on your device by default. You can sign in with your school account in Settings to use campus services. Credentials are kept in device-protected storage where available and used to perform your selected actions with the school services.", "課表和外觀設定預設儲存於本機。使用校園服務時可在設定中登入學校帳號。登入憑證儲存於裝置的安全儲存空間，並用於向學校服務發起您選擇的操作。", "課表和外觀設定預設儲存於本機。使用校園服務時可在設定中登入學校帳號。登入憑證儲存於裝置的安全儲存空間，並用於向學校服務發起您選擇的操作。", "時間割と外観設定は既定で端末に保存されます。学内サービスの利用には、設定から学校アカウントでログインできます。認証情報は利用可能な保護ストレージに保存され、利用者が選択した操作のために学校のサービスへ送信されます。"),
@@ -61,8 +61,8 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         blocks = listOf(
             PolicyBlock.Bullets(
                 listOf(
-                    L("应用名称：Nexio 课程表", "App name: Nexio Schedule", "應用名稱：Nexio 課程表", "應用名稱：Nexio 課程表", "アプリ名：Nexio 時間割"),
-                    L("应用包名：com.haooz.chedule", "App package name: com.haooz.chedule", "應用包名：com.haooz.chedule", "應用包名：com.haooz.chedule", "アプリのパッケージ名：com.haooz.chedule"),
+                    L("应用名称：掌上徐工", "App name: xzitpocket", "應用名稱：掌上徐工", "應用名稱：掌上徐工", "アプリ名：xzitpocket"),
+                    L("应用包名：live.xuda.xzitpocket", "App package name: live.xuda.xzitpocket", "應用包名：live.xuda.xzitpocket", "應用包名：live.xuda.xzitpocket", "アプリのパッケージ名：live.xuda.xzitpocket"),
                     L("官方网站：xuda.live", "Official website: xuda.live", "官方網站：xuda.live", "官方網站：xuda.live", "公式サイト：xuda.live"),
                 )
             ),
@@ -86,10 +86,18 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
             PolicyBlock.Para(
                 L("当您使用本地备份、课表导出或导入功能时，相关文件会保存至您所选择的位置（如设备存储或系统分享目标）。这些文件由您自行保管，我们不会读取或上传。", "When you use local backup or the timetable export or import features, the relevant files are saved to the location you choose (such as device storage or a system share target). These files are kept under your own care, and we do not read or upload them.", "當您使用本地備份、課表匯出或匯入功能時，相關檔案會儲存至您所選擇的位置（如裝置儲存或系統分享目標）。這些檔案由您自行保管，我們不會讀取或上傳。", "當您使用本地備份、課表導出或導入功能時，相關檔案會保存至您所選擇的位置（如設備存儲或系統分享目標）。這些檔案由您自行保管，我們不會讀取或上傳。", "ローカルバックアップ、時間割の書き出し・読み込み機能を使用すると、関連ファイルはご自身が選択した場所（デバイスのストレージやシステムの共有先など）に保存されます。これらのファイルはご自身で管理され、当アプリが読み取ったりアップロードしたりすることはありません。")
             ),
-            PolicyBlock.Sub(L("7. 我们不会收集的信息", "7. Information we do not collect", "7. 我們不會收集的資訊", "7. 我們不會收集的資訊", "7. 収集しない情報")),
+            PolicyBlock.Sub(L("7. 校园账号与 Control 上报", "7. Campus Account and Control Reporting", "7. 校園帳號與 Control 回報", "7. 校園帳號與 Control 上報", "7. 学内アカウントと Control への送信")),
+            PolicyBlock.Para(
+                L(
+                    "同意本政策并登录校园账号后，应用会向掌上徐工 Control 同步学号、姓名、学院、班级和专业（以教务可取得字段为准），以及应用生成的设备标识、公钥、应用版本、平台和启动、回到前台、登录、退出、打开校园服务的事件。校园账号密码、课表和成绩不会发给 Control。服务查询结果缓存于设备，退出校园账号时清除。",
+                    "After you accept this policy and sign in to a campus account, the app sends your student number and available name, college, class and major to xzitpocket Control. It also sends an app-generated device ID, public key, app version, platform, and events for app launch, foreground, sign-in, sign-out, and opening campus services. Campus passwords, timetables, and grades are excluded. Cached service data stays on your device and is cleared at sign-out.",
+                    "同意本政策並登入校園帳號後，應用程式會向掌上徐工 Control 同步學號、姓名、學院、班級和專業（以教務可取得欄位為準），以及應用程式產生的裝置識別碼、公鑰、版本、平台和啟動、回到前景、登入、登出、開啟校園服務的事件。校園帳號密碼、課表和成績不會傳給 Control。服務查詢結果快取在裝置，登出時清除。",
+                ),
+            ),
+            PolicyBlock.Sub(L("8. 我们不会收集的信息", "8. Information we do not collect", "8. 我們不會收集的資訊", "8. 我們不會收集的資訊", "8. 収集しない情報")),
             PolicyBlock.Bullets(
                 listOf(
-                    L("姓名、手机号、身份证号等身份信息；", "Identity information such as your name, phone number, and ID card number;", "姓名、手機號、身份證號等身份資訊；", "姓名、手機號、身份證號等身份資訊；", "氏名、電話番号、身分証番号などの身分情報；"),
+                    L("身份证号和通讯录中的手机号；", "Government ID numbers and phone numbers from your contacts;", "身份證號和通訊錄中的手機號；", "身份證號和通訊錄中的手機號；", "身分証番号や連絡先の電話番号；"),
                     L("通讯录、短信、通话记录、相册照片与视频；", "Contacts, SMS messages, call logs, and photos or videos in your gallery;", "通訊錄、簡訊、通話記錄、相簿照片與影片；", "通訊錄、短信、通話記錄、相冊照片與視頻；", "連絡先、SMS、通話履歴、写真や動画；"),
                     L("原始硬件唯一标识（IMEI、MAC 地址、设备序列号等）；Android ID 仅在本地用于生成不可逆哈希，服务端不会收到原始值；", "Raw hardware-unique identifiers (IMEI, MAC address, device serial number, etc.); ANDROID_ID is used only locally to derive an irreversible hash, and the server never receives the raw value;", "原始硬體唯一標識（IMEI、MAC 地址、裝置序列號等）；Android ID 僅在本地用於生成不可逆雜湊，服務端不會收到原始值；", "原始硬件唯一標識（IMEI、MAC 地址、設備序列號等）；Android ID 僅在本地用於生成不可逆哈希，服務端不會收到原始值；", "ハードウェア固有の識別子（IMEI、MAC アドレス、デバイスシリアル番号など）の生データ。Android ID はローカルでのみ不可逆ハッシュの生成に使用し、サーバーには元の値を送信しません；"),
                     L("您在其他应用中的使用行为。", "Your usage behavior in other apps.", "您在其他應用中的使用行為。", "您在其他應用中的使用行為。", "他のアプリでの利用状況。"),
@@ -101,7 +109,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         title = L("四、应用权限清单及使用目的", "4. App Permissions and Their Purposes", "四、應用許可權清單及使用目的", "四、應用權限清單及使用目的", "4. アプリの権限一覧と使用目的"),
         blocks = listOf(
             PolicyBlock.Para(
-                L("本应用仅在实现具体功能所必需的范围内申请系统权限。所有权限均在您同意本隐私政策之后、于您使用对应功能时按需申请；您可以随时在系统「设置 - 应用 - Nexio 课程表 - 权限」中查看、授权或撤销。", "The App requests system permissions only within the scope necessary to implement specific features. All permissions are requested on demand, after you agree to this privacy policy and when you use the corresponding feature. You can view, grant, or revoke them at any time under the system's “Settings - Apps - Nexio Schedule - Permissions”.", "本應用僅在實現具體功能所必需的範圍內申請系統許可權。所有許可權均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - Nexio 課程表 - 許可權」中檢視、授權或撤銷。", "本應用僅在實現具體功能所必需的範圍內申請系統權限。所有權限均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - Nexio 課程表 - 權限」中查看、授權或撤銷。", "本アプリは、各機能の実現に必要な範囲でのみシステム権限を要求します。すべての権限は、本プライバシーポリシーに同意いただいた後、該当機能をご利用になる際に必要に応じて要求します。システムの「設定 - アプリ - Nexio 時間割 - 権限」からいつでも確認・許可・取り消しができます。")
+                L("本应用仅在实现具体功能所必需的范围内申请系统权限。所有权限均在您同意本隐私政策之后、于您使用对应功能时按需申请；您可以随时在系统「设置 - 应用 - 掌上徐工 - 权限」中查看、授权或撤销。", "The App requests system permissions only within the scope necessary to implement specific features. All permissions are requested on demand, after you agree to this privacy policy and when you use the corresponding feature. You can view, grant, or revoke them at any time under the system's “Settings - Apps - xzitpocket - Permissions”.", "本應用僅在實現具體功能所必需的範圍內申請系統許可權。所有許可權均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - 掌上徐工 - 許可權」中檢視、授權或撤銷。", "本應用僅在實現具體功能所必需的範圍內申請系統權限。所有權限均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - 掌上徐工 - 權限」中查看、授權或撤銷。", "本アプリは、各機能の実現に必要な範囲でのみシステム権限を要求します。すべての権限は、本プライバシーポリシーに同意いただいた後、該当機能をご利用になる際に必要に応じて要求します。システムの「設定 - アプリ - xzitpocket - 権限」からいつでも確認・許可・取り消しができます。")
             ),
             PolicyBlock.Table(
                 headers = listOf(
@@ -273,7 +281,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                 listOf(
                     L("查阅与更正：您的课程表等数据均可在本应用内直接查看、编辑和修改。", "Access and correction: your timetable and other data can be viewed, edited, and modified directly within the App.", "查閱與更正：您的課程表等資料均可在本應用內直接檢視、編輯和修改。", "查閲與更正：您的課程表等數據均可在本應用內直接查看、編輯和修改。", "閲覧と訂正：お客様の時間割などのデータは、本アプリ内で直接閲覧・編集・修正できます。"),
                     L("删除：您可在应用内删除课程、课表及本地备份数据。", "Deletion: you can delete courses, timetables, and local backups within the App.", "刪除：您可在應用內刪除課程、課表及本地備份資料。", "刪除：您可在應用內刪除課程、課表及本地備份資料。", "削除：授業、時間割、ローカルバックアップをアプリ内で削除できます。"),
-                    L("撤回授权：您可随时在系统「设置 - 应用 - Nexio 课程表 - 权限」中关闭定位、通知等权限，或在应用内关闭天气、云同步等功能；也可在「关于」页点击「撤回同意」。", "Withdrawal of consent: you can turn off permissions such as location and notifications at any time under the system's “Settings - Apps - Nexio Schedule - Permissions”, or disable features such as weather and cloud sync within the App; you can also tap “Withdraw consent” on the “About” page.", "撤回授權：您可隨時在系統「設定 - 應用 - Nexio 課程表 - 許可權」中關閉定位、通知等許可權，或在應用內關閉天氣、雲同步等功能；也可在「關於」頁點選「撤回同意」。", "撤回授權：您可隨時在系統「設定 - 應用 - Nexio 課程表 - 權限」中關閉定位、通知等權限，或在應用內關閉天氣、雲同步等功能；也可在「關於」頁點擊「撤回同意」。", "同意の撤回：位置情報や通知などの権限は、システムの「設定 - アプリ - Nexio 時間割 - 権限」でいつでもオフにできます。アプリ内で天気やクラウド同期などの機能をオフにすることもできます。「概要」ページの「同意を撤回する」をタップしても構いません。"),
+                    L("撤回授权：您可随时在系统「设置 - 应用 - 掌上徐工 - 权限」中关闭定位、通知等权限，或在应用内关闭天气、云同步等功能；也可在「关于」页点击「撤回同意」。", "Withdrawal of consent: you can turn off permissions such as location and notifications at any time under the system's “Settings - Apps - xzitpocket - Permissions”, or disable features such as weather and cloud sync within the App; you can also tap “Withdraw consent” on the “About” page.", "撤回授權：您可隨時在系統「設定 - 應用 - 掌上徐工 - 許可權」中關閉定位、通知等許可權，或在應用內關閉天氣、雲同步等功能；也可在「關於」頁點選「撤回同意」。", "撤回授權：您可隨時在系統「設定 - 應用 - 掌上徐工 - 權限」中關閉定位、通知等權限，或在應用內關閉天氣、雲同步等功能；也可在「關於」頁點擊「撤回同意」。", "同意の撤回：位置情報や通知などの権限は、システムの「設定 - アプリ - xzitpocket - 権限」でいつでもオフにできます。アプリ内で天気やクラウド同期などの機能をオフにすることもできます。「概要」ページの「同意を撤回する」をタップしても構いません。"),
                 )
             ),
         )
@@ -364,7 +372,7 @@ fun PrivacyPolicyScreen(
                 item {
                     Column(modifier = Modifier.fillMaxWidth().padding(start = 14.dp, bottom = 8.dp)) {
                         Text(
-                            text = L("Nexio 课程表 隐私政策", "Nexio Schedule Privacy Policy", "Nexio 課程表 隱私政策", "Nexio 課程表 隱私政策", "Nexio 時間割 プライバシーポリシー")(),
+                            text = L("掌上徐工 隐私政策", "xzitpocket Privacy Policy", "掌上徐工 隱私政策", "掌上徐工 隱私政策", "xzitpocket プライバシーポリシー")(),
                             fontSize = 24.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = NexioTheme.colorScheme.onSurface
@@ -389,7 +397,7 @@ fun PrivacyPolicyScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = L("本政策自 2026 年 10 月 2 日起生效，最近更新于 2026 年 11 月 15 日 · Nexio 课程表", "This policy is effective as of October 2, 2026 and was last updated on November 15, 2026 · Nexio Schedule", "本政策自 2026 年 10 月 2 日起生效，最近更新於 2026 年 11 月 15 日 · Nexio 課程表", "本政策自 2026 年 10 月 2 日起生效，最近更新於 2026 年 11 月 15 日 · Nexio 課程表", "本ポリシーは2026年10月2日から施行され、最終更新日は2026年11月15日です · Nexio 時間割")(),
+                            text = L("本政策自 2026 年 10 月 2 日起生效，最近更新于 2026 年 11 月 15 日 · 掌上徐工", "This policy is effective as of October 2, 2026 and was last updated on November 15, 2026 · xzitpocket", "本政策自 2026 年 10 月 2 日起生效，最近更新於 2026 年 11 月 15 日 · 掌上徐工", "本政策自 2026 年 10 月 2 日起生效，最近更新於 2026 年 11 月 15 日 · 掌上徐工", "本ポリシーは2026年10月2日から施行され、最終更新日は2026年11月15日です · xzitpocket")(),
                             fontSize = 12.sp,
                             color = NexioTheme.colorScheme.onSurfaceVariantActions,
                         )

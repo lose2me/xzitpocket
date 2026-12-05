@@ -746,10 +746,10 @@ object IslandNotificationHelper {
         )
 
         val picsBundle = Bundle().apply {
-            putParcelable("miui.focus.pic_app_icon", Icon.createWithResource(context, R.mipmap.nexio_schedule))
-            putParcelable("miui.focus.pic_app_icon_dark", Icon.createWithResource(context, R.mipmap.nexio_schedule))
-            putParcelable("miui.focus.pic_small", Icon.createWithResource(context, R.mipmap.nexio_schedule))
-            putParcelable("miui.focus.pic_small_dark", Icon.createWithResource(context, R.mipmap.nexio_schedule))
+            putParcelable("miui.focus.pic_app_icon", Icon.createWithResource(context, R.mipmap.ic_launcher))
+            putParcelable("miui.focus.pic_app_icon_dark", Icon.createWithResource(context, R.mipmap.ic_launcher))
+            putParcelable("miui.focus.pic_small", Icon.createWithResource(context, R.mipmap.ic_launcher))
+            putParcelable("miui.focus.pic_small_dark", Icon.createWithResource(context, R.mipmap.ic_launcher))
         }
         builder.addExtras(Bundle().apply {
             putBundle("miui.focus.pics", picsBundle)
@@ -902,10 +902,10 @@ object IslandNotificationHelper {
         )
 
         val picsBundle = Bundle().apply {
-            putParcelable("miui.focus.pic_app_icon", Icon.createWithResource(context, R.mipmap.nexio_schedule))
-            putParcelable("miui.focus.pic_app_icon_dark", Icon.createWithResource(context, R.mipmap.nexio_schedule))
-            putParcelable("miui.focus.pic_small", Icon.createWithResource(context, R.mipmap.nexio_schedule))
-            putParcelable("miui.focus.pic_small_dark", Icon.createWithResource(context, R.mipmap.nexio_schedule))
+            putParcelable("miui.focus.pic_app_icon", Icon.createWithResource(context, R.mipmap.ic_launcher))
+            putParcelable("miui.focus.pic_app_icon_dark", Icon.createWithResource(context, R.mipmap.ic_launcher))
+            putParcelable("miui.focus.pic_small", Icon.createWithResource(context, R.mipmap.ic_launcher))
+            putParcelable("miui.focus.pic_small_dark", Icon.createWithResource(context, R.mipmap.ic_launcher))
         }
         builder.addExtras(Bundle().apply {
             putBundle("miui.focus.pics", picsBundle)

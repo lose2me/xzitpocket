@@ -29,7 +29,7 @@ struct LockScreenCourseView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .containerBackground(for: .widget) { Color.clear }
-        .widgetURL(URL(string: "nexioschedule://schedule"))
+        .widgetURL(URL(string: "xzitpocket://schedule"))
         .accessibilityElement(children: .combine)
     }
 

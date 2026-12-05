@@ -12,7 +12,7 @@ object PrivacyConsent {
     private const val KEY_CONSENTED_VERSION = "privacy_consent_version"
 
     /** 当前隐私政策版本号；内容有实质变更时递增，用户重新走同意流程。 */
-    const val CURRENT_VERSION = 5
+    const val CURRENT_VERSION = 6
 
     /** 隐私政策在线地址（华为/小米等应用商店登记用同一网址） */
 

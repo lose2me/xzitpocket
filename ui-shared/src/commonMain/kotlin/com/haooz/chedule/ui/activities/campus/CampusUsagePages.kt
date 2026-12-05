@@ -52,6 +52,7 @@ import com.haooz.chedule.data.platform.CampusPower
 import com.haooz.chedule.data.platform.CampusPowerResult
 import com.haooz.chedule.data.platform.CampusPowerUsage
 import com.haooz.chedule.data.platform.CampusRecord
+import com.haooz.chedule.data.platform.CampusServiceCache
 import com.haooz.chedule.data.platform.campusCardRange
 import com.haooz.chedule.data.platform.campusDefaultRange
 import com.haooz.chedule.data.platform.showToast
@@ -84,19 +85,28 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 @Composable
 internal fun CampusCardPage(router: AppRouter, credentials: CampusCredentials) {
     val card = remember { CampusCard() }
-    val query = rememberCampusQuery<CampusCardResult>(credentials)
     val fullRange = remember(credentials) { campusCardRange(credentials.studentId) }
     var range by remember(credentials) { mutableStateOf(fullRange) }
-    var cardInfo by remember(credentials) { mutableStateOf<CampusRecord?>(null) }
+    val query = rememberCachedCampusQuery(credentials, CampusServiceCache.card(range))
+    var cardInfo by remember(credentials, fullRange) {
+        mutableStateOf(CampusServiceCache.read(credentials, CampusServiceCache.card(fullRange))?.data?.card)
+    }
     val load: suspend () -> CampusCardResult = {
-        val result = card.query(credentials, range.first, range.second)
-        if (range == fullRange || cardInfo == null) cardInfo = result.card
+        val selected = range
+        val result = card.query(credentials, selected.first, selected.second)
+        val cached = query.value
+        if (!result.historyAvailable && cached?.historyAvailable == true) {
+            throw CampusFailure(CampusFailure.Kind.CampusNetwork)
+        }
         result
     }
     ReceiveCampusRange(CampusDestination.CampusCardDates) { range = it }
-    launchCampusQuery(query, range, load = load)
+    launchCampusQuery(query, load = load)
+    LaunchedEffect(query.value) {
+        if (range == fullRange || cardInfo == null) cardInfo = query.value?.card ?: cardInfo
+    }
     CampusPage(CampusStr.card(), router, onRefresh = { query.run(keepData = true, load = load) }) {
-        val info = cardInfo
+        val info = cardInfo ?: query.value?.card
         if (info == null) {
             if (query.error == CampusFailure.Kind.Empty) {
                 item { CampusNote(CampusStr.cardUnavailable()) }
@@ -185,24 +195,29 @@ internal fun CampusPowerPage(router: AppRouter, credentials: CampusCredentials) 
     val room = roomChange ?: remember { CampusPowerRoom.saved() }
     val unitChange by CampusPowerRoom.moneyChanges.collectAsState()
     val money = unitChange ?: remember { CampusPowerRoom.showMoney() }
-    val query = rememberCampusQuery<CampusPowerResult>(room)
     val defaultRange = remember { campusDefaultRange() }
     val minimum = remember(credentials) { campusCardRange(credentials.studentId).first }
-    var range by remember(room) { mutableStateOf(defaultRange) }
-    var base by remember(room) { mutableStateOf<CampusPowerResult?>(null) }
+    var range by remember(room, credentials) { mutableStateOf(defaultRange) }
+    val query = rememberCachedCampusQuery(credentials, CampusServiceCache.power(room, range))
+    var base by remember(room, credentials, defaultRange) {
+        mutableStateOf(CampusServiceCache.read(credentials, CampusServiceCache.power(room, defaultRange))?.data)
+    }
+    var refreshCount by remember(room, credentials) { mutableStateOf(0) }
     val load: suspend () -> CampusPowerResult = {
-        val result = loadCampusPowerDirectory().query(room, range.first, range.second)
-        if (base == null || range == defaultRange) base = result
-        result
+        val selected = range
+        loadCampusPowerDirectory().query(room, selected.first, selected.second)
     }
     ReceiveCampusRange(CampusDestination.PowerDates) {
         range = it
     }
-    if (room.isNotBlank()) launchCampusQuery(query, range, load = load)
+    if (room.isNotBlank()) launchCampusQuery(query, refreshToken = if (range == defaultRange) refreshCount else 0, load = load)
+    LaunchedEffect(query.value) {
+        if (base == null || range == defaultRange) base = query.value ?: base
+    }
     CampusPage(CampusStr.power(), router, onRefresh = {
         if (room.isNotBlank()) {
-            if (range == defaultRange) query.run(keepData = true, load = load)
-            else range = defaultRange
+            range = defaultRange
+            refreshCount++
         }
     }) {
         if (room.isBlank()) {
@@ -229,7 +244,7 @@ internal fun CampusPowerPage(router: AppRouter, credentials: CampusCredentials) 
         }
         item { CampusDateField(range, !query.loading) { router.openCampusRange(CampusDestination.PowerDates, range, minimum) } }
         queryStatus(query)
-        val active = query.value ?: base
+        val active = query.value ?: base.takeIf { range == defaultRange }
         val readings = active?.readings.orEmpty()
         if (active != null) item { CampusPowerChart(readings, money) }
         item { Text(CampusStr.dailyPower(), style = NexioTheme.textStyles.title4) }

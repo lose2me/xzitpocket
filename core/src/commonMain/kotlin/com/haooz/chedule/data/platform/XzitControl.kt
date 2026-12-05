@@ -28,6 +28,7 @@ data class SchoolRoutine(
 
 object XzitControl {
     private const val BASE = "https://con.xuda.live"
+    internal const val API = "$BASE/api/v1"
     const val ANDROID_APP_ID = "live.xuda.xzitpocket"
     const val RELEASE_URL = "$BASE/api/v1/app/release"
     const val CALENDAR_URL = "$BASE/api/v1/school-calendar"

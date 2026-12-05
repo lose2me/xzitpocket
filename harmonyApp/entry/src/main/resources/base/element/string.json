@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "Nexio课程表"
+      "value": "掌上徐工"
     },
     {
       "name": "EntryAbility_desc",
@@ -10,7 +10,7 @@
     },
     {
       "name": "EntryAbility_label",
-      "value": "Nexio课程表"
+      "value": "掌上徐工"
     },
     {
       "name": "tab_settings",
@@ -19,6 +19,10 @@
     {
       "name": "calendar_permission_reason",
       "value": "将课程表同步到系统日历"
+    },
+    {
+      "name": "weather_location_permission_reason",
+      "value": "查询当前位置的天气"
     },
     {
       "name": "widget_schedule_name",

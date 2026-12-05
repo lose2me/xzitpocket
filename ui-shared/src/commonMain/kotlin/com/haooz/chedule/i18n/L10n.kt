@@ -66,11 +66,8 @@ class L10n(
         AppLang.ZH_HK -> zhHk
         AppLang.JA -> ja
         AppLang.EN -> {
-            if (enSingular != null) {
-                val count = args.firstOrNull { it is Number } as? Number
-                if (count != null && count.toLong() == 1L) return enSingular
-            }
-            en
+            val count = args.firstOrNull { it is Number } as? Number
+            if (enSingular != null && count?.toLong() == 1L) enSingular else en
         }
     }
 }

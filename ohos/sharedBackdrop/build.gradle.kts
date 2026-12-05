@@ -7,11 +7,15 @@ plugins {
 }
 
 kotlin {
-    ohosArm64()
+    val harmonyTarget = if (providers.gradleProperty("xzitpocketOhosEmulator").orNull == "true") {
+        ohosX64()
+    } else {
+        ohosArm64()
+    }
 
     sourceSets {
         val ohosMain by creating { dependsOn(commonMain.get()) }
-        ohosArm64Main { dependsOn(ohosMain) }
+        getByName("${harmonyTarget.name}Main").dependsOn(ohosMain)
 
         commonMain {
             kotlin.srcDir(rootProject.file("../third_party/softglass/src/commonMain/kotlin"))

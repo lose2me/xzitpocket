@@ -307,6 +307,28 @@ class CampusAcademic {
         return CampusSchedule(courses, (response["xsxx"] as? JsonObject)?.string("XM").orEmpty())
     }
 
+    internal suspend fun controlProfile(credentials: CampusCredentials): ControlStudentProfile {
+        val session = CampusCas().academic(credentials)
+        val term = currentCampusTerm()
+        val response = session.form(
+            "$ACADEMIC/kbcx/xskbcx_cxXsKb.html?gnmkdm=N2151",
+            mapOf("xnm" to term.year.toString(), "xqm" to term.code),
+        ).campusJson()
+        val student = response["xsxx"] as? JsonObject ?: throw CampusFailure(CampusFailure.Kind.Response)
+        val returnedId = student.string("XH")
+        require(returnedId.isBlank() || returnedId == credentials.studentId)
+        val page = campusAttempt {
+            session.get("$ACADEMIC/xsxxxggl/xsgrxxwh_cxXsgrxx.html?gnmkdm=N100801&layout=default")
+                .takeIf { it.isSuccessful }?.text
+        }.orEmpty()
+        val values = Regex(
+            """<label\b[^>]*>(.*?)</label>(?:(?!<label\b).)*?class\s*=\s*["'][^"']*\bform-control-static\b[^"']*["'][^>]*>(.*?)</[^>]+>""",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+        ).findAll(page).associate { markupText(it.groupValues[1]) to markupText(it.groupValues[2]) }
+        fun field(label: String) = values.entries.firstOrNull { label in it.key }?.value.orEmpty()
+        return ControlStudentProfile(student.string("XM"), field("学院名称"), student.string("BJMC"), field("专业名称"))
+    }
+
     private suspend fun gradeRows(session: CampusSession): List<JsonObject> {
         val resource = "$ACADEMIC/cjcx/cjcx_cxDgXscj.html"
         session.get("$resource?gnmkdm=N305005")

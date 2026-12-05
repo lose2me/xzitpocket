@@ -10,7 +10,7 @@ set(NEXIO_ROOT ${NATIVERENDER_ROOT_PATH}/../../../../..)
 # 路径相对 cpp/ 往上三层 = entry/libs，与 HarmonyOS 约定的 jniLibs 布局一致。
 add_library(nexioohos SHARED IMPORTED)
 set_target_properties(nexioohos PROPERTIES
-    IMPORTED_LOCATION ${NATIVERENDER_ROOT_PATH}/../../../libs/arm64-v8a/libnexioohos.so)
+    IMPORTED_LOCATION ${NATIVERENDER_ROOT_PATH}/../../../libs/${OHOS_ARCH}/libnexioohos.so)
 
 add_library(entry SHARED napi_init.cpp)
 

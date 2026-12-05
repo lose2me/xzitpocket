@@ -4,6 +4,8 @@ import com.haooz.chedule.ui.activities.campus.CampusRoute
 import com.haooz.chedule.ui.utils.saveIosRepairPhoto
 import com.haooz.chedule.data.IosCampusCredentialStore
 import com.haooz.chedule.data.platform.CampusAccount
+import com.haooz.chedule.data.platform.ControlDeviceIdentity
+import com.haooz.chedule.data.platform.XzitControlReporting
 import com.haooz.chedule.ui.navigation.CampusDestination
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,7 +70,7 @@ import com.haooz.chedule.ui.utils.IosSharedFileReceiver
 import com.haooz.chedule.ui.utils.IosSystemBars
 import com.haooz.chedule.ui.utils.IosToast
 import com.haooz.chedule.uishared.resources.Res
-import com.haooz.chedule.uishared.resources.about_app_icon
+import com.haooz.chedule.uishared.resources.xzit_app_icon
 import com.haooz.chedule.viewmodel.settingsViewModel
 import com.haooz.softglass.glass.SoftGlassBackdropAccelerator
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
@@ -83,6 +85,27 @@ import platform.Foundation.dataWithContentsOfFile
  * 函数名不能以 `init` 开头：Kotlin/Native 导出 ObjC 时 `initXxx` 会被当构造器，Swift 侧找不到该方法。
  * 缺任一初始化都会在首次使用时抛异常（AppInfo/app_version、AppStorage/AppFiles）。另注入 toast host、壁纸后端与 schedule-change sink。
  */
+fun installIosControlReporting(
+    publicKey: () -> String?,
+    sign: (String) -> String?,
+    sha256: (String) -> String,
+    random: () -> String,
+    load: () -> String?,
+    save: (String) -> Unit,
+) {
+    XzitControlReporting.install(object : ControlDeviceIdentity {
+        override val platform = "ios"
+        override fun publicKey() = requireNotNull(publicKey.invoke())
+        override fun sign(message: String) = requireNotNull(sign.invoke(message))
+        override fun sha256(message: String) = sha256.invoke(message)
+        override fun randomToken() = random.invoke()
+        override fun loadState() = load.invoke()
+        override fun saveState(value: String) = save.invoke(value)
+    })
+}
+
+fun iosControlForeground() = XzitControlReporting.foreground()
+
 fun bootstrapNexioIos() {
     val version = NSBundle.mainBundle
         .objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "unknown"
@@ -302,7 +325,7 @@ internal fun NexioIosRouteContent(router: AppRouter, route: AppRoute) {
         AppRoute.About -> AboutRoute(
             router = router,
             appVersion = AppInfo.version,
-            appIcon = imageResource(Res.drawable.about_app_icon),
+            appIcon = imageResource(Res.drawable.xzit_app_icon),
             appIconShape = ContinuousRoundedRectangle(20.dp, continuity = G2Continuity()),
             // 「撤回同意」确认后退出应用：iOS 无 finishAffinity 等价物，与拒绝路径一致用 exit(0)；
             // 不传则默认空实现，撤回只清状态不退出，语义丢失。

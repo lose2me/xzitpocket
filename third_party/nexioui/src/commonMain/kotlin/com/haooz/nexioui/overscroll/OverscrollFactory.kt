@@ -16,11 +16,8 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidatePlacement
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import kotlin.math.abs
 import kotlin.math.min
@@ -320,19 +317,10 @@ private class NexioOverscrollEffectNode(
         effect.resetAll()
     }
 
-    private var cachedDensity: Density? = null
-    private var cachedWindowInfo: WindowInfo? = null
-
     private fun updateScrollRange() {
-        val density = currentValueOf(LocalDensity)
-        val windowInfo = currentValueOf(LocalWindowInfo)
-        if (density == cachedDensity && windowInfo == cachedWindowInfo) return
-        cachedDensity = density
-        cachedWindowInfo = windowInfo
-        with(density) {
-            effect.scrollRangeV = windowInfo.containerDpSize.height.toPx()
-            effect.scrollRangeH = windowInfo.containerDpSize.width.toPx()
-        }
+        val containerSize = currentValueOf(LocalWindowInfo).containerSize
+        effect.scrollRangeV = containerSize.height.toFloat()
+        effect.scrollRangeH = containerSize.width.toFloat()
     }
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {

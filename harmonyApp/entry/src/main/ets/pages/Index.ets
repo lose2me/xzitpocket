@@ -9,17 +9,22 @@ import {
   setHttpResult,
   registerToast,
   handleBackPressed,
+  controlForeground,
   registerFilePicker,
   setFileResult,
   setAppInfo,
   registerShareHost,
   registerCalendarSync,
-  setCalendarResult
+  setCalendarResult,
+  registerWeatherLocation,
+  setWeatherLocationResult,
+  setWeatherForeground
 } from 'libentry.so';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
 import { abilityAccessCtrl, bundleManager, common, Permissions } from '@kit.AbilityKit';
 import { calendarManager } from '@kit.CalendarKit';
+import { geoLocationManager } from '@kit.LocationKit';
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { http } from '@kit.NetworkKit';
@@ -159,6 +164,9 @@ struct Index {
     });
 
     registerHttpSender(sendHttp);
+    registerWeatherLocation((requestId: number, prompt: boolean): void => {
+      this.locateForWeather(requestId, prompt);
+    });
 
     // 文件选择 / 另存为：Kotlin 侧导入导出页发起，这里拉起系统选择器后回传文本
     registerFilePicker((requestId: number, op: string, payload: string): void => {
@@ -215,10 +223,39 @@ struct Index {
    */
   onPageShow(): void {
     this.controller?.onPageShow();
+    setWeatherForeground(true);
+    controlForeground();
   }
 
   onPageHide(): void {
+    setWeatherForeground(false);
     this.controller?.onPageHide();
+  }
+
+  private async locateForWeather(requestId: number, prompt: boolean): Promise<void> {
+    const permission: Permissions = 'ohos.permission.APPROXIMATELY_LOCATION';
+    let granted = false;
+    try {
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const manager = abilityAccessCtrl.createAtManager();
+      granted = manager.checkAccessTokenSync(context.applicationInfo.accessTokenId, permission) ===
+        abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
+      if (prompt && !granted) {
+        const result = await manager.requestPermissionsFromUser(context, [permission]);
+        granted = result.authResults[0] === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
+      }
+      if (granted) {
+        const location = await geoLocationManager.getCurrentLocation({
+          locatingTimeoutMs: 10000,
+          locatingPriority: geoLocationManager.LocatingPriority.PRIORITY_LOCATING_SPEED
+        });
+        setWeatherLocationResult(requestId, true, true, location.latitude, location.longitude);
+        return;
+      }
+    } catch (e) {
+      hilog.warn(0x0000, 'xzit-weather', 'location request failed: %{public}d', (e as BusinessError).code);
+    }
+    setWeatherLocationResult(requestId, granted, false, 0, 0);
   }
 
   private pickWallpaper(): void {
@@ -432,7 +469,7 @@ struct Index {
       let calendar: calendarManager.Calendar;
       try {
         calendar = await manager.getCalendar({
-          name: 'Nexio课程表',
+          name: '掌上徐工',
           type: calendarManager.CalendarType.LOCAL
         } as calendarManager.CalendarAccount);
       } catch (e) {

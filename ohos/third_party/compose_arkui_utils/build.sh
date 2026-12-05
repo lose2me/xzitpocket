@@ -5,9 +5,13 @@ set -euo pipefail
 
 ABI="${1:-arm64-v8a}"
 SDK="${DEVECO_SDK_HOME:-/Applications/DevEco-Studio.app/Contents/sdk}"
-NATIVE="$SDK/default/openharmony/native"
-CMAKE="$NATIVE/build-tools/cmake/bin/cmake"
-NINJA="$NATIVE/build-tools/cmake/bin/ninja"
+NATIVE="${OHOS_NDK_HOME:-$SDK/default/openharmony/native}"
+EXE=""
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) EXE=".exe" ;;
+esac
+CMAKE="$NATIVE/build-tools/cmake/bin/cmake$EXE"
+NINJA="$NATIVE/build-tools/cmake/bin/ninja$EXE"
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BUILD="$DIR/build/$ABI"
 OUT="$DIR/lib/$ABI"
@@ -17,14 +21,14 @@ OUT="$DIR/lib/$ABI"
 # libskikobridge.so 只在链接期需要（为了把 DT_NEEDED 写进 libnexioohos.so），
 # 来源是 HAR，不进版本库 —— 缺了就从本地那份 HAR 里取，保证换机也能一键编出来。
 HAR="$DIR/../../../harmonyApp/third_party/cpf-compose-1.9.2-1.2.0.har"
-SKIKO_OUT="$DIR/skikobridge/lib/arm64-v8a/libskikobridge.so"
+SKIKO_OUT="$DIR/skikobridge/lib/$ABI/libskikobridge.so"
 if [ ! -f "$SKIKO_OUT" ]; then
     [ -f "$HAR" ] || { echo "缺 HAR：$HAR" >&2; exit 1; }
     mkdir -p "$(dirname "$SKIKO_OUT")"
-    TMP="$(mktemp -d)"
-    tar -xzf "$HAR" -C "$TMP"
-    cp "$TMP/package/libs/arm64-v8a/libskikobridge.so" "$SKIKO_OUT"
-    rm -rf "$TMP"
+    TMP="$(mktemp "$SKIKO_OUT.XXXXXX")"
+    trap 'rm -f -- "$TMP"' EXIT
+    tar -xOzf "$HAR" "package/libs/$ABI/libskikobridge.so" > "$TMP"
+    mv "$TMP" "$SKIKO_OUT"
     echo "已从 HAR 取出 libskikobridge.so"
 fi
 

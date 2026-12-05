@@ -1,5 +1,8 @@
 package com.haooz.nexio.ohos
 
+import com.haooz.chedule.data.platform.AppInfo
+import com.haooz.chedule.data.platform.XzitControlReporting
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -14,7 +17,9 @@ import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.platform.ScheduleEffects
 import com.haooz.chedule.ui.activities.main.CourseScheduleApp
+import com.haooz.chedule.ui.activities.today.TodayAssistantCard
 import com.haooz.chedule.ui.navigation.AppNavHost
+import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.AppRouter
 import com.haooz.chedule.ui.navigation.LocalAppRouter
 import com.haooz.chedule.ui.navigation.MainLayerTransition
@@ -58,6 +63,11 @@ fun NexioOnBackPressed(): Boolean {
     return sharedRouter.popBack()
 }
 
+@CName("XzitControlForeground")
+fun ohosControlForeground() {
+    XzitControlReporting.foreground()
+}
+
 /**
  * 根组合：主界面常驻底座 + 子页叠加层 + 隐私弹窗，全部在这一个 Compose 实例里。
  *
@@ -79,12 +89,11 @@ private fun OhosRoot() {
     remember { PrivacyConsent.refresh() }
     val privacyAgreed by PrivacyConsent.consented.collectAsState()
     LaunchedEffect(privacyAgreed) {
-        // 合规：仅在用户已同意隐私政策后上报设备信息；首次同意发生在引导里，这里同样会触发
-        if (privacyAgreed) {
-        }
+        if (privacyAgreed) XzitControlReporting.foreground()
     }
     CourseScheduleTheme {
         CompositionLocalProvider(LocalAppRouter provides sharedRouter) {
+            val (weather, hasLocationPermission, requestLocation) = rememberOhosWeather()
             // 主界面被推走的那段视差：进度由 AppNavHost 写，这里逐帧读
             val mainTransition = rememberNavTransitionState(
                 initialValue = if (sharedRouter.hasOverlay) 1f else 0f,
@@ -95,6 +104,22 @@ private fun OhosRoot() {
                         privacyConsented = privacyAgreed,
                         // 选壁纸入口：系统选图器只能由 ArkTS 起，桥在 ohosSharedCore 里
                         onPickWallpaperImage = PlatformWallpaperPicker,
+                        todayAssistantCard = { data ->
+                            TodayAssistantCard(
+                                weather = weather,
+                                hasLocationPermission = hasLocationPermission,
+                                onRequestLocation = requestLocation,
+                                courses = data.courses,
+                                tomorrowCourses = data.tomorrowCourses,
+                                sectionTimes = data.sectionTimes,
+                                morningSections = data.morningSections,
+                                afternoonSections = data.afternoonSections,
+                                showClassroom = data.showClassroom,
+                                showTeacher = data.showTeacher,
+                                surfaceOpacity = data.surfaceOpacity,
+                                onOpenWeather = { sharedRouter.navigate(AppRoute.Weather) },
+                            )
+                        },
                         // 鸿蒙没有应用内更新通道（应用市场分发），隐藏更新入口（同 iOS）
                         showUpdateSettings = false,
                     )
@@ -115,6 +140,8 @@ private fun OhosRoot() {
 
 private fun installPlatformBackends() {
     if (!OhosEnv.isReady) return
+    AppInfo.init(OhosEnv.appVersion)
+    XzitControlReporting.install(OhosControlIdentity)
     if (WallpaperStore.backend == null) {
         val backend = OhosWallpaperBackend()
         WallpaperStore.backend = backend

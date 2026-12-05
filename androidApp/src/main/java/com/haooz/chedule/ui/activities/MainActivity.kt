@@ -262,6 +262,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.haooz.chedule.data.platform.XzitControlReporting.foreground()
         resumeCount++
         // 回到前台对账一次：Android 17+ 在后台可能把铃声写入静默吞掉，
         // 那时会话还留着（快照没清），回到前台补一次比等下一节课更早发现

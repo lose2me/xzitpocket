@@ -77,6 +77,7 @@ export const registerToast: (
  * 返回 true = 已被消费，直接作为 `onBackPress` 的返回值；false 走系统默认行为（退出应用）。
  */
 export const handleBackPressed: () => boolean;
+export const controlForeground: () => void;
 
 /**
  * 注册系统文件选择器（JSON / ICS 导入、导出）。
@@ -122,6 +123,16 @@ export const registerCalendarSync: (
  * 同步结果回传：`ok` 与 `payload = { status: "ok"|"denied"|"noCalendar"|"failed", count }`。
  */
 export const setCalendarResult: (requestId: number, ok: boolean, payload: string) => void;
+
+export const registerWeatherLocation: (request: (requestId: number, prompt: boolean) => void) => void;
+export const setWeatherLocationResult: (
+  requestId: number,
+  granted: boolean,
+  hasFix: boolean,
+  latitude: number,
+  longitude: number
+) => void;
+export const setWeatherForeground: (foreground: boolean) => void;
 
 /**
  * 注册课程提醒 / 小组件宿主（`reminderAgentManager`、`notificationManager`、`formProvider`

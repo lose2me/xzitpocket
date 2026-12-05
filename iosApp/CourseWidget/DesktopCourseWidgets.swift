@@ -41,7 +41,7 @@ struct DesktopWidgetSnapshot: Codable {
 }
 
 enum DesktopWidgetSnapshotStore {
-    static let appGroupIdentifier = "group.com.haooz.iosschedule"
+    static let appGroupIdentifier = "group.live.xuda.xzitpocket"
     static let fileName = "widget-snapshot.json"
 
     static var snapshotURL: URL? {
@@ -365,7 +365,7 @@ struct DesktopTodayCourseView: View {
         .padding(.vertical, 13)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .containerBackground(for: .widget) { palette.todayBackground }
-        .widgetURL(URL(string: "nexioschedule://schedule"))
+        .widgetURL(URL(string: "xzitpocket://schedule"))
     }
 
     private func remainingCourses(_ state: DesktopWidgetPresentation) -> some View {
@@ -451,7 +451,7 @@ struct DesktopCourseListContent: View {
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .containerBackground(for: .widget) { palette.listBackground }
-        .widgetURL(URL(string: "nexioschedule://schedule"))
+        .widgetURL(URL(string: "xzitpocket://schedule"))
     }
 }
 

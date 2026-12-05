@@ -33,14 +33,22 @@ object CampusAccount {
         if (credentials.studentId.isBlank() || password.isEmpty()) throw CampusFailure(CampusFailure.Kind.SignIn)
         CampusCas().authenticate(credentials)
         storage?.save(credentials)
+        val previous = account.value
         account.value = credentials
+        if (previous != null && previous.studentId != credentials.studentId) CampusServiceCache.clear(previous)
+        XzitControlReporting.signedIn(credentials)
     }
 
     fun signOut() {
+        val previous = account.value
+        account.value = null
         storage?.save(null)
         CampusCas.clearSession()
         CampusAcademic.clearExamCache()
-        account.value = null
+        if (previous != null) {
+            CampusServiceCache.clear(previous)
+            XzitControlReporting.signedOut(previous)
+        }
     }
 }
 

@@ -14,13 +14,13 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * 把学期课表海报写入系统相册（Pictures/NexioSchedule）。
+ * 把学期课表海报写入系统相册（Pictures/xzitpocket）。
  *
  * Android 10+ 走 MediaStore，无需存储权限；旧版本需要 WRITE_EXTERNAL_STORAGE，
  * 未授权时返回 `false` 由调用方提示。返回 `false` 时调用方提示失败。
  */
 fun saveScheduleImageToGallery(context: Context, bitmap: Bitmap): Boolean =
-    saveImageToGallery(context, bitmap, "schedule", "NexioSchedule")
+    saveImageToGallery(context, bitmap, "schedule", "xzitpocket")
 
 internal fun saveImageToGallery(context: Context, bitmap: Bitmap, prefix: String, album: String): Boolean {
     val fileName = "${prefix}_${System.currentTimeMillis()}.png"

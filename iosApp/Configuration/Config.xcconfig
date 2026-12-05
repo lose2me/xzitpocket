@@ -1,12 +1,12 @@
-// Nexio课程表 · iOS App 构建配置
+// 掌上徐工 · iOS App 构建配置
 //
 // 改 bundle id / 显示名 / 开发团队只改这里，不要动 project.pbxproj。
 // ⚠ 本文件被 pbxproj 的 baseConfigurationReference 引用，删掉会导致构建失败。
 
-PRODUCT_NAME = NexioSchedule
-PRODUCT_BUNDLE_IDENTIFIER = com.haooz.iosschedule
-MARKETING_VERSION = 1.0.0
-CURRENT_PROJECT_VERSION = 1
+PRODUCT_NAME = xzitpocket
+PRODUCT_BUNDLE_IDENTIFIER = live.xuda.xzitpocket
+MARKETING_VERSION = 3.0.0
+CURRENT_PROJECT_VERSION = 3000
 
 // 真机签名用的团队；模拟器构建可以留空，上真机前填自己的 Apple Developer Team ID
 DEVELOPMENT_TEAM =

@@ -2,10 +2,11 @@ package com.haooz.nexioui.progressbar
 
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.skiaCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.ClipMode
 import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Rect
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import kotlin.math.roundToInt
@@ -60,25 +61,27 @@ private class ConicProgressLightSkia : ConicProgressLight {
         builder.uniform("u_coneParams", coneK, coneK, 2f, 1f)
         builder.uniform("u_miscParams", 1f, 0f, 0f, 0f)
 
-        val skCanvas = canvas.skiaCanvas
+        val skCanvas = canvas.nativeCanvas
         val saved = skCanvas.save()
         val trackTop = (lightHeight - rowHeight) / 2f
         val trackLeft = ConicLightHorizontalPadding
         val trackRight = trackLeft + trackWidth
         val trackBottom = trackTop + rowHeight
+        val trackBounds = Rect.makeLTRB(trackLeft, trackTop, trackRight, trackBottom)
+        val lightBounds = Rect.makeWH(lightWidth, lightHeight)
         skCanvas.translate(-trackLeft, -trackTop)
         if (!darkSurface) {
             val outer = skCanvas.save()
-            skCanvas.clipRect(trackLeft, trackTop, trackRight, trackBottom, ClipMode.DIFFERENCE, false)
+            skCanvas.clipRect(trackBounds, ClipMode.DIFFERENCE, false)
             paint.blendMode = BlendMode.SRC_OVER
             paint.alpha = (lightAlpha * LightSurfaceConeOpacity * 255f).roundToInt()
-            skCanvas.drawRect(0f, 0f, lightWidth, lightHeight, paint)
+            skCanvas.drawRect(lightBounds, paint)
             skCanvas.restoreToCount(outer)
-            skCanvas.clipRect(trackLeft, trackTop, trackRight, trackBottom, ClipMode.INTERSECT, false)
+            skCanvas.clipRect(trackBounds, ClipMode.INTERSECT, false)
         }
         paint.blendMode = if (darkSurface) BlendMode.SCREEN else BlendMode.SOFT_LIGHT
         paint.alpha = 255
-        skCanvas.drawRect(0f, 0f, lightWidth, lightHeight, paint)
+        skCanvas.drawRect(lightBounds, paint)
         skCanvas.restoreToCount(saved)
     }
 }

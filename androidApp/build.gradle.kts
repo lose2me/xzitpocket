@@ -20,17 +20,19 @@ val signingStoreFile = keyMaterial("RELEASE_STORE_FILE")
     ?.let { rootProject.file(it) }
     ?.takeIf { it.isFile }
 val hasSigningKey = signingStoreFile != null
+val buildAndroidEmulatorAbi = providers.gradleProperty("xzitpocketAndroidEmulator")
+    .map(String::toBoolean).getOrElse(false)
 
 android {
     namespace = "com.haooz.chedule"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.haooz.chedule"
+        applicationId = "live.xuda.xzitpocket"
         minSdk = 26
         targetSdk = 37
-        versionCode = 200
-        versionName = "2.0.0-1201"
+        versionCode = 3000
+        versionName = "3.0.0"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -40,7 +42,7 @@ android {
     signingConfigs {
         // 只有钥匙存在时才创建，否则 assembleRelease 会因 storeFile 为空失败。
         if (hasSigningKey) {
-            create("haooz") {
+            create("xzitpocket") {
                 storeFile = signingStoreFile
                 storePassword = keyMaterial("RELEASE_STORE_PASSWORD")
                 keyAlias = keyMaterial("RELEASE_KEY_ALIAS")
@@ -51,7 +53,7 @@ android {
 
     buildTypes {
         release {
-            if (hasSigningKey) signingConfig = signingConfigs.getByName("haooz")
+            if (hasSigningKey) signingConfig = signingConfigs.getByName("xzitpocket")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -61,7 +63,8 @@ android {
         }
         // debug 与 release 同签名，才能覆盖安装并保留 data。
         debug {
-            if (hasSigningKey) signingConfig = signingConfigs.getByName("haooz")
+            if (hasSigningKey) signingConfig = signingConfigs.getByName("xzitpocket")
+            if (buildAndroidEmulatorAbi) ndk.abiFilters += "x86_64"
         }
     }
 
@@ -165,21 +168,25 @@ val rustJniLibsDir = layout.buildDirectory.dir("rustJniLibs")
 
 val buildRustJniLibs = tasks.register<Exec>("buildRustJniLibs") {
     group = "rust"
-    description = "用 cargo-ndk 编译 libnexio_native.so（arm64-v8a）"
+    description = "用 cargo-ndk 编译 Android 的 libnexio_native.so"
     workingDir = rustCargoDir.asFile
     inputs.dir(rustCargoDir.dir("src"))
     inputs.file(rustCargoDir.file("Cargo.toml"))
+    inputs.file(rustCargoDir.file("Cargo.lock"))
     outputs.dir(rustJniLibsDir)
     environment("ANDROID_NDK_HOME", rustNdkDir?.absolutePath ?: "")
     rustCargoBinary?.parentFile?.let { bin ->
         environment("PATH", bin.absolutePath + File.pathSeparator + cargoSearchPath)
     }
-    commandLine(
+    val emulatorArgs = if (buildAndroidEmulatorAbi) listOf("-t", "x86_64") else emptyList()
+    commandLine(listOf(
         rustCargoBinary?.absolutePath ?: cargoExecutable,
-        "ndk", "-t", "arm64-v8a", "--platform", "26",
+        "ndk", "-t", "arm64-v8a",
+    ) + emulatorArgs + listOf(
+        "--platform", "26",
         "-o", rustJniLibsDir.get().asFile.absolutePath,
         "build", "--release",
-    )
+    ))
 }
 
 // Rust 本地库是运行时必需项：缺工具链时在 preBuild 直接失败。

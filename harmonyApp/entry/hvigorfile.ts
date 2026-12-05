@@ -1,7 +1,7 @@
 // @ts-nocheck —— 同根目录 hvigorfile.ts：解析不到 @ohos/hvigor-ohos-plugin 是正常现象，
 // 它由 hvigor 在构建时提供；这行注释只用来关掉 IDE 的误报。
 import { hapTasks, OhosPluginId } from '@ohos/hvigor-ohos-plugin';
-import { HvigorNode, HvigorPlugin } from '@ohos/hvigor';
+import { hvigor, HvigorNode, HvigorPlugin } from '@ohos/hvigor';
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -32,19 +32,28 @@ function nexioSharedLib(): HvigorPlugin {
           const rawMode: string = String(ctx?.getBuildMode?.() ?? '').toLowerCase();
           const isRelease: boolean = rawMode === 'release';
           const variant: string = isRelease ? 'Release' : 'Debug';
+          const appContext = hvigor.getRootNode().getContext(OhosPluginId.OHOS_APP_PLUGIN);
+          const isEmulator: boolean = appContext.getCurrentProduct().getProductName() === 'emulator';
+          const kotlinTarget: string = isEmulator ? 'OhosX64' : 'OhosArm64';
           const ohosDir: string = findOhosDir();
           const javaHome: string = resolveJavaHome();
+          const javaName: string = process.platform === 'win32' ? 'java.exe' : 'java';
 
-          const logFile: string = path.join(os.tmpdir(), `nexio-link-${variant.toLowerCase()}.log`);
+          const logFile: string = path.join(os.tmpdir(), `nexio-link-${variant.toLowerCase()}-${kotlinTarget}.log`);
           const fd: number = fs.openSync(logFile, 'w');
           const started: number = Date.now();
           let status: number | null = null;
           try {
-            const res = spawnSync('./gradlew', [`:ohosApp:link${variant}SharedOhosArm64`], {
+            const res = spawnSync(path.join(javaHome, 'bin', javaName), [
+              '-classpath', path.join(ohosDir, 'gradle', 'wrapper', 'gradle-wrapper.jar'),
+              'org.gradle.wrapper.GradleWrapperMain', `:ohosApp:link${variant}Shared${kotlinTarget}`,
+              `-PxzitpocketOhosEmulator=${isEmulator}`,
+            ], {
               cwd: ohosDir,
               env: { ...process.env, JAVA_HOME: javaHome },
               stdio: ['ignore', fd, fd],
             });
+            if (res.error) throw res.error;
             status = res.status;
           } finally {
             fs.closeSync(fd);
@@ -80,6 +89,9 @@ function nexioSharedLib(): HvigorPlugin {
 function resolveJavaHome(): string {
   if (process.env.NEXIO_JAVA_HOME) {
     return process.env.NEXIO_JAVA_HOME;
+  }
+  if (process.platform === 'win32' && process.env.JAVA_HOME) {
+    return process.env.JAVA_HOME;
   }
   const base: string = path.join(process.env.HOME ?? os.homedir(), 'jdk21');
   try {

@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
  * 平台玻璃与 ROM 卡片参数仅 Android 存在，此处回退到 Compose 近似。
  */
 @Composable
-internal actual fun HyperOSWelcomeBackdrop(
+internal actual fun PlatformHyperOSWelcomeBackdrop(
     state: HyperOSBackdropState,
     modifier: Modifier,
     active: Boolean,

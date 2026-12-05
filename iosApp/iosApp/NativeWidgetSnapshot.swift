@@ -5,9 +5,9 @@ import WidgetKit
 
 /// Persists resolved display data; the extension never opens the app's database.
 enum NativeWidgetSnapshot {
-    private static let group = "group.com.haooz.iosschedule"
-    private static let log = Logger(subsystem: "com.haooz.iosschedule", category: "widgets")
-    private static let queue = DispatchQueue(label: "com.haooz.iosschedule.widget-snapshot")
+    private static let group = "group.live.xuda.xzitpocket"
+    private static let log = Logger(subsystem: "live.xuda.xzitpocket", category: "widgets")
+    private static let queue = DispatchQueue(label: "live.xuda.xzitpocket.widget-snapshot")
 
     static func install() {
         IosWidgetSnapshot.shared.install { json in

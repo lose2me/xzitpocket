@@ -41,13 +41,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.platform.CampusAccount
+import com.haooz.chedule.data.platform.CampusCacheKey
 import com.haooz.chedule.data.platform.CampusAcademic
 import com.haooz.chedule.data.platform.CampusCard
 import com.haooz.chedule.data.platform.CampusCredentials
 import com.haooz.chedule.data.platform.CampusFailure
 import com.haooz.chedule.data.platform.CampusField
-import com.haooz.chedule.data.platform.CampusPowerResult
 import com.haooz.chedule.data.platform.CampusRecord
+import com.haooz.chedule.data.platform.CampusServiceCache
+import com.haooz.chedule.data.platform.XzitControlReporting
 import com.haooz.chedule.data.platform.campusCardRange
 import com.haooz.chedule.data.platform.campusDefaultRange
 import com.haooz.chedule.data.platform.currentCampusTerm
@@ -150,27 +152,27 @@ fun CampusServicesPage(
         }
     }
     val account = credentials
-    val balance = rememberCampusQuery<String?>(account)
-    val exam = rememberCampusQuery<CampusRecord?>(account)
-    val power = rememberCampusQuery<CampusPowerResult>(room, account)
+    val cardRange = account?.let { campusCardRange(it.studentId) }
+    val term = currentCampusTerm()
+    val powerRange = campusDefaultRange()
+    val card = rememberCachedCampusQuery(account, cardRange?.let(CampusServiceCache::card))
+    val exams = rememberCachedCampusQuery(account, CampusServiceCache.exams(term))
+    val power = rememberCachedCampusQuery(account, CampusServiceCache.power(room, powerRange))
+    val exam = exams.value?.let { upcomingCampusExams(it).firstOrNull() }
     var refreshCount by remember { mutableStateOf(0) }
-    if (active && account != null && shown(CampusDestination.CampusCard)) {
-        launchCampusQuery(balance, refreshCount, keepData = true) {
-            val (first, last) = campusCardRange(account.studentId)
-            CampusCard().query(account, first, last).card.details
-                .firstOrNull { it.field == CampusField.Balance }?.value?.let { "$it ${CampusStr.cardCurrency()}" }
+    if (active && account != null && cardRange != null && shown(CampusDestination.CampusCard)) {
+        launchCampusQuery(card, refreshToken = refreshCount) {
+            CampusCard().query(account, cardRange.first, cardRange.second)
         }
     }
     if (active && account != null && shown(CampusDestination.Exams)) {
-        launchCampusQuery(exam, refreshCount, keepData = true) {
-            upcomingCampusExams(CampusAcademic().exams(account, currentCampusTerm(), force = refreshCount != 0))
-                .firstOrNull()
+        launchCampusQuery(exams, refreshToken = refreshCount) {
+            CampusAcademic().exams(account, term, force = refreshCount > 0)
         }
     }
     if (active && account != null && room.isNotBlank() && shown(CampusDestination.Power)) {
-        launchCampusQuery(power, refreshCount, keepData = true) {
-            val (first, last) = campusDefaultRange()
-            loadCampusPowerDirectory().query(room, first, last)
+        launchCampusQuery(power, refreshToken = refreshCount) {
+            loadCampusPowerDirectory().query(room, powerRange.first, powerRange.second)
         }
     }
     Column(modifier) {
@@ -200,8 +202,10 @@ fun CampusServicesPage(
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (shown(CampusDestination.CampusCard)) {
                         CampusServiceCard(
-                            CampusDestination.CampusCard, balance.value,
-                            hint = balance.error?.let { CampusStr.cardUnavailable() }, loading = balance.loading,
+                            CampusDestination.CampusCard,
+                            card.value?.card?.value(CampusField.Balance)?.takeIf(String::isNotBlank)
+                                ?.let { "$it ${CampusStr.cardCurrency()}" },
+                            hint = card.error?.let { CampusStr.cardUnavailable() }, loading = card.loading,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             onClick = { open(CampusDestination.CampusCard) },
                         )
@@ -223,9 +227,9 @@ fun CampusServicesPage(
             }
             if (shown(CampusDestination.Exams)) item {
                 CampusServiceCard(
-                    CampusDestination.Exams, exam.value?.title,
-                    exam.value?.value(CampusField.Time)?.takeIf(String::isNotBlank)?.let(::campusExamTimeLabel),
-                    exam.loading, Modifier.fillMaxWidth(), onClick = { open(CampusDestination.Exams) },
+                    CampusDestination.Exams, exam?.title,
+                    exam?.value(CampusField.Time)?.takeIf(String::isNotBlank)?.let(::campusExamTimeLabel),
+                    exams.loading, Modifier.fillMaxWidth(), onClick = { open(CampusDestination.Exams) },
                 )
             }
             item {
@@ -337,6 +341,21 @@ fun CampusRoute(
 ) {
     val credentials by CampusAccount.credentials.collectAsState()
     val destination = route.destination
+    LaunchedEffect(destination, credentials) {
+        val screen = when (destination) {
+            CampusDestination.CampusCard -> "campus_card"
+            CampusDestination.Power -> "power"
+            CampusDestination.Exams -> "exams"
+            CampusDestination.Academic -> "academic"
+            CampusDestination.Network -> "network"
+            CampusDestination.Repair -> "repair"
+            CampusDestination.Calendar -> "school_calendar"
+            CampusDestination.Textbooks -> "textbooks"
+            CampusDestination.Evaluation -> "teacher_evaluation"
+            else -> null
+        }
+        if (screen != null) XzitControlReporting.serviceOpened(screen)
+    }
     when (destination) {
         CampusDestination.Account -> CampusAccountPage(router)
         CampusDestination.Calendar -> CampusCalendarPage(router)
@@ -369,6 +388,12 @@ fun CampusRoute(
                 CampusDestination.RepairDetail -> CampusRepairDetailPage(router, account, route.argument, savePhoto)
                 CampusDestination.CarrierBinding -> CampusCarrierPage(router, account)
                 CampusDestination.Evaluation -> CampusEvaluationPage(router, account)
+                CampusDestination.Account,
+                CampusDestination.Calendar,
+                CampusDestination.PowerRoom,
+                CampusDestination.CampusCardDates,
+                CampusDestination.PowerDates,
+                CampusDestination.ServiceSettings -> Unit
             }
         }
     }
@@ -455,8 +480,14 @@ internal fun CampusPageList(
 }
 
 @Stable
-internal class CampusQuery<T>(private val scope: CoroutineScope) {
-    var value by mutableStateOf<T?>(null)
+internal class CampusQuery<T>(
+    private val scope: CoroutineScope,
+    private val account: CampusCredentials? = null,
+    private val cache: CampusCacheKey<T>? = null,
+) {
+    private fun readCache() = if (account != null && cache != null) CampusServiceCache.read(account, cache) else null
+
+    var value by mutableStateOf<T?>(readCache()?.data)
         private set
     var error by mutableStateOf<CampusFailure.Kind?>(null)
         private set
@@ -464,6 +495,18 @@ internal class CampusQuery<T>(private val scope: CoroutineScope) {
         private set
     private var job: Job? = null
     private var generation = 0
+    private var handledRefresh = 0
+
+    fun load(keepData: Boolean, refreshToken: Int = 0, load: suspend () -> T) {
+        val force = handledRefresh != refreshToken
+        handledRefresh = refreshToken
+        val cached = readCache()
+        if (cached != null) {
+            value = cached.data
+            if (!force && cached.isFresh()) return
+        }
+        run(keepData || cached != null, load)
+    }
 
     fun run(keepData: Boolean = false, load: suspend () -> T) {
         val request = ++generation
@@ -474,7 +517,10 @@ internal class CampusQuery<T>(private val scope: CoroutineScope) {
         job = scope.launch {
             try {
                 val result = load()
-                if (request == generation) value = result
+                if (request == generation) {
+                    value = result
+                    if (account != null && cache != null) CampusServiceCache.write(account, cache, result)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: CampusFailure) {
@@ -495,14 +541,21 @@ internal fun <T> rememberCampusQuery(vararg keys: Any?): CampusQuery<T> {
 }
 
 @Composable
+internal fun <T> rememberCachedCampusQuery(account: CampusCredentials?, cache: CampusCacheKey<T>?): CampusQuery<T> {
+    val scope = rememberCoroutineScope()
+    return remember(account, cache?.name, scope) { CampusQuery(scope, account, cache) }
+}
+
+@Composable
 internal fun <T> launchCampusQuery(
     query: CampusQuery<T>,
     vararg keys: Any?,
     keepData: Boolean = false,
+    refreshToken: Int = 0,
     load: suspend () -> T,
 ) {
     val current by rememberUpdatedState(load)
-    LaunchedEffect(query, *keys) { query.run(keepData = keepData) { current() } }
+    LaunchedEffect(query, refreshToken, *keys) { query.load(keepData, refreshToken) { current() } }
 }
 
 internal fun campusError(kind: CampusFailure.Kind): String = when (kind) {

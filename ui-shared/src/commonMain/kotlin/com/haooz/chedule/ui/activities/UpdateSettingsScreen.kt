@@ -116,7 +116,7 @@ import com.haooz.chedule.ui.utils.ScreenCornerRadiiPx
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.rememberScreenCornerRadiiPx
 import com.haooz.chedule.uishared.resources.Res
-import com.haooz.chedule.uishared.resources.about_app_icon
+import com.haooz.chedule.uishared.resources.xzit_app_icon
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.GlassEffectScope
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
@@ -1510,7 +1510,7 @@ private fun HeroMonogram() {
             .border(width = 0.8.dp, color = outline, shape = shape),
     ) {
         Image(
-            painter = painterResource(Res.drawable.about_app_icon),
+            painter = painterResource(Res.drawable.xzit_app_icon),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),

@@ -7,7 +7,7 @@ import UIKit
 import UserNotifications
 
 private let reminderLog = Logger(
-    subsystem: "com.haooz.iosschedule",
+    subsystem: "live.xuda.xzitpocket",
     category: "course-reminder"
 )
 
@@ -30,7 +30,7 @@ enum NativeCourseNotifier {
 
     /// Serializes cancel/write end to end so a later snapshot can't miss the previous batch's adds (stale notices surviving) and a cancel can't snapshot ahead of an in-flight write (reminders firing after being turned off).
     private static let writeQueue = DispatchQueue(
-        label: "com.haooz.iosschedule.course-reminder.write"
+        label: "live.xuda.xzitpocket.course-reminder.write"
     )
 
     /// Runs `body` on `writeQueue` and blocks until its completion is signalled. The completion runs on the daemon queue (not `writeQueue`), so the wait can't deadlock; the timeout only guards a completion that never arrives.

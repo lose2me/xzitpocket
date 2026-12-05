@@ -14,46 +14,56 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 object AndroidCampusCredentialStore : CampusCredentialStore {
-    private const val KEY_ALIAS = "xzit-campus-account"
-    private const val STORE_KEY = "campus_account_ciphertext"
-    private val store get() = AppStorage.store("campus_credentials")
+    private val value = AndroidEncryptedValue("xzit-campus-account", "campus_credentials", "campus_account_ciphertext")
 
     override fun load(): CampusCredentials? {
-        val value = store.getStringOrNull(STORE_KEY) ?: return null
-        val parts = value.split('.', limit = 2)
-        if (parts.size != 2) return null
-        val key = keyStore().getKey(KEY_ALIAS, null) as? SecretKey ?: return null
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
-            init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))
-        }
-        val plaintext = cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)).decodeToString()
+        val plaintext = value.load() ?: return null
         val studentId = plaintext.substringBefore('\n')
         val password = plaintext.substringAfter('\n', "")
         return if (studentId.isNotBlank() && password.isNotEmpty()) CampusCredentials(studentId, password) else null
     }
 
     override fun save(credentials: CampusCredentials?) {
-        if (credentials == null) {
-            store.remove(STORE_KEY)
-            keyStore().deleteEntry(KEY_ALIAS)
+        value.save(credentials?.let { it.studentId + "\n" + it.password })
+    }
+}
+
+internal class AndroidEncryptedValue(private val alias: String, private val namespace: String, private val keyName: String) {
+    private val store get() = AppStorage.store(namespace)
+
+    fun load(): String? {
+        val saved = store.getStringOrNull(keyName) ?: return null
+        val parts = saved.split('.', limit = 2)
+        if (parts.size != 2) return null
+        val key = keyStore().getKey(alias, null) as? SecretKey ?: return null
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))
+        }
+        return cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)).decodeToString()
+    }
+
+    fun save(value: String?) {
+        if (value == null) {
+            store.remove(keyName)
+            keyStore().deleteEntry(alias)
             return
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
             init(Cipher.ENCRYPT_MODE, loadOrCreateKey())
         }
-        val encoded = (credentials.studentId + "\n" + credentials.password).encodeToByteArray()
+        val encoded = value.encodeToByteArray()
         val ciphertext = try { cipher.doFinal(encoded) } finally { encoded.fill(0) }
         store.edit {
-            putString(STORE_KEY, Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + "." +
+            putString(keyName, Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + "." +
                 Base64.encodeToString(ciphertext, Base64.NO_WRAP))
         }
     }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").also { it.load(null) }
 
-    private fun loadOrCreateKey(): SecretKey = (keyStore().getKey(KEY_ALIAS, null) as? SecretKey)
+    private fun loadOrCreateKey(): SecretKey = (keyStore().getKey(alias, null) as? SecretKey)
         ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)

@@ -56,9 +56,9 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.haooz.iosschedule.widget</string>
+			<string>live.xuda.xzitpocket.widget</string>
 			<key>CFBundleURLSchemes</key>
-			<array><string>nexioschedule</string></array>
+			<array><string>xzitpocket</string></array>
 		</dict>
 	</array>
 	<key>CFBundleDocumentTypes</key>
@@ -83,7 +83,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>Nexio课程表</string>
+	<string>掌上徐工</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

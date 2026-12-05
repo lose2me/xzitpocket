@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nexio课程表</string>
+    <string name="app_name">掌上徐工</string>
     <string name="import_schedule">导入课程表</string>
     <string name="widget_course_reminder">课程提醒</string>
     <string name="widget_today_tomorrow">今明课程</string>

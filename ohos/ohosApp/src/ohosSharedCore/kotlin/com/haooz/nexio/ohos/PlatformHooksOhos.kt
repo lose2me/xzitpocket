@@ -77,11 +77,17 @@ internal actual fun pickCampusRepairPhoto(onResult: (CampusRepairImage?) -> Unit
     WallpaperPickBridge.request { bytes ->
         val photo = bytes?.let {
             runCatching {
-                Image.makeFromEncoded(it).use { image ->
-                    image.encodeToData(EncodedImageFormat.JPEG, 82)?.use { data ->
+                val image = Image.makeFromEncoded(it)
+                try {
+                    val data = image.encodeToData(EncodedImageFormat.JPEG, 82) ?: return@runCatching null
+                    try {
                         data.bytes.takeIf { encoded -> encoded.size <= 8 * 1024 * 1024 }
                             ?.let { encoded -> CampusRepairImage(encoded, "jpg", "image/jpeg") }
+                    } finally {
+                        data.close()
                     }
+                } finally {
+                    image.close()
                 }
             }.getOrNull()
         }

@@ -24,28 +24,44 @@ sqldelight {
     }
 }
 
-// 上游 C++ 宿主胶水（编法见 third_party/compose_arkui_utils/build.sh）
-val arkuiUtilsLib = rootProject.file("third_party/compose_arkui_utils/lib/arm64-v8a/libcompose_arkui_utils.a")
-require(arkuiUtilsLib.isFile) {
-    "缺少 $arkuiUtilsLib —— 先跑 ohos/third_party/compose_arkui_utils/build.sh arm64-v8a"
+val buildForEmulator = providers.gradleProperty("xzitpocketOhosEmulator").orNull == "true"
+val harmonyAbi = if (buildForEmulator) "x86_64" else "arm64-v8a"
+val kotlinTarget = if (buildForEmulator) "ohosX64" else "ohosArm64"
+val targetSuffix = kotlinTarget.replaceFirstChar(Char::uppercase)
+
+if (buildForEmulator) {
+    // SQLDelight 插件会自动添加发布的 runtime。x86_64 从 databaseX64 使用同一套源码。
+    configurations.matching { it.name.startsWith(kotlinTarget) }.configureEach {
+        exclude(group = "app.cash.sqldelight", module = "runtime")
+    }
 }
+
+// 上游 C++ 宿主胶水（编法见 third_party/compose_arkui_utils/build.sh）
+val arkuiUtilsLib = rootProject.file("third_party/compose_arkui_utils/lib/$harmonyAbi/libcompose_arkui_utils.a")
 
 // ── Rust 像素算子（鸿蒙） ────────────────────────────────────────────────
 // 与 Android / iOS / 桌面同一份 crate；编成 aarch64-unknown-linux-ohos 静态库后经 cinterop 链接。
 val rustCrateDir = rootProject.file("../native/nexio-native")
-val rustCargoBinary: String? = sequenceOf(
-    System.getenv("CARGO_HOME")?.let { File(it, "bin/cargo") },
-    File(System.getProperty("user.home"), ".cargo/bin/cargo"),
-).filterNotNull().firstOrNull { it.canExecute() }?.absolutePath
+val executableSuffix = if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
+val cargoHome = providers.environmentVariable("CARGO_HOME").orNull
+    ?.takeIf(String::isNotBlank)?.let(::File)
+    ?: File(System.getProperty("user.home"), ".cargo")
+val rustCargoBinary = (sequenceOf(cargoHome.resolve("bin")) +
+    providers.environmentVariable("PATH").orNull.orEmpty()
+        .splitToSequence(File.pathSeparatorChar).filter(String::isNotBlank).map(::File))
+    .map { it.resolve("cargo$executableSuffix") }
+    .firstOrNull { it.isFile && it.canExecute() }
 
 val ohosNativeSdk: File? = sequenceOf(
     System.getenv("DEVECO_SDK_HOME")?.let { File(it, "default/openharmony/native") },
     System.getenv("OHOS_NDK_HOME")?.let { File(it) },
     File("/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/native"),
     File(System.getProperty("user.home"), "Library/Huawei/Sdk/openharmony/native"),
-).filterNotNull().firstOrNull { File(it, "llvm/bin/aarch64-unknown-linux-ohos-clang").isFile }
+).filterNotNull().firstOrNull { File(it, "llvm/bin/clang$executableSuffix").isFile }
 
-val rustOhosTarget = "aarch64-unknown-linux-ohos"
+val nativeArch = if (buildForEmulator) "x86_64" else "aarch64"
+val rustOhosTarget = "$nativeArch-unknown-linux-ohos"
+val rustEnvTarget = rustOhosTarget.replace('-', '_')
 val rustOhosLibDir = File(rustCrateDir, "target/$rustOhosTarget/release")
 
 val buildRustOhos = tasks.register<Exec>("buildRustOhos") {
@@ -54,16 +70,21 @@ val buildRustOhos = tasks.register<Exec>("buildRustOhos") {
     workingDir = rustCrateDir
     inputs.dir(File(rustCrateDir, "src"))
     inputs.file(File(rustCrateDir, "Cargo.toml"))
+    inputs.file(File(rustCrateDir, "Cargo.lock"))
     outputs.file(File(rustOhosLibDir, "libnexio_native.a"))
-    val sdk = ohosNativeSdk
-        ?: error("缺少 OHOS 原生工具链：设置 DEVECO_SDK_HOME，或安装 DevEco Studio")
-    val clang = File(sdk, "llvm/bin/aarch64-unknown-linux-ohos-clang")
-    environment("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_OHOS_LINKER", clang.absolutePath)
-    environment("CC_aarch64_unknown_linux_ohos", clang.absolutePath)
     commandLine(
-        rustCargoBinary ?: error("缺少 cargo，无法编译鸿蒙端 Rust 像素算子"),
-        "build", "--release", "--lib", "--target", rustOhosTarget,
+        rustCargoBinary?.absolutePath ?: "cargo$executableSuffix",
+        "rustc", "--release", "--lib", "--crate-type", "staticlib",
+        "--target", rustOhosTarget, "--features", "control-crypto",
     )
+    doFirst {
+        val sdk = ohosNativeSdk ?: error("缺少 OHOS 原生工具链。请设置 DEVECO_SDK_HOME 或 OHOS_NDK_HOME")
+        requireNotNull(rustCargoBinary) { "缺少 cargo，无法编译鸿蒙端 Rust 像素算子" }
+        val clang = File(sdk, "llvm/bin/clang$executableSuffix")
+        environment("CARGO_TARGET_${rustEnvTarget.uppercase()}_LINKER", clang.absolutePath)
+        environment("CC_$rustEnvTarget", clang.absolutePath)
+        environment("CFLAGS_$rustEnvTarget", "--target=$nativeArch-linux-ohos --sysroot=\"${sdk.resolve("sysroot")}\"")
+    }
 }
 
 // 生成类必须与主构建同名同包，资源目录也指向 ui-shared 那一份。
@@ -76,8 +97,8 @@ compose.resources {
 kotlin {
     // 不能声明 jvm()：适配版只发布 AndroidJVM 与 native 变体，加 jvm 会去要 ui-desktop。
 
-    // 真机与 Apple Silicon 上的模拟器都是 arm64
-    ohosArm64 {
+    val harmonyTarget = if (buildForEmulator) ohosX64() else ohosArm64()
+    harmonyTarget.apply {
         binaries {
             sharedLib {
                 baseName = "nexioohos"
@@ -92,12 +113,12 @@ kotlin {
                     "-lohresmgr"
                 )
                 // sqlite3 静态库：只给 `-L`，native-driver 的 cinterop 自带 -lsqlite3，重复会 duplicate symbol
-                linkerOpts(
-                    "-L${rootProject.file("third_party/sqlite/lib/arm64-v8a").absolutePath}"
-                )
+                if (!buildForEmulator) {
+                    linkerOpts("-L${rootProject.file("third_party/sqlite/lib/$harmonyAbi").absolutePath}")
+                }
                 // libskikobridge 进 DT_NEEDED：compose_arkui_utils 的 C++ 通过 GOT 调 skikobridge_*
                 linkerOpts(
-                    "-L${rootProject.file("third_party/compose_arkui_utils/skikobridge/lib/arm64-v8a").absolutePath}",
+                    "-L${rootProject.file("third_party/compose_arkui_utils/skikobridge/lib/$harmonyAbi").absolutePath}",
                     "-lskikobridge"
                 )
                 // Rust 静态库（与 Android / iOS / 桌面同一份 crate）
@@ -119,7 +140,7 @@ kotlin {
     sourceSets {
         // ohos 分组不在默认层级模板里，手工建
         val ohosMain by creating { dependsOn(commonMain.get()) }
-        ohosArm64Main { dependsOn(ohosMain) }
+        getByName("${harmonyTarget.name}Main").dependsOn(ohosMain)
 
         // C ABI 转发层必须编进本模块：库 klib 里的 @CName 不算导出根，会被 DCE 掉。
         ohosMain.kotlin.srcDir(rootProject.file("third_party/compose_export/commonMain"))
@@ -167,8 +188,12 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
-            implementation(libs.sqldelight.runtime)
-            implementation(libs.sqldelight.native.driver)
+            if (buildForEmulator) {
+                implementation(project(":databaseX64"))
+            } else {
+                implementation(libs.sqldelight.runtime)
+                implementation(libs.sqldelight.native.driver)
+            }
             // 液态玻璃的 ohos 变体（玻璃在鸿蒙上降级为纯色，API 面与 Android 一致）
             api(project(":sharedBackdrop"))
             // NexioUI 通用控件与图标（ohos 变体复用 skikoMain）
@@ -188,6 +213,12 @@ kotlin {
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>().configureEach {
     // cinterop 引用的静态库与最终链接都来自这个任务
     dependsOn(buildRustOhos)
+    inputs.file(arkuiUtilsLib).optional()
+    doFirst {
+        require(arkuiUtilsLib.isFile) {
+            "缺少 $arkuiUtilsLib。先运行 ohos/third_party/compose_arkui_utils/build.sh $harmonyAbi"
+        }
+    }
     compilerOptions.freeCompilerArgs.addAll(
         // kotlinx-datetime 0.7.x 把 Clock/Instant 挪进了 kotlin.time（实验 API）
         "-opt-in=kotlin.time.ExperimentalTime",
@@ -221,27 +252,27 @@ val syncComposeResources = tasks.register<Copy>("syncComposeResourcesToHarmony")
 // 产物同步：Kotlin 编出来的 .so 交给 ArkTS 宿主，谁生成谁负责搬。
 // debug / release 各一个：宿主只有一个 libs 路径，所以出哪个包必须先链哪个变体。
 val publishToHarmonyApp by tasks.registering(Copy::class) {
-    from(layout.buildDirectory.dir("bin/ohosArm64/debugShared")) {
+    from(layout.buildDirectory.dir("bin/$kotlinTarget/debugShared")) {
         include("libnexioohos.so")
     }
-    into(rootProject.file("../harmonyApp/entry/libs/arm64-v8a"))
+    into(rootProject.file("../harmonyApp/entry/libs/$harmonyAbi"))
 }
 
-tasks.matching { it.name == "linkDebugSharedOhosArm64" }.configureEach {
+tasks.matching { it.name == "linkDebugShared$targetSuffix" }.configureEach {
     finalizedBy(publishToHarmonyApp)
 }
 
 val publishReleaseToHarmonyApp by tasks.registering(Copy::class) {
-    from(layout.buildDirectory.dir("bin/ohosArm64/releaseShared")) {
+    from(layout.buildDirectory.dir("bin/$kotlinTarget/releaseShared")) {
         include("libnexioohos.so")
     }
-    into(rootProject.file("../harmonyApp/entry/libs/arm64-v8a"))
+    into(rootProject.file("../harmonyApp/entry/libs/$harmonyAbi"))
     // 永远执行：两边链接都可能 UP-TO-DATE，靠增量判断会在「调试/发布来回切」时留下另一变体的库。
     // 包内体积不受影响 —— 符号表由 hvigor 打包时自己 strip（实测入库 84.6MB → 包内 61.9MB）。
     outputs.upToDateWhen { false }
 }
 
-tasks.matching { it.name == "linkReleaseSharedOhosArm64" }.configureEach {
+tasks.matching { it.name == "linkReleaseShared$targetSuffix" }.configureEach {
     finalizedBy(publishReleaseToHarmonyApp)
 }
 

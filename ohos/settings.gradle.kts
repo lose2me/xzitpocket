@@ -19,9 +19,12 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Nexio-ohos"
+rootProject.name = "xzitpocket-ohos"
 include(":ohosApp")
 // :backdrop 的 ohosArm64 变体，源码仍是主仓库那一份
 include(":sharedBackdrop")
 // NexioUI 的 ohosArm64 变体与主构建共用 third_party/nexioui 源码。
 include(":nexioui")
+if (providers.gradleProperty("xzitpocketOhosEmulator").orNull == "true") {
+    include(":databaseX64")
+}

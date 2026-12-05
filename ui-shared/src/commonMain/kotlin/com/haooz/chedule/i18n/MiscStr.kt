@@ -43,5 +43,5 @@ object MiscStr {
 
     // ---- 隐私政策 ----
 
-    val privacyPolicyLink = L("《Nexio 课程表隐私政策》", "Nexio Schedule Privacy Policy", "《Nexio 課程表隱私政策》", "《Nexio 課程表隱私政策》", "『Nexio 時間割プライバシーポリシー』")
+    val privacyPolicyLink = L("《掌上徐工隐私政策》", "xzitpocket Privacy Policy", "《掌上徐工隱私政策》", "《掌上徐工隱私政策》", "『xzitpocketプライバシーポリシー』")
 }

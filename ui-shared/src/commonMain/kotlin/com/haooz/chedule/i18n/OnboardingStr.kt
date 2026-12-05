@@ -25,12 +25,12 @@ object OnboardingStr {
     // ---- 协议与声明 ----
     val termsTitle = L("协议与声明", "Terms & Statements", "協議與宣告", "協議與聲明", "規約と声明")
     val termsDesc = L(
-        "您需要同意《Nexio课程表隐私政策》才可继续使用本应用，" +
+        "您需要同意《掌上徐工隐私政策》才可继续使用本应用，" +
             "我们将严格遵守相关法律法规和该政策以保护您的个人信息。",
-        "You need to agree to the Nexio Schedule Privacy Policy before continuing. " +
+        "You need to agree to the xzitpocket Privacy Policy before continuing. " +
             "We strictly follow applicable laws and this policy to protect your personal information.",
     )
-    val agreeTerms = L("我已阅读并同意《Nexio课程表隐私政策》", "I have read and agree to the Nexio Schedule Privacy Policy", "我已閱讀並同意《Nexio課程表隱私權政策》", "我已閱讀並同意《Nexio課程表私隱政策》", "「Nexio 時間割プライバシーポリシー」を読み、同意しました")
+    val agreeTerms = L("我已阅读并同意《掌上徐工隐私政策》", "I have read and agree to the xzitpocket Privacy Policy", "我已閱讀並同意《掌上徐工隱私權政策》", "我已閱讀並同意《掌上徐工私隱政策》", "「xzitpocketプライバシーポリシー」を読み、同意しました")
 
     // ---- 位置服务 ----
     val locationTitle = L("位置服务", "Location services", "位置服務", "位置服務", "位置情報サービス")
@@ -43,8 +43,8 @@ object OnboardingStr {
     val locationSwitch = L("使用位置信息", "Use location", "使用位置資訊", "使用位置資訊", "位置情報を使用する")
 
     // ---- 完成页 ----
-    // 完成页正文只有一句说明：标题位置留给与欢迎页同款的「Nexio课程表」字标，
+    // 完成页正文只有一句说明：标题位置留给与欢迎页同款的「掌上徐工」字标，
     // 这条 title 只作为该步骤的语义标题，不参与渲染。
-    val finishTitle = L("Nexio课程表", "Nexio Schedule", "Nexio課程表", "Nexio課程表", "Nexio 時間割")
+    val finishTitle = L("掌上徐工", "xzitpocket", "掌上徐工", "掌上徐工", "xzitpocket")
     val finishDesc = L("设置已完成，开始安排你的课程吧。", "You're all set. Start planning your classes.", "設定已完成，開始安排你的課程吧。", "設定已完成，開始安排你的課程吧。", "設定が完了しました。授業の計画を始めましょう。")
 }

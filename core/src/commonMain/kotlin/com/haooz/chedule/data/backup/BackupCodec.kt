@@ -144,7 +144,7 @@ fun parseBackupPayload(json: String): BackupPayload {
         data.containsKey("schedule_names") || data.keys.any { it.startsWith("schedule_") }
     if (!looksLikeFullBackup) {
         throw IllegalArgumentException(
-            displayText("不是本应用导出的备份文件", "This backup was not exported by Nexio Schedule", "不是本應用程式匯出的備份檔案", "不是本應用程式匯出的備份檔案", "このアプリがエクスポートしたバックアップファイルではありません")
+            displayText("不是本应用导出的备份文件", "This backup was not exported by xzitpocket", "不是本應用程式匯出的備份檔案", "不是本應用程式匯出的備份檔案", "このアプリがエクスポートしたバックアップファイルではありません")
         )
     }
     validateFullScheduleBackupStructure(data)

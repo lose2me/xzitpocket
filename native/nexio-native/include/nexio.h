@@ -11,6 +11,12 @@
 extern "C" {
 #endif
 
+// Control 设备签名仅由启用 control-crypto 的鸿蒙静态库导出。P-256 私钥为 32 字节。
+bool nexio_control_random(uint8_t *out, uint32_t len);
+uint32_t nexio_control_public_key(const uint8_t *key, uint8_t *out, uint32_t capacity);
+uint32_t nexio_control_sign(const uint8_t *key, const uint8_t *message, uint32_t len, uint8_t *out, uint32_t capacity);
+bool nexio_control_sha256(const uint8_t *message, uint32_t len, uint8_t *out);
+
 // 金字塔单级。pixels 由 Rust 分配，用完必须交给 nexio_free_levels 释放。
 typedef struct NexioLevel {
     uint32_t *pixels;

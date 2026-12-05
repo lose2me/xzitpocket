@@ -1,11 +1,26 @@
 /** HyperOS 4 实时背景的状态与平台入口。 */
 package com.haooz.chedule.ui.activities.oobe
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.haooz.chedule.i18n.ChromeStr
+import com.haooz.chedule.ui.components.text.material.Text
+import com.haooz.softglass.platform.isRenderEffectSupported
 
 internal class HyperOSBackdropState {
     /** AdmissionAnimator.mLightProgress（0 → 1，影响网格形变幅度）。 */
@@ -44,7 +59,37 @@ internal class HyperOSBackdropState {
  * @param active 背景是否可见；false 时停逐帧重绘（画面已透明，视觉不变）。
  */
 @Composable
-internal expect fun HyperOSWelcomeBackdrop(
+internal fun HyperOSWelcomeBackdrop(
+    state: HyperOSBackdropState,
+    modifier: Modifier,
+    active: Boolean = true,
+) {
+    BoxWithConstraints(modifier) {
+        val height = maxHeight
+        PlatformHyperOSWelcomeBackdrop(state, Modifier.fillMaxSize(), active)
+        if (active) Text(
+            text = ChromeStr.appName(),
+            modifier = Modifier.align(Alignment.Center).graphicsLayer {
+                alpha = state.logoOpacity
+                scaleX = state.logoScale
+                scaleY = state.logoScale
+                translationY = height.toPx() * (-0.09f + state.logoYRef / 2608f)
+                val radius = state.logoBlur
+                renderEffect = if (radius > 0.1f && isRenderEffectSupported()) {
+                    BlurEffect(null, radius, radius, TileMode.Clamp)
+                } else null
+            },
+            fontSize = 40.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFFFCFAFF),
+            style = TextStyle(shadow = Shadow(Color(0xD9362C50), Offset(0f, 3f), 12f)),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+internal expect fun PlatformHyperOSWelcomeBackdrop(
     state: HyperOSBackdropState,
     modifier: Modifier,
     active: Boolean = true,

@@ -8,7 +8,7 @@ final class NativeHeaderSmokeTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
-        app = XCUIApplication(bundleIdentifier: "com.haooz.iosschedule")
+        app = XCUIApplication(bundleIdentifier: "live.xuda.xzitpocket")
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         settle()

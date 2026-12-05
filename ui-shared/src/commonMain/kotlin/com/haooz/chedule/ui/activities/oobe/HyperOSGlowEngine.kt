@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,32 +13,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import com.haooz.chedule.i18n.AppLanguage
-import com.haooz.chedule.i18n.SystemRegion
-import com.haooz.chedule.uishared.resources.Res
-import com.haooz.chedule.uishared.resources.nexio_wordmark_en_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_en_udf
-import com.haooz.chedule.uishared.resources.nexio_wordmark_hk_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_hk_udf
-import com.haooz.chedule.uishared.resources.nexio_wordmark_jp_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_jp_udf
-import com.haooz.chedule.uishared.resources.nexio_wordmark_tw_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_tw_udf
-import com.haooz.chedule.uishared.resources.nexio_wordmark_zh_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_zh_udf
-import com.haooz.softglass.platform.isRenderEffectSupported
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.imageResource
 import top.yukonga.miuix.kmp.shader.RuntimeShader
 import top.yukonga.miuix.kmp.shader.asComposeShader
 import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
@@ -54,17 +31,6 @@ import kotlin.math.sin
 // =====================================================================================
 // 入口
 // =====================================================================================
-
-/** 字标纹理：按区域选本地化文案，跟随系统或显式语言偏好。 */
-internal data class WordmarkResources(val logo: DrawableResource, val udf: DrawableResource)
-
-internal fun currentWordmarkRes(): WordmarkResources = when (AppLanguage.wordmarkRegion) {
-    SystemRegion.ZH_CN -> WordmarkResources(Res.drawable.nexio_wordmark_zh_logo, Res.drawable.nexio_wordmark_zh_udf)
-    SystemRegion.ZH_TW -> WordmarkResources(Res.drawable.nexio_wordmark_tw_logo, Res.drawable.nexio_wordmark_tw_udf)
-    SystemRegion.ZH_HK -> WordmarkResources(Res.drawable.nexio_wordmark_hk_logo, Res.drawable.nexio_wordmark_hk_udf)
-    SystemRegion.JA -> WordmarkResources(Res.drawable.nexio_wordmark_jp_logo, Res.drawable.nexio_wordmark_jp_udf)
-    SystemRegion.OTHER -> WordmarkResources(Res.drawable.nexio_wordmark_en_logo, Res.drawable.nexio_wordmark_en_udf)
-}
 
 @Composable
 internal fun HyperOSWelcomeBackdropSkia(
@@ -86,20 +52,7 @@ internal fun HyperOSWelcomeBackdropSkia(
         return
     }
 
-    val wordmark = currentWordmarkRes()
-    val logoImage = imageResource(wordmark.logo)
-    val udfImage = imageResource(wordmark.udf)
-    val density = LocalDensity.current
-    val engine = remember(logoImage, udfImage, density.density) {
-        HyperOSGlowEngineSkia(
-            logoBitmap = logoImage,
-            udfBitmap = udfImage,
-            density = density.density,
-        )
-    }
-    DisposableEffect(engine) {
-        onDispose { engine.release() }
-    }
+    val engine = remember { HyperOSGlowEngineSkia() }
 
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(engine, active) {
@@ -116,24 +69,6 @@ internal fun HyperOSWelcomeBackdropSkia(
                 engine.drawField(this, size.width.roundToInt(), size.height.roundToInt(), state)
             }
         }
-        // 字标单独一层，模糊只作用于该层，不糊背景。
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val radius = state.logoBlur
-                    renderEffect = if (radius > 0.1f && isRenderEffectSupported()) {
-                        BlurEffect(null, radius, radius, TileMode.Clamp)
-                    } else {
-                        null
-                    }
-                },
-        ) {
-            if (active) {
-                tick
-                engine.drawLogo(this, size.width.roundToInt(), size.height.roundToInt(), state)
-            }
-        }
     }
 }
 
@@ -142,15 +77,8 @@ internal fun HyperOSWelcomeBackdropSkia(
 // =====================================================================================
 
 private const val LOW_RES_SCALE = 0.3f
-private const val REF_HEIGHT = 2608f
-private const val LOGO_CENTER_RATIO = 0.41f
-private const val LOGO_WIDTH_DP_PHONE = 330f
 
-internal class HyperOSGlowEngineSkia(
-    private val logoBitmap: ImageBitmap,
-    private val udfBitmap: ImageBitmap,
-    private val density: Float,
-) {
+internal class HyperOSGlowEngineSkia {
     // ---------- 物理状态（IntelliLightPainter.Physics） ----------
     private val springFlame = SpringSkia()
     private val springOn = SpringSkia()
@@ -207,10 +135,7 @@ internal class HyperOSGlowEngineSkia(
     private val intelliShader = RuntimeShader(INTELLI_SHADER)
     private val glowShader = RuntimeShader(GLOW_SHADER)
     private val postShader = RuntimeShader(POST_SHADER)
-    private val logoShader = RuntimeShader(LOGO_SHADER)
 
-    private val logoTextureShader = ImageShader(logoBitmap, TileMode.Clamp, TileMode.Clamp)
-    private val udfTextureShader = ImageShader(udfBitmap, TileMode.Clamp, TileMode.Clamp)
 
     // ---------- 网格（AdmissionAnimator 的双三次曲面） ----------
     private var meshAnimTime = 0f
@@ -225,10 +150,6 @@ internal class HyperOSGlowEngineSkia(
         initPhysics()
         updatePhysics(70f)
         updateFragData()
-        // 静态纹理与常量 uniform 只绑一次。
-        logoShader.setInputShader("uMainLogo", logoTextureShader)
-        logoShader.setInputShader("uMainLogoUdf", udfTextureShader)
-        logoShader.setFloatUniform("uMainLogoInsetElevation", 0.83f)
     }
 
     /**
@@ -238,7 +159,6 @@ internal class HyperOSGlowEngineSkia(
     private fun relinkShaders() {
         glowShader.setInputShader("inputShader", intelliShader.asComposeShader())
         postShader.setInputShader("uMeshGradient", glowShader.asComposeShader())
-        logoShader.setInputShader("uBackground", glowShader.asComposeShader())
     }
 
     // =================================================================================
@@ -285,15 +205,6 @@ internal class HyperOSGlowEngineSkia(
         relinkShaders()
 
         scope.drawRect(ShaderBrush(postShader.asComposeShader()))
-    }
-
-    /** 第二遍：字标单独一层，模糊由外层 graphicsLayer 的 RenderEffect 提供。 */
-    fun drawLogo(scope: DrawScope, width: Int, height: Int, state: HyperOSBackdropState) {
-        if (width <= 0 || height <= 0 || state.logoOpacity <= 0.001f) return
-        updateLogoUniforms(width, height, state)
-        // Skiko 的 asComposeShader() 是 uniform 快照，字标层要拿到本帧的 uBackground。
-        relinkShaders()
-        scope.drawRect(ShaderBrush(logoShader.asComposeShader()))
     }
 
     private fun ensureTargets(width: Int, height: Int) {
@@ -417,32 +328,6 @@ internal class HyperOSGlowEngineSkia(
         postShader.setFloatUniform("uCausticScale", 1f)
         postShader.setFloatUniform("uCausticOpacity", 1f)
     }
-
-    private fun updateLogoUniforms(width: Int, height: Int, state: HyperOSBackdropState) {
-        val logoWidthRatio = logoShaderWidthRatio(width)
-        logoShader.setFloatUniform("uResolution", width.toFloat(), height.toFloat())
-        logoShader.setFloatUniform("uBgResolution", width.toFloat(), height.toFloat())
-        logoShader.setFloatUniform(
-            "uMainLogoResolution",
-            logoBitmap.width.toFloat(),
-            logoBitmap.height.toFloat(),
-        )
-        logoShader.setFloatUniform("uLogoWidthRatio", logoWidthRatio)
-        logoShader.setFloatUniform("uLogoCenterRatio", LOGO_CENTER_RATIO)
-        logoShader.setFloatUniform("uMainLogoOpacity", state.logoOpacity)
-        logoShader.setFloatUniform("uMainLogoScale", state.logoScale)
-        logoShader.setFloatUniform("uMainLogoY", state.logoYRef)
-        logoShader.setFloatUniform("uRippleMaskProgress", state.rippleProgress)
-        logoShader.setFloatUniform("uRippleMaskOpacity", state.rippleOpacity)
-        logoShader.setFloatUniform("uRippleMaskCenter", width * 0.5f, height * state.waveCenterY)
-    }
-
-    private fun logoShaderWidthRatio(width: Int): Float {
-        val isTablet = width.toFloat() / density >= 600f
-        return (if (isTablet) 380f else LOGO_WIDTH_DP_PHONE) * density / width
-    }
-
-    fun release() = Unit
 
     // =================================================================================
     // 物理（IntelliLightPainter）

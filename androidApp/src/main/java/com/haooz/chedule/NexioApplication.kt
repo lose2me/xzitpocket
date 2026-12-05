@@ -6,6 +6,8 @@ import com.haooz.chedule.data.appearance.AppearanceStore
 import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.platform.CampusAccount
 import com.haooz.chedule.ui.utils.AndroidCampusCredentialStore
+import com.haooz.chedule.ui.utils.AndroidControlIdentity
+import com.haooz.chedule.data.platform.XzitControlReporting
 import com.haooz.chedule.data.platform.AppFiles
 import com.haooz.chedule.data.platform.AppInfo
 import com.haooz.chedule.data.platform.FileAppFile
@@ -56,6 +58,7 @@ class NexioApplication : Application() {
                 packageManager.getPackageInfo(packageName, 0).versionName
             }.getOrNull() ?: "unknown",
         )
+        XzitControlReporting.install(AndroidControlIdentity)
         // :core 只认接口，Android 用 File 实现。readAsset 从应用 assets 读取内置文件。
         AppFiles.init(
             root = com.haooz.chedule.data.platform.FileAppFile(filesDir),

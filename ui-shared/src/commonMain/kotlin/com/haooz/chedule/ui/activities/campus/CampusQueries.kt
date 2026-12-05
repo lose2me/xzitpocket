@@ -42,6 +42,7 @@ import com.haooz.chedule.data.platform.CampusAcademicResult
 import com.haooz.chedule.data.platform.CampusCredentials
 import com.haooz.chedule.data.platform.CampusField
 import com.haooz.chedule.data.platform.CampusRecord
+import com.haooz.chedule.data.platform.CampusServiceCache
 import com.haooz.chedule.data.platform.CampusRequirement
 import com.haooz.chedule.data.platform.CampusTerm
 import com.haooz.chedule.data.platform.currentCampusTerm
@@ -68,7 +69,7 @@ import kotlinx.coroutines.launch
 internal fun CampusExamsPage(router: AppRouter, credentials: CampusCredentials) {
     val api = remember { CampusAcademic() }
     val term = remember { currentCampusTerm() }
-    val query = rememberCampusQuery<List<CampusRecord>>(credentials)
+    val query = rememberCachedCampusQuery(credentials, CampusServiceCache.exams(term))
     launchCampusQuery(query) { api.exams(credentials, term) }
     CampusPage(CampusStr.examSchedule(), router, onRefresh = {
         query.run(keepData = true) { api.exams(credentials, term, force = true) }
@@ -113,17 +114,17 @@ private fun CampusExamCard(exam: CampusRecord) {
 @Composable
 internal fun CampusTextbooksPage(router: AppRouter, credentials: CampusCredentials) {
     val api = remember { CampusAcademic() }
-    val query = rememberCampusQuery<List<CampusRecord>>(credentials)
-    val options = rememberCampusQuery<List<CampusTerm>>(credentials)
+    val options = rememberCachedCampusQuery(credentials, CampusServiceCache.textbookTerms)
     var chosen by remember(credentials) { mutableStateOf<CampusTerm?>(null) }
     var choosing by remember { mutableStateOf(false) }
     val term = chosen ?: remember { currentCampusTerm() }
+    val query = rememberCachedCampusQuery(credentials, CampusServiceCache.textbooks(term))
     val load: suspend () -> List<CampusRecord> = { api.textbooks(credentials, term) }
     launchCampusQuery(query, term, load = load)
     CampusPage(CampusStr.textbooks(), router, onRefresh = { query.run(keepData = true, load = load) }) {
         item {
             CampusSemesterControl(campusTermLabel(term)) {
-                if (options.value == null && !options.loading) options.run { api.textbookTerms(credentials) }
+                if (!options.loading) options.load(keepData = true) { api.textbookTerms(credentials) }
                 choosing = true
             }
         }
@@ -165,7 +166,7 @@ private fun CampusBookCard(book: CampusRecord) {
 @Composable
 internal fun CampusAcademicPage(router: AppRouter, credentials: CampusCredentials) {
     val api = remember { CampusAcademic() }
-    val query = rememberCampusQuery<CampusAcademicResult>(credentials)
+    val query = rememberCachedCampusQuery(credentials, CampusServiceCache.academic)
     var gradeTerm by remember(credentials) { mutableStateOf<String?>(null) }
     var choosing by remember { mutableStateOf(false) }
     val load: suspend () -> CampusAcademicResult = { api.academicStatus(credentials) }
