@@ -14,7 +14,7 @@
 | `native/` | Rust 算子 `libnexio_native`：像素金字塔、模糊、行拷贝、原始像素缓存、顶栏主色；Android 走 JNI，其余走 C ABI |
 | `iosApp/` | iOS 宿主（Xcode 工程）+ CourseWidget |
 | `ohos/` | 鸿蒙宿主（独立 Gradle 构建，见 §3.4） |
-| `docs/` | 官网静态页（index / license / privacy）+ 截图素材 |
+| `scripts/` | Windows 上的 Android 和鸿蒙 CLI 开发脚本 |
 | `third_party/` | 主构建与鸿蒙共用的 NexioUI、SoftGlass 源码与许可证 |
 
 依赖单向：`androidApp / iosApp / ohos → ui-shared → core`，没有任何反向边。**宿主只做装配**，页面在 `ui-shared`，数据在 `core`。共享模块的 JVM 目标用于本机自动化测试。
@@ -98,6 +98,29 @@ cd native/nexio-native && cargo bench --bench ops   # 算子基线，改算法�
 **iOS 默认不参与构建**，要显式打开：`./gradlew -Pnexio.ios=true :ui-shared:linkDebugFrameworkIosSimulatorArm64`。打开后会给 `core` 编 `applesysctl` 与 `nexio` 两个 cinterop，给 `ui-shared` 编 `libnexio_native.a`（link 任务自动依赖）。`nexio.def` 放在 crate 目录，core / ui-shared / 鸿蒙三处引用同一份。
 
 **鸿蒙是另一套 Gradle 构建**（`ohos/gradlew`），不参与主构建。它用 `srcDir` 直接编 `ui-shared/src/portable/kotlin`，因此能访问 `internal` 成员 —— 那段代码放 `portable` 而非 `commonMain` 就是这个原因。
+
+Windows 模拟器选择 DevEco 的 `emulator` 产品。设置 `NEXIO_JAVA_HOME`（JDK 21）、`DEVECO_SDK_HOME`、`OHOS_NDK_HOME`（SDK 下的 `default/openharmony/native`），安装 Rust 的 `x86_64-unknown-linux-ohos` 目标，再用 Git Bash 运行 `ohos/third_party/compose_arkui_utils/build.sh x86_64`。
+模拟器的数据库由本地源码编译。将 CPF-KMP-CMP 的 `sqldelight`（`0f9961b4247bd`）、`SQLiter`（`6272a955fa03`）、`Stately`（`4a5d5af304b5`）分别放到 `XZITPOCKET_OHOS_DB_SOURCES` 下的 `sqldelight`、`sqliter`、`stately` 目录。
+Android x86_64 模拟器可以用 `-PxzitpocketAndroidEmulator=true` 给调试包增加原生库，需要 Rust 的 `x86_64-linux-android` 目标。
+
+### 3.5 Windows 模拟器与自动更新
+
+在仓库根目录用 PowerShell 运行。脚本从自身位置找到仓库，通过 Android SDK 和 DevEco CLI 启动模拟器与构建。工具链、镜像和模拟器数据默认放在 `D:\sdk`。如果使用其他 SDK 目录，运行前设置 `XZITPOCKET_SDK_ROOT`，并让 `local.properties` 中的 `sdk.dir` 指向该目录下的 `android-sdk`。
+
+| 脚本 | 用途 |
+|---|---|
+| [`Start-Xzitpocket-Emulators.ps1`](scripts/Start-Xzitpocket-Emulators.ps1) | 启动 Android `xzitpocket-v3-review` 和鸿蒙 `XZITPocket_Review`。模拟器已在线时直接复用。 |
+| [`Watch-Xzitpocket.ps1`](scripts/Watch-Xzitpocket.ps1) | 监听源码变更，重新构建并覆盖安装到对应模拟器。加 `-Once` 立即执行一次。 |
+| [`Build-Xzitpocket-Harmony.ps1`](scripts/Build-Xzitpocket-Harmony.ps1) | 构建鸿蒙 x86_64 调试包。加 `-BuildOnly` 仅构建，或传 `-Target` 指定安装和启动的 HDC 目标。 |
+| [`Set-Xzitpocket-HarmonyEnv.ps1`](scripts/Set-Xzitpocket-HarmonyEnv.ps1) | 为当前 PowerShell 会话设置 DevEco CLI、JDK 21、Rust 与数据库源码路径。其余鸿蒙脚本会自动载入。 |
+
+```powershell
+./scripts/Start-Xzitpocket-Emulators.ps1
+./scripts/Watch-Xzitpocket.ps1
+./scripts/Build-Xzitpocket-Harmony.ps1 -BuildOnly
+```
+
+启动和监听默认选中两端，可通过 `-Platform Android` 或 `-Platform HarmonyOS` 只操作一端。鸿蒙监听目标默认为 `127.0.0.1:5555`，可通过 `-HarmonyTarget` 调整。在前台运行监听时用 `Ctrl+C` 停止。
 
 ## 4. 编码约定
 

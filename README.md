@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="docs/picture/app-icon.jpg" width="96" alt="Nexio课程表" />
-
-# Nexio 课程表
+# 掌上徐工
 
 **一套课表，两种视图 · 液态玻璃 · 本地优先**
 
@@ -11,22 +9,6 @@
 [![License](https://img.shields.io/badge/license-AGPL--3.0-black?style=flat-square)](LICENSE)
 
 **Android 8.0+**
-
-</div>
-
----
-
-## 界面
-
-<div align="center">
-
-| 课程表 | 课表外观 | 添加课程 |
-|:---:|:---:|:---:|
-| ![课程表](docs/picture/主课程表.png) | ![课表外观](docs/picture/课表外观.png) | ![添加课程](docs/picture/添加课程.png) |
-
-| 课程提醒 | 桌面小部件 |
-|:---:|:---:|
-| ![课程提醒](docs/picture/课程提醒.png) | ![桌面小部件](docs/picture/桌面小部件.png) |
 
 </div>
 
@@ -100,7 +82,7 @@
 | 今日课程 | 标准尺寸 / Pad 尺寸 |
 | 今明课程 | 左侧今天、右侧明天 |
 
-设置页内置「添加到桌面」引导：长按桌面空白处 → 小部件 → 找到「Nexio课程表」并添加。
+设置页内置「添加到桌面」引导：长按桌面空白处 → 小部件 → 找到「掌上徐工」并添加。
 
 开启应用偏好里的「莫奈取色」后，小部件的容器、卡片与文字配色跟随系统壁纸变化（Android 12+）。
 
@@ -189,7 +171,7 @@
 
 本项目采用 **[GNU Affero General Public License v3.0](LICENSE)**（AGPL-3.0）开源。
 
-允许自由使用、学习、修改及商业分发；若通过网络向他人提供本应用或修改版，须同时提供完整对应源代码。协议全文见 [LICENSE](LICENSE)，中文摘要见 [开源协议页](docs/license.html)。
+允许自由使用、学习、修改及商业分发；若通过网络向他人提供本应用或修改版，须同时提供完整对应源代码。协议全文见 [LICENSE](LICENSE)。
 
 ## 免责声明
 
