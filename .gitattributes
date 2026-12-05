@@ -1,0 +1,2 @@
+# The trailing tab preserves an empty final column in the room directory.
+ui-shared/src/commonMain/composeResources/files/campus/rooms.tsv whitespace=-blank-at-eol

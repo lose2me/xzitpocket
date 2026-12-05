@@ -93,6 +93,10 @@ sealed interface AppRoute {
         override val id: String get() = "course_manage"
     }
 
+    data class Campus(val destination: CampusDestination, val argument: String? = null) : AppRoute {
+        override val id: String get() = "campus_" + destination.name.lowercase() + (argument?.let { ":$it" } ?: "")
+    }
+
     companion object {
         /** 按 [id] 还原路由；未知 id 返回 null（版本回退/脏数据时由调用方兜底）。 */
         fun fromId(id: String): AppRoute? = when (id) {
@@ -112,7 +116,8 @@ sealed interface AppRoute {
             HolidaySettings.id -> HolidaySettings
             CourseTimeSettings.id -> CourseTimeSettings
             CourseManage.id -> CourseManage
-            else -> null
+            else -> CampusDestination.entries.firstOrNull { Campus(it).id == id.substringBefore(':') }
+                ?.let { Campus(it, id.substringAfter(':', "").ifEmpty { null }) }
         }
     }
 }

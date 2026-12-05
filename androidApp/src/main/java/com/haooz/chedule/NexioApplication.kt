@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.ui.graphics.asAndroidBitmap
 import com.haooz.chedule.data.appearance.AppearanceStore
 import com.haooz.chedule.data.holiday.HolidayManager
+import com.haooz.chedule.data.platform.CampusAccount
+import com.haooz.chedule.ui.utils.AndroidCampusCredentialStore
 import com.haooz.chedule.data.platform.AppFiles
 import com.haooz.chedule.data.platform.AppInfo
 import com.haooz.chedule.data.platform.FileAppFile
@@ -33,6 +35,7 @@ class NexioApplication : Application() {
         // 没有第二套存储：库不可用时直接抛，不静默降级。
         AndroidSqlStorage.init(this)
         AppStorage.init { name -> AndroidSqlStorage.store(name) }
+        CampusAccount.install(AndroidCampusCredentialStore)
         // 课程行表接线。取不到就抛，不再退回 JSON。
         CourseStorage.install { AndroidSqlStorage.courseRows() }
         // 后台冷启动的闹钟 / 开机广播不经过 Activity，Shizuku 必须在这里就接上

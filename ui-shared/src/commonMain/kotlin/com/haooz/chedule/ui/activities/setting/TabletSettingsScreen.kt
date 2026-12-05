@@ -1,5 +1,6 @@
 package com.haooz.chedule.ui.activities.setting
 
+import com.haooz.chedule.ui.activities.campus.CampusRoute
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -110,6 +111,7 @@ val LocalTabletSettingsPaneRouteContent =
 @Composable
 private fun DefaultTabletSettingsPaneRouteContent(router: AppRouter, route: AppRoute) {
     when (route) {
+        is AppRoute.Campus -> CampusRoute(router, route)
         AppRoute.ScheduleSettings -> ScheduleSettingsRoute(router)
         AppRoute.PreferenceSettings -> PreferenceSettingsRoute(router)
         AppRoute.UpdateSettings -> UpdateSettingsRoute(router)

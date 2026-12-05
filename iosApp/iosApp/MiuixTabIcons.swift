@@ -46,8 +46,8 @@ enum MiuixTabIcons {
         switch index {
         case 0: return imageAlbum
         case 1: return imageMonths
-        // 第三格是设置页（原「我的」），图标跟着换成齿轮，与 Compose 侧 Demibold.Settings 一致
-        case 2: return imageSettings
+        case 2: return UIImage(systemName: "square.grid.2x2")
+        case 3: return imageSettings
         default: return nil
         }
     }

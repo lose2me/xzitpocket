@@ -1,5 +1,6 @@
 package com.haooz.chedule.ui.activities.main
 
+import com.haooz.chedule.ui.activities.campus.CampusServicesPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
@@ -1271,6 +1272,21 @@ internal fun CourseScheduleAppMainContent(
                                     }
 
                                     2 -> {
+                                        val campusRouter = LocalAppRouter.current
+                                        val colors = rememberAppThemeColors(isDark = appSettingDark)
+                                        AppNexioTheme(colors = colors) {
+                                            CompositionLocalProvider(LocalForcedDarkTheme provides null) {
+                                                CampusServicesPage(
+                                                    modifier = Modifier.fillMaxSize().then(pageInsetModifier),
+                                                    backdrop = chromeBackdrop,
+                                                    active = mainTabPosition.currentPage == 2,
+                                                    onOpen = { campusRouter.navigate(it) },
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    3 -> {
                                         // 设置页始终跟应用主题，不被壁纸锁深色
                                         val settingsDark = appSettingDark
                                         val settingsThemeColors =
@@ -1307,7 +1323,7 @@ internal fun CourseScheduleAppMainContent(
                                         }
                                     }
 
-                                    3 -> {
+                                    4 -> {
                                         // 组合与否由平板页面宿主决定（按需 + 转场留住旧页）；
                                         // 这里不能按 currentPage 自裁，否则退场旧页变空白。
                                         Box(
@@ -1323,7 +1339,7 @@ internal fun CourseScheduleAppMainContent(
                                         }
                                     }
 
-                                    4 -> {
+                                    5 -> {
                                         val shareRepository =
                                             remember { CourseRepository() }
                                         Box(

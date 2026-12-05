@@ -3,6 +3,7 @@ package com.haooz.nexio.ohos
 import androidx.compose.ui.graphics.ImageBitmap
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.storage.CourseStorage
+import com.haooz.chedule.data.platform.CampusRepairImage
 import com.haooz.chedule.data.platform.toastHandler
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
@@ -22,6 +23,7 @@ import kotlinx.cinterop.invoke
 import kotlinx.cinterop.reinterpret
 import kotlinx.coroutines.initMainHandler
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.EncodedImageFormat
 
 /**
  * 壁纸选图的双向桥。
@@ -38,7 +40,7 @@ private object WallpaperPickBridge {
     private var hostPick: (() -> Unit)? = null
 
     /** 当前待回传的选图请求。 */
-    private var pending: ((ImageBitmap?) -> Unit)? = null
+    private var pending: ((ByteArray?) -> Unit)? = null
 
     fun onHostReady(fn: COpaquePointer?) {
         if (fn == null) return
@@ -46,9 +48,9 @@ private object WallpaperPickBridge {
         hostPick = { cFunction.invoke() }
     }
 
-    fun request(onResult: (ImageBitmap?) -> Unit) {
+    fun request(onResult: (ByteArray?) -> Unit) {
         val pick = hostPick
-        if (pick == null) {
+        if (pick == null || pending != null) {
             // 原生侧还没就绪：立刻以「取消」收尾，别让 UI 卡在等待态
             onResult(null)
             return
@@ -61,15 +63,30 @@ private object WallpaperPickBridge {
     fun onResult(bytes: ByteArray) {
         val callback = pending ?: return
         pending = null
-        val bitmap = if (bytes.isEmpty()) null else runCatching {
-            Image.makeFromEncoded(bytes).toComposeImageBitmap()
-        }.getOrNull()
-        callback(bitmap)
+        callback(bytes.takeIf { it.isNotEmpty() })
     }
 }
 
 actual val PlatformWallpaperPicker: (((ImageBitmap?) -> Unit) -> Unit)? = { onResult ->
-    WallpaperPickBridge.request(onResult)
+    WallpaperPickBridge.request { bytes ->
+        onResult(bytes?.let { runCatching { Image.makeFromEncoded(it).toComposeImageBitmap() }.getOrNull() })
+    }
+}
+
+internal actual fun pickCampusRepairPhoto(onResult: (CampusRepairImage?) -> Unit) {
+    WallpaperPickBridge.request { bytes ->
+        val photo = bytes?.let {
+            runCatching {
+                Image.makeFromEncoded(it).use { image ->
+                    image.encodeToData(EncodedImageFormat.JPEG, 82)?.use { data ->
+                        data.bytes.takeIf { encoded -> encoded.size <= 8 * 1024 * 1024 }
+                            ?.let { encoded -> CampusRepairImage(encoded, "jpg", "image/jpeg") }
+                    }
+                }
+            }.getOrNull()
+        }
+        onResult(photo)
+    }
 }
 
 /**

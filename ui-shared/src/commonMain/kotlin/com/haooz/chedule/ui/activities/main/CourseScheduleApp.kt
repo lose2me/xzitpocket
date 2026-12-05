@@ -47,6 +47,7 @@ import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.appearance.AppearanceConfig
 import com.haooz.chedule.data.appearance.CardRefractionLevel
 import com.haooz.chedule.data.holiday.HolidayManager
+import com.haooz.chedule.data.platform.CampusSchoolCalendar
 import com.haooz.chedule.data.model.TeachingWeekReorganization
 import com.haooz.chedule.data.platform.UpdateController
 import com.haooz.chedule.data.platform.ioDispatcher
@@ -336,6 +337,14 @@ fun CourseScheduleApp(
             }
         }
 
+        val calendarScheduleId by scheduleViewModel.currentScheduleName.collectAsState()
+        val autoCalendarSync by CampusSchoolCalendar.autoSyncChanges.collectAsState()
+        LaunchedEffect(resumeCount, calendarScheduleId, autoCalendarSync, privacyConsented, showOnboarding) {
+            if (!privacyConsented || showOnboarding || calendarScheduleId.isBlank()) return@LaunchedEffect
+            val changed = withContext(ioDispatcher) { CampusSchoolCalendar.sync(calendarScheduleId) }
+            if (changed) onHolidayDataChanged()
+        }
+
         // 节假日/调休不走课程 reload：resume 比版本号，变了才 bump dataVersion
         val seenHolidayVersion = remember { mutableLongStateOf(HolidayManager.getVersion()) }
         LaunchedEffect(resumeCount, holidayDataRevision) {
@@ -454,12 +463,12 @@ fun CourseScheduleApp(
         // 侧栏点选主 tab（从二级页无转场回来时）
         LaunchedEffect(TabletNavSideState.pendingMainTab) {
             val pending = TabletNavSideState.pendingMainTab
-            if (pending !in 0..4) return@LaunchedEffect
-            if (pending == 2 && navBarStyle != "rail") {
+            if (pending !in 0..5) return@LaunchedEffect
+            if (pending == 3 && navBarStyle != "rail") {
                 // 手机设置是二级页：深链压栈，不碰 pager
                 router.navigate(AppRoute.Settings)
             } else {
-                // 手机端按实际页数收口（2 页）
+                // 手机端按实际页数收口
                 val target = pending.coerceAtMost(mainPagerPageCount - 1)
                 selectedTab = target
                 mainTabPosition.snapTo(target)
@@ -609,7 +618,7 @@ fun CourseScheduleApp(
         DisposableEffect(hostNavigation) {
             val host = hostNavigation
             val onTab: (Int) -> Unit = { index ->
-                // 底栏最后一格是设置入口（不是 pager 页）：页号越界即设置，页数仅包含今日和课表
+                // 底栏最后一格是设置入口（不是 pager 页）：页号越界即设置，页数包含今日、课表和服务
                 if (index >= mainPagerPageCount) router.navigate(AppRoute.Settings)
                 else latestMainTabSelected(index)
             }
@@ -633,7 +642,7 @@ fun CourseScheduleApp(
         SideEffect {
             hostNavigation?.let { host ->
                 host.selectedTab = selectedTab
-                host.tabCount = 3
+                host.tabCount = mainPagerPageCount + 1
                 // 引导期间收起原生栏：UIKit 画的 UITabBar/导航栏压在 Compose 之上，不收起会浮在引导页上
                 host.showsNativeTabBar = nativeBottomBar && !showOnboarding && expandedCardRequest == null
                 host.isTabletLayout = isTablet

@@ -58,6 +58,7 @@ import com.haooz.chedule.data.holiday.HolidayEntry
 import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.holiday.TeachingWeekReorganizationRule
 import com.haooz.chedule.data.model.TeachingWeekReorganization
+import com.haooz.chedule.data.platform.CampusSchoolCalendar
 import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.data.repo.CourseRepository
 import com.haooz.chedule.data.util.lengthOfMonth
@@ -65,6 +66,7 @@ import com.haooz.chedule.data.util.minusDays
 import com.haooz.chedule.data.util.plusDays
 import com.haooz.chedule.data.util.todayLocalDate
 import com.haooz.chedule.i18n.CommonStr
+import com.haooz.chedule.i18n.CampusStr
 import com.haooz.chedule.i18n.HolidayStr
 import com.haooz.chedule.i18n.orDefaultName
 import com.haooz.chedule.ui.basic.OverlayDropdownMenu
@@ -526,6 +528,17 @@ fun HolidaySettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (tab == 0) {
+                item {
+                    val stored by CampusSchoolCalendar.autoSyncChanges.collectAsState()
+                    val autoSync = stored ?: remember { CampusSchoolCalendar.isAutoSyncEnabled() }
+                    Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
+                        SwitchPreference(
+                            title = CampusStr.autoCalendar(),
+                            checked = autoSync,
+                            onCheckedChange = CampusSchoolCalendar::setAutoSyncEnabled,
+                        )
+                    }
+                }
                 item {
                     DataManagementCard(
                         year = year,
@@ -1909,7 +1922,7 @@ private fun AnnualAddCard(
 
 /** 日历文案：调休/假期日历共用，连接符与日期格式跟随本地化。 */
 @Composable
-private fun calendarStrings(): CalendarStrings = CalendarStrings(
+internal fun holidayCalendarStrings(): CalendarStrings = CalendarStrings(
     weekdayLabels = HolidayStr.weekdayChars.map { it() },
     monthTitle = { y, m -> HolidayStr.yearMonthN(y, m) },
     dateSeparator = HolidayStr.makeupConnector(),
@@ -2044,7 +2057,7 @@ private fun EntryEditDialog(
                                 onStartDayChange(date.day)
                             },
                             onSecondaryChange = { date -> onFollowDateChange(date) },
-                            strings = calendarStrings(),
+                            strings = holidayCalendarStrings(),
                             resetKey = show,
                             yearRange = yearRange,
                             startWithSecondary = dualStartsOnSecondary,
@@ -2071,7 +2084,7 @@ private fun EntryEditDialog(
                         DateRangeCalendar(
                             selectedStart = LocalDate(startYear, startMonth, startDay),
                             selectedEnd = LocalDate(endYear, endMonth, endDay),
-                            strings = calendarStrings(),
+                            strings = holidayCalendarStrings(),
                             resetKey = show,
                             yearRange = yearRange,
                             modifier = Modifier.fillMaxWidth(),

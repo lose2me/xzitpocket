@@ -1,5 +1,6 @@
 package com.haooz.nexio.ohos
 
+import com.haooz.chedule.ui.activities.campus.CampusRoute
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ private val OhosHiddenReminderPermissionRows = setOf(
 @Composable
 fun OhosRouteContent(router: AppRouter, route: AppRoute) {
     when (route) {
+        is AppRoute.Campus -> CampusRoute(router, route, pickImage = ::pickCampusRepairPhoto)
         // 鸿蒙没有应用内更新通道（应用市场分发），隐藏「更新」入口（同 iOS）
         AppRoute.Settings -> SettingsRoute(
             router = router,

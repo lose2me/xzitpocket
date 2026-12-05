@@ -19,8 +19,11 @@ import java.io.FileOutputStream
  * Android 10+ 走 MediaStore，无需存储权限；旧版本需要 WRITE_EXTERNAL_STORAGE，
  * 未授权时返回 `false` 由调用方提示。返回 `false` 时调用方提示失败。
  */
-fun saveScheduleImageToGallery(context: Context, bitmap: Bitmap): Boolean {
-    val fileName = "schedule_${System.currentTimeMillis()}.png"
+fun saveScheduleImageToGallery(context: Context, bitmap: Bitmap): Boolean =
+    saveImageToGallery(context, bitmap, "schedule", "NexioSchedule")
+
+internal fun saveImageToGallery(context: Context, bitmap: Bitmap, prefix: String, album: String): Boolean {
+    val fileName = "${prefix}_${System.currentTimeMillis()}.png"
     return try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
@@ -29,7 +32,7 @@ fun saveScheduleImageToGallery(context: Context, bitmap: Bitmap): Boolean {
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
                 put(
                     MediaStore.Images.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_PICTURES}/NexioSchedule"
+                    "${Environment.DIRECTORY_PICTURES}/$album"
                 )
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
@@ -52,7 +55,7 @@ fun saveScheduleImageToGallery(context: Context, bitmap: Bitmap): Boolean {
             @Suppress("DEPRECATION")
             val dir = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                "NexioSchedule"
+                album
             ).apply { mkdirs() }
             val file = File(dir, fileName)
             FileOutputStream(file).use { out ->

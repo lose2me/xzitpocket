@@ -410,6 +410,7 @@ enum AppL10n {
         "今天的重点：你一个都没抓到": Entry(en: "Today's key points: you caught none of them", tw: "今天的重點：你一個都沒抓到", hk: "今天的重點：你一個都沒抓到", ja: "今日のポイント：ひとつも掴めてない"),
         "今天省下的通勤，会在晚上变成刷夜": Entry(en: "The commute you saved today will turn into a night of scrolling", tw: "今天省下的通勤，會在晚上變成刷夜", hk: "今天省下的通勤，會在晚上變成刷夜", ja: "今日浮かせた通勤時間は、夜の徹夜に変わる"),
         "今日": Entry(en: "Today", tw: "今日", hk: "今日", ja: "今日"),
+        "服务": Entry(en: "Services", tw: "服務", hk: "服務", ja: "サービス"),
         "今日 %d 节标准配置": Entry(en: "Standard %d-class day", tw: "今日 %d 節標準配置", hk: "今日 %d 節標準配置", ja: "今日は %d 時限、これが標準装備"),
         "今日 %d 节硬核副本": Entry(en: "Hardcore %d-class dungeon run", tw: "今日 %d 節硬核副本", hk: "今日 %d 節硬核副本", ja: "今日はガチガチの %d 限ダンジョン"),
         "今日份营业结束，体面收尾": Entry(en: "Closed for the day — clean finish", tw: "今日份營業結束，體面收尾", hk: "今日份營業結束，體面收尾", ja: "本日の営業終了、スマートに締めくくろう"),

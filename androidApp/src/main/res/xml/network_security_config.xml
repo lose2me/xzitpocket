@@ -5,4 +5,14 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain>ca.xzit.edu.cn</domain>
+        <domain>jwglxt.xzit.edu.cn</domain>
+        <domain>hqgl.xzit.edu.cn</domain>
+        <domain>pgzlbz.xzit.edu.cn</domain>
+        <domain>211.65.116.214</domain>
+        <domain>211.87.126.147</domain>
+        <domain>211.87.126.94</domain>
+        <domain>211.87.126.249</domain>
+    </domain-config>
 </network-security-config>

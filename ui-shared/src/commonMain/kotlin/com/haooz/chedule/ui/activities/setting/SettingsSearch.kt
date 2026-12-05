@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haooz.chedule.i18n.AboutStr
 import com.haooz.chedule.i18n.BackupStr
+import com.haooz.chedule.i18n.CampusStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.L10n
 import com.haooz.chedule.i18n.PreferenceStr
@@ -40,6 +41,7 @@ import com.haooz.chedule.i18n.SettingsStr
 import com.haooz.chedule.i18n.TimeCfgStr
 import com.haooz.chedule.ui.components.text.material.Text
 import com.haooz.chedule.ui.navigation.AppRoute
+import com.haooz.chedule.ui.navigation.CampusDestination
 import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.softglass.backdrop.GlassBackdrop
@@ -182,6 +184,9 @@ private fun entry(
 internal fun settingsSearchIndex(): List<SettingsSearchEntry> = buildList {
     // ── 课表管理 ──
     val schedule = SettingsSearchGroup.Schedule
+    add(entry(schedule, CampusStr.campusLogin(), AppRoute.Campus(CampusDestination.Account)))
+    add(entry(schedule, CampusStr.room(), AppRoute.Campus(CampusDestination.PowerRoom)))
+    add(entry(schedule, CampusStr.serviceSettings(), AppRoute.Campus(CampusDestination.ServiceSettings)))
     add(entry(schedule, SettingsStr.scheduleSettings(), AppRoute.ScheduleSettings))
     add(entry(schedule, SettingsStr.startDate(), AppRoute.ScheduleSettings))
     add(entry(schedule, SettingsStr.currentWeek(), AppRoute.ScheduleSettings))

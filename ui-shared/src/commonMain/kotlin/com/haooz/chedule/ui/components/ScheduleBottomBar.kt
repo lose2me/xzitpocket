@@ -1,5 +1,7 @@
 package com.haooz.chedule.ui.components
 
+import com.haooz.nexioui.icon.extended.GridView
+import com.haooz.chedule.i18n.CampusStr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,7 +79,7 @@ fun ScheduleBottomBar(
     if (navBarStyle == "rail") return
 
     // 每格占屏 0.21，沿用「3 格占 0.63」的密度
-    val tabCount = 2
+    val tabCount = 3
     val bottomPadding = bottomFloatingPadding()
 
     if (liquidGlassBackdrop == null) return
@@ -147,6 +149,15 @@ fun ScheduleBottomBar(
                     )
                     Text(ChromeStr.schedule(), fontSize = 11.sp, color = iconTint)
                 }
+                LiquidGlassBottomTab(onClick = { onTabSelected(2) }) {
+                    Image(
+                        modifier = Modifier.size(24.dp),
+                        imageVector = NexioIcons.GridView,
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(iconTint),
+                    )
+                    Text(CampusStr.services(), fontSize = 11.sp, color = iconTint)
+                }
             }
             IconButton(
                 onClick = openSettings,
@@ -171,6 +182,7 @@ fun ScheduleBottomBar(
                     icon = NexioIcons.Months,
                     label = ChromeStr.schedule(),
                 ),
+                BottomBarItem(icon = NexioIcons.GridView, label = CampusStr.services()),
             )
             // 藏圆钮时 action=null 会让胶囊重新居中；按「间距 + 直径」的一半反向偏移，
             // 把胶囊放回原位置，背景快照里几何不跳。
@@ -216,7 +228,7 @@ internal fun PublishNativeBottomBar(
     onTabSelected: (Int) -> Unit,
     onOpenSettings: (() -> Unit)?,
 ) {
-    val tabsCount = 2
+    val tabsCount = 3
     // 二级页在宿主那边是独立的一层，压在底栏上面，底栏不需要为它让位；
     // 只有 Compose 内部的全屏层（外观页 / 切换课表页 / 详情页）盖不住它，才整条收起。
     if (host.suppressed) {
@@ -229,7 +241,7 @@ internal fun PublishNativeBottomBar(
     val state = NativeBottomBarState(
         selectedTab = selectedTab.coerceIn(0, (tabsCount - 1).coerceAtLeast(0)),
         tabsCount = tabsCount,
-        labels = listOf(CommonStr.today(), ChromeStr.schedule()),
+        labels = listOf(CommonStr.today(), ChromeStr.schedule(), CampusStr.services()),
         onSurfaceArgb = NexioTheme.colorScheme.onSurface.argbValue(),
         accentArgb = NexioTheme.colorScheme.primary.argbValue(),
         heightDp = BOTTOM_BAR_CIRCLE.value,

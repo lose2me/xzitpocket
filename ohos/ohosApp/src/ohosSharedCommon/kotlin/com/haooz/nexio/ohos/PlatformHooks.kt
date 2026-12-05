@@ -3,6 +3,7 @@ package com.haooz.nexio.ohos
 import androidx.compose.ui.graphics.ImageBitmap
 import com.haooz.chedule.data.backup.BackupFileController
 import com.haooz.chedule.data.backup.ScheduleFileController
+import com.haooz.chedule.data.platform.CampusRepairImage
 
 /**
  * 宿主提供的「选壁纸」钩子。
@@ -12,6 +13,8 @@ import com.haooz.chedule.data.backup.ScheduleFileController
  * 没有选图能力时返回 null（桌面端同口径：外观页不显示选壁纸入口）。
  */
 expect val PlatformWallpaperPicker: (((ImageBitmap?) -> Unit) -> Unit)?
+
+internal expect fun pickCampusRepairPhoto(onResult: (CampusRepairImage?) -> Unit)
 
 /**
  * 装配平台存储（键值 + 课程行表）。

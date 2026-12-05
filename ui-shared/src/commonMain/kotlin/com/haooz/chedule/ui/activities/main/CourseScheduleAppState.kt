@@ -448,7 +448,7 @@ class CourseScheduleAppState {
     val forcedDark
         get() = when {
             showCustomizePage -> wallpaperForcedDark
-            selectedTab == 2 -> null
+            selectedTab >= 2 -> null
             selectedTab == 1 -> wallpaperForcedDark
             selectedTab == 0 -> todayPageForcedDark
             else -> null
@@ -690,10 +690,10 @@ class CourseScheduleAppState {
     val todayMaxDateOffset get() = 1000
 
     // 主 tab 平移容器：仅点底栏 / 侧栏 tab 驱动。
-    // 手机 2 页（今日 / 课表，设置已是二级页）；平板 rail 5 页（含设置 / 课程管理 / 切换课表）。
+    // 手机的设置是二级页，平板把设置与课表管理放在侧栏。
     val mainPagerPageCount get() = when {
-        navBarStyle == "rail" -> 5
-        else -> 2
+        navBarStyle == "rail" -> 6
+        else -> 3
     }
 
     // 当前可见页背后是不是壁纸，决定高光亮度（见 InteractiveHighlight 的 peak）。

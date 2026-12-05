@@ -4,6 +4,7 @@ package com.haooz.chedule.data
 
 import com.haooz.chedule.data.platform.toByteArray
 import com.haooz.chedule.data.platform.NexioLog
+import com.haooz.chedule.data.platform.CampusRepairImage
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.haooz.chedule.ui.utils.IosUiHost
@@ -44,7 +45,16 @@ class IosWallpaperPicker {
     private var delegate: PickerDelegate? = null
 
     /** 拉起相册；用户取消 / 解码失败都回调 `null`（共享层按「取消」处理） */
-    fun pick(onResult: (ImageBitmap?) -> Unit) {
+    fun pick(onResult: (ImageBitmap?) -> Unit) = pickData { data -> onResult(data?.let { decodeViaUIImage(it) }) }
+
+    fun pickRepairImage(onResult: (CampusRepairImage?) -> Unit) = pickData { data ->
+        val encoded = data?.let { UIImage.imageWithData(it) }?.let { image ->
+            UIImageJPEGRepresentation(downscale(image, 1600.0, 1600.0), 0.82)
+        }
+        onResult(encoded?.toByteArray()?.let { CampusRepairImage(it, "jpg", "image/jpeg") })
+    }
+
+    private fun pickData(onResult: (NSData?) -> Unit) {
         val config = PHPickerConfiguration().apply {
             setFilter(PHPickerFilter.imagesFilter)
             setSelectionLimit(1)
@@ -64,7 +74,7 @@ class IosWallpaperPicker {
     }
 
     private class PickerDelegate(
-        private val onResult: (ImageBitmap?) -> Unit,
+        private val onResult: (NSData?) -> Unit,
     ) : NSObject(), PHPickerViewControllerDelegateProtocol {
 
         override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
@@ -87,7 +97,7 @@ class IosWallpaperPicker {
                 }
                 // 解码回主线程，见类 KDoc
                 NSOperationQueue.mainQueue.addOperationWithBlock {
-                    onResult(data?.let { decodeViaUIImage(it) })
+                    onResult(data)
                 }
             }
         }

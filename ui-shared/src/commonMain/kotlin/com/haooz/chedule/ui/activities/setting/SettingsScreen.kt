@@ -2,6 +2,11 @@ package com.haooz.chedule.ui.activities.setting
 
 // 本文件不引入 android.* / androidx.activity / androidx.core；平台能力做成注入参数。
 
+import com.haooz.nexioui.icon.extended.ContactsCircle
+import com.haooz.chedule.data.platform.CampusAccount
+import com.haooz.chedule.ui.navigation.CampusDestination
+import com.haooz.chedule.i18n.CampusStr
+import com.haooz.chedule.ui.activities.campus.CampusPowerRoom
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -101,6 +106,7 @@ import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.smalltitle.SmallTitle
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.All
+import com.haooz.nexioui.icon.extended.Home
 import com.haooz.nexioui.icon.extended.ChevronForward
 import com.haooz.nexioui.icon.extended.CloudFill
 import com.haooz.nexioui.icon.extended.FavoritesFill
@@ -519,6 +525,36 @@ fun SettingsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(key = "campus-account") {
+                val accountRoute = AppRoute.Campus(CampusDestination.Account)
+                val roomRoute = AppRoute.Campus(CampusDestination.PowerRoom)
+                val servicesRoute = AppRoute.Campus(CampusDestination.ServiceSettings)
+                val campusAccount by CampusAccount.credentials.collectAsState()
+                val roomChange by CampusPowerRoom.changes.collectAsState()
+                val room = roomChange ?: remember { CampusPowerRoom.saved() }
+                Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
+                    SettingsEntryRow(
+                        title = CampusStr.campusLogin(),
+                        summary = if (campusAccount != null) CampusStr.signedIn() else null,
+                        icon = { VectorEntryIcon(NexioIcons.ContactsCircle, SettingsAccents.Blue) },
+                        selected = selectedRoute == accountRoute,
+                        onClick = { openRoute(accountRoute) },
+                    )
+                    SettingsEntryRow(
+                        title = CampusStr.room(),
+                        summary = room.ifBlank { null },
+                        icon = { VectorEntryIcon(NexioIcons.Home, SettingsAccents.Blue) },
+                        selected = selectedRoute == roomRoute,
+                        onClick = { openRoute(roomRoute) },
+                    )
+                    SettingsEntryRow(
+                        title = CampusStr.serviceSettings(),
+                        icon = { VectorEntryIcon(NexioIcons.All, SettingsAccents.Green) },
+                        selected = selectedRoute == servicesRoute,
+                        onClick = { openRoute(servicesRoute) },
+                    )
+                }
+            }
             item(key = "basic") {
                 val basicSummary = when {
                     !isSemesterStarted -> SettingsStr.scheduleSettingsIdleSummary(

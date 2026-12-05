@@ -129,6 +129,7 @@ fun DocumentPageScaffold(
     endAction: (@Composable (backdropAlpha: Float, shadowAlpha: Float, backdrop: GlassBackdrop) -> Unit)? = null,
     overlay: (@Composable BoxScope.(liquidGlassBackdrop: GlassBackdrop) -> Unit)? = null,
     headerOverlay: (@Composable (backdrop: GlassBackdrop, scrollBehavior: SharedScrollBehavior) -> Unit)? = null,
+    showLargeTitle: Boolean? = null,
     content: @Composable (scrollBehavior: SharedScrollBehavior, liquidGlassBackdrop: GlassBackdrop) -> Unit,
 ) {
     val nativeChrome = LocalNativeDocumentChrome.current
@@ -241,7 +242,7 @@ fun DocumentPageScaffold(
                             title = title,
                             largeTitle = title,
                             // 平板右栏的标题锁定为折叠态。
-                            showLargeTitle = if (paneChrome.forceCollapsedTitle) false else null,
+                            showLargeTitle = if (paneChrome.forceCollapsedTitle) false else showLargeTitle,
                             modifier = Modifier,
                             scrollBehavior = scrollBehavior,
                             materialState = material,

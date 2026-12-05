@@ -1,5 +1,10 @@
 package com.haooz.chedule
 
+import com.haooz.chedule.ui.activities.campus.CampusRoute
+import com.haooz.chedule.ui.utils.saveIosRepairPhoto
+import com.haooz.chedule.data.IosCampusCredentialStore
+import com.haooz.chedule.data.platform.CampusAccount
+import com.haooz.chedule.ui.navigation.CampusDestination
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -85,6 +90,7 @@ fun bootstrapNexioIos() {
 
     // 与 Android 同一个 nexio.db：键值表 + 课程行表同库同事务（退回 UserDefaults 会让两端 schema 分叉）。
     AppStorage.init { name -> IosSqlStorage.store(name) }
+    CampusAccount.install(IosCampusCredentialStore)
     // 课程行表接线。取不到就抛，不退回 JSON。
     CourseStorage.install { IosSqlStorage.courseRows() }
 
@@ -270,6 +276,14 @@ internal fun NexioIosNavigation(host: IosAppHost) {
 @Composable
 internal fun NexioIosRouteContent(router: AppRouter, route: AppRoute) {
     when (route) {
+        is AppRoute.Campus -> {
+            val picker = remember { IosWallpaperPicker() }
+            CampusRoute(
+                router, route,
+                pickImage = (picker::pickRepairImage).takeIf { route.destination == CampusDestination.RepairNew },
+                savePhoto = if (route.destination == CampusDestination.RepairDetail) ::saveIosRepairPhoto else null,
+            )
+        }
         // 设置二级页（原主 pager 第三页）：iOS 走原生文档壳，标题/返回由 NavigationBar 给
         AppRoute.Settings -> SettingsRoute(
             router = router,

@@ -5,6 +5,7 @@
 
 package com.haooz.chedule
 
+import com.haooz.chedule.i18n.CampusStr
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -641,6 +642,7 @@ internal class NativeDocumentPage(
 internal fun AppRoute.isNativeDocument(): Boolean = nativeDocumentTitle() != null
 
 internal fun AppRoute.nativeDocumentTitle(): String? = when (this) {
+    is AppRoute.Campus -> CampusStr.title(destination)
     // 设置二级页：走原生文档壳，顶栏与返回按钮由 iOS 原生 NavigationBar 给
     AppRoute.Settings -> CommonStr.settings()
     AppRoute.ScheduleSettings -> SettingsStr.scheduleSettings()

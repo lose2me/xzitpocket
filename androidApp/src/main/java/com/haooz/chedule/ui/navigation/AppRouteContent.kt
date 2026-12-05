@@ -1,5 +1,6 @@
 package com.haooz.chedule.ui.navigation
 
+import com.haooz.chedule.ui.utils.AndroidCampusRoute
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.LocalActivity
@@ -58,6 +59,7 @@ fun AppRouteContent(
     route: AppRoute,
 ) {
     when (route) {
+        is AppRoute.Campus -> AndroidCampusRoute(router, route)
         // 设置二级页（原主 pager 第三页）
         AppRoute.Settings -> SettingsRoute(
             router = router,

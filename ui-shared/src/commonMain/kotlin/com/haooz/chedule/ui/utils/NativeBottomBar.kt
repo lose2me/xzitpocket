@@ -42,7 +42,7 @@ val LocalNativeBottomBarHost = staticCompositionLocalOf<NativeBottomBarHost?> { 
 data class NativeBottomBarState(
     /** 当前选中格。 */
     val selectedTab: Int,
-    /** 页签格数为 2（今日 / 课程表）。设置格不算在内。 */
+    /** 页签格数为 3（今日 / 课程表 / 服务）。设置格不算在内。 */
     val tabsCount: Int,
     /** 每一格的文案，长度与 [tabsCount] 一致。 */
     val labels: List<String>,

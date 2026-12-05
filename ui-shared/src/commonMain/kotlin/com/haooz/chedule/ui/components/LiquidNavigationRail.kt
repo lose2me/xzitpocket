@@ -1,5 +1,7 @@
 package com.haooz.chedule.ui.components
 
+import com.haooz.nexioui.icon.extended.GridView
+import com.haooz.chedule.i18n.CampusStr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -43,6 +45,11 @@ fun LiquidNavigationRail(
             TabletNavItem(
                 icon = NexioIcons.Months,
                 label = ChromeStr.schedule(),
+                inTopBar = true,
+            ),
+            TabletNavItem(
+                icon = NexioIcons.GridView,
+                label = CampusStr.services(),
                 inTopBar = true,
             ),
             TabletNavItem(
