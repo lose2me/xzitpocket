@@ -11,8 +11,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +27,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,12 +36,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlurEffect
@@ -52,73 +47,48 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.repo.CourseRepository
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.i18n.AppLanguage
-import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.L10n
 import com.haooz.chedule.i18n.LanguagePref
 import com.haooz.chedule.i18n.LanguageStore
-import com.haooz.chedule.i18n.MiscStr
 import com.haooz.chedule.i18n.OnboardingStr
 import com.haooz.chedule.i18n.PreferenceStr
-import com.haooz.chedule.ui.activities.PrivacyPolicyScreen
 import com.haooz.chedule.ui.activities.main.TabletTabTransitionSpec
 import com.haooz.nexioui.textbutton.TextButton
 import com.haooz.chedule.ui.basic.OverlayDropdownMenu
-import com.haooz.chedule.ui.components.DocumentPageScaffold
 import com.haooz.chedule.ui.components.text.miuix.Text
-import com.haooz.chedule.ui.navigation.NAV_ENTER_DURATION
-import com.haooz.chedule.ui.navigation.NAV_ENTER_EASING
-import com.haooz.chedule.ui.navigation.NAV_EXIT_DURATION
-import com.haooz.chedule.ui.navigation.NAV_EXIT_EASING
-import com.haooz.chedule.ui.navigation.NAV_PARALLAX
-import com.haooz.chedule.ui.navigation.NAV_BG_DIM
-import com.haooz.chedule.ui.navigation.rememberNavTransitionState
 import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.KEY_TODAY_INFO_CARDS
 import com.haooz.chedule.ui.utils.LocalLocationPermissionRequester
 import com.haooz.chedule.ui.utils.PredictiveBackSettings
-import com.haooz.chedule.ui.utils.clipDuringTransition
 import com.haooz.chedule.ui.utils.isAppDarkTheme
-import com.haooz.chedule.ui.utils.rememberScreenCornerRadiiPx
 import com.haooz.chedule.ui.utils.screenWidthDp
 import com.haooz.nexioui.window.isTabletWidth
-import com.haooz.nexioui.window.toShape
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
 import com.haooz.softglass.platform.isRenderEffectSupported
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 import com.haooz.nexioui.card.Card
-import com.haooz.nexioui.checkbox.Checkbox
-import com.haooz.nexioui.checkbox.CheckboxDefaults
 import com.haooz.nexioui.dropdown.DropdownDefaults
 import com.haooz.nexioui.dropdown.DropdownEntry
 import com.haooz.nexioui.dropdown.DropdownItem
-import androidx.compose.material3.Icon
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.switch.Switch
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
-import com.haooz.nexioui.icon.extended.ChevronForward
 import com.haooz.nexioui.switchpreference.SwitchPreference
 import com.haooz.nexioui.navigationback.NavigationBackHandlerFor
 import kotlin.time.Duration.Companion.milliseconds
@@ -167,11 +137,8 @@ internal fun oobeHorizontalPadding(base: Dp): Dp {
     return base + extra
 }
 
-// 引导的展示条件与隐私政策同意状态完全等价：未同意「当前版本」就先走引导。
-// 递增 PrivacyConsent.CURRENT_VERSION 即让全部用户重新经历一次引导，
-
 /** 单页形态，决定正文布局。 */
-private enum class OobeKind { Language, Terms, Basic, Toggle, Finish }
+private enum class OobeKind { Language, Basic, Toggle, Finish }
 
 /** 引导中的一页。 */
 private class OobeStep(
@@ -189,13 +156,6 @@ private val LanguageStep = OobeStep(
     OnboardingStr.languageTitle,
     OnboardingStr.languageDesc,
     OobeKind.Language,
-)
-
-private val TermsStep = OobeStep(
-    "terms",
-    OnboardingStr.termsTitle,
-    OnboardingStr.termsDesc,
-    OobeKind.Terms,
 )
 
 private val BasicStep = OobeStep(
@@ -225,8 +185,8 @@ private val FinishStep = OobeStep(
  *
  * 两份表都是常量，避免每次重组重建列表。
  */
-private val SetupStepsWithLocation = listOf(TermsStep, BasicStep, LocationStep, FinishStep)
-private val SetupStepsWithoutLocation = listOf(TermsStep, BasicStep, FinishStep)
+private val SetupStepsWithLocation = listOf(BasicStep, LocationStep, FinishStep)
+private val SetupStepsWithoutLocation = listOf(BasicStep, FinishStep)
 
 private fun oobeSetupSteps(weatherOn: Boolean): List<OobeStep> =
     if (weatherOn) SetupStepsWithLocation else SetupStepsWithoutLocation
@@ -242,7 +202,6 @@ internal class OobeSetupState {
     private val repository = CourseRepository.getInstance()
 
     var step by mutableIntStateOf(0)
-    var agreed by mutableStateOf(false)
     var locationOn by mutableStateOf(true)
 
     var weatherOn by mutableStateOf(appPrefs.getBoolean(KEY_TODAY_INFO_CARDS, true))
@@ -373,59 +332,20 @@ internal fun OnboardingSetupScreen(
         }
     }
 
-    // 隐私政策在本层内就地展开，不走宿主路由，避免返回键被两处处理。
-    var policyPresent by remember { mutableStateOf(false) }
-    var policyOpen by remember { mutableStateOf(false) }
-    val policyProgress = rememberNavTransitionState(initialValue = 0f)
-    val policyInFlight = remember(policyProgress) {
-        { policyProgress.value > 0f && policyProgress.value < 1f }
-    }
-    val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
-    val screenCorners = rememberScreenCornerRadiiPx()
-    val policyClipShape = remember(screenCorners, density) {
-        if (screenCorners.maxRadius > 0f) screenCorners.toShape(density) else null
-    }
-
-    fun openPolicy() {
-        policyPresent = true
-        policyOpen = true
-        policyProgress.snapTo(0f)
-        scope.launch {
-            policyProgress.animateTo(1f, tween(NAV_ENTER_DURATION, easing = NAV_ENTER_EASING))
-        }
-    }
-
-    fun closePolicy() {
-        policyOpen = false
-        scope.launch {
-            val finished =
-                policyProgress.animateTo(0f, tween(NAV_EXIT_DURATION, easing = NAV_EXIT_EASING))
-            if (finished) policyPresent = false
-        }
-    }
-
     NavigationBackHandlerFor(
-        enabled = !policyOpen && current.kind != OobeKind.Finish && state.step > 0,
+        enabled = current.kind != OobeKind.Finish && state.step > 0,
         onBackCompleted = { state.step-- },
         onBackCancelled = {},
     )
-    NavigationBackHandlerFor(
-        enabled = policyOpen,
-        onBackCompleted = { closePolicy() },
-        onBackCancelled = {},
-    )
-
     // 下拉菜单的采样源：录下引导层自身（渐变底 + 卡片），弹窗按这层做玻璃
     val dropdownBackdrop = rememberLayerBackdrop()
-    // 页内开关、同意态、默认首页、材质档与深浅色都不经过动画，靠指纹补录那一帧即可
+    // 页内开关、默认首页、材质档与深浅色都不经过动画，靠指纹补录那一帧即可
     val darkTheme = isAppDarkTheme()
     val dropdownRecordKey = remember(
         shownStep,
         fromStep,
         finishIncoming,
         darkTheme,
-        state.agreed,
         state.weatherOn,
         state.locationOn,
         state.predictiveBackOn,
@@ -437,7 +357,6 @@ internal fun OnboardingSetupScreen(
             fromStep,
             finishIncoming,
             darkTheme,
-            state.agreed,
             state.weatherOn,
             state.locationOn,
             state.predictiveBackOn,
@@ -463,246 +382,153 @@ internal fun OnboardingSetupScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { _ ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            // 下层：引导页本身，随转场向左让出
+        Box(Modifier.fillMaxSize()) {
+            // 整屏录一层：不透明的渐变底必须在层内，玻璃按钮才采得到东西。
+            // 形变期间也挂采样层，否则顶栏返回键采不到背景、没有玻璃效果。
             Box(
                 Modifier
                     .fillMaxSize()
-                    // 被完全盖住时停绘；层仍留在组合里，状态不丢
-                    .drawWithContent { if (policyProgress.value < 1f) drawContent() }
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        layout(placeable.width, placeable.height) {
-                            placeable.place(
-                                (-NAV_PARALLAX * policyProgress.value * placeable.width).roundToInt(),
-                                0,
-                            )
-                        }
-                    },
+                    .layerBackdrop(
+                        dropdownBackdrop,
+                        recordKey = dropdownRecordKey,
+                        mustRecord = dropdownMustRecord,
+                    ),
             ) {
-                // 整屏录一层：不透明的渐变底必须在层内，玻璃按钮才采得到东西。
-                // 形变期间也挂采样层，否则顶栏返回键采不到背景、没有玻璃效果。
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .layerBackdrop(
-                            dropdownBackdrop,
-                            recordKey = dropdownRecordKey,
-                            mustRecord = dropdownMustRecord,
-                        ),
-                ) {
-                    // 实色垫底：底部玻璃按钮采样的是这一层，整层透明会让它采到空气、
-                    // 渲染成一块没有内容的玻璃。所有页面都垫，完成页叠在上面的流光也才有底
-                    Box(Modifier.fillMaxSize().background(OobeBackgroundBase))
+                // 实色垫底：底部玻璃按钮采样的是这一层，整层透明会让它采到空气、
+                // 渲染成一块没有内容的玻璃。所有页面都垫，完成页叠在上面的流光也才有底
+                Box(Modifier.fillMaxSize().background(OobeBackgroundBase))
 
-                    // 普通步骤的底色；完成页把它让给流光，随切页进度淡出而不是硬切
-                    Box(
-                        Modifier.fillMaxSize().drawBehind {
-                            val a = if (finishIncoming) 1f - stepProgress.value else 1f
-                            if (a > 0.001f) drawRect(OobeBackgroundBrush, alpha = a)
-                        },
-                    )
-
-                    // 光场和标志都留在采样层，完成页的玻璃按钮才能采到它们。
-                    if (finishIncoming) {
-                        val finishGlowState = remember {
-                            HyperOSBackdropState().apply {
-                                // 完成页不要重播入场，直接停在欢迎页流光的稳定态。
-                                lightProgress = 1f
-                                rippleProgress = 1f
-                                rippleOpacity = 1f
-                                waveProgress = 1.2f
-                                waveOpacity = 0.8f
-                                waveCenterY = 0.5f
-                                logoOpacity = 1f
-                                logoScale = 1f
-                                logoYRef = 0f
-                                buttonShadowAlpha = 0f
-                                settingProgress = 0f
-                            }
-                        }
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { alpha = stepProgress.value },
-                        ) {
-                            HyperOSWelcomeBackdrop(
-                                state = finishGlowState,
-                                modifier = Modifier.fillMaxSize(),
-                                description = shown.desc(),
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .windowInsetsPadding(WindowInsets.safeDrawing),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                            val from = fromStep
-                            if (from in steps.indices) {
-                                OobeStepPage(
-                                    step = steps[from],
-                                    state = state,
-                                    backdrop = dropdownBackdrop,
-                                    old = true,
-                                    progress = { stepProgress.value },
-                                    blurSupported = blurSupported,
-                                    // 与当前页共用同一条开播时机（形变到 1/3 行程即可）
-                                    playLottie = playLottie,
-                                    onOpenPrivacyPolicy = { openPolicy() },
-                                )
-                            }
-                            OobeStepPage(
-                                step = shown,
-                                state = state,
-                                backdrop = dropdownBackdrop,
-                                old = false,
-                                progress = { stepProgress.value },
-                                blurSupported = blurSupported,
-                                playLottie = playLottie,
-                                onOpenPrivacyPolicy = { openPolicy() },
-                            )
-
-                            // 同意行叠在本页最下方：属于页面内部，但不占滚动布局
-                            if (shown.kind == OobeKind.Terms) {
-                                TermsAgreeRow(
-                                    agreed = state.agreed,
-                                    onAgreedChange = { state.agreed = it },
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .zIndex(2f)
-                                        .graphicsLayer { alpha = stepProgress.value }
-                                        .padding(bottom = 16.dp),
-                                )
-                            }
-                        }
-
-                        // 给悬浮在底部的按钮留出高度，避免遮住内容
-                        Spacer(Modifier.height(50.dp + 38.dp))
-                    }
-                }
-
-                // 返回键与「继续」共用 dropdownBackdrop，且都置于录制层外，避免按钮入采样源形成循环采样。
-                Box(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
-                ) {
-                    OobeActionBar(
-                        showBack = current.kind != OobeKind.Finish,
-                        backdrop = dropdownBackdrop,
-                        onBack = {
-                            if (stepIndex == 0) onBack() else state.step = stepIndex - 1
-                        },
-                    )
-                }
-
-                OobePrimaryButton(
-                    text = if (current.kind == OobeKind.Finish) {
-                        OnboardingStr.start()
-                    } else {
-                        OnboardingStr.next()
-                    },
-                    backdrop = dropdownBackdrop,
-                    // 按钮在形变途中就露出来了，但那时页面还没铺满、下层语言页也点得到，
-                    // 所以要等落定才可点
-                    enabled = settled && buttonVisible &&
-                        (current.kind != OobeKind.Terms || state.agreed),
-                    // 「开始使用」：白色填充 + 黑色文字
-                    primary = true,
-                    fillColor = if (current.kind == OobeKind.Finish) Color.White else null,
-                    textColor = if (current.kind == OobeKind.Finish) Color(0xFF000000) else null,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        // 完成页等主界面加载完再轻微上浮淡入；其它页 alpha 早已是 1，
-                        // 跟着外层 contentAlpha 一起露脸
-                        .graphicsLayer {
-                            alpha = buttonAlpha
-                            translationY = (1f - buttonAlpha) * 10.dp.toPx()
-                        },
-                    onClick = {
-                        if (current.kind == OobeKind.Finish) {
-                            onFinishRequest()
-                        } else {
-                            // 协议页点继续即视为同意隐私政策：同意入口只在这里
-                            if (current.kind == OobeKind.Terms) {
-                                PrivacyConsent.setConsented()
-                            }
-                            // 位置服务页：开关开着才弹系统权限，关着不打扰
-                            if (current.kind == OobeKind.Toggle && state.locationOn) {
-                                requestLocationPermission()
-                            }
-                            state.step = (stepIndex + 1).coerceAtMost(lastStep)
-                        }
-                    },
-                )
-            }
-
-            if (policyPresent) {
-                // 黑幕只压暗下层，不压当前页
+                // 普通步骤的底色；完成页把它让给流光，随切页进度淡出而不是硬切
                 Box(
                     Modifier.fillMaxSize().drawBehind {
-                        val a = if (policyProgress.value < 1f) {
-                            NAV_BG_DIM * policyProgress.value
-                        } else {
-                            0f
-                        }
-                        if (a > 0.001f) drawRect(Color.Black.copy(alpha = a))
+                        val a = if (finishIncoming) 1f - stepProgress.value else 1f
+                        if (a > 0.001f) drawRect(OobeBackgroundBrush, alpha = a)
                     },
                 )
-                // 上层：隐私政策全文，转场期间裁屏幕圆角
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            layout(placeable.width, placeable.height) {
-                                placeable.place(
-                                    ((1f - policyProgress.value) * placeable.width).roundToInt(),
-                                    0,
-                                )
-                            }
+
+                // 光场和标志都留在采样层，完成页的玻璃按钮才能采到它们。
+                if (finishIncoming) {
+                    val finishGlowState = remember {
+                        HyperOSBackdropState().apply {
+                            // 完成页不要重播入场，直接停在欢迎页流光的稳定态。
+                            lightProgress = 1f
+                            rippleProgress = 1f
+                            rippleOpacity = 1f
+                            waveProgress = 1.2f
+                            waveOpacity = 0.8f
+                            waveCenterY = 0.5f
+                            logoOpacity = 1f
+                            logoScale = 1f
+                            logoYRef = 0f
+                            buttonShadowAlpha = 0f
+                            settingProgress = 0f
                         }
-                        .clipDuringTransition(policyClipShape, policyInFlight),
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = stepProgress.value },
+                    ) {
+                        HyperOSWelcomeBackdrop(
+                            state = finishGlowState,
+                            modifier = Modifier.fillMaxSize(),
+                            description = shown.desc(),
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PolicyOverlay(onClose = { closePolicy() })
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        val from = fromStep
+                        if (from in steps.indices) {
+                            OobeStepPage(
+                                step = steps[from],
+                                state = state,
+                                backdrop = dropdownBackdrop,
+                                old = true,
+                                progress = { stepProgress.value },
+                                blurSupported = blurSupported,
+                                // 与当前页共用同一条开播时机（形变到 1/3 行程即可）
+                                playLottie = playLottie,
+                            )
+                        }
+                        OobeStepPage(
+                            step = shown,
+                            state = state,
+                            backdrop = dropdownBackdrop,
+                            old = false,
+                            progress = { stepProgress.value },
+                            blurSupported = blurSupported,
+                            playLottie = playLottie,
+                        )
+                    }
+
+                    // 给悬浮在底部的按钮留出高度，避免遮住内容
+                    Spacer(Modifier.height(50.dp + 38.dp))
                 }
             }
+
+            // 返回键与「继续」共用 dropdownBackdrop，且都置于录制层外，避免按钮入采样源形成循环采样。
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
+            ) {
+                OobeActionBar(
+                    showBack = current.kind != OobeKind.Finish,
+                    backdrop = dropdownBackdrop,
+                    onBack = {
+                        if (stepIndex == 0) onBack() else state.step = stepIndex - 1
+                    },
+                )
+            }
+
+            OobePrimaryButton(
+                text = if (current.kind == OobeKind.Finish) {
+                    OnboardingStr.start()
+                } else {
+                    OnboardingStr.next()
+                },
+                backdrop = dropdownBackdrop,
+                // 按钮在形变途中就露出来了，但那时页面还没铺满、下层语言页也点得到，
+                // 所以要等落定才可点
+                enabled = settled && buttonVisible,
+                // 「开始使用」：白色填充 + 黑色文字
+                primary = true,
+                fillColor = if (current.kind == OobeKind.Finish) Color.White else null,
+                textColor = if (current.kind == OobeKind.Finish) Color(0xFF000000) else null,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    // 完成页等主界面加载完再轻微上浮淡入；其它页 alpha 早已是 1，
+                    // 跟着外层 contentAlpha 一起露脸
+                    .graphicsLayer {
+                        alpha = buttonAlpha
+                        translationY = (1f - buttonAlpha) * 10.dp.toPx()
+                    },
+                onClick = {
+                    if (current.kind == OobeKind.Finish) {
+                        onFinishRequest()
+                    } else {
+                        // 位置服务页：开关开着才弹系统权限，关着不打扰
+                        if (current.kind == OobeKind.Toggle && state.locationOn) {
+                            requestLocationPermission()
+                        }
+                        state.step = (stepIndex + 1).coerceAtMost(lastStep)
+                    }
+                },
+            )
         }
     }
 }
 
 /** 完成页入场到「通知宿主加载主界面」之间的等待（毫秒）。 */
 private const val FINISH_ANNOUNCE_DELAY_MILLIS = 420
-
-/** 应用内《隐私政策》全文页，盖在引导之上；返回只关这一层。 */
-@Composable
-private fun PolicyOverlay(onClose: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-            // 这一层成为命中目标，点击不会落到下面的引导页。
-            // 只占位、不消费事件：消费会把页内滚动当成「被父级抢走」而取消
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                }
-            },
-    ) {
-        // 与路由里的隐私政策页同一套壳：顶部材质模糊、标题与返回都由它提供
-        DocumentPageScaffold(
-            title = ChromeStr.privacyPolicy(),
-            onBack = onClose,
-        ) { scrollBehavior, _ ->
-            PrivacyPolicyScreen(scrollBehavior = scrollBehavior)
-        }
-    }
-}
 
 /** 切页中的一页：与平板端主 tab 转场同参数（旧页缩到 0.98、模糊升起、淡出）。 */
 @Composable
@@ -714,7 +540,6 @@ private fun OobeStepPage(
     progress: () -> Float,
     blurSupported: Boolean,
     playLottie: Boolean,
-    onOpenPrivacyPolicy: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -737,7 +562,7 @@ private fun OobeStepPage(
                 }
             },
     ) {
-        OobeStepContent(step, state, backdrop, playLottie, onOpenPrivacyPolicy)
+        OobeStepContent(step, state, backdrop, playLottie)
     }
 }
 
@@ -748,15 +573,8 @@ private fun OobeStepContent(
     state: OobeSetupState,
     backdrop: GlassBackdrop,
     playLottie: Boolean,
-    onOpenPrivacyPolicy: () -> Unit,
 ) {
     when (page.kind) {
-        OobeKind.Terms -> StandardPage(
-            page,
-            playLottie = playLottie,
-            content = { TermsCard(onOpenPrivacyPolicy = onOpenPrivacyPolicy) },
-        )
-
         OobeKind.Basic -> StandardPage(
             page,
             playLottie = playLottie,
@@ -1132,56 +950,6 @@ private fun LanguageCardItem(
 internal fun selectLanguage(pref: LanguagePref) {
     AppLanguage.set(pref)
     LanguageStore.save(pref)
-}
-
-@Composable
-private fun TermsCard(onOpenPrivacyPolicy: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        OobeRow(
-            label = MiscStr.privacyPolicyLink(),
-            onClick = onOpenPrivacyPolicy,
-            trailing = {
-                Icon(
-                    imageVector = NexioIcons.ChevronForward,
-                    contentDescription = null,
-                    tint = Color(0x33000000),
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-        )
-    }
-}
-
-/** 协议页底部的同意行：复选框 + 文案整体居中，贴在「继续」按钮上方。 */
-@Composable
-private fun TermsAgreeRow(
-    agreed: Boolean,
-    onAgreedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = oobeHorizontalPadding(18.dp)),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(
-            state = if (agreed) ToggleableState.On else ToggleableState.Off,
-            onClick = { onAgreedChange(!agreed) },
-            colors = CheckboxDefaults.colors(
-                uncheckedBackgroundColor = Color(0xFFF2F2F2),
-                uncheckedForegroundColor = SummaryColor,
-            ),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = OnboardingStr.agreeTerms(),
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            color = TitleColor,
-        )
-    }
 }
 
 @Composable

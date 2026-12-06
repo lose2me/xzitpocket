@@ -23,15 +23,15 @@ object OnboardingStr {
     val japanese = L("日本語", "日本語")
     val english = L("English", "English")
 
-    // ---- 协议与声明 ----
-    val termsTitle = L("协议与声明", "Terms & Statements", "協議與宣告", "協議與聲明", "規約と声明")
-    val termsDesc = L(
-        "您需要同意《掌上徐工隐私政策》才可继续使用本应用，" +
-            "我们将严格遵守相关法律法规和该政策以保护您的个人信息。",
-        "You need to agree to the xzitpocket Privacy Policy before continuing. " +
-            "We strictly follow applicable laws and this policy to protect your personal information.",
+    val campusSignIn = L("统一身份认证", "University single sign-on", "統一身分驗證", "統一身分認證", "大学の統合認証")
+    val skipSignIn = L("暂不登录", "Skip sign-in", "暫不登入", "暫不登入", "ログインせずに続ける")
+    val agreeTerms = L(
+        "我已阅读并同意%s",
+        "I have read and agree to the %s",
+        "我已閱讀並同意%s",
+        "我已閱讀並同意%s",
+        "%sを読み、同意しました",
     )
-    val agreeTerms = L("我已阅读并同意《掌上徐工隐私政策》", "I have read and agree to the xzitpocket Privacy Policy", "我已閱讀並同意《掌上徐工隱私權政策》", "我已閱讀並同意《掌上徐工私隱政策》", "「xzitpocketプライバシーポリシー」を読み、同意しました")
 
     // ---- 位置服务 ----
     val locationTitle = L("位置服务", "Location services", "位置服務", "位置服務", "位置情報サービス")

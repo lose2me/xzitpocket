@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import com.haooz.chedule.viewmodel.settingsViewModel
 import com.haooz.nexioui.arrowpreference.ArrowPreference
 import com.haooz.nexioui.button.FlatTextButton
 import com.haooz.nexioui.card.Card
+import com.haooz.nexioui.divider.HorizontalDivider
 import com.haooz.nexioui.overlaydialog.OverlayDialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -66,10 +68,7 @@ internal fun CampusAccountPage(router: AppRouter) {
         val account = current
         if (account == null) {
             item {
-                Card(Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
-                    SettingInputRow(CampusStr.username(), studentId, { studentId = it.trim() }, enabled = !login.loading)
-                    SettingInputRow(CampusStr.password(), password, { password = it }, enabled = !login.loading, masked = true)
-                }
+                CampusSignInFields(studentId, { studentId = it }, password, { password = it }, enabled = !login.loading)
             }
             item {
                 FlatTextButton(
@@ -130,6 +129,21 @@ internal fun CampusAccountPage(router: AppRouter) {
         CampusAccount.signOut()
         studentId = ""
         password = ""
+    }
+}
+
+@Composable
+internal fun CampusSignInFields(
+    studentId: String,
+    onStudentIdChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    enabled: Boolean,
+) {
+    Card(Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
+        SettingInputRow(CampusStr.username(), studentId, { onStudentIdChange(it.trim()) }, enabled = enabled)
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        SettingInputRow(CampusStr.password(), password, onPasswordChange, enabled = enabled, masked = true)
     }
 }
 

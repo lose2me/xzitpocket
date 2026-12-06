@@ -1,6 +1,10 @@
 /** HyperOS 4 实时背景的状态与平台入口。 */
 package com.haooz.chedule.ui.activities.oobe
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -17,10 +23,15 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.Path
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haooz.chedule.i18n.OnboardingStr
@@ -28,7 +39,9 @@ import com.haooz.chedule.ui.components.text.miuix.Text
 import com.haooz.chedule.uishared.resources.Res
 import com.haooz.chedule.uishared.resources.xzit_welcome_logo
 import com.haooz.softglass.platform.isRenderEffectSupported
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.vectorResource
 
 internal class HyperOSBackdropState {
     /** AdmissionAnimator.mLightProgress（0 → 1，影响网格形变幅度）。 */
@@ -90,20 +103,7 @@ internal fun HyperOSWelcomeBackdrop(
                 }.padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Image(
-                    painter = painterResource(Res.drawable.xzit_welcome_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size((height * 0.14f).coerceIn(48.dp, 108.dp)),
-                )
-                Text(
-                    text = OnboardingStr.brandName(),
-                    modifier = Modifier.padding(top = 12.dp).semantics { heading() },
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp,
-                    color = Color(0xFF14283C),
-                    textAlign = TextAlign.Center,
-                )
+                OobeBrand(logoSize = (height * 0.14f).coerceIn(48.dp, 108.dp))
                 if (description != null) {
                     Text(
                         text = description,
@@ -120,23 +120,64 @@ internal fun HyperOSWelcomeBackdrop(
 }
 
 @Composable
+internal fun OobeBrand(logoSize: Dp, animateLogo: Boolean = false) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(
+            painter = if (animateLogo) rememberWelcomeLogoPainter() else painterResource(Res.drawable.xzit_welcome_logo),
+            contentDescription = null,
+            modifier = Modifier.size(logoSize),
+        )
+        Text(
+            text = OnboardingStr.brandName(),
+            modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+            fontSize = 34.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp,
+            color = Color(0xFF14283C),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** 直接沿资源中的两条弧线绘制，收尾与静态标志对齐。 */
+@Composable
+private fun rememberWelcomeLogoPainter(): Painter {
+    val logo = vectorResource(Res.drawable.xzit_welcome_logo)
+    val rings = remember(logo) { logo.root.filterIsInstance<VectorPath>() }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(300)
+        progress.animateTo(1f, tween(durationMillis = 820, easing = LinearEasing))
+    }
+
+    return rememberVectorPainter(
+        defaultWidth = logo.defaultWidth,
+        defaultHeight = logo.defaultHeight,
+        viewportWidth = logo.viewportWidth,
+        viewportHeight = logo.viewportHeight,
+        autoMirror = logo.autoMirror,
+    ) { _, _ ->
+        val stagger = 0.22f
+        rings.forEachIndexed { index, ring ->
+            val fraction = ((progress.value - index * stagger) / (1f - stagger)).coerceIn(0f, 1f)
+            Path(
+                pathData = ring.pathData,
+                stroke = ring.stroke,
+                strokeAlpha = ring.strokeAlpha,
+                strokeLineWidth = ring.strokeLineWidth,
+                strokeLineCap = ring.strokeLineCap,
+                trimPathEnd = FastOutSlowInEasing.transform(fraction),
+            )
+        }
+    }
+}
+
+@Composable
 internal expect fun PlatformHyperOSWelcomeBackdrop(
     state: HyperOSBackdropState,
     modifier: Modifier,
     active: Boolean = true,
 )
-
-/**
- * 平台原生玻璃按钮：反射调用 HyperOS 框架的 View.setMiGlass 等材质接口。
- * @return true 已使用平台玻璃（调用方无需 Compose 近似填充）；false 需回退。
- */
-@Composable
-internal expect fun HyperOSPlatformGlassButton(
-    modifier: Modifier,
-    alpha: Float,
-    scale: Float,
-    onClick: () -> Unit,
-): Boolean
 
 /** 语言卡片的 Compose 复刻参数；数值优先取 ROM 资源，失败用默认值。 */
 internal data class HyperOSCardSpec(
