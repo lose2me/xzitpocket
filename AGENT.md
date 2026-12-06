@@ -113,6 +113,8 @@ Android x86_64 模拟器可以用 `-PxzitpocketAndroidEmulator=true` 给调试�
 | [`Watch-Xzitpocket.ps1`](scripts/Watch-Xzitpocket.ps1) | 监听源码变更，重新构建并覆盖安装到对应模拟器。加 `-Once` 立即执行一次。 |
 | [`Build-Xzitpocket-Harmony.ps1`](scripts/Build-Xzitpocket-Harmony.ps1) | 构建鸿蒙 x86_64 调试包。加 `-BuildOnly` 仅构建，或传 `-Target` 指定安装和启动的 HDC 目标。 |
 | [`Set-Xzitpocket-HarmonyEnv.ps1`](scripts/Set-Xzitpocket-HarmonyEnv.ps1) | 为当前 PowerShell 会话设置 DevEco CLI、JDK 21、Rust 与数据库源码路径。其余鸿蒙脚本会自动载入。 |
+| [`Restart-Xzitpocket-Emulators.bat`](scripts/Restart-Xzitpocket-Emulators.bat) | 关闭正在运行的 Android AVD 和鸿蒙模拟器并重新启动，保留模拟器数据，等系统启动后打开已安装的掌上徐工。某端没有运行实例时，启动该端的项目默认模拟器。 |
+| [`Reset-Xzitpocket-EmulatorApps.bat`](scripts/Reset-Xzitpocket-EmulatorApps.bat) | 清除当前在线的 Android 和鸿蒙模拟器中掌上徐工的本地数据，然后重新打开应用。加 `-WhatIf` 可预览目标。 |
 
 ```powershell
 ./scripts/Start-Xzitpocket-Emulators.ps1

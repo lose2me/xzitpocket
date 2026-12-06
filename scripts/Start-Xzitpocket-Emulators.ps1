@@ -1,6 +1,7 @@
 param(
     [ValidateSet('Android', 'HarmonyOS', 'Both')]
-    [string]$Platform = 'Both'
+    [string]$Platform = 'Both',
+    [switch]$HarmonyColdBoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +41,7 @@ if ($Platform -ne 'Android') {
         $imageRoot = Join-Path $sdkRoot 'harmony-images'
         $launchArgs = @('-start', 'XZITPocket_Review', '-instancePath', ('"{0}"' -f $instanceRoot),
             '-imageRoot', ('"{0}"' -f $imageRoot))
+        if ($HarmonyColdBoot) { $launchArgs += @('-bootMode', 'coldboot') }
         Start-Process -FilePath (Join-Path $emulatorDirectory 'Emulator.exe') -ArgumentList $launchArgs `
             -WorkingDirectory $emulatorDirectory `
             -RedirectStandardOutput (Join-Path $instanceRoot 'xzitpocket-cli-start.log') `
