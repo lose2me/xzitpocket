@@ -487,5 +487,3 @@ actual fun TextField(
         }
     }
 }
-
-private enum class LabelAnimState { Hidden, Placeholder, Normal, Floating }
