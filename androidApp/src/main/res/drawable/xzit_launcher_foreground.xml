@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Center the brand mark from icon/welcome-logo.svg in the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <group android:translateX="44" android:translateY="48">
+        <path
+            android:pathData="M64.82,48.89 A27,27 0 1 1 62.38,27.5"
+            android:strokeColor="#16C6AB"
+            android:strokeWidth="8"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M47.18,55.11 A27,27 0 1 1 49.62,76.5"
+            android:strokeColor="#3C8FFE"
+            android:strokeWidth="8"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
