@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -38,13 +37,11 @@ import com.haooz.chedule.weather.WeatherSnapshot
 import com.haooz.chedule.weather.localHourMinute
 import com.haooz.chedule.weather.windDegFromName
 import com.haooz.chedule.weather.windPowerFromKmh
-import com.haooz.softglass.shape.ContinuousRoundedRectangle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.time.Clock
 import com.haooz.nexioui.card.Card
-import com.haooz.nexioui.card.CardDefaults
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.card.PressFeedbackType
 
@@ -222,8 +219,6 @@ private fun MetricTileView(
 /**
  * 一张正方形卡：标题 + 内容。
  *
- * 保留 Miuix 的 `Card(onClick=)` 只是为了按下反馈（Sink）与无障碍语义：底色换成透明，
- * 表面的半透明玻璃、描边和顶部反光交给 [weatherGlassSurface]，和页面其它卡是同一套材质。
  * 高度交给 [aspectRatio]，不要写死 dp。
  */
 @Composable
@@ -233,16 +228,10 @@ private fun Tile(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = remember { ContinuousRoundedRectangle(20.dp) }
     Card(
-        modifier = modifier.aspectRatio(1f).weatherGlassSurface(shape),
+        modifier = modifier.aspectRatio(1f),
         insideMargin = PaddingValues(CARD_PAD),
-        colors = CardDefaults.defaultColors(
-            color = Color.Transparent,
-            contentColor = NexioTheme.colorScheme.onSurface,
-        ),
-        // 缩放反馈在玻璃卡上会让四周透出底色、看起来像"压暗"，只保留点击的水波纹
-        pressFeedbackType = PressFeedbackType.None,
+        pressFeedbackType = PressFeedbackType.Sink,
         showIndication = onClick != null,
         onClick = onClick,
     ) {

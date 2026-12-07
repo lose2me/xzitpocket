@@ -9,9 +9,7 @@ package com.haooz.chedule.i18n
 object WeatherStr {
 
     // ── 数据源 ──
-    val title = L("天气", "Weather", "天氣", "天氣", "天気")
-    val updatedAt = L("更新于 %s", "Updated %s", "更新於 %s", "更新於 %s", "%s に更新")
-    val refreshing = L("正在刷新", "Refreshing", "正在重新整理", "正在刷新", "更新中")
+    val title = L("学校天气", "Campus weather", "學校天氣", "學校天氣", "学校の天気")
     val tapRefresh = L("点一下重新拉取", "Tap to refresh", "點一下重新拉取", "點一下重新拉取", "タップして再取得")
     val loading = L("正在获取天气…", "Loading weather…", "正在獲取天氣…", "正在獲取天氣…", "天気を取得中…")
     val failed = L("天气没拿到", "No weather data", "天氣沒拿到", "天氣沒拿到", "天気を取得できませんでした")
@@ -171,10 +169,6 @@ object WeatherStr {
     val allDaysTitle = L("每日详情", "Daily details", "每日詳情", "每日詳情", "毎日の詳細")
 
     fun monthDay(month: Int, day: Int): String = L("%d月%d日", "%d/%d", "%d月%d日", "%d月%d日", "%d月%d日")(month, day)
-
-    // ── 其它 ──
-    val multiSourceNote = L("多家源加权融合，温度取中位数", "Weighted blend; temperature is a weighted median", "多家源加權融合，溫度取中位數", "多家源加權融合，温度取中位數", "複数の情報源を重み付けで統合し、気温は中央値を採用")
-    val singleSourceNote = L("单一数据源，未融合", "Single source, not blended", "單一資料來源，未融合", "單一數據源，未融合", "単一の情報源、未統合")
 
     // ── 设置页：数据源选项 ──
     val sourceFusion = L("多源融合（推荐）", "Multi-source blend (recommended)", "多源融合（推薦）", "多源融合（推薦）", "複数ソースの統合（おすすめ）")
