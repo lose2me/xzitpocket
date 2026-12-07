@@ -21,10 +21,6 @@
       "value": "将课程表同步到系统日历"
     },
     {
-      "name": "weather_location_permission_reason",
-      "value": "查询当前位置的天气"
-    },
-    {
       "name": "widget_schedule_name",
       "value": "课程表"
     },

@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.IosBackupFileController
@@ -63,8 +64,7 @@ import com.haooz.chedule.ui.navigation.ScheduleSettingsRoute
 import com.haooz.chedule.ui.navigation.SettingsRoute
 import com.haooz.chedule.ui.navigation.ControlReleaseInfoRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
-import com.haooz.chedule.ui.screens.WeatherBootstrapIos
-import com.haooz.chedule.ui.screens.rememberWeatherIos
+import com.haooz.chedule.ui.activities.weather.CampusWeatherRefresh
 import com.haooz.chedule.ui.utils.IosReminderController
 import com.haooz.chedule.ui.utils.IosSharedFileReceiver
 import com.haooz.chedule.ui.utils.IosSystemBars
@@ -195,9 +195,8 @@ private val onHolidayDataChanged: () -> Unit = {
 @Composable
 internal fun NexioIosMain(host: IosAppHost) {
     val router = host.router
-    // 合规：对齐 Android MainActivity —— 启动时同步同意状态，未同意前不触网（云同步/公告/统计）
-    PrivacyConsent.refresh()
-    val consented by PrivacyConsent.consented.collectAsState()
+    // 恢复已有的隐私同意记录，供上报判断。
+    remember { PrivacyConsent.refresh() }
     // 注入自检：编译通过 ≠ 落盘与还原类型正确（Int/Long 不分）；降级为启动日志是唯一运行时证据。
     LaunchedEffect(Unit) {
         runCatching {
@@ -224,10 +223,9 @@ internal fun NexioIosMain(host: IosAppHost) {
     ) {
         Box(Modifier.fillMaxSize()) {
             // 壳层引导：天气在课表页顶栏也要显示，不能等切到今日页才加载
-            WeatherBootstrapIos()
+            CampusWeatherRefresh()
             // 主界面常驻底座（真课表界面）；未接的宿主能力走默认「无此能力」，入口不渲染而非留死按钮。
                 CourseScheduleApp(
-                    privacyConsented = consented,
                     onSystemBarsChanged = { statusDark, _ ->
                         IosSystemBars.update(statusDark)
                     },
@@ -236,13 +234,8 @@ internal fun NexioIosMain(host: IosAppHost) {
                     // 相册选壁纸：PHPicker→UIImage（系统已按 EXIF 校正）→降采样到屏幕像素→skia 解码。
                     // 降采样必须在 iOS 侧完成，共享层直接原样用。
                     onPickWallpaperImage = { onPicked -> wallpaperPicker.pick(onPicked) },
-                    // 今日助手卡：卡片本体在共享层，iOS 只提供天气+定位（CoreLocation）
                     todayAssistantCard = { d ->
-                        val (weather, hasLocationPermission, requestLocation) = rememberWeatherIos()
                         TodayAssistantCard(
-                            weather = weather,
-                            hasLocationPermission = hasLocationPermission,
-                            onRequestLocation = requestLocation,
                             courses = d.courses,
                             tomorrowCourses = d.tomorrowCourses,
                             sectionTimes = d.sectionTimes,
@@ -281,16 +274,22 @@ internal fun NexioIosMain(host: IosAppHost) {
 internal fun NexioIosNavigation(host: IosAppHost) {
     val router = host.router
     val mainTransition = host.mainTransition
-    CompositionLocalProvider(LocalAppRouter provides router) {
-        Box(Modifier.fillMaxSize()) {
-            AppNavHost(
-                router,
-                mainTransition = mainTransition,
-                onOverlayActivityChanged = { host.navigationOverlayActive = it },
-            ) { _, route ->
-                NexioIosRouteContent(router, route)
+    val account by CampusAccount.credentials.collectAsState()
+    val signedIn = account != null
+    LaunchedEffect(signedIn) {
+        if (!signedIn) host.clearSignedOutNavigation()
+    }
+    if (signedIn) {
+        CompositionLocalProvider(LocalAppRouter provides router) {
+            Box(Modifier.fillMaxSize()) {
+                AppNavHost(
+                    router,
+                    mainTransition = mainTransition,
+                    onOverlayActivityChanged = { host.navigationOverlayActive = it },
+                ) { _, route ->
+                    NexioIosRouteContent(router, route)
+                }
             }
-            // 隐私同意已由首启引导接管（引导覆盖在主界面之上），这里不再叠同意弹窗
         }
     }
 }

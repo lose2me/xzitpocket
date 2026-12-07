@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -65,6 +66,7 @@ import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.LanguagePref
 import com.haooz.chedule.i18n.LanguageStore
 import com.haooz.chedule.ui.basic.OverlayDropdownMenu
+import com.haooz.chedule.ui.components.animateBrandIconOnEntry
 import com.haooz.chedule.ui.components.text.material.Text
 import com.haooz.chedule.ui.effects.miuix.rememberBlurBackdrop
 import com.haooz.chedule.ui.navigation.AppRoute
@@ -175,6 +177,7 @@ fun AboutScreen(
     // 转场滑动期间也停：这层在搬位，流光继续逐帧重绘只会和滑动抢帧，落定后相位接着走。
     val dynamicBackground = LocalPageVisible.current && !LocalContentFrozen.current
     var showRepoDialog by remember { mutableStateOf(false) }
+    val privacyConsented by PrivacyConsent.consented.collectAsState()
     var showRevokeDialog by remember { mutableStateOf(false) }
 
     val logoBlend = remember(isInDark) {
@@ -296,6 +299,7 @@ fun AboutScreen(
                                 scaleX = 1 - (iconProgress * 0.05f)
                                 scaleY = 1 - (iconProgress * 0.05f)
                             }
+                            .animateBrandIconOnEntry(),
                     ) {
                         if (appIcon != null) {
                             Image(
@@ -495,16 +499,18 @@ fun AboutScreen(
                                 ArrowPreference(
                                     title = AboutStr.privacyPolicy(),
                                     endActions = {
-                                        Text(
-                                            text = AboutStr.revokeConsent(),
-                                            fontSize = 14.5.sp,
-                                            color = Color(0xFFF44336),
-                                            textAlign = TextAlign.End,
-                                            modifier = Modifier.clickable {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                                showRevokeDialog = true
-                                            },
-                                        )
+                                        if (privacyConsented) {
+                                            Text(
+                                                text = AboutStr.revokeConsent(),
+                                                fontSize = 14.5.sp,
+                                                color = Color(0xFFF44336),
+                                                textAlign = TextAlign.End,
+                                                modifier = Modifier.clickable {
+                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                                    showRevokeDialog = true
+                                                },
+                                            )
+                                        }
                                     },
                                     onClick = { onNavigate(AppRoute.PrivacyPolicy) },
                                 )

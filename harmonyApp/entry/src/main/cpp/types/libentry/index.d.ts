@@ -124,14 +124,6 @@ export const registerCalendarSync: (
  */
 export const setCalendarResult: (requestId: number, ok: boolean, payload: string) => void;
 
-export const registerWeatherLocation: (request: (requestId: number, prompt: boolean) => void) => void;
-export const setWeatherLocationResult: (
-  requestId: number,
-  granted: boolean,
-  hasFix: boolean,
-  latitude: number,
-  longitude: number
-) => void;
 export const setWeatherForeground: (foreground: boolean) => void;
 
 /**

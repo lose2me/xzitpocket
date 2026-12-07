@@ -76,7 +76,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         blocks = listOf(
             PolicyBlock.Sub(L("2. 位置信息（可选，用于天气）", "2. Location information (optional, for weather)", "2. 位置資訊（可選，用於天氣）", "2. 位置資訊（可選，用於天氣）", "2. 位置情報（任意、天気用）")),
             PolicyBlock.Para(
-                L("本应用的「今日」页面提供天气展示。仅当您主动授权定位权限并使用天气功能时，我们才会获取您设备的大致/精确位置坐标，用于向天气服务商查询所在地天气；坐标仅用于该次天气查询，不会上传至开发者服务器用于其他用途。若您拒绝授权，天气卡片会提示需要定位，但不影响课程表等核心功能。您可随时在系统设置中关闭该权限。", "The “Today” page of the App offers a weather display. Only when you proactively grant the location permission and use the weather feature do we obtain your device's approximate/precise location coordinates, and only to query the weather at your location from the weather service provider. The coordinates are used solely for that weather query and are never uploaded to the developer's server for any other purpose. If you deny the permission, the weather card will indicate that location access is needed, but core features such as the timetable remain unaffected. You can turn this permission off in the system settings at any time.", "本應用的「今日」頁面提供天氣展示。僅當您主動授權定位許可權並使用天氣功能時，我們才會獲取您裝置的大致/精確位置座標，用於向天氣服務商查詢所在地天氣；座標僅用於該次天氣查詢，不會上傳至開發者伺服器用於其他用途。若您拒絕授權，天氣卡片會提示需要定位，但不影響課程表等核心功能。您可隨時在系統設定中關閉該許可權。", "本應用的「今日」頁面提供天氣展示。僅當您主動授權定位權限並使用天氣功能時，我們才會獲取您設備的大致/精確位置座標，用於向天氣服務商查詢所在地天氣；座標僅用於該次天氣查詢，不會上傳至開發者伺服器用於其他用途。若您拒絕授權，天氣卡片會提示需要定位，但不影響課程表等核心功能。您可隨時在系統設定中關閉該權限。", "本アプリの「今日」ページは天気表示を提供します。お客様が自ら位置情報の権限を付与し、天気機能を使用した場合にのみ、端末のおおよそ／正確な位置座標を取得し、気象サービス事業者へ現在地の天気を照会します。座標はその一回の天気照会にのみ使用され、開発者のサーバーへアップロードして他の目的に利用することはありません。権限を拒否された場合、天気カードは位置情報が必要であることを表示しますが、時間割などの主要機能には影響しません。権限はシステム設定からいつでもオフにできます。")
+                L("今日页和课表页显示徐州工程学院中心校区的天气。开启天气功能后，应用会使用校区的固定经纬度向天气服务商查询，不读取设备位置。", "The Today and Timetable pages display weather for the central campus of Xuzhou University of Technology. When weather is enabled, the app queries weather providers using the campus coordinates and does not access your device's location.", "今日頁和課表頁顯示徐州工程學院中心校區的天氣。開啟天氣功能後，應用程式會使用校區的固定經緯度向天氣服務商查詢，不讀取裝置位置。", "今日頁和課表頁顯示徐州工程學院中心校區的天氣。開啟天氣功能後，應用程式會使用校區的固定經緯度向天氣服務商查詢，不讀取裝置位置。", "「今日」と時間割のページには徐州工程学院の中央キャンパスの天気が表示されます。天気機能が有効な場合、キャンパスの固定座標を使って気象サービスに問い合わせ、端末の位置情報にはアクセスしません。")
             ),
             PolicyBlock.Sub(L("3. 课表与课程数据（本地存储）", "3. Timetable and course data (stored locally)", "3. 課表與課程資料（本地儲存）", "3. 課表與課程數據（本地存儲）", "3. 時間割と授業データ（ローカル保存）")),
             PolicyBlock.Para(
@@ -109,7 +109,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         title = L("四、应用权限清单及使用目的", "4. App Permissions and Their Purposes", "四、應用許可權清單及使用目的", "四、應用權限清單及使用目的", "4. アプリの権限一覧と使用目的"),
         blocks = listOf(
             PolicyBlock.Para(
-                L("本应用仅在实现具体功能所必需的范围内申请系统权限。所有权限均在您同意本隐私政策之后、于您使用对应功能时按需申请；您可以随时在系统「设置 - 应用 - 掌上徐工 - 权限」中查看、授权或撤销。", "The App requests system permissions only within the scope necessary to implement specific features. All permissions are requested on demand, after you agree to this privacy policy and when you use the corresponding feature. You can view, grant, or revoke them at any time under the system's “Settings - Apps - xzitpocket - Permissions”.", "本應用僅在實現具體功能所必需的範圍內申請系統許可權。所有許可權均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - 掌上徐工 - 許可權」中檢視、授權或撤銷。", "本應用僅在實現具體功能所必需的範圍內申請系統權限。所有權限均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - 掌上徐工 - 權限」中查看、授權或撤銷。", "本アプリは、各機能の実現に必要な範囲でのみシステム権限を要求します。すべての権限は、本プライバシーポリシーに同意いただいた後、該当機能をご利用になる際に必要に応じて要求します。システムの「設定 - アプリ - xzitpocket - 権限」からいつでも確認・許可・取り消しができます。")
+                L("本应用在您使用相关功能时按需申请系统权限。您可以随时在系统「设置 - 应用 - 掌上徐工 - 权限」中查看、授权或撤销。", "The app requests system permissions when you use features that require them. You can review, grant, or revoke them in system settings under Apps, xzitpocket, Permissions.", "本應用在您使用相關功能時按需申請系統權限。您可以隨時在系統「設定 - 應用程式 - 掌上徐工 - 權限」中檢視、授權或撤銷。", "本應用在您使用相關功能時按需申請系統權限。您可以隨時在系統「設定 - 應用程式 - 掌上徐工 - 權限」中查看、授權或撤銷。", "該当機能の利用時に必要なシステム権限を要求します。システムの「設定 - アプリ - xzitpocket - 権限」で確認、許可、取り消しができます。")
             ),
             PolicyBlock.Table(
                 headers = listOf(
@@ -164,8 +164,8 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                         TAG_OPTIONAL,
                     ),
                     listOf(
-                        L("ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION"),
-                        L("仅在开启天气功能并授权后获取当前位置查询天气；不使用天气功能则不申请、不获取。", "Obtains the current location to query the weather only after the weather feature is enabled and the permission is granted. Not requested or obtained if the weather feature is not used.", "僅在開啟天氣功能並授權後獲取當前位置查詢天氣；不使用天氣功能則不申請、不獲取。", "僅在開啓天氣功能並授權後獲取當前位置查詢天氣；不使用天氣功能則不申請、不獲取。", "天気機能を有効にして許可した場合にのみ、現在地を取得して天気を検索します。天気機能を使用しない場合は、許可を求めず位置情報も取得しません。"),
+                        L("ACCESS_FINE_LOCATION（Android 11 及以下）", "ACCESS_FINE_LOCATION (Android 11 and below)", "ACCESS_FINE_LOCATION（Android 11 及以下）", "ACCESS_FINE_LOCATION（Android 11 及以下）", "ACCESS_FINE_LOCATION（Android 11 以下）"),
+                        L("用于在旧版 Android 上向手表或手环导出课表时扫描蓝牙设备。", "Required on older Android versions to scan for Bluetooth devices when exporting a timetable to a watch or band.", "用於在舊版 Android 上向手錶或手環匯出課表時掃描藍牙裝置。", "用於在舊版 Android 上向手錶或手環匯出課表時掃描藍牙裝置。", "旧バージョンの Android で時間割をスマートウォッチなどへ書き出す際に、Bluetooth 機器の検出に使用します。"),
                         TAG_OPTIONAL,
                     ),
                     listOf(
@@ -230,18 +230,18 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                     ),
                     listOf(
                         L("天气服务（小米天气，weatherapi.market.xiaomi.com）", "Weather service (Mi Weather, weatherapi.market.xiaomi.com)", "天氣服務（小米天氣，weatherapi.market.xiaomi.com）", "天氣服務（小米天氣，weatherapi.market.xiaomi.com）", "天気サービス（Xiaomi 天気、weatherapi.market.xiaomi.com）"),
-                        L("展示所在地天气", "Displays the weather at your location", "展示所在地天氣", "展示所在地天氣", "現在地の天気を表示します"),
-                        L("经纬度坐标", "Latitude and longitude coordinates", "經緯度座標", "經緯度座標", "緯度・経度の座標"),
+                        L("展示校区天气", "Displays campus weather", "顯示校區天氣", "顯示校區天氣", "キャンパスの天気を表示"),
+                        L("校区固定经纬度", "Fixed campus coordinates", "校區固定經緯度", "校區固定經緯度", "キャンパスの固定座標"),
                     ),
                     listOf(
                         L("天气服务（中国天气网，d1.weather.com.cn）", "Weather service (China Weather Network, d1.weather.com.cn)", "天氣服務（中國天氣網，d1.weather.com.cn）", "天氣服務（中國天氣網，d1.weather.com.cn）", "天気サービス（中国天気網、d1.weather.com.cn）"),
-                        L("展示所在地天气（可切换数据源）", "Displays the weather at your location (data source switchable)", "展示所在地天氣（可切換資料來源）", "展示所在地天氣（可切換數據源）", "現在地の天気を表示（データソースは切り替え可能）"),
-                        L("定位解析得到的城市编码", "The city code resolved from your location", "定位解析得到的城市編碼", "定位解析得到的城市編碼", "位置情報から解決された都市コード"),
+                        L("展示校区天气", "Displays campus weather", "顯示校區天氣", "顯示校區天氣", "キャンパスの天気を表示"),
+                        L("校区所在地区的天气编码", "Weather area code for the campus", "校區所在地區的天氣編碼", "校區所在地區的天氣編碼", "キャンパス地域の気象コード"),
                     ),
                     listOf(
                         L("天气服务（Open-Meteo，api.open-meteo.com / air-quality-api.open-meteo.com）", "Weather service (Open-Meteo, api.open-meteo.com / air-quality-api.open-meteo.com)", "天氣服務（Open-Meteo，api.open-meteo.com / air-quality-api.open-meteo.com）", "天氣服務（Open-Meteo，api.open-meteo.com / air-quality-api.open-meteo.com）", "天気サービス（Open-Meteo、api.open-meteo.com / air-quality-api.open-meteo.com）"),
                         L("备用天气数据源与空气质量", "Fallback weather source and air quality", "備用天氣資料來源與空氣質量", "備用天氣數據源與空氣質素", "予備の天気データソースと大気品質"),
-                        L("经纬度坐标", "Latitude and longitude coordinates", "經緯度座標", "經緯度座標", "緯度・経度の座標"),
+                        L("校区固定经纬度", "Fixed campus coordinates", "校區固定經緯度", "校區固定經緯度", "キャンパスの固定座標"),
                     ),
                 )
             ),
@@ -298,7 +298,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         title = L("十、本政策的更新", "10. Updates to This Policy", "十、本政策的更新", "十、本政策的更新", "10. 本ポリシーの更新"),
         blocks = listOf(
             PolicyBlock.Para(
-                L("我们可能会根据法律法规变化或业务调整适时更新本政策。更新后，我们会在本页面发布最新版本并更新「更新日期」。发生重大变更（收集范围、权限、第三方服务等实质变化）时，我们会在您下次启动时重新展示隐私政策同意页面，需您明确同意后方可继续使用；若您不同意，请停止使用并卸载本应用。", "We may update this policy from time to time in response to changes in laws and regulations or adjustments to our operations. After each update, we will publish the latest version on this page and refresh the “Last updated” date. In the event of material changes (substantive changes to what we collect, the permissions we request, or the third-party services we use), we will present the privacy consent screen again the next time you launch the App, and you must give explicit consent before continuing to use it; if you do not agree, please stop using and uninstall the App.", "我們可能會根據法律法規變化或業務調整適時更新本政策。更新後，我們會在本頁面釋出最新版本並更新「更新日期」。發生重大變更（收集範圍、許可權、第三方服務等實質變化）時，我們會在您下次啟動時重新展示隱私政策同意頁面，需您明確同意後方可繼續使用；若您不同意，請停止使用並解除安裝本應用。", "我們可能會根據法律法規變化或業務調整適時更新本政策。更新後，我們會在本頁面發佈最新版本並更新「更新日期」。發生重大變更（收集範圍、權限、第三方服務等實質變化）時，我們會在您下次啓動時重新展示隱私政策同意頁面，需您明確同意後方可繼續使用；若您不同意，請停止使用並卸載本應用。", "法令や運用方針の変更などに伴い、本ポリシーを随時更新する場合があります。更新後は最新版を本ページに掲載し、「更新日」を改定します。重大な変更（収集範囲、権限、第三者サービスなどの実質的な変更）があった場合、次回起動時にプライバシー政策への同意画面を再表示し、明示的な同意をいただいたうえでご利用継続となります。同意いただけない場合は、ご利用を中止しアプリをアンインストールしてください。")
+                L("我们可能会根据法律法规变化或业务调整更新本政策。最新版本与更新日期会显示在本页面。", "We may update this policy to reflect legal or operational changes. The latest version and its update date are published on this page.", "我們可能會根據法律法規變化或業務調整更新本政策。最新版本與更新日期會顯示在本頁面。", "我們可能會根據法律法規變化或業務調整更新本政策。最新版本與更新日期會顯示在本頁面。", "法令や運用方針の変更に伴い、本ポリシーを更新する場合があります。最新版と更新日はこのページでお知らせします。")
             ),
             PolicyBlock.Sub(L("本次更新（2026 年 11 月 15 日）", "Changes in this update (November 15, 2026)", "本次更新（2026 年 11 月 15 日）", "本次更新（2026 年 11 月 15 日）", "今回の更新（2026 年 11 月 15 日）")),
             PolicyBlock.Bullets(
@@ -306,7 +306,6 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                     L("更新天气服务商清单：小米天气、中国天气网、Open-Meteo（含空气质量），并移除已下线的旧数据源；", "Updated the weather provider list: Mi Weather, China Weather Network, and Open-Meteo (including air quality), and removed the retired data sources;", "更新天氣服務商清單：小米天氣、中國天氣網、Open-Meteo（含空氣品質），並移除已下線的舊資料來源；", "更新天氣服務商清單：小米天氣、中國天氣網、Open-Meteo（含空氣質素），並移除已下線的舊資料來源；", "天気情報プロバイダーの一覧を更新しました：小米天気、中国天気網、Open-Meteo（大気質を含む）。また、提供を終了した旧データソースを削除しました；"),
                     L("版本发布与校历由掌上徐工控制台提供。", "Release information and the school calendar come from XzitPocket Control.", "版本發布與校曆由掌上徐工控制台提供。", "版本發佈與校曆由掌上徐工控制台提供。", "リリース情報と学校暦は XzitPocket コントロールから取得します。"),
                     L("权限清单补充蓝牙（课表导出到手表/手环）与日历读写（同步到系统日历）两项；", "Added two entries to the permission list: Bluetooth (exporting the timetable to a watch or band) and calendar read/write (syncing to the system calendar);", "權限清單補充藍牙（課程表匯出到手錶/手環）與日曆讀寫（同步到系統日曆）兩項；", "權限清單補充藍牙（課程表匯出到手錶/手環）與日曆讀寫（同步到系統日曆）兩項；", "権限一覧に Bluetooth（時間割の時計/ウェアラブルへのエクスポート）とカレンダーの読み書き（システムカレンダーへの同期）の2項目を追加しました；"),
-                    L("因上述变更属实质性变更，隐私政策版本号递增，所有用户需重新阅读并同意后方可继续使用。", "Because these changes are material, the policy version has been incremented, and all users must review and agree again before continuing to use the App.", "由於上述變更屬實質性變更，隱私權政策版本號遞增，所有使用者需重新閱讀並同意後方可繼續使用。", "由於上述變更屬實質性變更，私隱政策版本號遞增，所有用戶需重新閱讀並同意後方可繼續使用。", "上記の変更は実質的な変更に該当するため、プライバシーポリシーのバージョンを上げました。すべてのユーザーは再読のうえ同意しないと、引き続き利用できません。"),
                 )
             ),
         )

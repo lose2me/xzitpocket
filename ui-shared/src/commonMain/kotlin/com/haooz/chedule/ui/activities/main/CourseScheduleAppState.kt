@@ -224,7 +224,6 @@ class CourseScheduleAppState {
     var initialCombWallpaperIsLight: Boolean? = AppearanceStore.getWallpaperIsLight()
 
     // ── 3. 宿主注入的平台能力 ─────────────────────────────────────────────
-    var privacyConsented: Boolean = true
     var resumeCount: Int = 0
     var isInFreeformWindow: Boolean = false
     var onSystemBarsChanged: (statusDark: Boolean, navDark: Boolean) -> Unit = { _, _ -> }

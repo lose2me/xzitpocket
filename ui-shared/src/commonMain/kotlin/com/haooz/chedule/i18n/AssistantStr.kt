@@ -19,8 +19,6 @@ object AssistantStr {
     val durationToStart = L("%s后", "in %s", "%s後", "%s後", "%s後")
     val durationLeft = L("还剩 %s", "%s left", "還剩 %s", "還剩 %s", "残り %s")
     val roomTbd = L("教室待定", "Room TBD", "教室待定", "教室待定", "教室未定")
-    val locationFailedTapRetry = L("定位走丢了 · 点击重试", "Location lost · Tap to retry", "定位走丟了 · 點選重試", "定位走丟了 · 點擊重試", "位置情報が取得できません · タップして再試行")
-    val locationPermissionNeeded = L("需要定位权限 · 点击授权", "Location permission needed · Tap to allow", "需要定位許可權 · 點選授權", "需要定位權限 · 點擊授權", "位置情報の権限が必要です · タップして許可")
     val weatherServiceTapRetry = L("天气离线中 · 点击重试", "Weather offline · Tap to retry", "天氣離線中 · 點選重試", "天氣離線中 · 點擊重試", "天気オフライン中 · タップして再試行")
 
     // ── 明日预告与时间残缺 ──

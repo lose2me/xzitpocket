@@ -3,13 +3,6 @@ package com.haooz.chedule.i18n
 /** 偏好设置页面文案 */
 object PreferenceStr {
 
-    // 定位摘要（天气数据源 summary）
-    val currentLocationS = L("当前定位：%s", "Current location: %s", "當前定位：%s", "當前定位：%s", "現在地：%s")
-    val currentLocationNone = L("当前定位：未获取", "Current location: not acquired", "當前定位：未獲取", "當前定位：未獲取", "現在の位置情報：未取得")
-    val lastLocationS = L("上次定位：%s", "Last location: %s", "上次定位：%s", "上次定位：%s", "前回の位置情報：%s")
-    val weatherNeedsLocation =
-        L("未获取定位，开启定位权限后显示天气", "Location unavailable. Enable location permission to show weather", "未獲取定位，開啟定位許可權後顯示天氣", "未獲取定位，開啓定位權限後顯示天氣", "位置情報を取得できません。位置情報権限を有効にすると天気が表示されます")
-
     // 外观
     val lightMode = L("浅色模式", "Light Mode", "淺色模式", "淺色模式", "ライトモード")
     val darkMode = L("深色模式", "Dark Mode", "深色模式", "深色模式", "ダークモード")
@@ -48,10 +41,6 @@ object PreferenceStr {
     val showWeatherSummary =
         L("今日页与课表顶栏的天气显示", "Weather display on the Today page and the timetable top bar", "今日頁與課表頂欄的天氣顯示", "今日頁與課表頂欄的天氣顯示", "今日ページと時間割の上部バーでの天気表示")
 
-    // 数据源
-    val dataSources = L("数据源", "Data Sources", "資料來源", "數據源", "データソース")
-
-    val weatherDataSource = L("天气数据源", "Weather Data Source", "天氣資料來源", "天氣數據源", "天気データソース")
     val stateCouncil = L("国务院", "State Council", "國務院", "國務院", "国務院")
     val holidayDataSource = L("节假日数据源", "Holiday Data Source", "節假日資料來源", "節假日數據源", "祝日データソース")
     val holidayDataSourceSummary =

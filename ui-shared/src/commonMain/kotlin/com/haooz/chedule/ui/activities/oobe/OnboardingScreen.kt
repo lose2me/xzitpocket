@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,14 +32,17 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -53,6 +57,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -71,7 +76,6 @@ import com.haooz.chedule.ui.basic.OverlayDropdownMenu
 import com.haooz.chedule.ui.components.text.miuix.Text
 import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.KEY_TODAY_INFO_CARDS
-import com.haooz.chedule.ui.utils.LocalLocationPermissionRequester
 import com.haooz.chedule.ui.utils.PredictiveBackSettings
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.screenWidthDp
@@ -86,15 +90,24 @@ import com.haooz.nexioui.dropdown.DropdownDefaults
 import com.haooz.nexioui.dropdown.DropdownEntry
 import com.haooz.nexioui.dropdown.DropdownItem
 import com.haooz.nexioui.scaffold.Scaffold
-import com.haooz.nexioui.switch.Switch
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.switchpreference.SwitchPreference
+import com.haooz.nexioui.motion.MORPH_BACKGROUND_DIM
 import com.haooz.nexioui.navigationback.NavigationBackHandlerFor
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.DpOffset
+import com.haooz.chedule.data.platform.CampusAccount
+import com.haooz.chedule.ui.activities.campus.rememberCampusPasswordRecoveryState
+import com.haooz.chedule.i18n.CampusStr
+import com.haooz.chedule.uishared.resources.Res
+import com.haooz.chedule.uishared.resources.oobe_sign_in
 import com.haooz.chedule.ui.theme.AppNexioTheme
 import com.haooz.chedule.ui.theme.rememberAppThemeColors
 import com.haooz.chedule.ui.utils.LocalForcedDarkTheme
@@ -138,17 +151,15 @@ internal fun oobeHorizontalPadding(base: Dp): Dp {
 }
 
 /** 单页形态，决定正文布局。 */
-private enum class OobeKind { Language, Basic, Toggle, Finish }
+private enum class OobeKind { Language, Basic, SignIn, Finish }
 
 /** 引导中的一页。 */
 private class OobeStep(
     /** `files/lottie` 下的素材名（不含扩展名）；空串表示无插图。 */
     val asset: String,
     val title: L10n,
-    val desc: L10n,
+    val desc: L10n?,
     val kind: OobeKind,
-    /** 开关类页面的选项文案。 */
-    val toggle: L10n? = null,
 )
 
 private val LanguageStep = OobeStep(
@@ -165,12 +176,11 @@ private val BasicStep = OobeStep(
     OobeKind.Basic,
 )
 
-private val LocationStep = OobeStep(
-    "location",
-    OnboardingStr.locationTitle,
-    OnboardingStr.locationDesc,
-    OobeKind.Toggle,
-    OnboardingStr.locationSwitch,
+private val SignInStep = OobeStep(
+    "",
+    OnboardingStr.campusSignIn,
+    null,
+    OobeKind.SignIn,
 )
 
 private val FinishStep = OobeStep(
@@ -180,16 +190,7 @@ private val FinishStep = OobeStep(
     OobeKind.Finish,
 )
 
-/**
- * 设置页的页序：位置服务只在开启天气时出现。
- *
- * 两份表都是常量，避免每次重组重建列表。
- */
-private val SetupStepsWithLocation = listOf(BasicStep, LocationStep, FinishStep)
-private val SetupStepsWithoutLocation = listOf(BasicStep, FinishStep)
-
-private fun oobeSetupSteps(weatherOn: Boolean): List<OobeStep> =
-    if (weatherOn) SetupStepsWithLocation else SetupStepsWithoutLocation
+private val SetupSteps = listOf(BasicStep, SignInStep, FinishStep)
 
 /**
  * 设置页自身的状态，与欢迎页、语言页互不影响。
@@ -202,7 +203,6 @@ internal class OobeSetupState {
     private val repository = CourseRepository.getInstance()
 
     var step by mutableIntStateOf(0)
-    var locationOn by mutableStateOf(true)
 
     var weatherOn by mutableStateOf(appPrefs.getBoolean(KEY_TODAY_INFO_CARDS, true))
     var predictiveBackOn by mutableStateOf(
@@ -219,10 +219,7 @@ internal class OobeSetupState {
 }
 
 /** 当前是否停在最后的「欢迎使用」页。 */
-internal fun OobeSetupState.isFinishStep(): Boolean {
-    val steps = oobeSetupSteps(weatherOn)
-    return steps[step.coerceIn(0, steps.lastIndex)].kind == OobeKind.Finish
-}
+internal fun OobeSetupState.isFinishStep(): Boolean = step == SetupSteps.lastIndex
 
 /**
  * 语言页：只有两张语言卡，选中即通知宿主。
@@ -265,7 +262,8 @@ internal fun OnboardingLanguageScreen(
 }
 
 /**
- * 设置页：协议与声明 → 基础设置 → 位置服务（仅开启天气时）→ 完成页；页内切换与平板主 tab 同套参数（新旧两页交叉缩放、淡变、模糊）。
+ * 设置页：基础设置 → 统一身份认证 → 完成页。
+ * 页内切换沿用平板主 tab 的转场参数。
  * @param onFinishRequest 点击「开始使用」，退场动画由宿主统一处理
  * @param onReachedFinishPage 完成页入场结束后回调，宿主据此开始加载主界面
  * @param settled 形变是否已落定；落定前底部按钮不可点
@@ -281,10 +279,10 @@ internal fun OnboardingSetupScreen(
     settled: Boolean = true,
     playLottie: Boolean = true,
     mainContentLoaded: Boolean = true,
+    finishing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    // 关闭天气时定位页不出现、页数会变，索引在这里夹一次，避免越界
-    val steps = oobeSetupSteps(state.weatherOn)
+    val steps = SetupSteps
     val lastStep = steps.lastIndex
     val stepIndex = state.step.coerceIn(0, lastStep)
     val current = steps[stepIndex]
@@ -292,6 +290,21 @@ internal fun OnboardingSetupScreen(
     var shownStep by remember { mutableIntStateOf(stepIndex) }
     var fromStep by remember { mutableIntStateOf(-1) }
     var everSwitched by remember { mutableStateOf(false) }
+    var setupOrigin by remember { mutableStateOf(Offset.Zero) }
+    var setupSize by remember { mutableStateOf(IntSize.Zero) }
+    var basicButtonBounds by remember { mutableStateOf<Rect?>(null) }
+    var recoveringPassword by remember { mutableStateOf(false) }
+    var showRecovery by remember { mutableStateOf(false) }
+    val authReveal = remember { Animatable(1f) }
+    LaunchedEffect(recoveringPassword) {
+        if (showRecovery != recoveringPassword) {
+            authReveal.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
+            showRecovery = recoveringPassword
+        }
+        if (authReveal.value < 1f) {
+            authReveal.animateTo(1f, tween(300, easing = IonPortalEasing))
+        }
+    }
     val stepProgress = remember(shownStep) {
         Animatable(if (everSwitched) 0f else 1f)
     }
@@ -301,18 +314,35 @@ internal fun OnboardingSetupScreen(
         fromStep = shownStep
         shownStep = stepIndex
     }
+    val shown = steps[shownStep.coerceIn(0, lastStep)]
+    val previousKind = steps.getOrNull(fromStep)?.kind
+    val signInIncoming = shown.kind == OobeKind.SignIn
+    val signInVisible = signInIncoming || previousKind == OobeKind.SignIn
+    val signIn = if (signInVisible) rememberOobeSignInState() else null
+    val recovery = if (recoveringPassword || showRecovery) rememberCampusPasswordRecoveryState() else null
+    val account by CampusAccount.credentials.collectAsState()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val signInFlip = (previousKind == OobeKind.Basic && signInIncoming) ||
+        (previousKind == OobeKind.SignIn && shown.kind == OobeKind.Basic)
+    val flipButton = basicButtonBounds?.takeIf { signInFlip && setupSize.width > 0 && setupSize.height > 0 }
+    val flipProgress = { if (signInIncoming) stepProgress.value else 1f - stepProgress.value }
     LaunchedEffect(stepProgress) {
         stepProgress.animateTo(
             1f,
-            tween(TabletTabTransitionSpec.DURATION_MS, easing = FastOutSlowInEasing),
+            tween(
+                if (flipButton != null) OOBE_SIGN_IN_FLIP_MILLIS else TabletTabTransitionSpec.DURATION_MS,
+                easing = FastOutSlowInEasing,
+            ),
         )
         fromStep = -1
     }
 
-    val shown = steps[shownStep.coerceIn(0, lastStep)]
     val finishIncoming = shown.kind == OobeKind.Finish
+    val finishOutgoing = steps.getOrNull(fromStep)?.kind == OobeKind.Finish
+    val showFinishBackdrop = finishIncoming || finishOutgoing
+    val hasPrimaryButton = shown.kind == OobeKind.Basic || finishIncoming || flipButton != null
 
-    val requestLocationPermission = LocalLocationPermissionRequester.current
     val blurSupported = remember { isRenderEffectSupported() }
 
     // 完成页的按钮要等主界面加载完；其它页的按钮跟内容一起淡入，不必等形变落定
@@ -332,13 +362,72 @@ internal fun OnboardingSetupScreen(
         }
     }
 
+    val authSwitching = recoveringPassword != showRecovery || authReveal.isRunning || authReveal.value < 1f
+    val authEnabled = signInIncoming && settled && stepIndex == shownStep && fromStep == -1 && !authSwitching
+    val canSubmitSignIn = authEnabled && !showRecovery && signIn != null &&
+        !signIn.loading && (account != null || signIn.hasCredentials)
+    val canSubmitRecovery = authEnabled && showRecovery && recovery != null &&
+        when {
+            recovery.isComplete -> true
+            recovery.challenge != null -> recovery.canReset
+            else -> recovery.canVerify
+        }
+
+    fun setRecoveryMode(show: Boolean) {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        recoveringPassword = show
+    }
+
+    fun submitRecovery() {
+        if (!canSubmitRecovery || recovery == null) return
+        focusManager.clearFocus()
+        keyboard?.hide()
+        when {
+            recovery.isComplete -> {
+                signIn?.password = ""
+                setRecoveryMode(false)
+            }
+            recovery.challenge != null -> recovery.resetPassword()
+            else -> recovery.verifySms()
+        }
+    }
+
+    fun submitSignIn() {
+        val form = signIn ?: return
+        if (!canSubmitSignIn) return
+        val signInStep = shownStep
+        focusManager.clearFocus()
+        keyboard?.hide()
+        if (CampusAccount.credentials.value != null) {
+            state.step = lastStep
+        } else {
+            form.signIn {
+                if (state.step == signInStep) state.step = lastStep
+            }
+        }
+    }
+
+    fun goBack() {
+        if (finishing || fromStep != -1) return
+        focusManager.clearFocus()
+        keyboard?.hide()
+        when {
+            recoveringPassword || showRecovery -> recoveringPassword = false
+            stepIndex > 0 -> state.step = stepIndex - 1
+            else -> onBack()
+        }
+    }
+
     NavigationBackHandlerFor(
-        enabled = current.kind != OobeKind.Finish && state.step > 0,
-        onBackCompleted = { state.step-- },
+        enabled = stepIndex > 0 || fromStep != -1,
+        onBackCompleted = { goBack() },
         onBackCancelled = {},
     )
     // 下拉菜单的采样源：录下引导层自身（渐变底 + 卡片），弹窗按这层做玻璃
     val dropdownBackdrop = rememberLayerBackdrop()
+    // 表单内的玻璃按钮只采样渐变底，避免在录制表单时回采自身。
+    val authButtonBackdrop = rememberLayerBackdrop()
     // 页内开关、默认首页、材质档与深浅色都不经过动画，靠指纹补录那一帧即可
     val darkTheme = isAppDarkTheme()
     val dropdownRecordKey = remember(
@@ -347,7 +436,6 @@ internal fun OnboardingSetupScreen(
         finishIncoming,
         darkTheme,
         state.weatherOn,
-        state.locationOn,
         state.predictiveBackOn,
         state.defaultHomepage,
         state.materialLevel,
@@ -358,7 +446,6 @@ internal fun OnboardingSetupScreen(
             finishIncoming,
             darkTheme,
             state.weatherOn,
-            state.locationOn,
             state.predictiveBackOn,
             state.defaultHomepage,
             state.materialLevel,
@@ -366,13 +453,13 @@ internal fun OnboardingSetupScreen(
     }
     // 切页动画在绘制期推进，按上一帧的进度判断变化即可在落定帧补录；
     // 完成页的流光与字标常驻逐帧，只有它需要一直录
-    val dropdownMustRecord: () -> Boolean = remember(stepProgress, finishIncoming) {
+    val dropdownMustRecord: () -> Boolean = remember(stepProgress, showFinishBackdrop) {
         var lastProgress = Float.NaN
         {
             val p = stepProgress.value
             val moved = p != lastProgress
             lastProgress = p
-            finishIncoming || moved
+            showFinishBackdrop || moved
         }
     }
 
@@ -382,7 +469,10 @@ internal fun OnboardingSetupScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { _ ->
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned {
+            setupOrigin = it.positionInRoot()
+            setupSize = it.size
+        }) {
             // 整屏录一层：不透明的渐变底必须在层内，玻璃按钮才采得到东西。
             // 形变期间也挂采样层，否则顶栏返回键采不到背景、没有玻璃效果。
             Box(
@@ -400,17 +490,23 @@ internal fun OnboardingSetupScreen(
 
                 // 普通步骤的底色；完成页把它让给流光，随切页进度淡出而不是硬切
                 Box(
-                    Modifier.fillMaxSize().drawBehind {
-                        val a = if (finishIncoming) 1f - stepProgress.value else 1f
-                        if (a > 0.001f) drawRect(OobeBackgroundBrush, alpha = a)
-                    },
+                    Modifier.fillMaxSize()
+                        .then(if (signInVisible) Modifier.layerBackdrop(authButtonBackdrop) else Modifier)
+                        .drawBehind {
+                            val a = when {
+                                finishIncoming -> 1f - stepProgress.value
+                                finishOutgoing -> stepProgress.value
+                                else -> 1f
+                            }
+                            if (a > 0.001f) drawRect(OobeBackgroundBrush, alpha = a)
+                        },
                 )
 
                 // 光场和标志都留在采样层，完成页的玻璃按钮才能采到它们。
-                if (finishIncoming) {
+                if (showFinishBackdrop) {
                     val finishGlowState = remember {
                         HyperOSBackdropState().apply {
-                            // 完成页不要重播入场，直接停在欢迎页流光的稳定态。
+                            // 流光从稳定态开始，双环标志独立播放。
                             lightProgress = 1f
                             rippleProgress = 1f
                             rippleOpacity = 1f
@@ -427,12 +523,15 @@ internal fun OnboardingSetupScreen(
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .graphicsLayer { alpha = stepProgress.value },
+                            .graphicsLayer {
+                                alpha = if (finishIncoming) stepProgress.value else 1f - stepProgress.value
+                            },
                     ) {
                         HyperOSWelcomeBackdrop(
                             state = finishGlowState,
                             modifier = Modifier.fillMaxSize(),
-                            description = shown.desc(),
+                            description = FinishStep.desc?.invoke(),
+                            logoVisible = finishIncoming && !finishing,
                         )
                     }
                 }
@@ -444,32 +543,99 @@ internal fun OnboardingSetupScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        val from = fromStep
-                        if (from in steps.indices) {
-                            OobeStepPage(
-                                step = steps[from],
-                                state = state,
-                                backdrop = dropdownBackdrop,
-                                old = true,
-                                progress = { stepProgress.value },
-                                blurSupported = blurSupported,
-                                // 与当前页共用同一条开播时机（形变到 1/3 行程即可）
-                                playLottie = playLottie,
-                            )
+                        for (index in listOf(fromStep, shownStep)) {
+                            val page = steps.getOrNull(index) ?: continue
+                            if (page.kind == OobeKind.SignIn) continue
+                            key(page.kind) {
+                                OobeStepPage(
+                                    old = index == fromStep,
+                                    progress = {
+                                        if (flipButton != null && page.kind == OobeKind.Basic) {
+                                            if (index == fromStep) 0f else 1f
+                                        } else stepProgress.value
+                                    },
+                                    blurSupported = blurSupported,
+                                ) {
+                                    OobeStepContent(page, state, dropdownBackdrop, playLottie)
+                                }
+                            }
                         }
-                        OobeStepPage(
-                            step = shown,
-                            state = state,
-                            backdrop = dropdownBackdrop,
-                            old = false,
-                            progress = { stepProgress.value },
-                            blurSupported = blurSupported,
-                            playLottie = playLottie,
-                        )
                     }
 
                     // 给悬浮在底部的按钮留出高度，避免遮住内容
-                    Spacer(Modifier.height(50.dp + 38.dp))
+                    if (hasPrimaryButton) Spacer(Modifier.height(50.dp + 38.dp))
+                }
+
+                if (flipButton != null) {
+                    Box(Modifier.fillMaxSize().drawBehind {
+                        drawRect(Color.Black.copy(alpha = MORPH_BACKGROUND_DIM * flipProgress()))
+                    })
+                }
+
+                if (signInVisible && signIn != null) {
+                    OobeSignInFlipPage(button = flipButton, progress = flipProgress) {
+                        OobeStepPage(
+                            old = !signInIncoming,
+                            progress = {
+                                if (flipButton == null) stepProgress.value else if (signInIncoming) 1f else 0f
+                            },
+                            blurSupported = blurSupported,
+                        ) {
+                            val authContent = Modifier.graphicsLayer {
+                                alpha = authReveal.value
+                                val blurPx = (1f - alpha) * 80f
+                                renderEffect = if (blurSupported && blurPx > 0.5f) {
+                                    BlurEffect(null, blurPx, blurPx, TileMode.Decal)
+                                } else {
+                                    null
+                                }
+                            }
+                            StandardPage(
+                                step = SignInStep,
+                                playLottie = signInIncoming,
+                                modifier = Modifier
+                                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                                    .clipToBounds(),
+                                headingText = when {
+                                    !showRecovery -> SignInStep.title()
+                                    recovery?.challenge != null && !recovery.isComplete -> CampusStr.newPassword()
+                                    else -> CampusStr.passwordReset()
+                                },
+                                headingModifier = authContent,
+                            ) {
+                                Box(authContent.fillMaxWidth()) {
+                                    if (showRecovery && recovery != null) {
+                                        OnboardingRecoveryFields(recovery, authEnabled, ::submitRecovery)
+                                    } else {
+                                        OnboardingSignInFields(signIn, account, authEnabled, ::submitSignIn)
+                                    }
+                                }
+                                val primaryText = when {
+                                    showRecovery && recovery?.loading == true -> CommonStr.loading()
+                                    showRecovery && recovery?.challenge == null -> CampusStr.verifySms()
+                                    showRecovery -> CampusStr.confirm()
+                                    signIn.loading -> CommonStr.loading()
+                                    account != null -> OnboardingStr.next()
+                                    else -> CampusStr.login()
+                                }
+                                OnboardingAuthActions(
+                                    backdrop = authButtonBackdrop,
+                                    primaryText = primaryText,
+                                    primaryEnabled = if (showRecovery) canSubmitRecovery else canSubmitSignIn,
+                                    onPrimary = if (showRecovery) ::submitRecovery else ::submitSignIn,
+                                    secondaryText = when {
+                                        showRecovery -> CampusStr.backToSignIn()
+                                        account == null -> CampusStr.passwordReset()
+                                        else -> null
+                                    },
+                                    secondaryEnabled = authEnabled && !signIn.loading,
+                                    onSecondary = {
+                                        if (!signIn.loading) setRecoveryMode(!showRecovery)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -483,46 +649,46 @@ internal fun OnboardingSetupScreen(
                 OobeActionBar(
                     showBack = current.kind != OobeKind.Finish,
                     backdrop = dropdownBackdrop,
-                    onBack = {
-                        if (stepIndex == 0) onBack() else state.step = stepIndex - 1
+                    onBack = { goBack() },
+                )
+            }
+
+            if (hasPrimaryButton) {
+                OobePrimaryButton(
+                    text = if (current.kind == OobeKind.Finish) {
+                        OnboardingStr.start()
+                    } else {
+                        OnboardingStr.next()
+                    },
+                    backdrop = dropdownBackdrop,
+                    // 按钮随内容淡入，形变落定后才响应点击。
+                    enabled = settled && buttonVisible && !finishing && fromStep == -1 && stepIndex == shownStep,
+                    fillColor = if (current.kind == OobeKind.Finish) Color.White else null,
+                    textColor = if (current.kind == OobeKind.Finish) Color(0xFF000000) else null,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer {
+                            alpha = buttonAlpha
+                            translationY = (1f - buttonAlpha) * 10.dp.toPx()
+                        },
+                    surfaceModifier = when {
+                        flipButton != null -> Modifier.oobeSignInFlipButton(flipButton, setupSize, flipProgress)
+                        current.kind == OobeKind.Basic -> Modifier.onGloballyPositioned {
+                            basicButtonBounds = it.boundsInRoot().translate(-setupOrigin)
+                                .takeIf { bounds -> bounds.width > 0f && bounds.height > 0f }
+                        }
+                        else -> Modifier
+                    },
+                    onClick = {
+                        if (current.kind == OobeKind.Finish) {
+                            onFinishRequest()
+                        } else {
+                            state.step = (stepIndex + 1).coerceAtMost(lastStep)
+                        }
                     },
                 )
             }
 
-            OobePrimaryButton(
-                text = if (current.kind == OobeKind.Finish) {
-                    OnboardingStr.start()
-                } else {
-                    OnboardingStr.next()
-                },
-                backdrop = dropdownBackdrop,
-                // 按钮在形变途中就露出来了，但那时页面还没铺满、下层语言页也点得到，
-                // 所以要等落定才可点
-                enabled = settled && buttonVisible,
-                // 「开始使用」：白色填充 + 黑色文字
-                primary = true,
-                fillColor = if (current.kind == OobeKind.Finish) Color.White else null,
-                textColor = if (current.kind == OobeKind.Finish) Color(0xFF000000) else null,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    // 完成页等主界面加载完再轻微上浮淡入；其它页 alpha 早已是 1，
-                    // 跟着外层 contentAlpha 一起露脸
-                    .graphicsLayer {
-                        alpha = buttonAlpha
-                        translationY = (1f - buttonAlpha) * 10.dp.toPx()
-                    },
-                onClick = {
-                    if (current.kind == OobeKind.Finish) {
-                        onFinishRequest()
-                    } else {
-                        // 位置服务页：开关开着才弹系统权限，关着不打扰
-                        if (current.kind == OobeKind.Toggle && state.locationOn) {
-                            requestLocationPermission()
-                        }
-                        state.step = (stepIndex + 1).coerceAtMost(lastStep)
-                    }
-                },
-            )
         }
     }
 }
@@ -533,13 +699,10 @@ private const val FINISH_ANNOUNCE_DELAY_MILLIS = 420
 /** 切页中的一页：与平板端主 tab 转场同参数（旧页缩到 0.98、模糊升起、淡出）。 */
 @Composable
 private fun OobeStepPage(
-    step: OobeStep,
-    state: OobeSetupState,
-    backdrop: GlassBackdrop,
     old: Boolean,
     progress: () -> Float,
     blurSupported: Boolean,
-    playLottie: Boolean,
+    content: @Composable () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -562,7 +725,7 @@ private fun OobeStepPage(
                 }
             },
     ) {
-        OobeStepContent(step, state, backdrop, playLottie)
+        content()
     }
 }
 
@@ -581,23 +744,9 @@ private fun OobeStepContent(
             content = { BasicSettingsCard(state, backdrop) },
         )
 
-        OobeKind.Toggle -> StandardPage(
-            page,
-            playLottie = playLottie,
-            content = {
-                ToggleCard(
-                    label = page.toggle ?: page.title,
-                    checked = state.locationOn,
-                    onCheckedChange = { state.locationOn = it },
-                )
-            },
-        )
-
-        // 完成页内容随光场在玻璃采样层中绘制。
         OobeKind.Finish -> Unit
 
-        // 语言页是独立页面，不会走到这里
-        OobeKind.Language -> Unit
+        OobeKind.Language, OobeKind.SignIn -> Unit
     }
 }
 
@@ -733,6 +882,7 @@ private fun OobePrimaryButton(
     primary: Boolean = true,
     fillColor: Color? = null,
     textColor: Color? = null,
+    surfaceModifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     TextButton(
@@ -748,7 +898,8 @@ private fun OobePrimaryButton(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 28.dp)
-            .padding(bottom = 38.dp),
+            .padding(bottom = 38.dp)
+            .then(surfaceModifier),
     )
 }
 
@@ -757,17 +908,27 @@ private fun OobePrimaryButton(
 private fun StandardPage(
     step: OobeStep,
     playLottie: Boolean,
+    modifier: Modifier = Modifier,
+    headingText: String = step.title(),
+    headingModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // 与设置语言页对齐的起点留白；此 Column 在 safeDrawing 内，状态栏与顶栏高度已扣除，故为 62dp。
         Spacer(Modifier.height(62.dp))
         // 固定占位：Lottie 异步解析，解析完前什么都不画；让它自己撑开会让整页跳一下
         Box(Modifier.size(70.dp)) {
-            if (step.asset.isNotEmpty()) {
+            if (step.kind == OobeKind.SignIn) {
+                Image(
+                    painter = rememberOnboardingLineArt(Res.drawable.oobe_sign_in, playLottie),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+            } else if (step.asset.isNotEmpty()) {
                 // 页面露脸前不开播：形变浮层组合更早，从首帧播会在展开结束时停在末帧（常为空）。
                 HyperLottie(
                     asset = step.asset,
@@ -777,11 +938,15 @@ private fun StandardPage(
             }
         }
         Spacer(Modifier.height(10.dp))
+        if (step.kind == OobeKind.SignIn) {
+            OnboardingSignInMetadata()
+            Spacer(Modifier.height(18.dp))
+        }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 96.dp)
+                .heightIn(min = if (step.kind == OobeKind.SignIn) 62.dp else 96.dp)
                 .padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -789,7 +954,8 @@ private fun StandardPage(
                 CyclingHeading(step)
             } else {
                 Text(
-                    text = step.title(),
+                    text = headingText,
+                    modifier = headingModifier.semantics { heading() },
                     fontSize = 32.sp,
                     lineHeight = 42.sp,
                     fontWeight = FontWeight.Medium,
@@ -797,15 +963,17 @@ private fun StandardPage(
                     textAlign = TextAlign.Center,
                     color = Color(0xE6000000),
                 )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = step.desc(),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    textAlign = TextAlign.Center,
-                    color = SummaryColor,
-                )
+                step.desc?.let { desc ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = desc(),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        textAlign = TextAlign.Center,
+                        color = SummaryColor,
+                    )
+                }
             }
         }
 
@@ -865,14 +1033,16 @@ private fun CyclingHeading(step: OobeStep) {
             textAlign = TextAlign.Center,
             color = TitleColor,
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = step.desc.raw(showZh),
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            textAlign = TextAlign.Center,
-            color = SummaryColor,
-        )
+        step.desc?.let { desc ->
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = desc.raw(showZh),
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+                color = SummaryColor,
+            )
+        }
     }
 }
 
@@ -950,14 +1120,4 @@ private fun LanguageCardItem(
 internal fun selectLanguage(pref: LanguagePref) {
     AppLanguage.set(pref)
     LanguageStore.save(pref)
-}
-
-@Composable
-private fun ToggleCard(label: L10n, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        OobeRow(
-            label = label(),
-            trailing = { Switch(checked = checked, onCheckedChange = onCheckedChange) },
-        )
-    }
 }

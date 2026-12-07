@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,8 @@ import com.haooz.chedule.ui.components.LocalNestedHorizontalPagerBounds
 import com.haooz.chedule.ui.components.PagerPageIndicator
 import com.haooz.chedule.ui.components.WeatherAlertBadge
 import com.haooz.chedule.weather.WeatherAlert
+import com.haooz.chedule.weather.WeatherStore
+import com.haooz.chedule.weather.localHourMinute
 import com.haooz.chedule.ui.components.text.material.Text as Text
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.rememberWeatherVisible
@@ -95,6 +98,7 @@ import com.haooz.chedule.uishared.resources.icon_t_storm
 import com.haooz.chedule.ui.components.LocalSoftGlassSurface
 import com.haooz.softglass.shape.ContinuousCapsule
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -194,16 +198,16 @@ data class WeatherData(
     val weatherType: String = "",
     val sunset: String = "",
     val sunrise: String = "",
+    val utcOffsetSec: Int = 28_800,
     val notice: String = "",
     /** 当前最高级别的气象预警；无预警为 null。 */
     val alert: WeatherAlert? = null,
     val loaded: Boolean = false,
-    val needsLocation: Boolean = false,
     val apiError: Boolean = false
 ) {
     fun isNight(): Boolean {
         if (sunset.isBlank() || sunrise.isBlank()) return false
-        val now = nowLocalTime()
+        val now = parseTime(localHourMinute(Clock.System.now().epochSeconds, utcOffsetSec)) ?: return false
         val sunsetTime = parseTime(sunset.substringAfter("T")) ?: return false
         val sunriseTime = parseTime(sunrise.substringAfter("T")) ?: return false
         return now > sunsetTime || now < sunriseTime
@@ -769,10 +773,6 @@ private fun CoursePageContent(
 
 @Composable
 fun TodayAssistantCard(
-    /** 天气与定位状态：宿主用自己的平台能力算好后传入（Android=LocationManager，iOS=CoreLocation） */
-    weather: WeatherData,
-    hasLocationPermission: Boolean,
-    onRequestLocation: () -> Unit,
     courses: List<Course>,
     tomorrowCourses: List<Course> = emptyList(),
     sectionTimes: Map<Int, String>,
@@ -789,6 +789,13 @@ fun TodayAssistantCard(
     val courseStatus = rememberCourseStatus(courses, sectionTimes)
     // 「显示天气」关闭时天气行不渲染，卡片底部留白要跟顶部对齐
     val showWeather = rememberWeatherVisible()
+    val weather = if (showWeather) {
+        val snapshot by WeatherStore.snapshot.collectAsState()
+        val failed by WeatherStore.failed.collectAsState()
+        remember(snapshot, failed) { snapshot?.toCardData() ?: WeatherData(loaded = failed, apiError = failed) }
+    } else {
+        WeatherData()
+    }
     // 徽标、倒计时、进度条、柔光共用同一支强调色，避免多色打架
     val accent = NexioTheme.colorScheme.primary
     val density = LocalDensity.current
@@ -1027,27 +1034,6 @@ fun TodayAssistantCard(
                                     tint = NexioTheme.colorScheme.onSurfaceVariantSummary
                                 )
                             }
-                        } else if (weather.needsLocation) {
-                            Box(modifier = Modifier.padding(vertical = 4.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Image(
-                                        painter = painterResource(Res.drawable.ic_widget_location),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = if (hasLocationPermission) {
-                                            AssistantStr.locationFailedTapRetry()
-                                        } else {
-                                            AssistantStr.locationPermissionNeeded()
-                                        },
-                                        style = textStyles.body2,
-                                        color = NexioTheme.colorScheme.onSurfaceVariantActions,
-                                        modifier = Modifier.clickable { onRequestLocation() }
-                                    )
-                                }
-                            }
                         } else if (weather.apiError) {
                             Box(modifier = Modifier.padding(vertical = 4.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1061,7 +1047,9 @@ fun TodayAssistantCard(
                                         text = AssistantStr.weatherServiceTapRetry(),
                                         style = textStyles.body2,
                                         color = NexioTheme.colorScheme.onSurfaceVariantActions,
-                                        modifier = Modifier.clickable { onRequestLocation() }
+                                        modifier = Modifier.clickable {
+                                            pagerScope.launch { WeatherStore.requestRefresh() }
+                                        }
                                     )
                                 }
                             }

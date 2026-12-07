@@ -23,25 +23,15 @@ object OnboardingStr {
     val japanese = L("日本語", "日本語")
     val english = L("English", "English")
 
-    val campusSignIn = L("统一身份认证", "University single sign-on", "統一身分驗證", "統一身分認證", "大学の統合認証")
-    val skipSignIn = L("暂不登录", "Skip sign-in", "暫不登入", "暫不登入", "ログインせずに続ける")
-    val agreeTerms = L(
-        "我已阅读并同意%s",
-        "I have read and agree to the %s",
-        "我已閱讀並同意%s",
-        "我已閱讀並同意%s",
-        "%sを読み、同意しました",
+    val projectVersion = L(
+        "Ver: %s  License: AGPL-3.0",
+        "Ver: %s  License: AGPL-3.0",
+        ja = "Ver: %s  ライセンス: AGPL-3.0",
     )
-
-    // ---- 位置服务 ----
-    val locationTitle = L("位置服务", "Location services", "位置服務", "位置服務", "位置情報サービス")
-    val locationDesc = L("允许应用或网站使用设备当前的位置信息，提供基于位置的服务。", "Allow apps and websites to use your device's location for location-based services.", "允許應用程式或網站使用裝置目前的位置資訊，提供以位置為基礎的服務。", "允許應用程式或網站使用裝置目前的位置資訊，提供以位置為基礎的服務。", "アプリやウェブサイトが端末の現在地を使用し、位置情報に基づくサービスを提供することを許可します。")
-
+    val campusSignIn = L("统一身份认证", "University single sign-on", "統一身分驗證", "統一身分認證", "大学の統合認証")
     // ---- 基础设置 ----
     val basicTitle = L("基础设置", "Basic settings", "基礎設定", "基礎設定", "基本設定")
     val basicDesc = L("以下选项会作为应用的初始偏好，之后随时可以在设置里修改。", "The following options are your initial preferences. You can change them anytime in Settings.", "以下選項會作為應用程式的初始偏好，之後隨時可以在設定裡修改。", "以下選項會作為應用程式的初始偏好，之後隨時可以在設定裡修改。", "以下の項目はアプリの初期設定として使用されます。設定からいつでも変更できます。")
-
-    val locationSwitch = L("使用位置信息", "Use location", "使用位置資訊", "使用位置資訊", "位置情報を使用する")
 
     // ---- 完成页 ----
     val finishDesc = L("设置已完成，开始安排你的课程吧。", "You're all set. Start planning your classes.", "設定已完成，開始安排你的課程吧。", "設定已完成，開始安排你的課程吧。", "設定が完了しました。授業の計画を始めましょう。")

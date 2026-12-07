@@ -1,8 +1,6 @@
 package com.haooz.chedule.ui.navigation
 
 import com.haooz.chedule.ui.utils.AndroidCampusRoute
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -18,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.haooz.chedule.calendar.rememberCalendarSyncAction
 import com.haooz.chedule.data.platform.showToast
@@ -32,7 +29,6 @@ import com.haooz.chedule.ui.activities.MainActivity
 import com.haooz.chedule.ui.activities.ScheduleDataManageMode
 import com.haooz.chedule.ui.activities.decodeWallpaperSampled
 import com.haooz.chedule.ui.screens.AndroidSettingsPane
-import com.haooz.chedule.ui.screens.invalidateWeatherCache
 import com.haooz.chedule.ui.utils.AndroidBackupFileController
 import com.haooz.chedule.ui.utils.AndroidReminderController
 import com.haooz.chedule.ui.utils.AndroidScheduleFileController
@@ -82,15 +78,6 @@ fun AppRouteContent(
             val activity = LocalActivity.current
             PreferenceSettingsRoute(
                 router = router,
-                hasLocationPermission = {
-                    ContextCompat.checkSelfPermission(
-                        context, Manifest.permission.ACCESS_FINE_LOCATION
-                    ) == PackageManager.PERMISSION_GRANTED ||
-                        ContextCompat.checkSelfPermission(
-                            context, Manifest.permission.ACCESS_COARSE_LOCATION
-                        ) == PackageManager.PERMISSION_GRANTED
-                },
-                onInvalidateWeatherCache = { invalidateWeatherCache() },
                 onSetTaskExcludedFromRecents = { hidden ->
                     MainActivity.setTaskExcludedFromRecents(context, hidden)
                 },

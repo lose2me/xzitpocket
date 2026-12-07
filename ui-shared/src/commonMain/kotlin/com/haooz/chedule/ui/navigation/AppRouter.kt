@@ -89,6 +89,12 @@ class AppRouter {
         return true
     }
 
+    /** 丢弃上一个登录会话的子页，不播放退出转场。 */
+    fun clear() {
+        stack.clear()
+        lastPopped = null
+    }
+
     internal fun stackIds(): List<String> = stack.map { it.id }
 }
 

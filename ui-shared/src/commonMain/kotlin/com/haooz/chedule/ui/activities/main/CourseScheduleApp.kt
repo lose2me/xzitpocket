@@ -55,6 +55,7 @@ import com.haooz.chedule.data.repo.CourseRepository
 import com.haooz.chedule.data.util.nowLocalTime
 import com.haooz.chedule.i18n.AppLanguage
 import com.haooz.chedule.i18n.LanguageStore
+import com.haooz.chedule.data.platform.CampusAccount
 import com.haooz.chedule.ui.activities.oobe.OnboardingFlow
 import com.haooz.chedule.ui.activities.today.TodayAssistantCardData
 import com.haooz.chedule.ui.components.SharedFileIntent
@@ -122,7 +123,6 @@ internal const val CUSTOMIZE_ENTRY_DELAY_MS = 320L
 @Suppress("RememberReturnType")
 @Composable
 fun CourseScheduleApp(
-    privacyConsented: Boolean = true,
     resumeCount: Int = 0,
     isInFreeformWindow: Boolean = false,
     onSystemBarsChanged: (statusDark: Boolean, navDark: Boolean) -> Unit = { _, _ -> },
@@ -141,17 +141,24 @@ fun CourseScheduleApp(
     // 语言偏好只在根组合恢复一次，AppLanguage.set 自己落盘
     remember { AppLanguage.init(LanguageStore.load()) }
 
-    // 未同意隐私政策则走引导；宿主翻转该参数可触发全员重新同意。
-    var showOnboarding by remember { mutableStateOf(!privacyConsented) }
-    LaunchedEffect(privacyConsented) {
-        if (!privacyConsented) showOnboarding = true
-    }
-    // 引导末页之前不组合主内容；首帧画完才让「开始使用」出现
-    var mainContentReady by remember { mutableStateOf(!showOnboarding) }
-    var mainContentLoaded by remember { mutableStateOf(!showOnboarding) }
-    // 退场：主界面 1.36→1 弹出 + 延迟淡入；裁切跟真实动画走
+    val account by CampusAccount.credentials.collectAsState()
+    val signedIn = account != null
+    var onboardingComplete by remember { mutableStateOf(signedIn) }
+    val showOnboarding = !signedIn || !onboardingComplete
+    // 引导末页之前不组合主内容；首帧画完才让「开始使用」出现。
+    var mainContentReady by remember { mutableStateOf(signedIn) }
+    var mainContentLoaded by remember { mutableStateOf(signedIn) }
     var onboardingFinishing by remember { mutableStateOf(false) }
     var mainEnterClipActive by remember { mutableStateOf(false) }
+    LaunchedEffect(signedIn) {
+        if (!signedIn) {
+            onboardingComplete = false
+            mainContentReady = false
+            mainContentLoaded = false
+            onboardingFinishing = false
+            mainEnterClipActive = false
+        }
+    }
     val mainEnterScale by animateFloatAsState(
         targetValue = if (onboardingFinishing || !showOnboarding) 1f else 1.36f,
         animationSpec = tween(
@@ -211,7 +218,6 @@ fun CourseScheduleApp(
 
     // ── 1. 宿主参数（普通字段，重组期直接覆盖）───────────────────────────────
     with(state) {
-        this.privacyConsented = privacyConsented
         this.resumeCount = resumeCount
         this.isInFreeformWindow = isInFreeformWindow
         this.onSystemBarsChanged = onSystemBarsChanged
@@ -339,8 +345,8 @@ fun CourseScheduleApp(
 
         val calendarScheduleId by scheduleViewModel.currentScheduleName.collectAsState()
         val autoCalendarSync by CampusSchoolCalendar.autoSyncChanges.collectAsState()
-        LaunchedEffect(resumeCount, calendarScheduleId, autoCalendarSync, privacyConsented, showOnboarding) {
-            if (!privacyConsented || showOnboarding || calendarScheduleId.isBlank()) return@LaunchedEffect
+        LaunchedEffect(resumeCount, calendarScheduleId, autoCalendarSync, showOnboarding) {
+            if (showOnboarding || calendarScheduleId.isBlank()) return@LaunchedEffect
             val changed = withContext(ioDispatcher) { CampusSchoolCalendar.sync(calendarScheduleId) }
             if (changed) onHolidayDataChanged()
         }
@@ -824,7 +830,7 @@ fun CourseScheduleApp(
                 enabled = !materialNone,
             )
 
-            if (mainContentReady) {
+            if (signedIn && mainContentReady) {
                 // 引导退场时主界面 1.36→1，弹出中按屏幕圆角裁切
                 val enterClipShape = remember(screenCornerRadius, densityProvider) {
                     if (screenCornerRadius.maxRadius > 0f) {
@@ -868,13 +874,13 @@ fun CourseScheduleApp(
                 }
             }
 
-            // 首启引导盖在最上层，隐私同意在其中完成。
+            // 统一身份认证成功后，仍播完引导退场再露出主界面。
             if (showOnboarding) {
                 OnboardingFlow(
-                    onFinish = { showOnboarding = false },
+                    onFinish = { onboardingComplete = CampusAccount.credentials.value != null },
                     onFinishStart = { onboardingFinishing = true },
                     onReachedFinishPage = { mainContentReady = true },
-                    mainContentLoaded = mainContentLoaded,
+                    mainContentLoaded = signedIn && mainContentLoaded,
                 )
             }
         }

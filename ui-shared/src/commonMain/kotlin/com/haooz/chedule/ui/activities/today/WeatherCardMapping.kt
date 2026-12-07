@@ -6,9 +6,8 @@ import kotlin.math.roundToInt
 
 /**
  * 融合快照 → 卡片所需字段的映射：卡片只认一行（图标 + 温度 + 现象 + 补充），转换放这里使其不感知多源融合。
- * 公开可见：`:androidApp` / iOS 宿主各自装配 `rememberWeather` 都要用。
  */
-fun WeatherSnapshot.toCardData(): WeatherData {
+internal fun WeatherSnapshot.toCardData(): WeatherData {
     val today = daily.firstOrNull()
     val temp = now.tempC
     if (temp == null && now.text.isBlank()) {
@@ -19,6 +18,7 @@ fun WeatherSnapshot.toCardData(): WeatherData {
         weatherType = now.text,
         sunset = today?.sunset.orEmpty(),
         sunrise = today?.sunrise.orEmpty(),
+        utcOffsetSec = utcOffsetSec,
         notice = shortNotice(this),
         alert = alerts.firstOrNull(),
         loaded = true,

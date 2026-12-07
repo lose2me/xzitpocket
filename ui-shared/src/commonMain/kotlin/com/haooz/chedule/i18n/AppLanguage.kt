@@ -34,7 +34,7 @@ enum class LanguagePref {
 /** 解析后的应用语言。 */
 enum class AppLang { ZH, ZH_TW, ZH_HK, JA, EN }
 
-/** 系统区域：用于字标文案与语言页默认选中，区分简中/台/港/日/其它。 */
+/** 系统区域：用于解析跟随系统的语言和字标，区分简中/台/港/日/其它。 */
 enum class SystemRegion { ZH_CN, ZH_TW, ZH_HK, JA, OTHER }
 
 /** 按系统 locale 判定区域：优先看文字系统，再看地区。 */
@@ -93,16 +93,6 @@ object AppLanguage {
             LanguagePref.ZH_HK -> SystemRegion.ZH_HK
             LanguagePref.JA -> SystemRegion.JA
             LanguagePref.EN -> SystemRegion.OTHER
-        }
-
-    /** 系统区域对应的语言偏好，供语言页默认选中。 */
-    val systemPref: LanguagePref
-        get() = when (systemRegion()) {
-            SystemRegion.ZH_CN -> LanguagePref.ZH
-            SystemRegion.ZH_TW -> LanguagePref.ZH_TW
-            SystemRegion.ZH_HK -> LanguagePref.ZH_HK
-            SystemRegion.JA -> LanguagePref.JA
-            SystemRegion.OTHER -> LanguagePref.EN
         }
 
     /** 启动时恢复持久化的偏好；未初始化前按「跟随系统」。 */

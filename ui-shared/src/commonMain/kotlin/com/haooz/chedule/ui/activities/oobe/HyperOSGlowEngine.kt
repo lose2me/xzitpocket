@@ -13,10 +13,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import com.haooz.chedule.uishared.resources.Res
+import com.haooz.chedule.uishared.resources.xzit_welcome_wordmark_mask
+import com.haooz.chedule.uishared.resources.xzit_welcome_wordmark_udf
+import com.haooz.softglass.platform.isRenderEffectSupported
+import org.jetbrains.compose.resources.imageResource
 import top.yukonga.miuix.kmp.shader.RuntimeShader
 import top.yukonga.miuix.kmp.shader.asComposeShader
 import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
@@ -52,7 +63,16 @@ internal fun HyperOSWelcomeBackdropSkia(
         return
     }
 
-    val engine = remember { HyperOSGlowEngineSkia() }
+    val logoImage = imageResource(Res.drawable.xzit_welcome_wordmark_mask)
+    val udfImage = imageResource(Res.drawable.xzit_welcome_wordmark_udf)
+    val density = LocalDensity.current
+    val engine = remember(logoImage, udfImage, density.density) {
+        HyperOSGlowEngineSkia(
+            logoBitmap = logoImage,
+            udfBitmap = udfImage,
+            density = density.density,
+        )
+    }
 
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(engine, active) {
@@ -69,6 +89,24 @@ internal fun HyperOSWelcomeBackdropSkia(
                 engine.drawField(this, size.width.roundToInt(), size.height.roundToInt(), state)
             }
         }
+        // 字标单独一层，模糊只作用于该层，不糊背景。
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val radius = state.logoBlur
+                    renderEffect = if (radius > 0.1f && isRenderEffectSupported()) {
+                        BlurEffect(null, radius, radius, TileMode.Clamp)
+                    } else {
+                        null
+                    }
+                },
+        ) {
+            if (active) {
+                tick
+                engine.drawLogo(this, size.width.roundToInt(), size.height.roundToInt(), state)
+            }
+        }
     }
 }
 
@@ -78,7 +116,11 @@ internal fun HyperOSWelcomeBackdropSkia(
 
 private const val LOW_RES_SCALE = 0.3f
 
-internal class HyperOSGlowEngineSkia {
+internal class HyperOSGlowEngineSkia(
+    private val logoBitmap: ImageBitmap,
+    private val udfBitmap: ImageBitmap,
+    private val density: Float,
+) {
     // ---------- 物理状态（IntelliLightPainter.Physics） ----------
     private val springFlame = SpringSkia()
     private val springOn = SpringSkia()
@@ -135,7 +177,10 @@ internal class HyperOSGlowEngineSkia {
     private val intelliShader = RuntimeShader(INTELLI_SHADER)
     private val glowShader = RuntimeShader(GLOW_SHADER)
     private val postShader = RuntimeShader(POST_SHADER)
+    private val logoShader = RuntimeShader(HYPER_OS_WORDMARK_SHADER)
 
+    private val logoTextureShader = ImageShader(logoBitmap, TileMode.Clamp, TileMode.Clamp)
+    private val udfTextureShader = ImageShader(udfBitmap, TileMode.Clamp, TileMode.Clamp)
 
     // ---------- 网格（AdmissionAnimator 的双三次曲面） ----------
     private var meshAnimTime = 0f
@@ -150,6 +195,10 @@ internal class HyperOSGlowEngineSkia {
         initPhysics()
         updatePhysics(70f)
         updateFragData()
+        // 静态纹理与常量 uniform 只绑一次。
+        logoShader.setInputShader("uMainLogo", logoTextureShader)
+        logoShader.setInputShader("uMainLogoUdf", udfTextureShader)
+        logoShader.setFloatUniform("uMainLogoInsetElevation", 0.83f)
     }
 
     /**
@@ -205,6 +254,15 @@ internal class HyperOSGlowEngineSkia {
         relinkShaders()
 
         scope.drawRect(ShaderBrush(postShader.asComposeShader()))
+    }
+
+    /** 第二遍：字标单独一层，模糊由外层 graphicsLayer 的 RenderEffect 提供。 */
+    fun drawLogo(scope: DrawScope, width: Int, height: Int, state: HyperOSBackdropState) {
+        if (width <= 0 || height <= 0 || state.logoOpacity <= 0.001f) return
+        updateLogoUniforms(width, height, state)
+        // Skiko 的 asComposeShader() 是 uniform 快照，字标层绑定本帧的光场。
+        logoShader.setInputShader("uBackground", glowShader.asComposeShader())
+        scope.drawRect(ShaderBrush(logoShader.asComposeShader()))
     }
 
     private fun ensureTargets(width: Int, height: Int) {
@@ -327,6 +385,25 @@ internal class HyperOSGlowEngineSkia {
         postShader.setFloatUniform("uCausticOffset", diameter * 0.3f, diameter * 0.3f)
         postShader.setFloatUniform("uCausticScale", 1f)
         postShader.setFloatUniform("uCausticOpacity", 1f)
+    }
+
+    private fun updateLogoUniforms(width: Int, height: Int, state: HyperOSBackdropState) {
+        val logoWidthRatio = welcomeWordmarkWidthDp(width / density) * density / width
+        logoShader.setFloatUniform("uResolution", width.toFloat(), height.toFloat())
+        logoShader.setFloatUniform("uBgResolution", width.toFloat(), height.toFloat())
+        logoShader.setFloatUniform(
+            "uMainLogoResolution",
+            logoBitmap.width.toFloat(),
+            logoBitmap.height.toFloat(),
+        )
+        logoShader.setFloatUniform("uLogoWidthRatio", logoWidthRatio)
+        logoShader.setFloatUniform("uLogoCenterRatio", WELCOME_WORDMARK_CENTER_RATIO)
+        logoShader.setFloatUniform("uMainLogoOpacity", state.logoOpacity)
+        logoShader.setFloatUniform("uMainLogoScale", state.logoScale)
+        logoShader.setFloatUniform("uMainLogoY", state.logoYRef)
+        logoShader.setFloatUniform("uRippleMaskProgress", state.rippleProgress)
+        logoShader.setFloatUniform("uRippleMaskOpacity", state.rippleOpacity)
+        logoShader.setFloatUniform("uRippleMaskCenter", width * 0.5f, height * state.waveCenterY)
     }
 
     // =================================================================================
@@ -1049,7 +1126,7 @@ half4 main(float2 fragCoord) {
     half rippleMask = calculateRippleMask(xy, uRippleMaskCenter, fieldRes,
         half(uRippleMaskProgress), half(uRippleMaskOpacity));
 
-    color = mix(half4(0.0, 0.0, 0.0, 1.0), color, rippleMask);
+    color *= rippleMask;
 
     half wave = calculateRippleWave(xy, uWaveCenter, fieldRes, half(uWaveProgress), half(uWaveOpacity));
     color = blendScreen(half4(half3(wave), wave), color);
@@ -1083,7 +1160,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-private const val LOGO_SHADER = """
+internal const val HYPER_OS_WORDMARK_SHADER = """
 uniform shader uBackground;
 uniform shader uMainLogo;
 uniform shader uMainLogoUdf;
@@ -1362,5 +1439,5 @@ internal val HYPER_OS_SHADER_SOURCES = listOf(
     GLOW_SHADER,
     WARP_SHADER,
     POST_SHADER,
-    LOGO_SHADER,
+    HYPER_OS_WORDMARK_SHADER,
 )

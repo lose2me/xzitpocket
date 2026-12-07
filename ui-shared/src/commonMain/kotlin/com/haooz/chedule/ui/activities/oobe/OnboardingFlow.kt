@@ -209,7 +209,7 @@ private fun OnboardingFlowContent(
         }
     }
 
-    // 设置页自己的状态（协议 / 基础设置 / 位置 / 完成）
+    // 设置页自己的状态（基础设置 / 统一身份认证 / 完成）
     val setupState = remember { OobeSetupState() }
 
     // 收尾：缩放走弹簧曲线缩到 0.8，淡出走 SinOut，另叠一层模糊
@@ -403,6 +403,7 @@ private fun OnboardingFlowContent(
                             settled = settled,
                             playLottie = lottieReady,
                             mainContentLoaded = mainContentLoaded,
+                            finishing = finishing,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }

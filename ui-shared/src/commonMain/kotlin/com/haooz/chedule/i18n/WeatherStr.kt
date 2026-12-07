@@ -169,10 +169,4 @@ object WeatherStr {
     val allDaysTitle = L("每日详情", "Daily details", "每日詳情", "每日詳情", "毎日の詳細")
 
     fun monthDay(month: Int, day: Int): String = L("%d月%d日", "%d/%d", "%d月%d日", "%d月%d日", "%d月%d日")(month, day)
-
-    // ── 设置页：数据源选项 ──
-    val sourceFusion = L("多源融合（推荐）", "Multi-source blend (recommended)", "多源融合（推薦）", "多源融合（推薦）", "複数ソースの統合（おすすめ）")
-    val sourceXiaomi = L("小米天气", "Xiaomi Weather", "小米天氣", "小米天氣", "Xiaomi 天気")
-    val sourceWeatherCn = L("中国天气网", "Weather.com.cn", "中國天氣網", "中國天氣網", "中国天気網")
-    val sourceOpenMeteo = L("Open-Meteo", "Open-Meteo", "Open-Meteo", "Open-Meteo", "Open-Meteo")
 }

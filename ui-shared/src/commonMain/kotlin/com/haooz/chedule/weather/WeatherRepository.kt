@@ -2,6 +2,7 @@ package com.haooz.chedule.weather
 
 import com.haooz.chedule.data.platform.ioDispatcher
 import com.haooz.chedule.data.storage.AppStorage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,62 +13,39 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
+// 徐州工程学院中心校区，OpenStreetMap way 450524286（WGS84）。
+private val CampusWeatherPlace = WeatherPlace(latitude = 34.19514, longitude = 117.29657)
+
 /**
  * 天气编排：并发拉多源 → 融合 → 缓存。
  *
- * 三个源各自独立失败；全挂才返回 null（调用方据此显示「获取失败」）。
+ * 任一来源返回数据即可生成快照。
  */
-object WeatherRepository {
+private object WeatherRepository {
 
-    /** 数据源策略。免配置三家；和风/彩云需要用户自己申请 key，本项目不接。 */
-    enum class Source(val key: String) {
-        /** 三家并发取共识（默认）。 */
-        FUSION("fusion"),
-
-        /** 只用小米：最快，字段最全，但只有国内准。 */
-        XIAOMI("xiaomi"),
-
-        /** 只用 Open-Meteo：全球可用，纯数值预报。 */
-        OPEN_METEO("openmeteo"),
-
-        /** 只用中国天气网：官方口径，但没有逐小时。 */
-        WEATHERCN("weathercn");
-
-        companion object {
-            fun from(raw: String?): Source = entries.firstOrNull { it.key == raw } ?: FUSION
-        }
-    }
-
-    suspend fun load(place: WeatherPlace, source: Source): WeatherSnapshot? = coroutineScope {
+    suspend fun load(): WeatherSnapshot? = coroutineScope {
+        val place = CampusWeatherPlace
         val nowMs = Clock.System.now().toEpochMilliseconds()
         val nowEpochSec = nowMs / 1000
 
-        // 区县码只有小米能反查（它按经纬度给回 weathercn:101010100），
-        // 所以「中国天气网」这一路天然依赖它 —— 单飞模式下也照样先查一次。
-        val needsArea = source == Source.FUSION || source == Source.WEATHERCN || source == Source.XIAOMI
-        val locatedDeferred = if (needsArea) async { runCatching { XiaomiWeather.locate(place) }.getOrNull() } else null
-
-        val omDeferred = if (source == Source.FUSION || source == Source.OPEN_METEO) {
-            async { runCatching { OpenMeteoWeather.fetch(place, nowEpochSec) }.getOrNull() }
-        } else null
-
-        val located = locatedDeferred?.await()
-        val areaId = located?.areaId
-
-        val xiaomiDeferred = if ((source == Source.FUSION || source == Source.XIAOMI) && located != null) {
-            async { runCatching { XiaomiWeather.fetch(place, located) }.getOrNull() }
-        } else null
-        val wcnDeferred = if ((source == Source.FUSION || source == Source.WEATHERCN) && areaId != null) {
+        val openMeteo = async {
+            runCatching { OpenMeteoWeather.fetch(place, nowEpochSec) }.getOrNull()
+        }
+        // 小米天气与中国天气网按区县码查询。Open-Meteo 直接使用校区经纬度。
+        val located = runCatching { XiaomiWeather.locate(place) }.getOrNull()
+        val xiaomi = located?.let { city ->
+            async { runCatching { XiaomiWeather.fetch(place, city) }.getOrNull() }
+        }
+        val weatherCn = located?.areaId?.let { areaId ->
             async { runCatching { WeatherCnWeather.fetch(areaId) }.getOrNull() }
-        } else null
+        }
 
         val collected = listOfNotNull(
-            xiaomiDeferred?.await(),
-            omDeferred?.await(),
-            wcnDeferred?.await(),
+            xiaomi?.await(),
+            openMeteo.await(),
+            weatherCn?.await(),
         ).map { if (it.utcOffsetSec == null) it.copy(utcOffsetSec = 28_800) else it }
 
-        if (collected.isEmpty()) return@coroutineScope null
         WeatherFusion.merge(place, collected, nowEpochSec, nowMs)
     }
 }
@@ -97,6 +75,8 @@ object WeatherStore {
     private const val KEY_LOADED_AT = "weather_cache_at"
     private const val KEY_PLACE = "weather_cache_place"
     private const val KEY_SOURCE = "weather_cache_source"
+    private const val KEY_LEGACY_SOURCE_PREFERENCE = "weather_source"
+    private const val FUSION_CACHE_SOURCE = "fusion"
 
     private val _snapshot = MutableStateFlow<WeatherSnapshot?>(null)
     val snapshot: StateFlow<WeatherSnapshot?> = _snapshot.asStateFlow()
@@ -107,13 +87,8 @@ object WeatherStore {
     private val _failed = MutableStateFlow(false)
     val failed: StateFlow<Boolean> = _failed.asStateFlow()
 
-    /** 刷新信号：无定位时置零 + 自增，让常驻的今日页卡片重新定位。 */
-    private val _refreshToken = MutableStateFlow(0)
-    val refreshToken: StateFlow<Int> = _refreshToken.asStateFlow()
-
     private val mutex = Mutex()
-    private var place: WeatherPlace? = null
-    private var source: WeatherRepository.Source = WeatherRepository.Source.FUSION
+    private val campusCacheKey = "${CampusWeatherPlace.latitude},${CampusWeatherPlace.longitude}"
 
     /** 快照的「出生时刻」（最近一次成功联网）。 */
     private var loadedAtMs = 0L
@@ -128,18 +103,6 @@ object WeatherStore {
     init {
         // 对象第一次被引用时就还原：卡片要立刻有数据
         runCatching { ensureRestored() }
-    }
-
-    /** 设置页改源 / 手动刷新时置零，下次进来重拉（落盘缓存一并作废）。 */
-    fun invalidate() {
-        loadedAtMs = 0L
-        lastAttemptAtMs = 0L
-        lastAttemptOk = true
-        _snapshot.value = null
-        _failed.value = false
-        clearPersisted()
-        // 宿主的前台循环以它当 key：不 +1 的话循环还在睡，作废后要等下一次 tick 才动
-        _refreshToken.value += 1
     }
 
     /**
@@ -158,47 +121,16 @@ object WeatherStore {
         return (anchor + CACHE_TTL_MS - now).coerceIn(MIN_TICK_MS, CACHE_TTL_MS)
     }
 
-    /**
-     * 详情页「重试」用：拿上次的定位强制重拉。
-     *
-     * 无定位时只发刷新信号并返回 null，由今日页卡片补上平台定位。
-     */
-    suspend fun requestRefresh(): WeatherSnapshot? {
-        ensureRestored()
-        val current = place
-        if (current == null) {
-            _refreshToken.value += 1
-            return null
-        }
-        return ensureLoaded(current, source, force = true)
-    }
+    suspend fun requestRefresh(): WeatherSnapshot? = ensureLoaded(force = true)
 
-    /** 卡片/页面拿到定位后调用；同一次定位在缓存有效期内不重复请求。 */
-    suspend fun ensureLoaded(
-        place: WeatherPlace,
-        source: WeatherRepository.Source = this.source,
-        force: Boolean = false,
-    ): WeatherSnapshot? {
+    internal suspend fun ensureLoaded(force: Boolean = false): WeatherSnapshot? {
         ensureRestored()
-        val cached = _snapshot.value
-        if (!force && cached != null && isSamePlace(this.place, place) &&
-            source == this.source && isFresh()
-        ) {
-            return cached
-        }
         return mutex.withLock {
-            // 双检：并发进来的第二个调用直接拿第一次的结果
-            val again = _snapshot.value
-            if (!force && again != null && isSamePlace(this.place, place) &&
-                source == this.source && isFresh()
-            ) {
-                return@withLock again
-            }
-            this.place = place
-            this.source = source
+            val cached = _snapshot.value
+            if (!force && cached != null && isFresh()) return@withLock cached
             _loading.value = true
             try {
-                val result = WeatherRepository.load(place, source)
+                val result = withContext(ioDispatcher) { WeatherRepository.load() }
                 lastAttemptAtMs = Clock.System.now().toEpochMilliseconds()
                 lastAttemptOk = result != null
                 if (result != null) {
@@ -206,12 +138,14 @@ object WeatherStore {
                     _failed.value = false
                     loadedAtMs = lastAttemptAtMs
                     // 落盘切到 IO，避免主线程 KV 事务在动画中掉帧。
-                    withContext(ioDispatcher) { persist(result, place, source) }
+                    withContext(ioDispatcher) { persist(result) }
                 } else {
                     // 拉不到就留着旧快照：过期归过期，总比空一块强（下一轮会重试）
                     _failed.value = true
                 }
                 result
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 lastAttemptAtMs = Clock.System.now().toEpochMilliseconds()
                 lastAttemptOk = false
@@ -229,13 +163,6 @@ object WeatherStore {
         return Clock.System.now().toEpochMilliseconds() - at < CACHE_TTL_MS
     }
 
-    private fun isSamePlace(a: WeatherPlace?, b: WeatherPlace): Boolean {
-        if (a == null) return false
-        // 约 5km 以内视为同一地点：定位漂移不该触发联网
-        return kotlin.math.abs(a.latitude - b.latitude) < 0.05 &&
-            kotlin.math.abs(a.longitude - b.longitude) < 0.05
-    }
-
     // ── 落盘 ────────────────────────────────────────────────────────────
 
     private fun ensureRestored() {
@@ -245,11 +172,23 @@ object WeatherStore {
         restored = true
         runCatching {
             val prefs = AppStorage.store(PREFS)
+            if (prefs.contains("last_lnglat") || prefs.contains("last_location_name") ||
+                prefs.contains(KEY_LEGACY_SOURCE_PREFERENCE)
+            ) {
+                prefs.edit {
+                    remove("last_lnglat")
+                    remove("last_location_name")
+                    remove(KEY_LEGACY_SOURCE_PREFERENCE)
+                }
+            }
             val raw = prefs.getString(KEY_SNAPSHOT, "")
             val at = prefs.getLong(KEY_LOADED_AT, 0L)
             if (raw.isEmpty() || at <= 0L) return@runCatching
             val now = Clock.System.now().toEpochMilliseconds()
-            if (now - at > CACHE_MAX_AGE_MS) {
+            if (prefs.getString(KEY_PLACE, "") != campusCacheKey ||
+                prefs.getString(KEY_SOURCE, "") != FUSION_CACHE_SOURCE ||
+                now - at > CACHE_MAX_AGE_MS
+            ) {
                 clearPersisted()
                 return@runCatching
             }
@@ -258,28 +197,18 @@ object WeatherStore {
             loadedAtMs = at
             lastAttemptAtMs = at
             lastAttemptOk = true
-            source = WeatherRepository.Source.from(prefs.getString(KEY_SOURCE, ""))
-            prefs.getString(KEY_PLACE, "").split(',').let { parts ->
-                val lat = parts.getOrNull(0)?.toDoubleOrNull()
-                val lng = parts.getOrNull(1)?.toDoubleOrNull()
-                if (lat != null && lng != null) place = WeatherPlace(latitude = lat, longitude = lng)
-            }
         }
     }
 
-    private fun persist(
-        snapshot: WeatherSnapshot,
-        place: WeatherPlace,
-        source: WeatherRepository.Source,
-    ) {
+    private fun persist(snapshot: WeatherSnapshot) {
         if (!AppStorage.isReady) return
         runCatching {
             val raw = encodeWeatherSnapshot(snapshot)
             AppStorage.store(PREFS).edit {
                 putString(KEY_SNAPSHOT, raw)
                 putLong(KEY_LOADED_AT, loadedAtMs)
-                putString(KEY_PLACE, "${place.latitude},${place.longitude}")
-                putString(KEY_SOURCE, source.key)
+                putString(KEY_PLACE, campusCacheKey)
+                putString(KEY_SOURCE, FUSION_CACHE_SOURCE)
             }
         }
     }

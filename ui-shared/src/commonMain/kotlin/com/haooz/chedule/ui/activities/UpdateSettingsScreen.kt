@@ -103,6 +103,7 @@ import com.haooz.chedule.i18n.AboutStr
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.ui.components.DocumentPageScaffold
+import com.haooz.chedule.ui.components.animateBrandIconOnEntry
 import com.haooz.chedule.ui.components.pageTopExtra
 import com.haooz.chedule.ui.components.text.material.Text
 import com.haooz.chedule.ui.glass.ScheduleSoftGlassStyle
@@ -1376,7 +1377,7 @@ private fun HeroCardFront(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            HeroMonogram()
+            HeroMonogram(modifier = if (animateIn) Modifier.animateBrandIconOnEntry() else Modifier)
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1495,7 +1496,7 @@ private fun AnimatedHeroVersion(heroNumber: String, color: Color, animateIn: Boo
  * 加一圈极细描边，避免浅色模式下图标和卡片底色糊在一起。
  */
 @Composable
-private fun HeroMonogram() {
+private fun HeroMonogram(modifier: Modifier = Modifier) {
     val shape = remember { ContinuousRoundedRectangle(11.dp) }
     val isDark = isAppDarkTheme()
     val outline = if (isDark) {
@@ -1504,7 +1505,7 @@ private fun HeroMonogram() {
         NexioTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(38.dp)
             .clip(shape)
             .border(width = 0.8.dp, color = outline, shape = shape),

@@ -309,13 +309,6 @@ internal fun settingsSearchIndex(): List<SettingsSearchEntry> = buildList {
             summary = PreferenceStr.hideFromRecentsSummary(), section = appSettingsSection,
         )
     )
-    val dataSourceSection = PreferenceStr.dataSources()
-    add(
-        entry(
-            personalization, PreferenceStr.weatherDataSource(), AppRoute.PreferenceSettings,
-            section = dataSourceSection,
-        )
-    )
 
     // ── 导入导出 ──
     val importExport = SettingsSearchGroup.ImportExport

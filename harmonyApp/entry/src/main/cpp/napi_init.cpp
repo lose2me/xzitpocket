@@ -461,57 +461,7 @@ static napi_value NapiSetNotificationEnabled(napi_env env, napi_callback_info in
     return nullptr;
 }
 
-static napi_ref g_weatherLocationRef = nullptr;
-
-extern "C" void XzitOnWeatherLocationHostReady(bool (*request)(int32_t, bool));
-extern "C" void XzitOnWeatherLocationResult(int32_t id, bool granted, bool hasFix, double latitude, double longitude);
 extern "C" void XzitSetWeatherForeground(bool foreground);
-
-static bool HostWeatherLocation(int32_t id, bool prompt) {
-    if (g_env == nullptr || g_weatherLocationRef == nullptr) return false;
-    napi_value callback = nullptr;
-    if (napi_get_reference_value(g_env, g_weatherLocationRef, &callback) != napi_ok || callback == nullptr) return false;
-    napi_value receiver = nullptr;
-    napi_get_undefined(g_env, &receiver);
-    napi_value args[2] = {nullptr, nullptr};
-    napi_create_int32(g_env, id, &args[0]);
-    napi_get_boolean(g_env, prompt, &args[1]);
-    napi_value result = nullptr;
-    return napi_call_function(g_env, receiver, callback, 2, args, &result) == napi_ok;
-}
-
-static napi_value NapiRegisterWeatherLocation(napi_env env, napi_callback_info info) {
-    size_t argc = 1;
-    napi_value args[1] = {nullptr};
-    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
-    napi_valuetype type = napi_undefined;
-    if (argc != 1 || napi_typeof(env, args[0], &type) != napi_ok || type != napi_function) return nullptr;
-    if (g_weatherLocationRef != nullptr) napi_delete_reference(env, g_weatherLocationRef);
-    g_weatherLocationRef = nullptr;
-    g_env = env;
-    napi_create_reference(env, args[0], 1, &g_weatherLocationRef);
-    return nullptr;
-}
-
-static napi_value NapiSetWeatherLocationResult(napi_env env, napi_callback_info info) {
-    size_t argc = 5;
-    napi_value args[5] = {nullptr};
-    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
-    int32_t id;
-    bool granted;
-    bool hasFix;
-    double latitude;
-    double longitude;
-    if (argc == 5 &&
-        napi_get_value_int32(env, args[0], &id) == napi_ok &&
-        napi_get_value_bool(env, args[1], &granted) == napi_ok &&
-        napi_get_value_bool(env, args[2], &hasFix) == napi_ok &&
-        napi_get_value_double(env, args[3], &latitude) == napi_ok &&
-        napi_get_value_double(env, args[4], &longitude) == napi_ok) {
-        XzitOnWeatherLocationResult(id, granted, hasFix, latitude, longitude);
-    }
-    return nullptr;
-}
 
 static napi_value NapiSetWeatherForeground(napi_env env, napi_callback_info info) {
     size_t argc = 1;
@@ -558,10 +508,6 @@ static napi_value Init(napi_env env, napi_value exports) {
          nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setCalendarResult", nullptr, NapiSetCalendarResult,
          nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"registerWeatherLocation", nullptr, NapiRegisterWeatherLocation,
-         nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"setWeatherLocationResult", nullptr, NapiSetWeatherLocationResult,
-         nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setWeatherForeground", nullptr, NapiSetWeatherForeground,
          nullptr, nullptr, nullptr, napi_default, nullptr},
         {"registerReminderHost", nullptr, NapiRegisterReminderHost,
@@ -581,7 +527,6 @@ static napi_value Init(napi_env env, napi_value exports) {
     NexioOnFileHostReady(HostRequestFile);
     NexioOnShareHostReady(HostShareRequest);
     NexioOnCalendarHostReady(HostCalendarRequest);
-    XzitOnWeatherLocationHostReady(HostWeatherLocation);
     NexioOnReminderHostReady(HostReminderRequest);
     return exports;
 }

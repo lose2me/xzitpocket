@@ -5,13 +5,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** 隐私政策同意状态：同意前不得申请权限或收集信息；按版本号记录，递增 [CURRENT_VERSION] 让用户重新同意。 */
+/** 按政策版本记录隐私同意状态，供 Control 上报判断。 */
 object PrivacyConsent {
 
     private const val PREFS_NAME = "app_preferences"
     private const val KEY_CONSENTED_VERSION = "privacy_consent_version"
 
-    /** 当前隐私政策版本号；内容有实质变更时递增，用户重新走同意流程。 */
+    /** 当前隐私政策版本号。旧版本记录不能作为上报授权。 */
     const val CURRENT_VERSION = 6
 
     /** 隐私政策在线地址（华为/小米等应用商店登记用同一网址） */
@@ -38,7 +38,7 @@ object PrivacyConsent {
         _consented.value = true
     }
 
-    /** 撤回同意：清空同意状态，下次启动需重新同意隐私政策 */
+    /** 撤回同意并退出校园账号 */
     fun revoke() {
         AppStorage.store(PREFS_NAME).edit {
             putInt(KEY_CONSENTED_VERSION, 0)

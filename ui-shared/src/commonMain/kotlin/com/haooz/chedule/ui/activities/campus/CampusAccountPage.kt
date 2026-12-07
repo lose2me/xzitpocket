@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.data.model.TimeConfig
@@ -24,6 +27,7 @@ import com.haooz.chedule.data.platform.CampusAccount
 import com.haooz.chedule.data.platform.CampusAcademic
 import com.haooz.chedule.data.platform.CampusCredentials
 import com.haooz.chedule.data.platform.CampusFailure
+import com.haooz.chedule.data.platform.CampusField
 import com.haooz.chedule.data.platform.CampusPasswordReset
 import com.haooz.chedule.data.platform.CampusResetChallenge
 import com.haooz.chedule.data.platform.CampusSchedule
@@ -44,6 +48,7 @@ import com.haooz.nexioui.button.FlatTextButton
 import com.haooz.nexioui.card.Card
 import com.haooz.nexioui.divider.HorizontalDivider
 import com.haooz.nexioui.overlaydialog.OverlayDialog
+import com.haooz.nexioui.textfield.FormTextField
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
@@ -208,55 +213,157 @@ internal fun campusTermDate(repository: CourseRepository): LocalDate =
 
 @Composable
 private fun CampusPasswordPanel(dismiss: () -> Unit) {
-    val reset = remember { CampusPasswordReset() }
+    OverlayDialog(show = true, title = CampusStr.passwordReset(), onDismissRequest = dismiss) {
+        CampusPasswordForm(
+            modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+            onDone = dismiss,
+        )
+    }
+}
+
+@Stable
+internal class CampusPasswordRecoveryState(
+    private val reset: CampusPasswordReset,
+    private val sent: CampusQuery<Unit>,
+    private val verified: CampusQuery<CampusResetChallenge>,
+    private val completed: CampusQuery<Unit>,
+) {
+    var phone by mutableStateOf("")
+    var code by mutableStateOf("")
+    var account by mutableStateOf("")
+    var password by mutableStateOf("")
+
+    val challenge get() = verified.value
+    val smsSent get() = sent.value != null
+    val isComplete get() = completed.value != null
+    val loading get() = sent.loading || verified.loading || completed.loading
+    val error get() = completed.error ?: verified.error ?: sent.error
+    val canSendSms get() = phone.length == 11 && !loading
+    val canVerify get() = smsSent && code.isNotBlank() && !loading
+    val canReset get() = challenge != null && account.isNotBlank() && password.isNotBlank() && !loading
+
+    fun sendSms() {
+        if (!canSendSms) return
+        sent.run(keepData = true) { reset.sendCode(phone) }
+    }
+
+    fun verifySms() {
+        if (!canVerify) return
+        verified.run { reset.verifyCode(phone, code).also { account = it.accounts.first().studentId } }
+    }
+
+    fun resetPassword() {
+        val token = challenge?.token ?: return
+        if (!canReset) return
+        completed.run {
+            reset.resetPassword(phone, account, token, password)
+            password = ""
+        }
+    }
+}
+
+@Composable
+internal fun rememberCampusPasswordRecoveryState(): CampusPasswordRecoveryState {
     val sent = rememberCampusQuery<Unit>()
     val verified = rememberCampusQuery<CampusResetChallenge>()
     val completed = rememberCampusQuery<Unit>()
-    var phone by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    var account by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    val challenge = verified.value
-    val busy = sent.loading || verified.loading || completed.loading
-    OverlayDialog(show = true, title = CampusStr.passwordReset(), onDismissRequest = dismiss) {
-        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (completed.value != null) {
+    return remember(sent, verified, completed) {
+        CampusPasswordRecoveryState(CampusPasswordReset(), sent, verified, completed)
+    }
+}
+
+@Composable
+private fun CampusPasswordForm(
+    modifier: Modifier = Modifier,
+    onDone: () -> Unit,
+) {
+    val recovery = rememberCampusPasswordRecoveryState()
+
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when {
+            recovery.isComplete -> {
                 CampusNote(CampusStr.completed())
-                FlatTextButton(CampusStr.confirm(), onClick = dismiss, modifier = Modifier.fillMaxWidth())
-            } else if (challenge == null) {
-                SettingInputRow(CampusStr.field(com.haooz.chedule.data.platform.CampusField.Phone), phone,
-                    { phone = it.filter(Char::isDigit).take(11) }, enabled = sent.value == null && !busy, keyboardType = KeyboardType.Phone)
-                if (sent.value == null) {
-                    FlatTextButton(CampusStr.sendSms(), enabled = phone.length == 11 && !busy,
-                        onClick = { sent.run { reset.sendCode(phone) } }, modifier = Modifier.fillMaxWidth())
-                } else {
-                    SettingInputRow(CampusStr.sms(), code, { code = it.filter(Char::isDigit).take(12) }, enabled = !busy,
-                        keyboardType = KeyboardType.Number)
-                    FlatTextButton(CampusStr.verifySms(), enabled = code.isNotBlank() && !busy, onClick = {
-                        verified.run { reset.verifyCode(phone, code).also { account = it.accounts.first().studentId } }
-                    }, modifier = Modifier.fillMaxWidth())
-                    FlatTextButton(CampusStr.sendSms(), enabled = !busy, onClick = { sent.run { reset.sendCode(phone) } },
-                        modifier = Modifier.fillMaxWidth())
-                }
-            } else {
-                challenge.accounts.forEach { option ->
-                    ArrowPreference(option.studentId, summary = option.label, enabled = !busy,
-                        endActions = {
-                            if (account == option.studentId) com.haooz.chedule.ui.components.text.material.Text(CampusStr.confirm())
-                        }, onClick = { account = option.studentId })
-                }
-                SettingInputRow(CampusStr.newPassword(), password, { password = it }, enabled = !busy, masked = true)
-                FlatTextButton(CampusStr.confirm(), enabled = account.isNotEmpty() && password.isNotBlank() && !busy,
-                    modifier = Modifier.fillMaxWidth(), onClick = {
-                        completed.run {
-                            reset.resetPassword(phone, account, challenge.token, password)
-                            password = ""
-                        }
-                    })
+                FlatTextButton(CampusStr.confirm(), onClick = onDone, modifier = Modifier.fillMaxWidth())
             }
-            val failure = completed.error ?: verified.error ?: sent.error
-            if (failure != null) CampusNote(campusError(failure))
+            recovery.challenge == null -> {
+                val phoneLabel = CampusStr.field(CampusField.Phone)
+                FormTextField(
+                    value = recovery.phone,
+                    onValueChange = { recovery.phone = it.filter(Char::isDigit).take(11) },
+                    label = phoneLabel,
+                    placeholder = phoneLabel,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !recovery.smsSent && !recovery.loading,
+                )
+                if (recovery.smsSent) {
+                    val codeLabel = CampusStr.sms()
+                    FormTextField(
+                        value = recovery.code,
+                        onValueChange = { recovery.code = it.filter(Char::isDigit).take(12) },
+                        label = codeLabel,
+                        placeholder = codeLabel,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !recovery.loading,
+                    )
+                    FlatTextButton(
+                        CampusStr.verifySms(),
+                        enabled = recovery.canVerify,
+                        onClick = recovery::verifySms,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                FlatTextButton(
+                    CampusStr.sendSms(),
+                    enabled = recovery.canSendSms,
+                    onClick = recovery::sendSms,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            else -> {
+                CampusNewPasswordFields(recovery, enabled = !recovery.loading)
+                FlatTextButton(
+                    CampusStr.confirm(),
+                    enabled = recovery.canReset,
+                    onClick = recovery::resetPassword,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
+        recovery.error?.let { CampusNote(campusError(it)) }
+    }
+}
+
+@Composable
+internal fun CampusNewPasswordFields(recovery: CampusPasswordRecoveryState, enabled: Boolean) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        recovery.challenge?.accounts?.forEach { option ->
+            ArrowPreference(
+                option.studentId,
+                summary = option.label,
+                enabled = enabled,
+                endActions = {
+                    if (recovery.account == option.studentId) {
+                        com.haooz.chedule.ui.components.text.material.Text(CampusStr.confirm())
+                    }
+                },
+                onClick = { recovery.account = option.studentId },
+            )
+        }
+        val passwordLabel = CampusStr.newPassword()
+        FormTextField(
+            value = recovery.password,
+            onValueChange = {
+                if (it.length <= 4096 && '\n' !in it && '\r' !in it) recovery.password = it
+            },
+            label = passwordLabel,
+            placeholder = passwordLabel,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            visualTransformation = PasswordVisualTransformation(),
+        )
     }
 }
 

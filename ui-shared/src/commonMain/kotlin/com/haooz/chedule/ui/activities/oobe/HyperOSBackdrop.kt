@@ -6,9 +6,13 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -21,7 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.Path
@@ -29,19 +35,28 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haooz.chedule.i18n.OnboardingStr
 import com.haooz.chedule.ui.components.text.miuix.Text
 import com.haooz.chedule.uishared.resources.Res
 import com.haooz.chedule.uishared.resources.xzit_welcome_logo
+import com.haooz.chedule.uishared.resources.xzit_welcome_wordmark_mask
 import com.haooz.softglass.platform.isRenderEffectSupported
-import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
+import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
+
+internal const val WELCOME_WORDMARK_CENTER_RATIO = 0.41f
+private const val WORDMARK_REFERENCE_HEIGHT = 2608f
+private const val WORDMARK_TEXTURE_ASPECT = 990f / 141f
+
+internal fun welcomeWordmarkWidthDp(screenWidthDp: Float): Float =
+    screenWidthDp.coerceAtMost(if (screenWidthDp >= 600f) 380f else 330f)
 
 internal class HyperOSBackdropState {
     /** AdmissionAnimator.mLightProgress（0 → 1，影响网格形变幅度）。 */
@@ -85,29 +100,60 @@ internal fun HyperOSWelcomeBackdrop(
     modifier: Modifier,
     active: Boolean = true,
     description: String? = null,
+    logoVisible: Boolean = true,
+    logoEntranceDelayMillis: Int = 0,
 ) {
+    val logo = rememberOnboardingLineArt(Res.drawable.xzit_welcome_logo, logoVisible, logoEntranceDelayMillis)
+    val wordmarkLabel = AnnotatedString(OnboardingStr.brandName())
     BoxWithConstraints(modifier) {
         val height = maxHeight
+        val emblemSize = (height * 0.14f).coerceIn(48.dp, 108.dp)
+        val wordmarkWidth = welcomeWordmarkWidthDp(maxWidth.value).dp
+        val wordmarkHeight = wordmarkWidth / WORDMARK_TEXTURE_ASPECT
+        val wordmarkCenter = emblemSize + 12.dp + wordmarkHeight / 2
         PlatformHyperOSWelcomeBackdrop(state, Modifier.fillMaxSize(), active)
         if (active) {
             Column(
-                modifier = Modifier.align(Alignment.Center).graphicsLayer {
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().graphicsLayer {
+                    val pivotY = wordmarkCenter.toPx()
+                    transformOrigin = TransformOrigin(0.5f, pivotY / size.height)
                     alpha = state.logoOpacity
                     scaleX = state.logoScale
                     scaleY = state.logoScale
-                    translationY = height.toPx() * (-0.065f + state.logoYRef / 2608f)
+                    translationY = height.toPx() *
+                        (WELCOME_WORDMARK_CENTER_RATIO + state.logoYRef / WORDMARK_REFERENCE_HEIGHT) - pivotY
                     val radius = state.logoBlur
                     renderEffect = if (radius > 0.1f && isRenderEffectSupported()) {
                         BlurEffect(null, radius, radius, TileMode.Clamp)
                     } else null
-                }.padding(horizontal = 24.dp),
+                },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                OobeBrand(logoSize = (height * 0.14f).coerceIn(48.dp, 108.dp))
+                Image(
+                    painter = logo,
+                    contentDescription = null,
+                    modifier = Modifier.size(emblemSize),
+                )
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    Modifier.size(wordmarkWidth, wordmarkHeight).semantics {
+                        text = wordmarkLabel
+                        heading()
+                    },
+                ) {
+                    if (!isRuntimeShaderSupported()) {
+                        Image(
+                            painter = painterResource(Res.drawable.xzit_welcome_wordmark_mask),
+                            contentDescription = null,
+                            colorFilter = ColorFilter.tint(Color(0xFF14283C)),
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
                 if (description != null) {
                     Text(
                         text = description,
-                        modifier = Modifier.padding(top = 12.dp),
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                         color = Color(0xFF455970),
@@ -119,53 +165,42 @@ internal fun HyperOSWelcomeBackdrop(
     }
 }
 
+/** 按矢量资源中的路径顺序描绘，收尾与静态图标对齐。 */
 @Composable
-internal fun OobeBrand(logoSize: Dp, animateLogo: Boolean = false) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(
-            painter = if (animateLogo) rememberWelcomeLogoPainter() else painterResource(Res.drawable.xzit_welcome_logo),
-            contentDescription = null,
-            modifier = Modifier.size(logoSize),
-        )
-        Text(
-            text = OnboardingStr.brandName(),
-            modifier = Modifier.padding(top = 12.dp).semantics { heading() },
-            fontSize = 34.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.sp,
-            color = Color(0xFF14283C),
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/** 直接沿资源中的两条弧线绘制，收尾与静态标志对齐。 */
-@Composable
-private fun rememberWelcomeLogoPainter(): Painter {
-    val logo = vectorResource(Res.drawable.xzit_welcome_logo)
-    val rings = remember(logo) { logo.root.filterIsInstance<VectorPath>() }
+internal fun rememberOnboardingLineArt(
+    resource: DrawableResource,
+    visible: Boolean,
+    entranceDelayMillis: Int = 0,
+): Painter {
+    val icon = vectorResource(resource)
+    val paths = remember(icon) { icon.root.filterIsInstance<VectorPath>() }
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        delay(300)
-        progress.animateTo(1f, tween(durationMillis = 820, easing = LinearEasing))
+    LaunchedEffect(visible) {
+        if (visible) {
+            progress.animateTo(1f, tween(820, delayMillis = entranceDelayMillis, easing = LinearEasing))
+        } else {
+            progress.animateTo(0f, tween(230, easing = LinearEasing))
+        }
     }
 
     return rememberVectorPainter(
-        defaultWidth = logo.defaultWidth,
-        defaultHeight = logo.defaultHeight,
-        viewportWidth = logo.viewportWidth,
-        viewportHeight = logo.viewportHeight,
-        autoMirror = logo.autoMirror,
+        defaultWidth = icon.defaultWidth,
+        defaultHeight = icon.defaultHeight,
+        viewportWidth = icon.viewportWidth,
+        viewportHeight = icon.viewportHeight,
+        autoMirror = icon.autoMirror,
     ) { _, _ ->
         val stagger = 0.22f
-        rings.forEachIndexed { index, ring ->
-            val fraction = ((progress.value - index * stagger) / (1f - stagger)).coerceIn(0f, 1f)
+        val pathDelay = stagger / (paths.size - 1).coerceAtLeast(1)
+        paths.forEachIndexed { index, path ->
+            val fraction = ((progress.value - index * pathDelay) / (1f - stagger)).coerceIn(0f, 1f)
             Path(
-                pathData = ring.pathData,
-                stroke = ring.stroke,
-                strokeAlpha = ring.strokeAlpha,
-                strokeLineWidth = ring.strokeLineWidth,
-                strokeLineCap = ring.strokeLineCap,
+                pathData = path.pathData,
+                stroke = path.stroke,
+                strokeAlpha = path.strokeAlpha,
+                strokeLineWidth = path.strokeLineWidth,
+                strokeLineCap = path.strokeLineCap,
+                strokeLineJoin = path.strokeLineJoin,
                 trimPathEnd = FastOutSlowInEasing.transform(fraction),
             )
         }
@@ -178,6 +213,14 @@ internal expect fun PlatformHyperOSWelcomeBackdrop(
     modifier: Modifier,
     active: Boolean = true,
 )
+
+@Composable
+internal expect fun HyperOSPlatformGlassButton(
+    modifier: Modifier,
+    alpha: Float,
+    scale: Float,
+    onClick: () -> Unit,
+): Boolean
 
 /** 语言卡片的 Compose 复刻参数；数值优先取 ROM 资源，失败用默认值。 */
 internal data class HyperOSCardSpec(

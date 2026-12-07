@@ -1,6 +1,5 @@
 package com.haooz.chedule.ui.activities
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
@@ -20,6 +19,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
+import com.haooz.chedule.data.platform.CampusAccount
 import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.data.storage.AppStorage
@@ -63,13 +64,11 @@ import com.haooz.chedule.ui.navigation.rememberAppRouter
 import com.haooz.chedule.ui.navigation.rememberNavTransitionState
 import com.haooz.chedule.ui.screens.AndroidSettingsPane
 import com.haooz.chedule.ui.screens.FireworksOverlay
-import com.haooz.chedule.ui.screens.WeatherBootstrap
-import com.haooz.chedule.ui.screens.rememberWeather
+import com.haooz.chedule.ui.activities.weather.CampusWeatherRefresh
 import com.haooz.chedule.ui.theme.CourseScheduleTheme
 import com.haooz.chedule.ui.utils.AndroidUpdateController
 import com.haooz.chedule.data.platform.XzitControl
 import com.haooz.chedule.ui.utils.ApiCompat
-import com.haooz.chedule.ui.utils.LocalLocationPermissionRequester
 import com.haooz.chedule.ui.utils.applyThemeAwareSystemBars
 import com.haooz.chedule.ui.utils.saveScheduleImageToGallery
 import com.haooz.chedule.ui.utils.screenHeightDp
@@ -187,40 +186,35 @@ class MainActivity : ComponentActivity() {
             IslandNotificationHelper.init(appContext)
         }
 
-        // 刷新隐私同意为可观察状态；上报由 setContent 内的 LaunchedEffect 按同意状态触发（首次同意发生在引导里）。
+        // 恢复已有的隐私同意记录，供上报判断。
         PrivacyConsent.refresh()
 
 
         setContent {
             CourseScheduleTheme {
-                // 隐私同意由首启引导接管，这里只观察状态。
-                val privacyAgreed by PrivacyConsent.consented.collectAsState()
+                val account by CampusAccount.credentials.collectAsState()
+                val signedIn = account != null
                 val router = rememberAppRouter()
                 // 主界面常驻底座的首层转场进度；栈恢复成非空时从 1 起步，避免白播进入动画。
                 val mainTransition = rememberNavTransitionState(
-                    initialValue = if (router.hasOverlay) 1f else 0f,
+                    initialValue = if (signedIn && router.hasOverlay) 1f else 0f,
                 )
                 // 消费 Intent 带来的待跳转路由（提醒设置深链等）
-                LaunchedEffect(pendingRoute) {
+                LaunchedEffect(signedIn) {
+                    if (!signedIn) {
+                        router.clear()
+                        mainTransition.snapTo(0f)
+                    }
+                }
+                LaunchedEffect(pendingRoute, signedIn) {
+                    if (!signedIn) return@LaunchedEffect
                     pendingRoute?.let {
                         router.navigate(it)
                         pendingRoute = null
                     }
                 }
-                // 引导页「使用位置信息」点继续时申请定位权限（天气依赖它）
-                val locationPermissionLauncher = rememberLauncherForActivityResult(
-                    ActivityResultContracts.RequestMultiplePermissions()
-                ) { }
                 CompositionLocalProvider(
                     LocalAppRouter provides router,
-                    LocalLocationPermissionRequester provides {
-                        locationPermissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION,
-                            )
-                        )
-                    },
                     // 平板设置右栏用自己的局部 router
                     LocalTabletSettingsPaneRouteContent provides { paneRouter, route ->
                         AppRouteContent(paneRouter, route)
@@ -238,16 +232,19 @@ class MainActivity : ComponentActivity() {
                     }
                     Box(modifier = Modifier.fillMaxSize()) {
                         // 天气提前加载，课表页顶栏也要显示。
-                        WeatherBootstrap()
+                        val lifecycleState by lifecycle.currentStateFlow.collectAsState()
+                        CampusWeatherRefresh(foreground = lifecycleState.isAtLeast(Lifecycle.State.RESUMED))
 
                         // ── 主界面常驻底座 ──
                         MainLayerTransition(mainTransition) {
-                            AndroidCourseScheduleApp(privacyConsented = privacyAgreed)
+                            AndroidCourseScheduleApp()
                         }
 
                         // ── 子页叠加层 ──
-                        AppNavHost(router, mainTransition = mainTransition) { _, route ->
-                            AppRouteContent(router, route)
+                        if (signedIn) {
+                            AppNavHost(router, mainTransition = mainTransition) { _, route ->
+                                AppRouteContent(router, route)
+                            }
                         }
                     }
                 }
@@ -447,7 +444,7 @@ private val SharedBitmapRecycler: (ImageBitmap) -> Unit = { image ->
 
 @RequiresApi(Build.VERSION_CODES.R)
 @Composable
-fun AndroidCourseScheduleApp(privacyConsented: Boolean) {
+fun AndroidCourseScheduleApp() {
     val context = LocalContext.current
     val activity = LocalActivity.current as? MainActivity
     val coroutineScope = rememberCoroutineScope()
@@ -486,7 +483,6 @@ fun AndroidCourseScheduleApp(privacyConsented: Boolean) {
     }
 
     CourseScheduleApp(
-        privacyConsented = privacyConsented,
         resumeCount = activity?.resumeCount ?: 0,
         isInFreeformWindow = activity?.isInFreeformWindow ?: false,
         onSystemBarsChanged = { statusDark, navDark ->
@@ -537,13 +533,8 @@ fun AndroidCourseScheduleApp(privacyConsented: Boolean) {
             AndroidSettingsPane(args)
         },
         todayAssistantCard = { d ->
-            // 天气/定位由宿主算好传给共享卡片，缓存与详情页共用。
-            val (weather, hasLocationPermission, requestLocation) = rememberWeather()
             val router = LocalAppRouter.current
             TodayAssistantCard(
-                weather = weather,
-                hasLocationPermission = hasLocationPermission,
-                onRequestLocation = requestLocation,
                 courses = d.courses,
                 tomorrowCourses = d.tomorrowCourses,
                 sectionTimes = d.sectionTimes,

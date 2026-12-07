@@ -14,10 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeArkUIViewController
 import com.haooz.chedule.data.WallpaperStore
+import com.haooz.chedule.data.platform.CampusAccount
 import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.platform.ScheduleEffects
 import com.haooz.chedule.ui.activities.main.CourseScheduleApp
 import com.haooz.chedule.ui.activities.today.TodayAssistantCard
+import com.haooz.chedule.ui.activities.weather.CampusWeatherRefresh
 import com.haooz.chedule.ui.navigation.AppNavHost
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.AppRouter
@@ -27,6 +29,7 @@ import com.haooz.chedule.ui.navigation.rememberNavTransitionState
 import com.haooz.chedule.ui.theme.CourseScheduleTheme
 import kotlin.experimental.ExperimentalNativeApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import platform.ArkTS.ArkTS_Napi_NativeModule.napi_env
 import platform.ArkTS.ArkTS_Napi_NativeModule.napi_value
 import com.haooz.nexioui.navigationback.BackDispatcher
@@ -38,6 +41,13 @@ import com.haooz.nexioui.navigationback.BackDispatcher
  * ArkUI 只负责挂一个 XComponent 与它盖不住的原生页面（系统 Web、文件选择器等）。
  */
 private val sharedRouter = AppRouter()
+private val weatherForeground = MutableStateFlow(false)
+private val campusCredentialsInstalled by lazy { CampusAccount.install(OhosCampusCredentialStore) }
+
+@CName("XzitSetWeatherForeground")
+fun setWeatherForeground(foreground: Boolean) {
+    weatherForeground.value = foreground
+}
 
 /**
  * 主界面实例。函数名与签名必须与 `@cpf-kmp-cmp/compose` HAR 的约定一致。
@@ -69,7 +79,7 @@ fun ohosControlForeground() {
 }
 
 /**
- * 根组合：主界面常驻底座 + 子页叠加层 + 隐私弹窗，全部在这一个 Compose 实例里。
+ * 根组合：主界面、首启引导和子页叠加层都在同一个 Compose 实例里。
  *
  * 顶栏/底栏不再由 ArkUI 接管，因此不需要拆成两个 XComponent；
  * 子页与主界面的 z 序、转场、玻璃采样都与安卓同构。
@@ -85,7 +95,7 @@ private fun OhosRoot() {
         OhosCourseReminder.reconcile()
         OhosWidgetSnapshot.refresh()
     }
-    // 先同步一次磁盘状态，再按 StateFlow 观察：关于页「撤回同意」后弹窗会立即回来
+    // 恢复已有的隐私同意记录，供上报判断。
     remember { PrivacyConsent.refresh() }
     val privacyAgreed by PrivacyConsent.consented.collectAsState()
     LaunchedEffect(privacyAgreed) {
@@ -93,22 +103,27 @@ private fun OhosRoot() {
     }
     CourseScheduleTheme {
         CompositionLocalProvider(LocalAppRouter provides sharedRouter) {
-            val (weather, hasLocationPermission, requestLocation) = rememberOhosWeather()
+            val account by CampusAccount.credentials.collectAsState()
+            val signedIn = account != null
+            val foreground by weatherForeground.collectAsState()
+            CampusWeatherRefresh(foreground)
             // 主界面被推走的那段视差：进度由 AppNavHost 写，这里逐帧读
             val mainTransition = rememberNavTransitionState(
-                initialValue = if (sharedRouter.hasOverlay) 1f else 0f,
+                initialValue = if (signedIn && sharedRouter.hasOverlay) 1f else 0f,
             )
+            LaunchedEffect(signedIn) {
+                if (!signedIn) {
+                    sharedRouter.clear()
+                    mainTransition.snapTo(0f)
+                }
+            }
             Box(Modifier.fillMaxSize()) {
                 MainLayerTransition(mainTransition) {
                     CourseScheduleApp(
-                        privacyConsented = privacyAgreed,
                         // 选壁纸入口：系统选图器只能由 ArkTS 起，桥在 ohosSharedCore 里
                         onPickWallpaperImage = PlatformWallpaperPicker,
                         todayAssistantCard = { data ->
                             TodayAssistantCard(
-                                weather = weather,
-                                hasLocationPermission = hasLocationPermission,
-                                onRequestLocation = requestLocation,
                                 courses = data.courses,
                                 tomorrowCourses = data.tomorrowCourses,
                                 sectionTimes = data.sectionTimes,
@@ -125,14 +140,14 @@ private fun OhosRoot() {
                     )
                 }
                 // 子页叠加层：设置、导入导出、文档页等（就地渲染，与安卓同一套转场）
-                AppNavHost(
-                    router = sharedRouter,
-                    mainTransition = mainTransition,
-                ) { _, route ->
-                    OhosRouteContent(sharedRouter, route)
+                if (signedIn) {
+                    AppNavHost(
+                        router = sharedRouter,
+                        mainTransition = mainTransition,
+                    ) { _, route ->
+                        OhosRouteContent(sharedRouter, route)
+                    }
                 }
-
-                // 隐私同意已由首启引导接管（引导覆盖在主界面之上），这里不再叠同意弹窗
             }
         }
     }
@@ -141,6 +156,7 @@ private fun OhosRoot() {
 private fun installPlatformBackends() {
     if (!OhosEnv.isReady) return
     AppInfo.init(OhosEnv.appVersion)
+    campusCredentialsInstalled
     XzitControlReporting.install(OhosControlIdentity)
     if (WallpaperStore.backend == null) {
         val backend = OhosWallpaperBackend()

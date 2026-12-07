@@ -23,14 +23,6 @@
       {
         "name": "ohos.permission.INTERNET"
       },
-      {
-        "name": "ohos.permission.APPROXIMATELY_LOCATION",
-        "reason": "$string:weather_location_permission_reason",
-        "usedScene": {
-          "abilities": ["EntryAbility"],
-          "when": "inuse"
-        }
-      },
       // 「同步到日历」：读是为了先清掉上一次写入的事件（覆盖而非追加）
       {
         "name": "ohos.permission.READ_CALENDAR",

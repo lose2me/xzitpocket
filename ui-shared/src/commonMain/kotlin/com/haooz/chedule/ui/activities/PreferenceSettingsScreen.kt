@@ -35,10 +35,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haooz.chedule.data.storage.AppStorage
-import com.haooz.chedule.data.storage.getStringOrNull
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.PreferenceStr
-import com.haooz.chedule.i18n.WeatherStr
 import com.haooz.chedule.ui.basic.OverlayDropdownMenu
 import com.haooz.nexioui.cardexpand.CardExpand
 import com.haooz.chedule.ui.components.pageTopExtra
@@ -77,10 +75,6 @@ import com.haooz.nexioui.scrollhaptic.scrollEndHaptic
 fun PreferenceSettingsScreen(
     scrollBehavior: SharedScrollBehavior? = null,
     liquidGlassBackdrop: com.haooz.softglass.backdrop.GlassBackdrop? = null,
-    /** 是否已授予定位权限（Android 宿主注入权限检查；桌面/iOS 恒 false） */
-    hasLocationPermission: () -> Boolean = { false },
-    /** 清空天气缓存（Android 宿主注入；桌面/iOS 空实现） */
-    onInvalidateWeatherCache: () -> Unit = {},
     /** 隐藏最近任务卡片（Android 专有能力；宿主注入） */
     onSetTaskExcludedFromRecents: (Boolean) -> Unit = {},
     /** 是否展示「预测性返回动画」（仅 Android 有该能力） */
@@ -90,22 +84,6 @@ fun PreferenceSettingsScreen(
     /** 是否展示「莫奈取色」（仅 Android 支持动态取色） */
     showMonetColor: Boolean = true,
 ) {
-
-
-    val weatherPrefs = remember { AppStorage.store("weather_prefs") }
-    // 旧值 "caiyun"/"itboy" 不再有对应实现，Source.from 会回落到融合源
-    var weatherSource by remember { mutableStateOf(weatherPrefs.getString("weather_source", "fusion")) }
-    // 天气定位摘要：有定位权限显示当前定位，否则回退显示上次定位
-    val lastLocationName = weatherPrefs.getStringOrNull("last_location_name")
-    val weatherHasPermission = hasLocationPermission()
-    val weatherLocationSummary = when {
-        weatherHasPermission ->
-            if (lastLocationName != null) PreferenceStr.currentLocationS(lastLocationName)
-            else PreferenceStr.currentLocationNone()
-        lastLocationName != null -> PreferenceStr.lastLocationS(lastLocationName)
-        else -> PreferenceStr.weatherNeedsLocation()
-    }
-
     val themePrefs = remember { AppStorage.store("app_theme_prefs") }
     var themeMode by remember { mutableStateOf(themePrefs.getString("theme_mode", "system")) }
     var monetEnabled by remember { mutableStateOf(themePrefs.getBoolean(KEY_MONET_COLOR, false)) }
@@ -463,47 +441,6 @@ fun PreferenceSettingsScreen(
                                     }
                                 )
                             }
-                        }
-                    }
-                }
-
-                item {
-                    SmallTitle(
-                        text = PreferenceStr.dataSources(),
-                    )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            val weatherSourceEntry = DropdownEntry(
-                                items = listOf(
-                                    "fusion" to WeatherStr.sourceFusion(),
-                                    "xiaomi" to WeatherStr.sourceXiaomi(),
-                                    "weathercn" to WeatherStr.sourceWeatherCn(),
-                                    "openmeteo" to WeatherStr.sourceOpenMeteo(),
-                                ).map { (key, label) ->
-                                    DropdownItem(
-                                        text = label,
-                                        selected = weatherSource == key,
-                                        onClick = {
-                                            weatherSource = key
-                                            weatherPrefs.edit { putString("weather_source", key) }
-                                            onInvalidateWeatherCache()
-                                        }
-                                    )
-                                }
-                            )
-
-                            OverlayDropdownMenu(
-                                title = PreferenceStr.weatherDataSource(),
-                                summary = weatherLocationSummary,
-                                entry = weatherSourceEntry,
-                                collapseOnSelection = true,
-                                liquidGlassBackdrop = liquidGlassBackdrop,
-                                dropdownColors = liquidGlassDropdownColors,
-                            )
-
                         }
                     }
                 }

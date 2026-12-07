@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
 private const val FRAME_SIZE = 192
 private const val COLUMNS = 8
 private const val FRAMES_PER_SECOND = 30
-private val frameCounts = mapOf("language" to 36, "terms" to 43, "basic_settings" to 47, "location" to 58)
+private val frameCounts = mapOf("language" to 36, "terms" to 43, "basic_settings" to 47)
 
 /** 鸿蒙没有 Compottie 构件，按同一段动画的帧序列播放。 */
 @Composable

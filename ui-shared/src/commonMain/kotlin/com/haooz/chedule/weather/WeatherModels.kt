@@ -12,7 +12,7 @@ import com.haooz.chedule.i18n.L
 data class WeatherPlace(
     val latitude: Double,
     val longitude: Double,
-    /** 平台侧已知的显示名（可空）；为空时用数据源返回的城市名。 */
+    /** 查询地点的显示名（可空）；为空时用数据源返回的城市名。 */
     val name: String? = null,
 )
 

@@ -5,6 +5,7 @@
 
 package com.haooz.chedule
 
+import com.haooz.chedule.data.platform.CampusAccount
 import com.haooz.chedule.i18n.CampusStr
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -107,7 +108,15 @@ class IosAppHost {
             it.chrome.editor?.title ?: it.chrome.title.ifEmpty { it.route.nativeDocumentTitle().orEmpty() }
         }
 
+    internal fun clearSignedOutNavigation() {
+        router.clear()
+        mainTransition.snapTo(0f)
+        navigationOverlayActive = false
+        if (nativePages.isNotEmpty()) requestedPopDepth = 0
+    }
+
     fun navigateNativeDocument(routeId: String) {
+        if (CampusAccount.credentials.value == null) return
         val route = AppRoute.fromId(routeId) ?: return
         // 只拦 UIKit 转场状态（编辑器/转场中/待处理 pop），不拦 floatingOverlayActive（Compose 弹窗），否则弹窗内点击会被吞。
         if (!route.isNativeDocument() || nativeContentOverlayActive ||

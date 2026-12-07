@@ -469,16 +469,11 @@ fun ScheduleSettingsRoute(router: AppRouter) {
 }
 
 /**
- * 应用个性化路由。四个平台能力全部参数注入：定位权限检查 / 天气缓存清空 /
- * 最近任务卡片隐藏 / 主题切换后的系统栏刷新。
- *
- * Android 从 `ContextCompat` / `MainActivity` 取；桌面/iOS 用默认值（前三项空/false，后一项无系统栏概念）。
+ * 应用个性化路由。最近任务卡片和系统栏由 Android 宿主处理。
  */
 @Composable
 fun PreferenceSettingsRoute(
     router: AppRouter,
-    hasLocationPermission: () -> Boolean = { false },
-    onInvalidateWeatherCache: () -> Unit = {},
     onSetTaskExcludedFromRecents: (Boolean) -> Unit = {},
     onThemeDarkChanged: (Boolean) -> Unit = {},
     showPredictiveBackAnimation: Boolean = true,
@@ -495,8 +490,6 @@ fun PreferenceSettingsRoute(
         PreferenceSettingsScreen(
             scrollBehavior = scrollBehavior,
             liquidGlassBackdrop = backdrop,
-            hasLocationPermission = hasLocationPermission,
-            onInvalidateWeatherCache = onInvalidateWeatherCache,
             onSetTaskExcludedFromRecents = onSetTaskExcludedFromRecents,
             showPredictiveBackAnimation = showPredictiveBackAnimation,
             showHideFromRecents = showHideFromRecents,
