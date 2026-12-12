@@ -11,8 +11,10 @@ import 'package:xzitpocket/providers/config_provider.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/services/tools_data_manager.dart';
 import 'package:xzitpocket/services/ykt_service.dart';
+import 'package:xzitpocket/ui/app_controls.dart';
 import 'package:xzitpocket/ui/app_page.dart';
 import 'package:xzitpocket/ui/app_theme.dart';
+import 'package:xzitpocket/ui/date_range_calendar_sheet.dart';
 import 'package:xzitpocket/utils/snackbar_helper.dart';
 
 void main() {
@@ -50,6 +52,109 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the services tile uses the latest ledger balance', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'student_id': '25000000'});
+    final prefs = PreferencesStorage();
+    await prefs.init();
+    final manager = ToolsDataManager.instance;
+    manager.clear();
+    addTearDown(manager.clear);
+    manager.ykt = const YktDetailResult(
+      balance: YktBalanceResult(balance: '1.00', cardNo: 'test'),
+      transactions: [
+        YktTransaction(
+          time: '2026-11-19 09:15:00',
+          location: '食堂',
+          amount: '-1',
+          balance: '23.00',
+          type: '消费',
+        ),
+        YktTransaction(
+          time: '2026-11-20 09:15:00',
+          location: '食堂',
+          amount: '-2',
+          balance: '21.00',
+          type: '消费',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [preferencesStorageProvider.overrideWithValue(prefs)],
+        child: const AppView(home: ToolsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('21.00 元'), findsOneWidget);
+    expect(find.text('1.00 元'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('paging and history preserve the live card summary', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = PreferencesStorage();
+    await prefs.init();
+    const result = YktDetailResult(
+      balance: YktBalanceResult(balance: '1.00', cardNo: 'test'),
+      transactions: [
+        YktTransaction(
+          time: '2026-11-20 09:15:00',
+          location: '今日消费',
+          amount: '-8.00',
+          balance: '21.00',
+          type: '消费',
+        ),
+      ],
+      nextPage: 2,
+    );
+    await prefs.setYktCache(jsonEncode(result.toJson()));
+    final service = _HistoryService();
+    await tester.pumpWidget(
+      AppView(
+        home: CampusCardPage(
+          result: result,
+          studentId: '25000000',
+          password: '',
+          preferencesStorage: prefs,
+          service: service,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('21.00 元'), findsOneWidget);
+    expect(find.text('未圈存金额 0.00 元'), findsOneWidget);
+    final more = find.text('加载更多交易');
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(service.pages, [2]);
+    expect(find.text('今日消费'), findsOneWidget);
+    expect(find.text('历史转账'), findsOneWidget);
+    expect(more, findsNothing);
+
+    final field = find.byType(AppTextField);
+    await tester.ensureVisible(field);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    final date = DateTime(2026, 10, 15);
+    Navigator.of(tester.element(find.byType(AppDateRangeCalendarPage)))
+        .pop((date, date));
+    await tester.pumpAndSettle();
+    expect(service.pages, [2, 1]);
+    expect(service.range, ('2026-10-15', '2026-10-15'));
+    expect(find.text('今日消费'), findsNothing);
+    expect(find.text('历史转账'), findsOneWidget);
+    expect(find.text('21.00 元'), findsOneWidget);
+    expect(find.text('未圈存金额 0.00 元'), findsOneWidget);
+    expect(find.text('余 21.00'), findsNothing);
+    expect(prefs.getYktCache(), jsonEncode(result.toJson()));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'opens the detail page offline without cached data and can retry',
     (tester) async {
@@ -83,7 +188,7 @@ void main() {
           child: const AppView(home: ToolsPage()),
         ),
       );
-    await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('一卡通查询'));
       await tester.pumpAndSettle();
 
@@ -98,4 +203,33 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+}
+
+class _HistoryService extends YktService {
+  final pages = <int>[];
+  (String, String)? range;
+  @override
+  Future<YktTransactionPage> getTransactions(
+    String username,
+    String password, {
+    required String start,
+    required String end,
+    required int page,
+  }) async {
+    pages.add(page);
+    range = (start, end);
+    return (
+      items: const [
+        YktTransaction(
+          time: '2026-10-15 10:00:00',
+          location: '历史转账',
+          amount: '20',
+          balance: '21.00',
+          type: '转账',
+          terminal: '转帐前置机',
+        ),
+      ],
+      nextPage: null,
+    );
+  }
 }

@@ -30,12 +30,61 @@ void main() {
       (_) async => <String, String>{
         'appName': '掌上徐工',
         'packageName': 'live.xuda.xzitpocket',
-        'version': '2.2.0',
-        'buildNumber': '2200',
+        'version': '2.2.1',
+        'buildNumber': '2201',
         'buildSignature': '',
       },
     );
   });
+
+  for (final previous in [null, '2.2.0']) {
+    testWidgets('upgrade from $previous preserves account and timetables', (
+      tester,
+    ) async {
+      var passwordDeleted = false;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+        (call) async {
+          if (call.method == 'deleteAll' ||
+              (call.method == 'delete' &&
+                  call.arguments['key'] == 'saved_password')) {
+            passwordDeleted = true;
+          }
+          return null;
+        },
+      );
+      await _pumpApp(
+        tester,
+        bottomInset: 0,
+        hasCourses: true,
+        personalization: {
+          'last_run_version': ?previous,
+          'secondary_schedule_json': '{"courses":[]}',
+          'secondary_schedule_title': '同学课表',
+          'timetable_course_text_template': '{课程}',
+        },
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(App)),
+      );
+      final prefs = container.read(preferencesStorageProvider);
+      expect(
+        container.read(courseStorageProvider).getCourses().single.title,
+        '高等数学',
+      );
+      expect(container.read(configProvider).studentId, '123');
+      expect(prefs.getStudentId(), '123');
+      expect(prefs.getSecondaryScheduleJson(), '{"courses":[]}');
+      expect(prefs.getSecondaryScheduleTitle(), '同学课表');
+      expect(
+        prefs.getPersonalizationSnapshot()['timetable_course_text_template'],
+        '{课程}',
+      );
+      expect(passwordDeleted, isFalse);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 
   for (final (height, bottomInset, noonCourse) in [
     (844.0, 34.0, false),
@@ -159,7 +208,6 @@ Future<void> _pumpApp(
 
   SharedPreferences.setMockInitialValues({
     'disclaimer_accepted': true,
-    'last_run_version': '2.2.0',
     if (loggedIn) 'student_id': '123',
     ...personalization,
   });
@@ -208,6 +256,9 @@ class _MemoryCourseStorage extends CourseStorage {
   final List<Course> courses;
 
   _MemoryCourseStorage(this.courses);
+
+  @override
+  Future<void> clearCourses() async => courses.clear();
 
   @override
   List<Course> getCourses() => courses;

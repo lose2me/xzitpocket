@@ -81,21 +81,26 @@ DateTime? _parseYktTransactionTime(String raw) {
       DateTime.tryParse(value.replaceAll('/', '-'));
 }
 
+typedef YktTransactionPage = ({List<YktTransaction> items, int? nextPage});
+
 class YktDetailResult {
   final YktBalanceResult balance;
   final List<YktTransaction> transactions;
   final String? txnError;
+  final int? nextPage;
 
   const YktDetailResult({
     required this.balance,
     required this.transactions,
     this.txnError,
+    this.nextPage,
   });
 
   Map<String, dynamic> toJson() => {
     'balance': balance.toJson(),
     'transactions': transactions.map((t) => t.toJson()).toList(),
     'txnError': txnError,
+    'nextPage': nextPage,
   };
 
   factory YktDetailResult.fromJson(Map<String, dynamic> j) => YktDetailResult(
@@ -104,6 +109,7 @@ class YktDetailResult {
         .map((t) => YktTransaction.fromJson(t as Map<String, dynamic>))
         .toList(),
     txnError: j['txnError'] as String?,
+    nextPage: j['nextPage'] as int?,
   );
 }
 
@@ -171,66 +177,107 @@ class YktService {
           : now.subtract(const Duration(days: 30));
       final endDate = end != null ? DateTime.parse(end) : now;
 
-      final transactions = <YktTransaction>[];
-      String? txnError;
       try {
-        final tr = await dio.post(
-          '$myuBaseUrl/api/yikat/consumerList',
-          data: {
-            'currentPage': 1,
-            'pageNumber': 50,
-            'kssj': fmt(startDate),
-            'jssj': fmt(endDate),
-            'jylx': '',
-          },
-          options: Options(
-            contentType: Headers.formUrlEncodedContentType,
-            responseType: ResponseType.json,
-            headers: headers,
-            validateStatus: (s) => s != null && s < 500,
-          ),
+        final firstPage = await _fetchTransactions(
+          dio,
+          start: fmt(startDate),
+          end: fmt(endDate),
+          page: 1,
         );
-        final payload = tr.data;
-        final page = payload is Map ? payload['data'] : null;
-        final trItems = page is Map ? page['items'] : null;
-        if (tr.statusCode == 200 && trItems is List) {
-          for (final item in trItems) {
-            if (item is Map<String, dynamic>) {
-              transactions.add(
-                YktTransaction(
-                  time: '${item['jysj'] ?? ''}',
-                  location:
-                      ((item['shdm']?.toString().trim().isNotEmpty ?? false)
-                              ? item['shdm']
-                              : item['zd'])
-                          ?.toString() ??
-                      '',
-                  amount: '${item['jye'] ?? ''}',
-                  // Raw API ledger balance. It is not a per-row display value:
-                  // transfer rows repeat a batch snapshot, and the official
-                  // web table only shows the current balance on its first row.
-                  balance: '${item['ye'] ?? ''}',
-                  type: '${item['jylxm'] ?? ''}',
-                  terminal: '${item['zd'] ?? ''}',
-                ),
-              );
-            }
-          }
-        } else {
-          txnError = '交易流水查询失败 (HTTP ${tr.statusCode})';
-        }
+        return YktDetailResult(
+          balance: balance,
+          transactions: firstPage.items,
+          nextPage: firstPage.nextPage,
+        );
       } catch (e, stackTrace) {
         talker.error('一卡通流水异常', e.runtimeType, stackTrace);
-        txnError = '交易流水查询失败';
+        return YktDetailResult(
+          balance: balance,
+          transactions: const [],
+          txnError: '交易流水查询失败',
+        );
       }
+    } finally {
+      session.close();
+    }
+  }
 
-      return YktDetailResult(
-        balance: balance,
-        transactions: transactions,
-        txnError: txnError,
+  // 历史查询和翻页只读流水，不覆盖首页缓存或卡片当前余额。
+  Future<YktTransactionPage> getTransactions(
+    String username,
+    String password, {
+    required String start,
+    required String end,
+    required int page,
+  }) async {
+    final session = await _login(username, password);
+    try {
+      return await _fetchTransactions(
+        session.dio,
+        start: start,
+        end: end,
+        page: page,
       );
     } finally {
       session.close();
     }
+  }
+
+  Future<YktTransactionPage> _fetchTransactions(
+    Dio dio, {
+    required String start,
+    required String end,
+    required int page,
+  }) async {
+    const requestedSize = 50;
+    final response = await dio.post(
+      '$myuBaseUrl/api/yikat/consumerList',
+      data: {
+        'currentPage': page,
+        'pageNumber': requestedSize,
+        'kssj': start,
+        'jssj': end,
+        'jylx': '',
+      },
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        responseType: ResponseType.json,
+        headers: {'Referer': _portalEntry},
+        validateStatus: (s) => s != null && s < 500,
+      ),
+    );
+    final payload = response.data;
+    final data = payload is Map ? payload['data'] : null;
+    final rows = data is Map ? data['items'] : null;
+    if (response.statusCode != 200 || data is! Map || rows is! List) {
+      throw AuthException('交易流水查询失败');
+    }
+    // 兼容数字和数字字符串，拒绝门户忽略页码后重复返回第一页。
+    int? number(String key) => int.tryParse(data[key]?.toString() ?? '');
+    final current = number('currentPage') ?? page;
+    final pageSize = number('pageSize') ?? requestedSize;
+    final total = number('totalCount');
+    if (current != page || pageSize <= 0) {
+      throw AuthException('交易流水页码异常，请刷新重试');
+    }
+    final items = <YktTransaction>[];
+    for (final item in rows) {
+      if (item is! Map) throw AuthException('交易流水格式错误');
+      final merchant = item['shdm']?.toString().trim() ?? '';
+      final terminal = item['zd']?.toString() ?? '';
+      items.add(
+        YktTransaction(
+          time: item['jysj']?.toString() ?? '',
+          location: merchant.isNotEmpty ? merchant : terminal,
+          amount: item['jye']?.toString() ?? '',
+          balance: item['ye']?.toString() ?? '',
+          type: item['jylxm']?.toString() ?? '',
+          terminal: terminal,
+        ),
+      );
+    }
+    final more =
+        items.isNotEmpty && total != null && current * pageSize < total;
+    return (items: items, nextPage: more ? current + 1 : null);
   }
 }

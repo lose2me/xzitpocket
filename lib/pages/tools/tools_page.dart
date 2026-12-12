@@ -18,6 +18,7 @@ import '../../services/credential_storage.dart';
 import '../../services/talker.dart';
 import '../../services/preferences_storage.dart';
 import '../../services/tools_data_manager.dart';
+import '../../services/ykt_service.dart';
 import '../../utils/exam_utils.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../ui/app_components.dart';
@@ -190,20 +191,26 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     );
   }
 
-  Future<void> _openExamQuery() => _openTool(
-    loading: _manager.examLoading,
-    logLabel: '打开考试安排',
-    routeName: AppRouteNames.exams,
-    screen: 'exams',
-    getData: () => _manager.exams,
-    load: _manager.loadExam,
-    buildPage: (data, sid, pwd) => ExamQueryPage(
-      result: data,
-      studentId: sid,
-      password: pwd,
-      preferencesStorage: ref.read(preferencesStorageProvider),
-    ),
-  );
+  void _openExamQuery() {
+    final studentId = ref.read(configProvider).studentId;
+    if (studentId == null || studentId.isEmpty) {
+      _requireLogin();
+      return;
+    }
+    talker.info('[ACTION] 打开考试安排');
+    final prefs = ref.read(preferencesStorageProvider);
+    final cached = _manager.cachedExams(prefs);
+    _trackServiceOpen('exams');
+    Navigator.of(context).push(
+      appRoute(
+        name: AppRouteNames.exams,
+        builder: (_) => ExamQueryPage(
+          result: cached,
+          onRefresh: () => _manager.refreshExam(studentId, prefs),
+        ),
+      ),
+    );
+  }
 
   Future<void> _openYkt() async {
     talker.info('[ACTION] 打开一卡通查询');
@@ -596,7 +603,13 @@ class ToolsPageState extends ConsumerState<ToolsPage>
   }
 
   Widget _buildYktCard(MiuixThemeData theme) {
-    final balance = _manager.ykt?.balance;
+    final card = _manager.ykt;
+    final balance = card == null
+        ? null
+        : yktCardBalance(
+            card.balance.balance,
+            sortYktTransactionsNewestFirst(card.transactions),
+          );
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -625,7 +638,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                 ),
                 if (balance != null) ...[
                   const SizedBox(height: AppSpacing.xs),
-                  Text('${balance.balance} 元', style: theme.textStyles.title2),
+                  Text('$balance 元', style: theme.textStyles.title2),
                 ],
               ],
             ),

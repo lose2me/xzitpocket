@@ -32,6 +32,77 @@ void main() {
     },
   );
 
+  test(
+    'keeps the next page in cache and fetches only the requested ledger page',
+    () async {
+      final cas = _TestCasService();
+      cas.ledger = {
+        'currentPage': 1,
+        'pageSize': 1,
+        'totalCount': '2',
+        'items': [
+          {'jysj': '2026-11-20 09:10:00', 'ye': '23.00'},
+        ],
+      };
+      final service = YktService(casService: cas);
+      final first = await service.getDetail('student', 'password');
+      expect(first.nextPage, 2);
+      expect(YktDetailResult.fromJson(first.toJson()).nextPage, 2);
+      final legacy = first.toJson()..remove('nextPage');
+      expect(YktDetailResult.fromJson(legacy).nextPage, isNull);
+
+      cas.ledger = {
+        'currentPage': '2',
+        'pageSize': '1',
+        'totalCount': 2,
+        'items': [
+          {'jysj': '2026-11-19 08:00:00', 'shdm': ' ', 'zd': '食堂'},
+        ],
+      };
+      final second = await service.getTransactions(
+        'student',
+        'password',
+        start: '2026-11-01',
+        end: '2026-11-30',
+        page: 2,
+      );
+      expect(cas.requests.where((r) => r.endsWith('/info')), hasLength(1));
+      expect(cas.lastForm, {
+        'currentPage': 2,
+        'pageNumber': 50,
+        'kssj': '2026-11-01',
+        'jssj': '2026-11-30',
+        'jylx': '',
+      });
+      expect(second.nextPage, isNull);
+      expect(second.items.single.location, '食堂');
+    },
+  );
+
+  test(
+    'rejects a repeated first page and keeps card data on ledger failure',
+    () async {
+      final cas = _TestCasService();
+      final service = YktService(casService: cas);
+      cas.ledger = {'currentPage': 1, 'items': []};
+      await expectLater(
+        service.getTransactions(
+          'student',
+          'password',
+          start: '2026-11-01',
+          end: '2026-11-30',
+          page: 2,
+        ),
+        throwsA(isA<AuthException>()),
+      );
+      cas.ledger = {'items': null};
+      final result = await service.getDetail('student', 'password');
+      expect(result.balance.balance, '21.00');
+      expect(result.txnError, isNotNull);
+      expect(result.nextPage, isNull);
+    },
+  );
+
   test('uses the service scheme advertised by the campus portal', () {
     expect(
       casServiceUrlFromRedirect(_portal, _loginRedirect(_portal)),
@@ -189,6 +260,8 @@ class _TestCasService extends CasService {
   String? service;
   Set<String> httpsRedirectHosts = {};
   final requests = <String>[];
+  Map<String, dynamic> ledger = {'items': <Object>[]};
+  Object? lastForm;
 
   @override
   Future<String> discoverServiceUrl(String entryUrl) async {
@@ -210,15 +283,14 @@ class _TestCasService extends CasService {
       InterceptorsWrapper(
         onRequest: (request, handler) {
           requests.add('${request.method} ${request.uri}');
+          if (request.method == 'POST') lastForm = request.data;
           final data = request.uri.path.endsWith('/info')
               ? {
                   'data': [
                     {'ye': '21.00', 'kh': 'test'},
                   ],
                 }
-              : {
-                  'data': {'items': <Object>[]},
-                };
+              : {'data': ledger};
           handler.resolve(
             Response(requestOptions: request, statusCode: 200, data: data),
           );

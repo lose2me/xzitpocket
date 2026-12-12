@@ -9,26 +9,19 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../models/academic.dart';
-import '../../services/cas_service.dart';
-import '../../services/preferences_storage.dart';
 import '../../services/talker.dart';
-import '../../services/tools_data_manager.dart';
 import '../../utils/exam_utils.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../ui/app_components.dart';
 
 class ExamQueryPage extends StatefulWidget {
-  final ExamResult result;
-  final String studentId;
-  final String password;
-  final PreferencesStorage preferencesStorage;
+  final ExamResult? result;
+  final Future<ExamResult?> Function() onRefresh;
 
   const ExamQueryPage({
     super.key,
     required this.result,
-    required this.studentId,
-    required this.password,
-    required this.preferencesStorage,
+    required this.onRefresh,
   });
 
   @override
@@ -36,52 +29,39 @@ class ExamQueryPage extends StatefulWidget {
 }
 
 class _ExamQueryPageState extends State<ExamQueryPage> {
-  late ExamResult _result;
+  ExamResult? _result;
   bool _isRefreshing = false;
+  bool _refreshFailed = false;
 
   @override
   void initState() {
     super.initState();
     _result = widget.result;
-    if (!PreferencesStorage.isCacheValid(
-      widget.preferencesStorage.getExamCacheTime(),
-      const Duration(minutes: 5),
-    )) {
-      unawaited(_refresh(showError: false));
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_refresh(automatic: true));
+    });
   }
 
-  Future<void> _refresh({bool showError = true}) async {
+  Future<void> _refresh({bool automatic = false}) async {
     if (_isRefreshing) return;
-    setState(() => _isRefreshing = true);
+    setState(() {
+      _isRefreshing = true;
+      _refreshFailed = false;
+    });
+    ExamResult? updated;
     try {
-      final result = await ToolsDataManager.instance.refreshExam(
-        widget.studentId,
-        widget.password,
-        widget.preferencesStorage,
-      );
-      if (!mounted) return;
-      if (result == null) {
-        if (showError) {
-          showAppSnackBar(context, '刷新失败', severity: ToastSeverity.error);
-        }
-        return;
-      }
-      setState(() {
-        if (!identical(result, _result)) _result = result;
-      });
-    } on AuthException catch (e, stackTrace) {
-      talker.error('考试详情刷新失败', e, stackTrace);
-      if (mounted && showError) {
-        showAppSnackBar(context, e.message, severity: ToastSeverity.error);
-      }
-    } catch (e, stackTrace) {
-      talker.error('考试详情况刷新异常', e, stackTrace);
-      if (mounted && showError) {
-        showAppSnackBar(context, '刷新失败', severity: ToastSeverity.error);
-      }
-    } finally {
-      if (mounted) setState(() => _isRefreshing = false);
+      updated = await widget.onRefresh();
+    } catch (error, stackTrace) {
+      talker.error('考试详情刷新异常', error, stackTrace);
+    }
+    if (!mounted) return;
+    setState(() {
+      _isRefreshing = false;
+      _refreshFailed = updated == null;
+      _result = updated ?? _result;
+    });
+    if (!automatic && _refreshFailed) {
+      showAppSnackBar(context, '刷新失败，请稍后重试', severity: ToastSeverity.error);
     }
   }
 
@@ -97,11 +77,28 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
+  Widget build(BuildContext context) => AppPage(
+    title: '考试安排',
+    onRefresh: _refresh,
+    refreshing: _isRefreshing,
+    child: _buildContent(context.theme),
+  );
+
+  Widget _buildContent(MiuixThemeData theme) {
+    final result = _result;
+    if (result == null) {
+      if (!_refreshFailed) return _buildSkeleton();
+      return const AppPageBody(
+        child: AppStateView(
+          icon: PhosphorIconsRegular.warningCircle,
+          title: '考试安排加载失败',
+          description: '请检查网络，点击右上角刷新重试',
+        ),
+      );
+    }
     final now = DateTime.now();
     final exams =
-        _result.exams.where((e) {
+        result.exams.where((e) {
           final d = parseExamDate(e.time);
           return d == null || !d.isBefore(now);
         }).toList()..sort((a, b) {
@@ -113,39 +110,39 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
           return da.compareTo(db);
         });
 
-    return AppPage(
-      title: '考试安排',
-      onRefresh: _refresh,
-      refreshing: _isRefreshing,
-      child: _isRefreshing && exams.isEmpty
-          ? _buildSkeleton()
-          : exams.isEmpty
-          ? AppPageBody(
-              maxWidth: AppLayout.resultMaxWidth,
-              child: const AppStateView(
-                icon: PhosphorIconsRegular.calendarCheck,
-                title: '暂无考试安排',
-                description: '点击右上角刷新',
+    const cachedNotice = '刷新失败，当前显示缓存';
+    if (exams.isEmpty) {
+      return AppPageBody(
+        maxWidth: AppLayout.resultMaxWidth,
+        child: AppStateView(
+          icon: PhosphorIconsRegular.calendarCheck,
+          title: '暂无考试安排',
+          description: _refreshFailed ? cachedNotice : '点击右上角刷新',
+        ),
+      );
+    }
+
+    return AppPageListView(
+      maxWidth: AppLayout.resultMaxWidth,
+      topPadding: AppSpacing.sm,
+      bottomPadding: AppSpacing.xxl,
+      children: [
+        for (final label in [
+          '还剩 ${exams.length} 门考试，比格咬它',
+          if (_refreshFailed) cachedNotice,
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: theme.textStyles.body2.copyWith(
+                color: theme.colors.onSurfaceSecondary,
               ),
-            )
-          : AppPageListView(
-              maxWidth: AppLayout.resultMaxWidth,
-              topPadding: AppSpacing.sm,
-              bottomPadding: AppSpacing.xxl,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: Text(
-                    '还剩 ${exams.length} 门考试，比格咬它',
-                    textAlign: TextAlign.center,
-                    style: theme.textStyles.body2.copyWith(
-                      color: theme.colors.onSurfaceSecondary,
-                    ),
-                  ),
-                ),
-                for (final exam in exams) _buildExamCard(theme, exam),
-              ],
             ),
+          ),
+        for (final exam in exams) _buildExamCard(theme, exam),
+      ],
     );
   }
 

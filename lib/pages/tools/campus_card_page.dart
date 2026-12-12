@@ -55,10 +55,12 @@ class CampusCardPage extends StatefulWidget {
   final String studentId;
   final String password;
   final PreferencesStorage preferencesStorage;
+  final YktService? service;
 
   const CampusCardPage({
     super.key,
     this.result,
+    this.service,
     required this.studentId,
     required this.password,
     required this.preferencesStorage,
@@ -69,13 +71,12 @@ class CampusCardPage extends StatefulWidget {
 }
 
 class _CampusCardPageState extends State<CampusCardPage> {
-  static const _pageSize = 7;
+  late final _service = widget.service ?? YktService();
   bool _isQuerying = false;
   bool _isRefreshing = false;
   bool _customRange = false;
   String? _loadError;
-  final _scrollController = ScrollController();
-  int _visibleCount = _pageSize;
+  int? _nextPage;
 
   YktDetailResult? _result;
   List<YktTransaction> _txns = const [];
@@ -83,9 +84,9 @@ class _CampusCardPageState extends State<CampusCardPage> {
   late DateTime _startDate;
   late DateTime _endDate;
 
-  /// 卡内余额。只在拉到「至今」的全量流水时更新：按区间查询历史时不能拿
-  /// 区间末尾那条流水当余额。
+  /// 当前余额和未圈存金额只随最新流水更新，历史查询不改变这两项。
   String _balance = '';
+  String _pendingAmount = '--';
   final _rangeCtrl = TextEditingController();
 
   @override
@@ -97,7 +98,6 @@ class _CampusCardPageState extends State<CampusCardPage> {
     // 后台默认已按「选择全部」范围拉取，页面显示的默认范围与之一致。
     _startDate = studentHistoryStartDate(widget.studentId, today: _endDate);
     _rangeCtrl.text = _rangeText();
-    _scrollController.addListener(_onScroll);
     if (result == null ||
         !PreferencesStorage.isCacheValid(
           widget.preferencesStorage.getYktCacheTime(),
@@ -109,7 +109,6 @@ class _CampusCardPageState extends State<CampusCardPage> {
 
   @override
   void dispose() {
-    _scrollController.dispose();
     _rangeCtrl.dispose();
     super.dispose();
   }
@@ -119,7 +118,8 @@ class _CampusCardPageState extends State<CampusCardPage> {
     _txns = sortYktTransactionsNewestFirst(result.transactions);
     _transactionsFailed = result.txnError != null;
     _balance = yktCardBalance(result.balance.balance, _txns);
-    _visibleCount = _pageSize;
+    _pendingAmount = yktUncommittedAmount(_balance, _txns);
+    _nextPage = result.nextPage;
   }
 
   Future<void> _refresh({bool showError = true}) async {
@@ -146,7 +146,11 @@ class _CampusCardPageState extends State<CampusCardPage> {
         _showRefreshError('一卡通数据加载失败', showToast: showError);
         return;
       }
-      if (!identical(result, _result)) setState(() => _setResult(result));
+      setState(() {
+        _setResult(result);
+        _endDate = DateTime.now();
+        _rangeCtrl.text = _rangeText();
+      });
     } on AuthException catch (e, stackTrace) {
       talker.error('一卡通详情刷新失败', e, stackTrace);
       if (mounted) _showRefreshError(e.message, showToast: showError);
@@ -165,45 +169,44 @@ class _CampusCardPageState extends State<CampusCardPage> {
     }
   }
 
-  // 滚动接近底部时，自动加载更多交易。
-  void _onScroll() {
-    if (!mounted || _visibleCount >= _txns.length) return;
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 240) {
-      setState(() {
-        _visibleCount = (_visibleCount + _pageSize)
-            .clamp(0, _txns.length)
-            .toInt();
-      });
-    }
-  }
-
   String _fmt(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  Future<void> _queryRange() async {
+  Future<void> _queryRange({
+    DateTime? start,
+    DateTime? end,
+    int page = 1,
+  }) async {
     if (_isQuerying || _isRefreshing) return;
-    if (_startDate.isAfter(_endDate)) {
+    final from = start ?? _startDate;
+    final to = end ?? _endDate;
+    if (from.isAfter(to)) {
       showAppSnackBar(context, '开始日期不能晚于结束日期', severity: ToastSeverity.warning);
       return;
     }
     setState(() => _isQuerying = true);
     try {
-      final result = await ToolsDataManager.instance.queryYktRange(
+      final result = await _service.getTransactions(
         widget.studentId,
         widget.password,
-        start: _startDate,
-        end: _endDate,
+        start: _fmt(from),
+        end: _fmt(to),
+        page: page,
       );
       if (!mounted) return;
-      if (result == null) {
-        showAppSnackBar(context, '查询失败', severity: ToastSeverity.error);
-        return;
-      }
       setState(() {
-        _txns = sortYktTransactionsNewestFirst(result.transactions);
-        _transactionsFailed = result.txnError != null;
-        _visibleCount = _pageSize;
+        if (page == 1) {
+          _startDate = from;
+          _endDate = to;
+          _customRange = true;
+          _rangeCtrl.text = _rangeText();
+        }
+        _txns = sortYktTransactionsNewestFirst([
+          if (page > 1) ..._txns,
+          ...result.items,
+        ]);
+        _transactionsFailed = false;
+        _nextPage = result.nextPage;
       });
     } on AuthException catch (e, stackTrace) {
       talker.error('一卡通区间查询失败', e, stackTrace);
@@ -254,16 +257,8 @@ class _CampusCardPageState extends State<CampusCardPage> {
       ),
     );
     if (picked == null || !mounted) return;
-    final (start, end) = picked;
-    setState(() {
-      _startDate = start;
-      _endDate = end;
-      _customRange = true;
-      _visibleCount = _pageSize;
-      _rangeCtrl.text = _rangeText();
-    });
-    // 选中日期后自动查询。
-    await _queryRange();
+    // 成功后再切换日期，查询失败时保留原区间及其明细。
+    await _queryRange(start: picked.$1, end: picked.$2);
   }
 
   @override
@@ -273,7 +268,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
 
     return AppPage(
       title: '一卡通查询',
-      onRefresh: _customRange ? _queryRange : _refresh,
+      onRefresh: _customRange ? () => _queryRange() : _refresh,
       refreshing: _isRefreshing || _isQuerying,
       child: result == null
           ? AppPageBody(
@@ -290,11 +285,35 @@ class _CampusCardPageState extends State<CampusCardPage> {
   }
 
   Widget _buildDetails(MiuixThemeData theme, YktBalanceResult bal) {
-    return AppPageListView(
+    final nextPage = _nextPage;
+    return AppPageListViewBuilder(
       maxWidth: AppLayout.resultMaxWidth,
       topPadding: AppSpacing.lg,
       bottomPadding: AppSpacing.xxl,
-      controller: _scrollController,
+      itemCount: 1 + _txns.length + (nextPage == null ? 0 : 1),
+      itemBuilder: (context, index) {
+        if (index == 0) return _buildHeader(theme, bal);
+        if (index <= _txns.length) {
+          return _buildTxnTile(
+            theme,
+            _txns[index - 1],
+            remainder: index == 1 && !_customRange ? _balance : null,
+          );
+        }
+        return AppButton(
+          variant: AppButtonVariant.secondary,
+          onPress: _isQuerying || _isRefreshing
+              ? null
+              : () => _queryRange(page: nextPage!),
+          child: const Text('加载更多交易'),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(MiuixThemeData theme, YktBalanceResult bal) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('卡片信息', style: theme.textStyles.title3),
         const SizedBox(height: AppSpacing.md),
@@ -311,7 +330,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
             const Spacer(),
             // 未圈存金额放在「交易明细」行右侧，不再单独占一块。
             Text(
-              '未圈存金额 ${yktUncommittedAmount(_balance, _txns)}',
+              '未圈存金额 $_pendingAmount',
               style: theme.textStyles.body2.copyWith(
                 color: theme.colors.onSurfaceSecondary,
               ),
@@ -327,20 +346,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
             title: '交易流水查询失败',
             description: '点击右上角刷新重试',
           )
-        else if (_txns.isNotEmpty) ...[
-          for (final (index, transaction) in _txns.take(_visibleCount).indexed)
-            _buildTxnTile(
-              theme,
-              transaction,
-              // Matches the campus-card website: only the first row shows the
-              // card's current balance, the rest have no balance column.
-              remainder: index == 0 ? _balance : null,
-            ),
-          if (_visibleCount < _txns.length) ...[
-            const SizedBox(height: AppSpacing.md),
-            const Center(child: MiuixCircularProgressIndicator(size: 20)),
-          ],
-        ] else
+        else if (_txns.isEmpty)
           const AppStateView(
             icon: PhosphorIconsRegular.tray,
             title: '暂无交易',

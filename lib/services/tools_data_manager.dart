@@ -12,6 +12,7 @@ import '../utils/in_flight_operation.dart';
 import 'auth_service.dart';
 import 'cas_service.dart';
 import 'control_service.dart';
+import 'credential_storage.dart';
 import 'jp_service.dart';
 import 'netauth_service.dart';
 import 'power_service.dart';
@@ -273,13 +274,7 @@ class ToolsDataManager extends ChangeNotifier {
           exams == null;
       requestedRefresh = requestedRefresh || needsRefresh;
       futures.add(
-        forceRefresh
-            ? refreshExam(
-                studentId,
-                password,
-                prefs,
-              ).then((result) => result != null)
-            : loadExam(studentId, password, prefs),
+        loadExam(studentId, password, prefs, forceRefresh: forceRefresh),
       );
     }
 
@@ -510,30 +505,6 @@ class ToolsDataManager extends ChangeNotifier {
     return success ? ykt : null;
   }
 
-  /// 按指定日期范围查询一卡通流水（不写缓存，也不影响「最近30天」缓存）。
-  Future<YktDetailResult?> queryYktRange(
-    String studentId,
-    String password, {
-    required DateTime start,
-    required DateTime end,
-  }) async {
-    String fmt(DateTime d) =>
-        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    try {
-      return await YktService().getDetail(
-        studentId,
-        password,
-        start: fmt(start),
-        end: fmt(end),
-      );
-    } on AuthException catch (e, stackTrace) {
-      talker.error('一卡通范围查询失败', e, stackTrace);
-    } catch (e, stackTrace) {
-      talker.error('一卡通范围查询异常', e, stackTrace);
-    }
-    return null;
-  }
-
   Future<bool> _loadYkt(
     String studentId,
     String password,
@@ -560,7 +531,7 @@ class ToolsDataManager extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // 默认按「选择全部」范围拉取：入学年份 6 月 1 日至今天。
+      // 默认加载入学年份 6 月 1 日至今天的第一页，详情页按需翻页。
       String fmt(DateTime d) =>
           '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
       final now = DateTime.now();
@@ -591,27 +562,57 @@ class ToolsDataManager extends ChangeNotifier {
     return false;
   }
 
+  // 打开详情时先读本地数据，即使过期也能在刷新期间展示。
+  ExamResult? cachedExams(PreferencesStorage prefs) {
+    final cached =
+        exams ?? _decodeCache(prefs.getExamCache(), ExamResult.fromJson, '考试');
+    final owner = cached?.studentId;
+    if (owner != null && owner.isNotEmpty && owner != prefs.getStudentId()) {
+      exams = null;
+      return null;
+    }
+    exams = cached;
+    return cached;
+  }
+
   Future<bool> loadExam(
     String studentId,
     String password,
-    PreferencesStorage prefs,
-  ) {
+    PreferencesStorage prefs, {
+    bool forceRefresh = false,
+  }) {
     if (!_featureEnabled(AppServiceFeature.exams, prefs)) {
       return Future.value(false);
     }
-    return _examOperation.run(() => _loadExam(studentId, password, prefs));
+    return _examOperation.run(
+      () => _loadExam(studentId, password, prefs, forceRefresh: forceRefresh),
+    );
   }
 
   Future<ExamResult?> refreshExam(
     String studentId,
-    String password,
     PreferencesStorage prefs,
   ) async {
     if (!_featureEnabled(AppServiceFeature.exams, prefs)) return null;
-    final success = await _examOperation.run(
-      () => _loadExam(studentId, password, prefs, forceRefresh: true),
-    );
-    return success ? exams : null;
+    // 复用服务页正在进行的请求。只有需要新请求时才检查网络、读取密码。
+    final generation = _dataGeneration;
+    final success = await _examOperation.run(() async {
+      if (!await checkInternetAvailable()) return false;
+      final password = await CredentialStorage.getSavedPassword();
+      if (generation != _dataGeneration ||
+          prefs.getStudentId() != studentId ||
+          password == null ||
+          password.isEmpty) {
+        return false;
+      }
+      return _loadExam(studentId, password, prefs, forceRefresh: true);
+    });
+    if (!success ||
+        generation != _dataGeneration ||
+        prefs.getStudentId() != studentId) {
+      return null;
+    }
+    return cachedExams(prefs);
   }
 
   Future<bool> _loadExam(
@@ -622,17 +623,12 @@ class ToolsDataManager extends ChangeNotifier {
   }) async {
     final generation = _dataGeneration;
 
-    if (exams == null) {
-      final cached = prefs.getExamCache();
-      if (cached != null) {
-        exams = _decodeCache(cached, ExamResult.fromJson, '考试');
-        notifyListeners();
-      }
-    }
-
+    final hadData = exams != null;
+    final cached = cachedExams(prefs);
+    if (!hadData && cached != null) notifyListeners();
     if (!forceRefresh &&
-        PreferencesStorage.isCacheValid(prefs.getExamCacheTime(), _examTtl) &&
-        exams != null) {
+        cached != null &&
+        PreferencesStorage.isCacheValid(prefs.getExamCacheTime(), _examTtl)) {
       return true;
     }
 
@@ -890,7 +886,7 @@ class ToolsDataManager extends ChangeNotifier {
   void _loadAllCaches(PreferencesStorage prefs) {
     ykt ??= _decodeCache(prefs.getYktCache(), YktDetailResult.fromJson, '一卡通');
     _restorePowerCache(prefs, roomId: prefs.getSavedPowerRoomId());
-    exams ??= _decodeCache(prefs.getExamCache(), ExamResult.fromJson, '考试');
+    cachedExams(prefs);
     repair ??= _decodeCache(
       prefs.getRepairCache(),
       RepairResult.fromJson,
