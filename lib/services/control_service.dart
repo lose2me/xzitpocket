@@ -8,7 +8,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../constants/control_config.dart';
-import '../models/learning_question.dart';
 import '../models/school_calendar.dart';
 import 'control_crypto.dart';
 import 'preferences_storage.dart';
@@ -34,9 +33,6 @@ class ControlRelease {
 
 class ControlConfigVersions {
   final String schoolCalendar;
-
-  /// Revision of all resource-centre content. A matching value lets the app
-  /// skip the course-list request and reuse its cache.
 
   const ControlConfigVersions({required this.schoolCalendar});
 }
@@ -69,7 +65,6 @@ class ControlService {
   Future<String?>? _refreshFuture;
   Future<void>? _loginFuture;
   Future<bool>? _healthFuture;
-  final Map<String, ({String url, DateTime expiresAt})> _signedURLCache = {};
   Future<ControlConfigVersions>? _configVersionsFuture;
   ControlConfigVersions? _configVersionsCache;
   DateTime? _configVersionsCheckedAt;
@@ -442,159 +437,6 @@ class ControlService {
     }
   }
 
-  Future<List<LearningQuestionBank>> fetchLearningQuestionBanks() =>
-      syncLearningQuestionBanks(const {});
-
-  /// Fetches question-bank summaries and only downloads full questions for
-  /// banks that are new or whose server `updated_at` differs from [existing].
-  /// Unchanged banks are returned from [existing] without a detail request, so
-  /// a version-only sync costs a single summary request.
-  Future<List<LearningQuestionBank>> syncLearningQuestionBanks(
-    Map<String, LearningQuestionBank> existing,
-  ) async {
-    if (!isConfigured) {
-      throw const ControlApiException(
-        'control_not_configured',
-        'Control 服务地址未配置',
-      );
-    }
-    await initialize();
-    final pendingLogin = _loginFuture;
-    if (pendingLogin != null) await pendingLogin;
-    final token = await _validAccessToken();
-    if (token == null) {
-      throw const ControlApiException(
-        'control_login_required',
-        '请先登录后读取在线题库',
-        401,
-      );
-    }
-
-    final summaries = <Map<String, dynamic>>[];
-    final hiddenIds = <String>{};
-    var offset = 0;
-    const limit = 100;
-    while (true) {
-      final page = await _request(
-        'GET',
-        '/api/v1/question-banks?limit=$limit&offset=$offset',
-        headers: {'Authorization': 'Bearer $token'},
-      );
-      final items = page['items'];
-      if (items is List) {
-        summaries.addAll(items.whereType<Map>().map(_stringMap));
-      }
-      final hidden = page['hidden'];
-      if (hidden is List) {
-        for (final item in hidden.whereType<Map>()) {
-          final id = item['id']?.toString() ?? '';
-          if (id.isNotEmpty && item['status']?.toString() != 'active') {
-            hiddenIds.add(id);
-          }
-        }
-      }
-      final total = _asInt(page['total']) ?? summaries.length;
-      if (summaries.length >= total || items is! List || items.isEmpty) break;
-      offset = summaries.length;
-    }
-    summaries.sort(
-      (a, b) =>
-          (a['name']?.toString() ?? '').compareTo(b['name']?.toString() ?? ''),
-    );
-
-    final banks = <LearningQuestionBank>[];
-    final activeIds = <String>{};
-    for (final summary in summaries) {
-      final id = summary['id']?.toString() ?? '';
-      if (id.isEmpty) continue;
-      activeIds.add(id);
-      final updatedAt = summary['updated_at']?.toString() ?? '';
-      final cached = existing[id];
-      if (cached != null && cached.updatedAt == updatedAt && !cached.hidden) {
-        banks.add(cached);
-        continue;
-      }
-      final summaryBank = LearningQuestionBank.fromJson({
-        'id': id,
-        'name': summary['name'],
-        'requiresCDK': summary['requiresCDK'] == true,
-        'courseCodes': summary['courseCodes'],
-        'updatedAt': updatedAt,
-        'questions': const [],
-      });
-      try {
-        final response = await _request(
-          'GET',
-          '/api/v1/question-banks/${Uri.encodeComponent(id)}',
-          headers: {'Authorization': 'Bearer $token'},
-        );
-        final rawBank = response['questionBank'];
-        banks.add(
-          LearningQuestionBank.fromJson(<String, dynamic>{
-            ...(rawBank as Map<String, dynamic>),
-            'updatedAt': updatedAt,
-          }),
-        );
-      } on ControlApiException catch (error) {
-        if (error.code != 'question_bank_locked') rethrow;
-        // Keep the questions already cached so collections and progress
-        // survive the lock; they stay hidden until the bank is unlocked.
-        final lockedQuestions = existing[id]?.questions ?? const [];
-        banks.add(
-          LearningQuestionBank.fromJson({
-            'id': summaryBank.id,
-            'name': summaryBank.name,
-            'requiresCDK': summaryBank.requiresCDK,
-            'courseCodes': summary['courseCodes'],
-            'locked': true,
-            'updatedAt': updatedAt,
-            'questions': [
-              for (final question in lockedQuestions) question.toJson(),
-            ],
-          }),
-        );
-      }
-    }
-
-    // Banks that are disabled or archived stay cached but marked hidden, so their
-    // questions and saved collections survive until the bank is re-enabled.
-    // Anything absent from both the active and hidden lists was deleted.
-    for (final cached in existing.values) {
-      if (activeIds.contains(cached.id)) continue;
-      if (hiddenIds.contains(cached.id)) {
-        banks.add(cached.copyWith(hidden: true));
-      }
-    }
-    return banks;
-  }
-
-  // ── Resource centre ──
-
-  /// Authorized GET for endpoints that require a signed-in app user.
-  Future<void> redeemLibraryCdk(String code, String questionBankId) async {
-    final normalized = code.trim().toUpperCase();
-    if (normalized.isEmpty) {
-      throw const ControlApiException('invalid_library_cdk', '请输入 CDK');
-    }
-    await initialize();
-    final pendingLogin = _loginFuture;
-    if (pendingLogin != null) await pendingLogin;
-    final token = await _validAccessToken();
-    if (token == null) {
-      throw const ControlApiException(
-        'control_login_required',
-        '请先登录后兑换 CDK',
-        401,
-      );
-    }
-    await _request(
-      'POST',
-      '/api/v1/library/cdks/redeem',
-      data: {'code': normalized, 'question_bank_id': questionBankId},
-      headers: {'Authorization': 'Bearer $token'},
-    );
-  }
-
   Future<String> createShareCode({
     required String suffix,
     required Map<String, dynamic> data,
@@ -890,23 +732,22 @@ class ControlService {
     }
   }
 
-  Future<void> track(
-    String type, {
-    Map<String, dynamic> properties = const {},
-  }) async {
+  Future<void> trackForeground() => _track('foreground');
+  Future<void> trackShareCode() => _track('share_code');
+  Future<void> trackServiceOpen(String screen) =>
+      _track('service_open', screen: screen);
+
+  Future<void> _track(String type, {String? screen}) async {
     if (!_communicationAllowed) return;
     try {
       await _loadState();
       await _ensureDevice();
-      await _sendTelemetry(type, properties: properties);
+      await _sendTelemetry(type, screen: screen);
     } catch (error, stackTrace) {
       talker.warning('Control 事件上报失败: $type', error, stackTrace);
     }
   }
 
-  /// Uploads the course data the client just fetched at login. One row per
-  /// course number; the server dedupes by code and keeps the display name and
-  /// book list. Returns true only when the server accepted the request.
   Future<void> logout() async {
     if (!isConfigured) return;
     try {
@@ -915,7 +756,6 @@ class ControlService {
       await _loadState();
       final token = await _validAccessToken();
       if (token != null) {
-        await _sendTelemetry('logout');
         await _request(
           'POST',
           '/api/v1/auth/revoke',
@@ -932,7 +772,7 @@ class ControlService {
 
   Future<void> _sendTelemetry(
     String type, {
-    Map<String, dynamic> properties = const {},
+    String? screen,
     bool retryingDevice = false,
   }) async {
     if (_deviceToken == null) return;
@@ -953,7 +793,7 @@ class ControlService {
             'properties': {
               'app_version': info.version,
               'platform': Platform.operatingSystem,
-              ...properties,
+              'screen': ?screen,
             },
           },
         ],
@@ -964,11 +804,7 @@ class ControlService {
         _resetDevice();
         await _persistState();
         await _ensureDevice();
-        return _sendTelemetry(
-          type,
-          properties: properties,
-          retryingDevice: true,
-        );
+        return _sendTelemetry(type, screen: screen, retryingDevice: true);
       }
       rethrow;
     }
@@ -1257,7 +1093,6 @@ class ControlService {
     _sessionStudentId = null;
     _accessExpiresAt = null;
     _refreshExpiresAt = null;
-    _signedURLCache.clear();
   }
 
   void _resetDevice() {
@@ -1311,6 +1146,3 @@ String? _nonEmpty(dynamic value) {
 
 DateTime? _parseStoredDate(dynamic value) =>
     DateTime.tryParse(value?.toString() ?? '')?.toUtc();
-
-int? _asInt(dynamic value) =>
-    value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');

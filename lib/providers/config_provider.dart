@@ -77,7 +77,7 @@ class ConfigNotifier extends Notifier<UserConfig> {
         _storage.setMajorName(majorName),
     ]);
     // Login succeeded: open the control communication gate before any
-    // post-login sync (profile update, question banks, telemetry) runs.
+    // post-login sync (profile update, telemetry) runs.
     ControlService.instance.updateLoginGate(studentId);
     if (state.studentId != studentId ||
         state.studentName != studentName ||

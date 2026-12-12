@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,6 +78,7 @@ void main() async {
 
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_handleInitialWidgetLaunch(preferencesStorage));
+    if (Platform.isAndroid) unawaited(preferencesStorage.clearRetiredFiles());
   });
 }
 

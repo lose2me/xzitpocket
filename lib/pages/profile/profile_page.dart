@@ -725,7 +725,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
     }
 
     // 2. OA login. The schedule read defines success, so local persistence and
-    //    navigation happen as soon as it returns; exams/grades/book list keep
+    //    navigation happen as soon as it returns; exams and grades keep
     //    loading in the background.
     final result = await ref
         .read(authProvider.notifier)
@@ -779,7 +779,7 @@ class ProfilePageState extends ConsumerState<ProfilePage>
         );
 
     if (result != null) {
-      // 3. Portal (一卡通/校园网/电费) and control (题库/上报) data continue
+      // 3. Portal (一卡通/校园网/电费) and control (会话同步) data continue
       //    in the background after the OA login completes. Disabled
       //    features are skipped entirely so they never issue requests.
       final examResult = result.$2;

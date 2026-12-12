@@ -1,15 +1,10 @@
 package live.xuda.xzitpocket
 
-import android.content.ContentValues
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.Manifest
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -27,12 +22,6 @@ class MainActivity : FlutterActivity() {
     private val backgroundExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val widgetRefreshExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
-    private var pendingDownloadsResult: MethodChannel.Result? = null
-    private var pendingDownloadsFile: File? = null
-    private var pendingDownloadsName: String? = null
-    private var pendingDownloadsMime: String? = null
-    private val downloadsPermissionRequest = 9003
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Ask Android to schedule frames at the panel's high refresh rate when
@@ -44,112 +33,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-    ) {
-        if (requestCode == downloadsPermissionRequest) {
-            val result = pendingDownloadsResult
-            val file = pendingDownloadsFile
-            val name = pendingDownloadsName
-            val mime = pendingDownloadsMime
-            pendingDownloadsResult = null
-            pendingDownloadsFile = null
-            pendingDownloadsName = null
-            pendingDownloadsMime = null
-            if (result == null || file == null || name == null || mime == null) {
-                super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-                return
-            }
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-                saveDownloadsLegacy(file, name, mime, result)
-            } else {
-                result.error("permission_denied", "storage permission denied", null)
-            }
-            return
-        }
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-    }
-
     override fun onDestroy() {
         backgroundExecutor.shutdownNow()
         widgetRefreshExecutor.shutdownNow()
         super.onDestroy()
-    }
-
-    /// Copies [file] into the public Downloads folder through MediaStore and
-    /// returns its content URI and final name. No permission is needed.
-    private fun saveDownloadsModern(file: File, fileName: String, mime: String): Map<String, Any> {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val uri = contentResolver.insert(collection, values)
-            ?: throw IllegalStateException("无法创建下载文件")
-        try {
-            contentResolver.openOutputStream(uri)?.use { output ->
-                file.inputStream().use { input -> input.copyTo(output) }
-            } ?: throw IllegalStateException("无法写入下载文件")
-        } catch (error: Exception) {
-            contentResolver.delete(uri, null, null)
-            throw error
-        }
-        values.clear()
-        values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-        contentResolver.update(uri, values, null, null)
-        val actual = contentResolver
-            .query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-            ?: fileName
-        return mapOf("uri" to uri.toString(), "name" to actual)
-    }
-
-    /// Android 9 and below writes the public directory and lets the media
-    /// scanner create the MediaStore entry; the scanner URI backs "open" and
-    /// the "still downloaded?" check.
-    private fun saveDownloadsLegacy(
-        file: File,
-        fileName: String,
-        mime: String,
-        result: MethodChannel.Result,
-    ) {
-        try {
-            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
-                PackageManager.PERMISSION_GRANTED
-            ) {
-                result.error("permission_denied", "storage permission denied", null)
-                return
-            }
-            @Suppress("DEPRECATION")
-            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            if (!dir.exists() && !dir.mkdirs()) {
-                result.error("save_failed", "无法创建下载目录", null)
-                return
-            }
-            val base = fileName.substringBeforeLast('.', fileName)
-            val extension = fileName.substringAfterLast('.', "")
-            var target = File(dir, fileName)
-            var index = 1
-            while (target.exists()) {
-                val candidate = if (extension.isEmpty()) "$base ($index)" else "$base ($index).$extension"
-                target = File(dir, candidate)
-                index++
-            }
-            file.copyTo(target, overwrite = false)
-            MediaScannerConnection.scanFile(this, arrayOf(target.absolutePath), arrayOf(mime)) { _, uri ->
-                if (uri == null) {
-                    result.error("save_failed", "无法登记下载文件", null)
-                } else {
-                    result.success(mapOf("uri" to uri.toString(), "name" to target.name))
-                }
-            }
-        } catch (error: Exception) {
-            result.error("save_failed", error.message, null)
-        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -231,96 +118,6 @@ class MainActivity : FlutterActivity() {
                 "openBatteryOptimizationSettings" -> {
                     openBatteryOptimizationSettings()
                     result.success(null)
-                }
-
-                "saveToDownloads" -> {
-                    val path = call.argument<String>("path")
-                    val fileName = call.argument<String>("fileName") ?: "document.pdf"
-                    val mime = call.argument<String>("mime") ?: "application/pdf"
-                    val file = path?.let { File(it) }
-                    when {
-                        file == null -> result.error("invalid_path", "path is required", null)
-                        !file.exists() -> result.error("missing_file", "file does not exist", null)
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-                            runCatching { saveDownloadsModern(file, fileName, mime) }
-                                .onSuccess { result.success(it) }
-                                .onFailure { result.error("save_failed", it.message, null) }
-                        }
-                        checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
-                            PackageManager.PERMISSION_GRANTED -> {
-                            pendingDownloadsResult = result
-                            pendingDownloadsFile = file
-                            pendingDownloadsName = fileName
-                            pendingDownloadsMime = mime
-                            requestPermissions(
-                                arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
-                                downloadsPermissionRequest,
-                            )
-                        }
-                        else -> saveDownloadsLegacy(file, fileName, mime, result)
-                    }
-                }
-
-                "copyDownloadedToCache" -> {
-                    val uri = call.argument<String>("uri")
-                    val name = call.argument<String>("name") ?: "document.pdf"
-                    if (uri.isNullOrBlank()) {
-                        result.error("invalid_uri", "uri is required", null)
-                    } else {
-                        try {
-                            val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                            val target = File(cacheDir, "preview_" + System.currentTimeMillis() + "_" + safeName)
-                            contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
-                                target.outputStream().use { output -> input.copyTo(output) }
-                            } ?: throw IllegalStateException("cannot open uri")
-                            result.success(target.absolutePath)
-                        } catch (error: Exception) {
-                            result.error("copy_failed", error.message, null)
-                        }
-                    }
-                }
-
-                "mediaExists" -> {
-                    val uri = call.argument<String>("uri")
-                    if (uri.isNullOrBlank()) {
-                        result.success(false)
-                    } else {
-                        val exists = try {
-                            contentResolver
-                                .openAssetFileDescriptor(Uri.parse(uri), "r")
-                                ?.use { true } ?: false
-                        } catch (_: Exception) {
-                            false
-                        }
-                        result.success(exists)
-                    }
-                }
-
-                "openDownloaded" -> {
-                    val uri = call.argument<String>("uri")
-                    val mime = call.argument<String>("mime") ?: "application/pdf"
-                    if (uri.isNullOrBlank()) {
-                        result.error("invalid_uri", "uri is required", null)
-                    } else {
-                        try {
-                            val intent = Intent(Intent.ACTION_VIEW).apply {
-                                setDataAndType(Uri.parse(uri), mime)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            val chooser = call.argument<Boolean>("chooser") ?: false
-                            if (chooser) {
-                                startActivity(Intent.createChooser(intent, "选择打开方式").apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                })
-                            } else {
-                                startActivity(intent)
-                            }
-                            result.success(true)
-                        } catch (error: Exception) {
-                            result.error("open_failed", error.message, null)
-                        }
-                    }
                 }
 
                 "getAutomationPermissions" -> {

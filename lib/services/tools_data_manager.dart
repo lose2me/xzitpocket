@@ -169,8 +169,6 @@ class ToolsDataManager extends ChangeNotifier {
     final campusOk = await checkCampusNetwork();
     if (generation != _dataGeneration) return;
 
-    // Portal/service data first, then control question banks and the user
-    // report. This ordering mirrors the app's login sequence.
     await _loadBackgroundData(
       studentId: studentId,
       password: password,

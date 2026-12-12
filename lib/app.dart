@@ -180,7 +180,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       TimetablePage.globalKey.currentState?.refreshForResume();
       unawaited(ToolsDataManager.instance.checkCampusNetwork(force: true));
       unawaited(_refreshSchoolCalendarAndWidget());
-      unawaited(ControlService.instance.track('foreground'));
+      unawaited(ControlService.instance.trackForeground());
       unawaited(_maybePromptUpdate());
       unawaited(_reconnectAndCheckAccount());
     }

@@ -12,9 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 import '../../models/academic.dart';
-import '../../models/book_list.dart';
 import '../../services/auth_service.dart';
-import '../../services/book_list_parser.dart';
 import '../../services/cas_service.dart';
 import '../../services/preferences_storage.dart';
 import '../../services/talker.dart';
@@ -45,9 +43,8 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
   GradeResult? _result;
   AcademicStatus? _academic;
   bool _loading = false;
-  String? _selectedSemesterKey;
-  GradeResult? _semesterOptionsSource;
-  BookListSemesterCatalog? _semesterCatalogCache;
+  List<GradeSemester> _semesters = const [];
+  int _semesterIndex = 0;
   final Set<int> _collapsedRoots = {};
 
   @override
@@ -62,10 +59,9 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
       final gradeJson = widget.preferencesStorage.getGradeCache();
       final academicJson = widget.preferencesStorage.getAcademicCache();
       if (gradeJson != null && gradeJson.isNotEmpty) {
-        _result = GradeResult.fromJson(
-          jsonDecode(gradeJson) as Map<String, dynamic>,
+        _setGrades(
+          GradeResult.fromJson(jsonDecode(gradeJson) as Map<String, dynamic>),
         );
-        _selectedSemesterKey = _semesterCatalog.current?.key;
       }
       if (academicJson != null && academicJson.isNotEmpty) {
         _academic = AcademicStatus.fromJson(
@@ -74,7 +70,7 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
       }
     } catch (error, stackTrace) {
       talker.warning('学业缓存解析失败', error, stackTrace);
-      _result = null;
+      _setGrades(null);
       _academic = null;
     }
   }
@@ -112,13 +108,8 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
       final academicChanged =
           jsonEncode(_academic?.toJson()) != jsonEncode(academic.toJson());
       setState(() {
-        if (gradesChanged) _result = grades;
+        if (gradesChanged) _setGrades(grades);
         if (academicChanged) _academic = academic;
-        if (gradesChanged) {
-          _semesterOptionsSource = null;
-          _semesterCatalogCache = null;
-          _selectedSemesterKey = _semesterCatalog.current?.key;
-        }
       });
     } on AuthException catch (e, stackTrace) {
       talker.error('学业情况查询失败', e, stackTrace);
@@ -135,91 +126,13 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
     }
   }
 
-  BookListSemesterCatalog get _semesterCatalog {
-    final result = _result;
-    if (result == null) {
-      return const BookListSemesterCatalog(options: []);
-    }
-    if (identical(result, _semesterOptionsSource) &&
-        _semesterCatalogCache != null) {
-      return _semesterCatalogCache!;
-    }
-    final catalog = buildBookListSemesterCatalog(result, widget.studentId);
-    _semesterOptionsSource = result;
-    _semesterCatalogCache = catalog;
-    return catalog;
+  void _setGrades(GradeResult? result) {
+    _result = result;
+    _semesters = result?.semestersFor(widget.studentId) ?? const [];
+    _semesterIndex = 0;
   }
 
-  BookListSemesterOption? get _selectedSemester {
-    final options = _gradedSemesterOptions;
-    final key = _selectedSemesterKey;
-    if (key != null) {
-      for (final option in options) {
-        if (option.key == key) return option;
-      }
-    }
-    return options.isEmpty ? _semesterCatalog.current : options.first;
-  }
-
-  /// 成绩页只展示已经有成绩的学期；书单页还会额外展示当前未出成绩学期。
-  List<BookListSemesterOption> get _gradedSemesterOptions {
-    final options = <BookListSemesterOption>[];
-    for (final option in _semesterCatalog.options) {
-      if (_hasGradesFor(option)) options.add(option);
-    }
-    return options;
-  }
-
-  bool _hasGradesFor(BookListSemesterOption option) {
-    final result = _result;
-    final academicYear = int.tryParse(option.academicYear);
-    if (result == null || academicYear == null) return false;
-    final term = option.termCode == '3' ? 1 : 2;
-    return result.grades.any((grade) {
-      final gradeYear = int.tryParse(
-        RegExp(r'20\d{2}').firstMatch(grade.year)?.group(0) ?? '',
-      );
-      return gradeYear == academicYear && _gradeTermNumber(grade.term) == term;
-    });
-  }
-
-  List<GradeItem> get _filtered {
-    if (_result == null) return [];
-    final semester = _selectedSemester;
-    if (semester == null) return [];
-    final academicYear = int.tryParse(semester.academicYear);
-    final term = semester.termCode == '3' ? 1 : 2;
-    if (academicYear == null) return [];
-    return _result!.grades.where((grade) {
-      final gradeYear = int.tryParse(
-        RegExp(r'20\d{2}').firstMatch(grade.year)?.group(0) ?? '',
-      );
-      final gradeTerm = _gradeTermNumber(grade.term);
-      return gradeYear == academicYear && gradeTerm == term;
-    }).toList();
-  }
-
-  bool get _hideSemesterSelector {
-    final current = _semesterCatalog.current;
-    if (current == null || _gradedSemesterOptions.isNotEmpty) return false;
-    final enrollmentYear = _studentEnrollmentYear(widget.studentId);
-    return enrollmentYear != null &&
-        current.academicYear == enrollmentYear.toString() &&
-        current.termCode == '3';
-  }
-
-  int? _studentEnrollmentYear(String value) {
-    final match = RegExp(r'^(?:20)?(\d{2})').firstMatch(value.trim());
-    final year = int.tryParse(match?.group(1) ?? '');
-    return year == null ? null : 2000 + year;
-  }
-
-  int? _gradeTermNumber(String value) {
-    final term = value.trim();
-    if (term == '1' || term == '3' || term.contains('一')) return 1;
-    if (term == '2' || term == '12' || term.contains('二')) return 2;
-    return int.tryParse(term);
-  }
+  bool get _hideSemesterSelector => _result != null && _semesters.isEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +157,9 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
   // ── Grade Tab ──
 
   Widget _buildGradeTab(MiuixThemeData theme) {
-    final grades = _filtered;
+    final grades = _semesters.isEmpty
+        ? const <GradeItem>[]
+        : _semesters[_semesterIndex].grades;
     if (grades.isEmpty) {
       return AppPageBody(
         maxWidth: AppLayout.resultMaxWidth,
@@ -309,20 +224,15 @@ class _GradeQueryPageState extends State<GradeQueryPage> {
   }
 
   Widget _buildSemesterSelector(MiuixThemeData theme) {
-    final options = _gradedSemesterOptions;
-    if (options.isEmpty) return const SizedBox.shrink();
-    final selectedKey = _selectedSemester?.key ?? options.first.key;
-
+    if (_semesters.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       width: double.infinity,
       child: MiuixWindowDropdownPreference(
         title: '学期',
-        items: [for (final option in options) option.label],
-        selectedIndex: options.indexWhere(
-          (option) => option.key == selectedKey,
-        ),
+        items: [for (final semester in _semesters) semester.label],
+        selectedIndex: _semesterIndex,
         onSelectedIndexChange: (index) =>
-            setState(() => _selectedSemesterKey = options[index].key),
+            setState(() => _semesterIndex = index),
       ),
     );
   }

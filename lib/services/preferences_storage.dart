@@ -1,6 +1,11 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/course_text_template.dart';
+import 'talker.dart';
 
 class PreferencesStorage {
   late SharedPreferences _prefs;
@@ -87,6 +92,44 @@ class PreferencesStorage {
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
+    // Older releases persisted these caches outside the normal logout flow.
+    final retiredKeys = _prefs.getKeys().where(
+      (key) =>
+          key == 'book_cache' ||
+          key == 'book_cache_time' ||
+          key == 'learning_question_bank_cache' ||
+          key == 'learning_state_cache' ||
+          key == 'resource_center_cache' ||
+          key == 'resource_downloads_v1' ||
+          key.startsWith('resource_course_cache_') ||
+          key.startsWith('resource_upload_'),
+    );
+    await Future.wait(retiredKeys.map(_prefs.remove));
+  }
+
+  /// Only touch app-private files. Never resolve old URIs in public Downloads.
+  Future<void> clearRetiredFiles({Directory? support, Directory? cache}) async {
+    const done = 'legacy_files_cleared';
+    if (_prefs.getBool(done) == true) return;
+    try {
+      final base = support ?? await getApplicationSupportDirectory();
+      final covers = Directory(p.join(base.path, 'resource_covers'));
+      if (await covers.exists()) await covers.delete(recursive: true);
+
+      final temp = cache ?? await getTemporaryDirectory();
+      final oldFile = RegExp(
+        r'^(?:resource_\d+|preview_\d+_.+)\.(?:pdf|docx?)$',
+        caseSensitive: false,
+      );
+      await for (final file in temp.list(followLinks: false)) {
+        if (file is File && oldFile.hasMatch(p.basename(file.path))) {
+          await file.delete();
+        }
+      }
+      await _prefs.setBool(done, true);
+    } catch (error, stackTrace) {
+      talker.warning('清理旧版缓存失败', error, stackTrace);
+    }
   }
 
   Map<String, dynamic> getPersonalizationSnapshot() {
@@ -1199,13 +1242,6 @@ class PreferencesStorage {
   Future<void> setExamCache(String json) =>
       _setCache('exam_cache', 'exam_cache_time', json);
 
-  // ── Book list cache ──
-
-  String? getBookCache() => _prefs.getString('book_cache');
-  int? getBookCacheTime() => _prefs.getInt('book_cache_time');
-  Future<void> setBookCache(String json) =>
-      _setCache('book_cache', 'book_cache_time', json);
-
   String? getGradeCache() => _prefs.getString('grade_cache');
   int? getGradeCacheTime() => _prefs.getInt('grade_cache_time');
   Future<void> setGradeCache(String json) =>
@@ -1229,29 +1265,6 @@ class PreferencesStorage {
   int? getNetauthCacheTime() => _prefs.getInt('netauth_cache_time');
   Future<void> setNetauthCache(String json) =>
       _setCache('netauth_cache', 'netauth_cache_time', json);
-
-  // ── Learning center cache ──
-
-  String? getLearningQuestionBankCache() =>
-      _prefs.getString('learning_question_bank_cache');
-
-  Future<void> setLearningQuestionBankCache(String json) =>
-      _prefs.setString('learning_question_bank_cache', json);
-
-  String? getLearningStateCache() => _prefs.getString('learning_state_cache');
-
-  Future<void> setLearningStateCache(String json) =>
-      _prefs.setString('learning_state_cache', json);
-
-  Future<void> clearLearningCache() async {
-    await Future.wait([
-      _prefs.remove('learning_question_bank_cache'),
-      _prefs.remove('learning_state_cache'),
-    ]);
-  }
-
-  Future<void> clearLearningQuestionBankCache() =>
-      _prefs.remove('learning_question_bank_cache');
 
   // ── Repair detail cache (per repair form, 5min) ──
 
@@ -1284,13 +1297,11 @@ class PreferencesStorage {
     _clearCache('jp_cache', 'jp_cache_time'),
     _clearCache('repair_cache', 'repair_cache_time'),
     _clearCache('exam_cache', 'exam_cache_time'),
-    _clearCache('book_cache', 'book_cache_time'),
     _clearCache('grade_cache', 'grade_cache_time'),
     _clearCache('academic_cache', 'academic_cache_time'),
     _clearCache('ykt_cache', 'ykt_cache_time'),
     _clearCache('netauth_cache', 'netauth_cache_time'),
     _clearRepairDetailCaches(),
-    clearLearningCache(),
     _prefs.remove('update_prompted_version'),
     // 分享码属于账号，换账号后不能再显示上一个人的码。
     _prefs.remove('share_code_1'),

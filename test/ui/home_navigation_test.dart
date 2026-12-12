@@ -69,18 +69,18 @@ void main() {
     });
   }
 
-  testWidgets('services offer textbook lookup', (tester) async {
-    await _pumpApp(
-      tester,
-      bottomInset: 34,
-      height: 1500,
-      personalization: {'last_run_version': '2.2.0'},
-    );
+  testWidgets('services keep academic results and the school calendar', (
+    tester,
+  ) async {
+    await _pumpApp(tester, bottomInset: 34, height: 1500);
     await tester.tap(find.text('服务'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('教材查询'), findsOneWidget);
+    expect(find.text('教材查询'), findsNothing);
+    expect(find.text('考试安排'), findsOneWidget);
+    expect(find.text('学业情况'), findsOneWidget);
+    expect(find.text('学校校历'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -159,6 +159,7 @@ Future<void> _pumpApp(
 
   SharedPreferences.setMockInitialValues({
     'disclaimer_accepted': true,
+    'last_run_version': '2.2.0',
     if (loggedIn) 'student_id': '123',
     ...personalization,
   });

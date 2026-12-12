@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -65,6 +66,30 @@ void main() {
     },
   );
 
+  test(
+    'service usage sends only device metadata and the service name',
+    () async {
+      await service.initialize();
+      await login();
+      adapter.requests.clear();
+      await service.trackServiceOpen('exams');
+      await service.trackShareCode();
+      final events = adapter.requests
+          .map((request) => (request.data as List).single as Map)
+          .toList();
+      expect(events.map((e) => e['type']), ['service_open', 'share_code']);
+      expect(events.first['properties'], {
+        'app_version': '2.1.0',
+        'platform': Platform.operatingSystem,
+        'screen': 'exams',
+      });
+      expect(events.last['properties'], {
+        'app_version': '2.1.0',
+        'platform': Platform.operatingSystem,
+      });
+    },
+  );
+
   test('control requests use the authenticated student', () async {
     await service.initialize();
     await login();
@@ -79,20 +104,18 @@ void main() {
           return _json({});
       }
     };
-    await service.track('foreground');
+    await service.trackForeground();
     await service.createShareCode(suffix: '1', data: {});
-    await service.redeemLibraryCdk('test', 'QB1');
     await service.logout();
     expect(
       adapter.requests.map(
         (request) => '${request.method} ${request.uri.path}',
       ),
-      containsAll([
+      [
         'POST /api/v1/telemetry/events',
         'POST /api/v1/share-codes',
-        'POST /api/v1/library/cdks/redeem',
         'POST /api/v1/auth/revoke',
-      ]),
+      ],
     );
     for (final request in adapter.requests) {
       expect(
@@ -115,7 +138,7 @@ void main() {
         return null;
       };
       await login();
-      await service.track('foreground');
+      await service.trackForeground();
       final refreshes = adapter.requests.where(
         (request) => request.uri.path == '/api/v1/auth/refresh',
       );
@@ -159,14 +182,14 @@ void main() {
     final requested = Completer<void>();
     final response = Completer<ResponseBody>();
     adapter.handler = (options) {
-      if (options.uri.path == '/api/v1/question-banks') {
+      if (options.uri.path == '/api/v1/share-codes') {
         requested.complete();
         return response.future;
       }
       return null;
     };
     final fetch = expectLater(
-      service.fetchLearningQuestionBanks(),
+      service.createShareCode(suffix: '1', data: {'version': 1}),
       throwsA(isA<ControlApiException>()),
     );
     await requested.future;
@@ -187,7 +210,7 @@ void main() {
         ? _error(401, 'device_revoked')
         : null;
 
-    await service.track('foreground');
+    await service.trackForeground();
     expect(adapter.registrations, 1);
     expect(await service.loginBlockReason('20260001'), '该设备已被封禁，无法登录');
   });
@@ -203,111 +226,8 @@ void main() {
       return null;
     };
 
-    await service.track('foreground');
+    await service.trackForeground();
     expect(adapter.registrations, 2);
-  });
-
-  test('bank sync detects updates within the same second', () async {
-    await service.initialize();
-    await login();
-    var revision = 1;
-    var detailRequests = 0;
-    adapter.handler = (options) {
-      if (options.uri.path == '/api/v1/question-banks') {
-        return _json({
-          'items': [
-            {
-              'id': 'QB-001',
-              'orderId': 1,
-              'name': '题库 $revision',
-              'requiresCDK': false,
-              'updated_at': '2026-10-06T00:00:00.00${revision}Z',
-            },
-          ],
-          'total': 1,
-          'hidden': [],
-        });
-      }
-      if (options.uri.path == '/api/v1/question-banks/QB-001') {
-        detailRequests++;
-        return _json({
-          'questionBank': {
-            'id': 'QB-001',
-            'orderId': 1,
-            'name': '题库 $revision',
-            'requiresCDK': false,
-            'questions': [],
-          },
-        });
-      }
-      return null;
-    };
-
-    final first = (await service.fetchLearningQuestionBanks()).single;
-    revision = 2;
-    final second = (await service.syncLearningQuestionBanks({first.id: first}))
-        .single;
-    expect(second.name, '题库 2');
-    expect(second.updatedAt, '2026-10-06T00:00:00.002Z');
-    expect(detailRequests, 2);
-
-    await service.syncLearningQuestionBanks({second.id: second});
-    expect(detailRequests, 2);
-  });
-
-  test('a locked bank keeps its cached questions', () async {
-    await service.initialize();
-    await login();
-    var locked = false;
-    adapter.handler = (options) {
-      if (options.uri.path == '/api/v1/question-banks') {
-        return _json({
-          'items': [
-            {
-              'id': 'QB-001',
-              'name': '受保护题库',
-              'requiresCDK': true,
-              'updated_at': locked
-                  ? '2026-10-06T00:00:00.002Z'
-                  : '2026-10-06T00:00:00.001Z',
-            },
-          ],
-          'total': 1,
-          'hidden': [],
-        });
-      }
-      if (options.uri.path == '/api/v1/question-banks/QB-001') {
-        if (locked) return _error(403, 'question_bank_locked');
-        return _json({
-          'questionBank': {
-            'id': 'QB-001',
-            'name': '受保护题库',
-            'requiresCDK': true,
-            'questions': [
-              {
-                'questionNumber': 1,
-                'type': '单选题',
-                'title': '第1题',
-                'questionText': '题干',
-                'options': [
-                  {'label': 'A', 'text': '选项 A'},
-                ],
-                'correctAnswer': 'A',
-              },
-            ],
-          },
-        });
-      }
-      return null;
-    };
-
-    final first = (await service.syncLearningQuestionBanks(const {})).single;
-    expect(first.questions, hasLength(1));
-    locked = true;
-    final second = (await service.syncLearningQuestionBanks({first.id: first}))
-        .single;
-    expect(second.locked, isTrue);
-    expect(second.questions, hasLength(1));
   });
 
   group('login gate', () {
@@ -317,7 +237,7 @@ void main() {
       await prefs.init();
 
       await service.initialize();
-      await service.track('foreground');
+      await service.trackForeground();
       expect(await service.checkForUpdate(), isNull);
       expect(await service.refreshSchoolCalendarIfChanged(prefs), isFalse);
       await service.syncAfterOaLogin(
@@ -331,11 +251,11 @@ void main() {
 
     test('reopens after login state is restored', () async {
       service.updateLoginGate(null);
-      await service.track('foreground');
+      await service.trackForeground();
       expect(adapter.registrations, 0);
 
       service.updateLoginGate('20260001');
-      await service.track('foreground');
+      await service.trackForeground();
       expect(adapter.registrations, 1);
     });
   });

@@ -119,12 +119,7 @@ class _ConfigBackupPageState extends ConsumerState<ConfigBackupPage> {
         changed ? '分享码已生成并复制' : '内容没有变化，分享码保持不变（已复制）',
         severity: ToastSeverity.success,
       );
-      unawaited(
-        ControlService.instance.track(
-          'share_code',
-          properties: const {'source': 'create'},
-        ),
-      );
+      unawaited(ControlService.instance.trackShareCode());
     } catch (error) {
       if (mounted) {
         showAppSnackBar(
@@ -180,12 +175,7 @@ class _ConfigBackupPageState extends ConsumerState<ConfigBackupPage> {
         if (!mounted) return;
         showAppSnackBar(context, '配置已导入', severity: ToastSeverity.success);
       }
-      unawaited(
-        ControlService.instance.track(
-          'share_code',
-          properties: const {'source': 'import'},
-        ),
-      );
+      unawaited(ControlService.instance.trackShareCode());
     } catch (error) {
       if (mounted) {
         showAppSnackBar(

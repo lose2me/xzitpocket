@@ -1,9 +1,66 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'startup removes retired caches without clearing academic data',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'book_cache': 'old',
+        'book_cache_time': 42,
+        'learning_state_cache': 'old',
+        'learning_question_bank_cache': 'old',
+        'resource_center_cache': 'old',
+        'resource_downloads_v1': 'old',
+        'resource_course_cache_123': 'old',
+        'resource_upload_stats_cache_time': 42,
+        'resource_upload_textbooks_cache': 'old',
+        'grade_cache': 'grades',
+        'exam_cache': 'exams',
+      });
+      await PreferencesStorage().init();
+      await PreferencesStorage().init();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), {'grade_cache', 'exam_cache'});
+      expect(prefs.getString('grade_cache'), 'grades');
+      expect(prefs.getString('exam_cache'), 'exams');
+    },
+  );
+
+  test(
+    'old private files are removed while unrelated files stay intact',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = PreferencesStorage();
+      await storage.init();
+      final root = await Directory.systemTemp.createTemp('xzitpocket_cache_');
+      addTearDown(() => root.delete(recursive: true));
+      final temp = await Directory(p.join(root.path, 'cache')).create();
+      final covers = await Directory(p.join(root.path, 'resource_covers'))
+          .create();
+      await File(p.join(covers.path, 'old.webp')).create();
+      final keep = ['report.pdf', 'resource_x.pdf', 'preview_99_photo.jpg'];
+      for (final name in [
+        'preview_123_saved.PDF',
+        'resource_456.docx',
+        ...keep,
+      ]) {
+        await File(p.join(temp.path, name)).create();
+      }
+      await storage.clearRetiredFiles(support: root, cache: temp);
+      expect(await covers.exists(), isFalse);
+      expect(
+        temp.listSync().map((file) => p.basename(file.path)),
+        unorderedEquals(keep),
+      );
+    },
+  );
 
   group('PreferencesStorage.isCacheValid', () {
     test('does not expire merely because the clock passed 03:00', () {

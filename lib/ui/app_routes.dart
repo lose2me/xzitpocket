@@ -10,7 +10,6 @@ abstract final class AppRouteNames {
   static const appUpdate = '/about/app-update';
   static const teacherEvaluation = '/tools/teacher-evaluation';
   static const schoolCalendar = '/tools/school-calendar';
-  static const bookList = '/tools/book-list';
   static const campusCard = '/tools/campus-card';
   static const electricity = '/tools/electricity';
   static const exams = '/tools/exams';
@@ -20,10 +19,6 @@ abstract final class AppRouteNames {
   static const repair = '/tools/repair';
   static const repairDetail = '/tools/repair/detail';
   static const newRepair = '/tools/repair/new';
-  static const learningQuestionBank = '/tools/learning/questions';
-  static const learningWrongQuestions = '/tools/learning/wrong';
-  static const learningFavorites = '/tools/learning/favorites';
-  static const learningQuiz = '/tools/learning/quiz';
   static const addCourse = '/timetable/course/add';
   static const editCourse = '/timetable/course/edit';
   static const timetableSettings = '/timetable/settings';

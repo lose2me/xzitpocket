@@ -30,7 +30,6 @@ import 'power_query_page.dart';
 import 'repair_page.dart';
 import 'teacher_evaluation_page.dart';
 import 'school_calendar_page.dart';
-import 'book_list_page.dart';
 
 class ToolsPage extends ConsumerStatefulWidget {
   const ToolsPage({super.key});
@@ -131,12 +130,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
   }
 
   void _trackServiceOpen(String screen) {
-    unawaited(
-      ControlService.instance.track(
-        'service_open',
-        properties: {'screen': screen},
-      ),
-    );
+    unawaited(ControlService.instance.trackServiceOpen(screen));
   }
 
   Future<void> _openTool<T>({
@@ -286,28 +280,6 @@ class ToolsPageState extends ConsumerState<ToolsPage>
       appRoute(
         name: AppRouteNames.schoolCalendar,
         builder: (_) => const SchoolCalendarPage(),
-      ),
-    );
-  }
-
-  Future<void> _openBookList() async {
-    final hasNet = await _manager.checkInternetAvailable();
-    if (!hasNet) {
-      if (mounted) {
-        showAppSnackBar(context, '请连接网络', severity: ToastSeverity.warning);
-      }
-      return;
-    }
-    final creds = await _ensureCredentials();
-    if (creds == null || !mounted) return;
-    await Navigator.of(context).push(
-      appRoute(
-        name: AppRouteNames.bookList,
-        builder: (_) => BookListPage(
-          studentId: creds.studentId,
-          password: creds.password,
-          preferencesStorage: ref.read(preferencesStorageProvider),
-        ),
       ),
     );
   }
@@ -477,13 +449,6 @@ class ToolsPageState extends ConsumerState<ToolsPage>
         ),
       );
     }
-    entries.add(
-      _buildSimpleCard(
-        icon: PhosphorIconsRegular.bookOpen,
-        title: '教材查询',
-        onTap: _openBookList,
-      ),
-    );
     if (visible(AppServiceFeature.teacherEvaluation)) {
       entries.add(
         _buildSimpleCard(
@@ -494,7 +459,9 @@ class ToolsPageState extends ConsumerState<ToolsPage>
         ),
       );
     }
-    addCard(MiuixCard(child: Column(children: entries)));
+    if (entries.isNotEmpty) {
+      addCard(MiuixCard(child: Column(children: entries)));
+    }
 
     return AppPage(
       title: '服务',

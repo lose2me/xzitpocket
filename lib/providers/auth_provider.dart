@@ -64,7 +64,7 @@ class AuthNotifier extends Notifier<AuthState> {
       final authService = AuthService();
       final hidden = ref.read(appSettingsProvider).hiddenServiceFeatures;
       bool enabled(AppServiceFeature feature) => !hidden.contains(feature);
-      final (login, exams, grades, academic, bookPage) = await authService
+      final (login, exams, grades, academic) = await authService
           .loginAndFetchAll(
             studentId,
             password,
@@ -84,9 +84,6 @@ class AuthNotifier extends Notifier<AuthState> {
         cacheWrites.add(
           _storage.setAcademicCache(jsonEncode(academic.toJson())),
         );
-      }
-      if (bookPage != null) {
-        cacheWrites.add(_storage.setBookCache(jsonEncode(bookPage.toJson())));
       }
       await Future.wait(cacheWrites);
       state = AuthState(

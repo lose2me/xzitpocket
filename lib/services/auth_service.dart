@@ -8,10 +8,8 @@ import '../constants/network_config.dart';
 import '../constants/time_slots.dart';
 import '../models/academic.dart';
 import '../models/course.dart';
-import '../models/book_list.dart';
 import '../utils/course_text_parser.dart';
 import '../utils/week_calculator.dart';
-import 'book_list_parser.dart';
 import 'cas_service.dart';
 import 'talker.dart';
 
@@ -36,67 +34,13 @@ class AuthService {
     }
   }
 
-  Future<BookListPageResult> fetchBookListPage(
-    String studentId,
-    String password,
-  ) async {
-    final session = await _casService.loginJw(studentId, password);
-    try {
-      final grades = await _fetchGrades(session.dio);
-      final catalog = buildBookListSemesterCatalog(grades, studentId);
-      final selected = catalog.current;
-      if (catalog.options.isEmpty || selected == null) {
-        throw AuthException('未获取到可查询的书单学期');
-      }
-      final books = await _fetchBookList(
-        session.dio,
-        academicYear: selected.academicYear,
-        termCode: selected.termCode,
-      );
-      return BookListPageResult(
-        semesters: catalog.options,
-        selectedSemester: selected,
-        books: books,
-      );
-    } finally {
-      session.close();
-    }
-  }
-
-  Future<BookListResult> fetchBookList(
-    String studentId,
-    String password, {
-    required String academicYear,
-    required String termCode,
-  }) async {
-    final session = await _casService.loginJw(studentId, password);
-    try {
-      return await _fetchBookList(
-        session.dio,
-        academicYear: academicYear,
-        termCode: termCode,
-      );
-    } finally {
-      session.close();
-    }
-  }
-
-  Future<
-    (
-      LoginResult,
-      ExamResult?,
-      GradeResult?,
-      AcademicStatus?,
-      BookListPageResult?,
-    )
-  >
+  Future<(LoginResult, ExamResult?, GradeResult?, AcademicStatus?)>
   loginAndFetchAll(
     String studentId,
     String password, {
     bool fetchExams = true,
     bool fetchGrades = true,
     bool fetchAcademic = true,
-    bool fetchBookList = true,
     Future<void> Function(LoginResult schedule)? onScheduleReady,
   }) async {
     final session = await _casService.loginJw(studentId, password);
@@ -117,26 +61,7 @@ class AuthService {
       final academic = fetchAcademic
           ? await _tryFetch(() => _fetchAcademicStatus(session.dio))
           : null;
-      BookListPageResult? bookPage;
-      if (fetchBookList && grades != null) {
-        bookPage = await _tryFetch<BookListPageResult>(() async {
-          final catalog = buildBookListSemesterCatalog(grades, studentId);
-          final selected = catalog.current;
-          if (selected == null) {
-            throw AuthException('未获取到可查询的书单学期');
-          }
-          return BookListPageResult(
-            semesters: catalog.options,
-            selectedSemester: selected,
-            books: await _fetchBookList(
-              session.dio,
-              academicYear: selected.academicYear,
-              termCode: selected.termCode,
-            ),
-          );
-        });
-      }
-      return (schedule, exams, grades, academic, bookPage);
+      return (schedule, exams, grades, academic);
     } finally {
       session.close();
     }
@@ -287,31 +212,6 @@ class AuthService {
     return ('', '');
   }
 
-  Future<BookListResult> _fetchBookList(
-    Dio dio, {
-    required String academicYear,
-    required String termCode,
-  }) async {
-    final response = await dio.get(
-      '$jwBaseUrl/xsxk/tjxkyzb_cxXkResultTjxkYzb.html?doType=query',
-      queryParameters: {
-        'xkxnm': academicYear,
-        'xkxqm': termCode,
-        'queryModel.showCount': '1500',
-        'queryModel.currentPage': '1',
-        'queryModel.sortName': '',
-        'queryModel.sortOrder': 'asc',
-        'time': '0',
-      },
-      options: Options(responseType: ResponseType.json),
-    );
-    final payload = response.data;
-    if (payload is String && payload.contains('用户登录')) {
-      throw AuthException('会话已过期');
-    }
-    return parseBookListPayload(payload);
-  }
-
   Future<ExamResult> _fetchExams(Dio dio) async {
     final (year, term) = getCurrentSchoolTerm();
     final xqm = term * term * 3;
@@ -408,16 +308,11 @@ class AuthService {
     final data = payload as Map<String, dynamic>;
     final items = (data['items'] as List?) ?? [];
 
-    final yearSet = <String>{};
-    final termsByYear = <String, Set<String>>{};
     final grades = <GradeItem>[];
 
     for (final i in items) {
       final year = (i['xnmmc'] ?? '') as String;
       final term = (i['xqmmc'] ?? '') as String;
-      yearSet.add(year);
-      (termsByYear[year] ??= <String>{}).add(term);
-
       final credit = i['xf'];
       final jd = i['jd'];
 
@@ -447,10 +342,7 @@ class AuthService {
       );
     }
 
-    final years = yearSet.toList()..sort((a, b) => b.compareTo(a));
-    final termsMap = termsByYear.map((k, v) => MapEntry(k, v.toList()..sort()));
-
-    return GradeResult(grades: grades, years: years, termsByYear: termsMap);
+    return GradeResult(grades: grades);
   }
 
   static String _firstGradeValue(Map<String, dynamic> item, List<String> keys) {

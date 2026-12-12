@@ -1,7 +1,7 @@
 name: xzitpocket
 description: "掌上徐工"
 publish_to: 'none'
-version: 2.2.0+2200
+version: 2.2.1+2201
 
 environment:
   sdk: ^3.14.0
@@ -32,7 +32,6 @@ dependencies:
   sqflite: ^2.4.3
   markdown: ^7.3.1
   image_picker: ^1.2.3
-  file_selector: ^1.1.0
   image: ^4.9.1
   talker: ^5.1.21
   flutter_miuix: ^1.4.0
@@ -40,7 +39,6 @@ dependencies:
   path_provider: ^2.1.6
   image_gallery_saver_plus: ^5.1.1
   two_dimensional_scrollables: ^0.5.5
-  pinyin_pro_flutter: ^1.0.3
 
 dev_dependencies:
   flutter_test:

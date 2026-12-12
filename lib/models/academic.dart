@@ -150,16 +150,61 @@ class GradeItem {
   });
 }
 
+typedef GradeSemester = ({String label, List<GradeItem> grades});
+
 class GradeResult {
   final List<GradeItem> grades;
-  final List<String> years;
-  final Map<String, List<String>> termsByYear;
 
-  const GradeResult({
-    required this.grades,
-    required this.years,
-    required this.termsByYear,
-  });
+  const GradeResult({required this.grades});
+
+  /// 只列出有成绩的学期，最新学期排在最前面。
+  List<GradeSemester> semestersFor(String studentId) {
+    final prefix = RegExp(r'^(?:20)?(\d{2})').firstMatch(studentId.trim());
+    final enrollment = prefix == null ? null : 2000 + int.parse(prefix[1]!);
+    final yearPattern = RegExp(r'20\d{2}');
+    final grouped = <({int year, int term}), List<GradeItem>>{};
+    for (final grade in grades) {
+      final year = int.tryParse(yearPattern.stringMatch(grade.year) ?? '');
+      final term = _termNumber(grade.term);
+      if (year == null || term == null) continue;
+      if (enrollment != null && year < enrollment) continue;
+      (grouped[(year: year, term: term)] ??= []).add(grade);
+    }
+    final keys = grouped.keys.toList()
+      ..sort(
+        (a, b) => a.year == b.year
+            ? b.term.compareTo(a.term)
+            : b.year.compareTo(a.year),
+      );
+    return [
+      for (final key in keys)
+        (
+          label: _semesterLabel(key.year, key.term, enrollment),
+          grades: grouped[key]!,
+        ),
+    ];
+  }
+
+  static int? _termNumber(String raw) {
+    final term = raw.trim();
+    if (term == '3' || term.contains('一')) return 1;
+    if (term == '12' || term.contains('二')) return 2;
+    final number = int.tryParse(term);
+    return number == 1 || number == 2 ? number : null;
+  }
+
+  static String _semesterLabel(int year, int term, int? enrollment) {
+    final level = enrollment == null ? null : year - enrollment + 1;
+    final name = switch (level) {
+      null => '$year',
+      1 => '大一',
+      2 => '大二',
+      3 => '大三',
+      4 => '大四',
+      _ => '大$level',
+    };
+    return '$name${term == 1 ? '上' : '下'}学期';
+  }
 
   Map<String, dynamic> toJson() => {
     'grades': [
@@ -185,8 +230,6 @@ class GradeResult {
           'suggestedTerm': grade.suggestedTerm,
         },
     ],
-    'years': years,
-    'termsByYear': termsByYear,
   };
 
   factory GradeResult.fromJson(Map<String, dynamic> json) => GradeResult(
@@ -213,18 +256,6 @@ class GradeResult {
           suggestedTerm: '${raw['suggestedTerm'] ?? ''}',
         ),
     ],
-    years: [
-      for (final value in (json['years'] as List<dynamic>? ?? const []))
-        value.toString(),
-    ],
-    termsByYear: {
-      for (final entry
-          in (json['termsByYear'] as Map<String, dynamic>? ?? const {}).entries)
-        entry.key: [
-          for (final value in (entry.value as List<dynamic>? ?? const []))
-            value.toString(),
-        ],
-    },
   );
 
   static double _asDouble(dynamic value) =>
