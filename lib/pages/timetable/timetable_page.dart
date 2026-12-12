@@ -1,15 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/widgets.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
-
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 
 import '../../constants/time_slots.dart';
 import '../../models/app_settings.dart';
@@ -74,6 +70,7 @@ class TimetablePageState extends ConsumerState<TimetablePage>
   late final AnimationController _scheduleFlipController;
   final _timetableViewportKey = GlobalKey();
   bool _isSyncing = false;
+  bool _pageRefreshActive = false;
   bool _switchingSchedule = false;
   int _conflictRotationTick = 0;
   double _lastConflictCountdownValue = 0;
@@ -715,21 +712,21 @@ class TimetablePageState extends ConsumerState<TimetablePage>
     String title;
     String subtitle;
     if (secondary) {
-      icon = PhosphorIconsRegular.calendarX;
+      icon = FLucideIcons.calendarX;
       title = '第二课表暂无课程';
       subtitle = '可点击右上角切换回主课表';
     } else if (!isLoggedIn) {
-      icon = PhosphorIconsRegular.calendarDots;
+      icon = FLucideIcons.calendarDays;
       title = '暂无课程';
       subtitle = '请在"我的"页面登录后同步课表';
     } else if (semesterNotStarted) {
-      icon = PhosphorIconsRegular.hourglass;
+      icon = FLucideIcons.hourglass;
       title = '未开学';
-      subtitle = '教务系统可能还未发布本学期课表\n开学后点击右上角刷新同步';
+      subtitle = '教务系统可能还未发布本学期课表\n开学后下拉刷新同步';
     } else {
-      icon = PhosphorIconsRegular.calendarX;
+      icon = FLucideIcons.calendarX;
       title = '暂无课程';
-      subtitle = '本学期暂无课程，点击右上角刷新同步';
+      subtitle = '本学期暂无课程，可下拉刷新同步';
     }
     return Center(
       child: Padding(
@@ -737,24 +734,20 @@ class TimetablePageState extends ConsumerState<TimetablePage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 48,
-              color: context.theme.colors.onSurfaceSecondary,
-            ),
+            Icon(icon, size: 48, color: context.theme.colors.mutedForeground),
             const SizedBox(height: AppSpacing.md),
             Text(
               title,
-              style: context.theme.textStyles.title4.copyWith(
-                color: context.theme.colors.onSurfaceSecondary,
+              style: context.theme.typography.tileTitle.copyWith(
+                color: context.theme.colors.mutedForeground,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: context.theme.textStyles.body2.copyWith(
-                color: context.theme.colors.onSurfaceSecondary,
+              style: context.theme.typography.bodySmall.copyWith(
+                color: context.theme.colors.mutedForeground,
               ),
             ),
           ],
@@ -773,13 +766,13 @@ class TimetablePageState extends ConsumerState<TimetablePage>
     final gridSettings = settings.scaledForViewport(MediaQuery.sizeOf(context));
     final showNonCurrentWeekCourses = settings.showNonCurrentWeekCourses;
     final showWeekendColumns = ref.watch(showWeekendColumnsProvider);
-    final courseBorderColor = context.theme.colors.onSurface;
+    final courseBorderColor = context.theme.colors.foreground;
     final courseOpacity = settings.timetableCourseAlpha;
     final pageTextColor = settings.timetablePageTextFor(
-      context.theme.brightness,
+      Theme.of(context).brightness,
     );
     final backgroundPath = settings.timetableBackgroundFor(
-      context.theme.brightness,
+      Theme.of(context).brightness,
     );
     final hasBackground = backgroundPath != null && backgroundPath.isNotEmpty;
 
@@ -789,7 +782,7 @@ class TimetablePageState extends ConsumerState<TimetablePage>
         root: true,
         transparentBackground: hasBackground,
         systemOverlayStyle: hasBackground
-            ? context.theme.systemOverlayStyle.copyWith(
+            ? context.theme.colors.systemOverlayStyle.copyWith(
                 statusBarColor: const Color(0x00000000),
               )
             : null,
@@ -803,18 +796,21 @@ class TimetablePageState extends ConsumerState<TimetablePage>
           child: SafeArea(
             child: Column(
               children: [
-                TimetableWeekHeader(
-                  onJumpToCurrentWeek: jumpToCurrentWeek,
-                  onToggleSchedule: _toggleSchedule,
-                  refreshAction: AppRefreshAction(
-                    onRefresh: _onSync,
-                    refreshing: _isSyncing,
+                ClipRect(
+                  child: Stack(
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      TimetableWeekHeader(
+                        onJumpToCurrentWeek: jumpToCurrentWeek,
+                        onToggleSchedule: _toggleSchedule,
+                      ),
+                      if (settings.useCloudTimetableAdjustments &&
+                          semesterCalendar.calendarUpdateNotice)
+                        const Positioned.fill(
+                          child: _CalendarUpdateNoticeToast(),
+                        ),
+                    ],
                   ),
-                  notice:
-                      settings.useCloudTimetableAdjustments &&
-                          semesterCalendar.calendarUpdateNotice
-                      ? const _CalendarUpdateNoticeToast()
-                      : null,
                 ),
                 Expanded(
                   child:
@@ -832,6 +828,7 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                                   AppPageBody(
                                     maxWidth: AppLayout.contentMaxWidth,
                                     safeArea: false,
+                                    onRefresh: _onSync,
                                     child: _buildEmptyView(
                                       secondary: showingSecondary,
                                     ),
@@ -857,7 +854,9 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                                   PageView.builder(
                                     key: _timetableViewportKey,
                                     controller: _pageController,
-                                    physics: const _ResponsivePagePhysics(),
+                                    physics: _pageRefreshActive
+                                        ? const NeverScrollableScrollPhysics()
+                                        : const _ResponsivePagePhysics(),
                                     itemCount: maxDisplayWeek,
                                     // Pre-build the neighbouring weeks while the current page is
                                     // idle so the left/right swipe only moves an already-built
@@ -874,183 +873,198 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                                       final pendingDayAction =
                                           _dayActionIndicator(week);
                                       return RepaintBoundary(
-                                        child: TimetableGrid(
-                                          courses: displayedCourses,
-                                          week: week,
-                                          rotationTick: _conflictRotationTick,
-                                          showNonCurrentWeekCourses:
-                                              showNonCurrentWeekCourses,
-                                          showWeekendColumns:
-                                              showWeekendColumns,
-                                          calendar: semesterCalendar,
-                                          hiddenSlots: hideLab
-                                              ? labSections
-                                              : const {},
-                                          countdownAnimation:
-                                              _conflictCountdownController,
-                                          dayActionAnimation:
-                                              _dayActionPulseController,
-                                          borderColor: courseBorderColor,
-                                          courseBorderColor: settings
-                                              .timetableCourseBorderColor,
-                                          borderWidth: settings
-                                              .timetableCourseBorderWidth,
-                                          courseOpacity: courseOpacity,
-                                          courseBorderOpacity: settings
-                                              .timetableCourseBorderOpacity,
-                                          courseTextSize: gridSettings
-                                              .timetableCourseTextSize,
-                                          timeTextSize: gridSettings
-                                              .timetableTimeTextSize,
-                                          dateTextSize: gridSettings
-                                              .timetableDateTextSize,
-                                          dayTextMarkerSize: gridSettings
-                                              .timetableDayTextMarkerSize,
-                                          gridOpacity:
-                                              settings.timetableGridOpacity,
-                                          gridLineColor:
-                                              settings.timetableGridLineColor,
-                                          gridLineWidth:
-                                              settings.timetableGridLineWidth,
-                                          showHeaderDivider: !hasBackground,
-                                          showGridLines:
-                                              settings.showTimetableGridLines,
-                                          showTodayGridLines:
-                                              settings.showTodayGridLines,
-                                          todayLineColor:
-                                              settings.timetableTodayLineColor,
-                                          todayLineWidth:
-                                              settings.timetableTodayLineWidth,
-                                          todayLineOpacity: settings
-                                              .timetableTodayLineOpacity,
-                                          showTodayHorizontalGridLines: settings
-                                              .showTodayHorizontalGridLines,
-                                          sectionHeight:
-                                              gridSettings
-                                                  .timetableSectionHeightIsCustom
-                                              ? gridSettings
-                                                    .timetableSectionHeight
-                                              : 0,
-                                          visibleSlots:
-                                              gridSettings
-                                                  .timetableSectionHeightIsCustom
-                                              ? 9
-                                              : kAdaptiveSectionCount,
-                                          timeColumnWidth: gridSettings
-                                              .timetableTimeColumnWidth,
-                                          dayHeaderHeight: gridSettings
-                                              .timetableDayHeaderHeight,
-                                          courseCornerRadius: settings
-                                              .timetableCourseCornerRadius,
-                                          courseInnerPadding: gridSettings
-                                              .timetableCourseInnerPadding,
-                                          courseOuterPadding: gridSettings
-                                              .timetableCourseOuterPadding,
-                                          courseTextTemplate: settings
-                                              .effectiveCourseTextTemplate,
-                                          countdownBarLengthRatio: settings
-                                              .timetableCountdownBarLengthRatio,
-                                          countdownBarRounded: settings
-                                              .timetableCountdownBarRounded,
-                                          countdownBarThickness: settings
-                                              .timetableCountdownBarThickness,
-                                          countdownBarTopPadding: gridSettings
-                                              .timetableCountdownBarTopPadding,
-                                          countdownBarBottomPadding: gridSettings
-                                              .timetableCountdownBarBottomPadding,
-                                          showCurrentTimeLine:
-                                              settings.showCurrentTimeLine,
-                                          dashedBorderDensity: settings
-                                              .timetableDashedBorderDensity,
-                                          hideSectionTime:
-                                              settings.timetableHideSectionTime,
-                                          hideDateUnderDay: settings
-                                              .timetableHideDateUnderDay,
-                                          showDayColorMarkers:
-                                              settings.timetableDayColorMarkers,
-                                          showDayTextMarkers:
-                                              settings.timetableDayTextMarkers,
-                                          dayTextMarkerPosition: settings
-                                              .timetableDayTextMarkerPosition,
-                                          dayTextMarkerPadding: gridSettings
-                                              .timetableDayTextMarkerPadding,
-                                          textAlignCenterHorizontal: settings
-                                              .timetableTextAlignCenterHorizontal,
-                                          textAlignCenterVertical: settings
-                                              .timetableTextAlignCenterVertical,
-                                          borderType: settings
-                                              .timetableBorderType
-                                              .storageValue,
-                                          pageTextColor: pageTextColor,
-                                          pageTextOpacity:
-                                              settings.timetablePageTextOpacity,
-                                          courseTextOpacity: settings
-                                              .timetableCourseTextOpacity,
-                                          onCourseTap: showingSecondary
-                                              ? null
-                                              : (course, sourceIndex) {
-                                                  final notifier = ref.read(
-                                                    scheduleProvider.notifier,
-                                                  );
-                                                  final key = notifier
-                                                      .keyForCourse(
-                                                        course,
-                                                        sourceIndex:
-                                                            sourceIndex,
-                                                      );
-                                                  if (key == null) return;
-                                                  _showCourseDetail(
-                                                    context,
-                                                    course,
-                                                    key,
-                                                    week,
-                                                  );
-                                                },
-                                          onEmptyTap: showingSecondary
-                                              ? null
-                                              : (weekday, session) =>
-                                                    _onEmptySlotTap(
+                                        child: AppRefreshIndicator(
+                                          onRefresh: _onSync,
+                                          // Includes dragging and cancelled
+                                          // pulls, until fully retracted.
+                                          onRefreshingChanged: (active) {
+                                            if (!mounted ||
+                                                _pageRefreshActive == active) {
+                                              return;
+                                            }
+                                            setState(
+                                              () => _pageRefreshActive = active,
+                                            );
+                                          },
+                                          child: TimetableGrid(
+                                            courses: displayedCourses,
+                                            week: week,
+                                            rotationTick: _conflictRotationTick,
+                                            showNonCurrentWeekCourses:
+                                                showNonCurrentWeekCourses,
+                                            showWeekendColumns:
+                                                showWeekendColumns,
+                                            calendar: semesterCalendar,
+                                            hiddenSlots: hideLab
+                                                ? labSections
+                                                : const {},
+                                            countdownAnimation:
+                                                _conflictCountdownController,
+                                            dayActionAnimation:
+                                                _dayActionPulseController,
+                                            borderColor: courseBorderColor,
+                                            courseBorderColor: settings
+                                                .timetableCourseBorderColor,
+                                            borderWidth: settings
+                                                .timetableCourseBorderWidth,
+                                            courseOpacity: courseOpacity,
+                                            courseBorderOpacity: settings
+                                                .timetableCourseBorderOpacity,
+                                            courseTextSize: gridSettings
+                                                .timetableCourseTextSize,
+                                            timeTextSize: gridSettings
+                                                .timetableTimeTextSize,
+                                            dateTextSize: gridSettings
+                                                .timetableDateTextSize,
+                                            dayTextMarkerSize: gridSettings
+                                                .timetableDayTextMarkerSize,
+                                            gridOpacity:
+                                                settings.timetableGridOpacity,
+                                            gridLineColor:
+                                                settings.timetableGridLineColor,
+                                            gridLineWidth:
+                                                settings.timetableGridLineWidth,
+                                            showHeaderDivider: !hasBackground,
+                                            showGridLines:
+                                                settings.showTimetableGridLines,
+                                            showTodayGridLines:
+                                                settings.showTodayGridLines,
+                                            todayLineColor: settings
+                                                .timetableTodayLineColor,
+                                            todayLineWidth: settings
+                                                .timetableTodayLineWidth,
+                                            todayLineOpacity: settings
+                                                .timetableTodayLineOpacity,
+                                            showTodayHorizontalGridLines: settings
+                                                .showTodayHorizontalGridLines,
+                                            sectionHeight:
+                                                gridSettings
+                                                    .timetableSectionHeightIsCustom
+                                                ? gridSettings
+                                                      .timetableSectionHeight
+                                                : 0,
+                                            visibleSlots:
+                                                gridSettings
+                                                    .timetableSectionHeightIsCustom
+                                                ? 9
+                                                : kAdaptiveSectionCount,
+                                            timeColumnWidth: gridSettings
+                                                .timetableTimeColumnWidth,
+                                            dayHeaderHeight: gridSettings
+                                                .timetableDayHeaderHeight,
+                                            courseCornerRadius: settings
+                                                .timetableCourseCornerRadius,
+                                            courseInnerPadding: gridSettings
+                                                .timetableCourseInnerPadding,
+                                            courseOuterPadding: gridSettings
+                                                .timetableCourseOuterPadding,
+                                            courseTextTemplate: settings
+                                                .timetableCourseTextTemplate,
+                                            countdownBarLengthRatio: settings
+                                                .timetableCountdownBarLengthRatio,
+                                            countdownBarRounded: settings
+                                                .timetableCountdownBarRounded,
+                                            countdownBarThickness: settings
+                                                .timetableCountdownBarThickness,
+                                            countdownBarTopPadding: gridSettings
+                                                .timetableCountdownBarTopPadding,
+                                            countdownBarBottomPadding: gridSettings
+                                                .timetableCountdownBarBottomPadding,
+                                            showCurrentTimeLine:
+                                                settings.showCurrentTimeLine,
+                                            dashedBorderDensity: settings
+                                                .timetableDashedBorderDensity,
+                                            hideSectionTime: settings
+                                                .timetableHideSectionTime,
+                                            hideDateUnderDay: settings
+                                                .timetableHideDateUnderDay,
+                                            showDayColorMarkers: settings
+                                                .timetableDayColorMarkers,
+                                            showDayTextMarkers: settings
+                                                .timetableDayTextMarkers,
+                                            dayTextMarkerPosition: settings
+                                                .timetableDayTextMarkerPosition,
+                                            dayTextMarkerPadding: gridSettings
+                                                .timetableDayTextMarkerPadding,
+                                            textAlignCenterHorizontal: settings
+                                                .timetableTextAlignCenterHorizontal,
+                                            textAlignCenterVertical: settings
+                                                .timetableTextAlignCenterVertical,
+                                            borderType: settings
+                                                .timetableBorderType
+                                                .storageValue,
+                                            pageTextColor: pageTextColor,
+                                            pageTextOpacity: settings
+                                                .timetablePageTextOpacity,
+                                            courseTextOpacity: settings
+                                                .timetableCourseTextOpacity,
+                                            onCourseTap: showingSecondary
+                                                ? null
+                                                : (course, sourceIndex) {
+                                                    final notifier = ref.read(
+                                                      scheduleProvider.notifier,
+                                                    );
+                                                    final key = notifier
+                                                        .keyForCourse(
+                                                          course,
+                                                          sourceIndex:
+                                                              sourceIndex,
+                                                        );
+                                                    if (key == null) return;
+                                                    _showCourseDetail(
                                                       context,
-                                                      weekday,
-                                                      session,
-                                                    ),
-                                          onDayDoubleTap: showingSecondary
-                                              ? null
-                                              : (weekday) => _requestClearDay(
-                                                  weekday,
-                                                  week,
-                                                ),
-                                          onDayTripleTap: showingSecondary
-                                              ? null
-                                              : (weekday) => _requestRestoreDay(
-                                                  weekday,
-                                                  week,
-                                                ),
-                                          onDayDrop: showingSecondary
-                                              ? null
-                                              : (data, targetWeekday) =>
-                                                    _requestMoveDay(
-                                                      data,
-                                                      targetWeekday,
+                                                      course,
+                                                      key,
                                                       week,
-                                                    ),
-                                          onDayDragUpdate: showingSecondary
-                                              ? null
-                                              : _onDayDragUpdate,
-                                          onDayDragStart: showingSecondary
-                                              ? null
-                                              : _onDayDragStart,
-                                          onDayDragEnd: showingSecondary
-                                              ? null
-                                              : _onDayDragEnd,
-                                          pendingDayAction: showingSecondary
-                                              ? null
-                                              : pendingDayAction,
-                                          onPendingDayActionCancel:
-                                              _cancelDayAction,
-                                          suppressDayDrop:
-                                              showingSecondary ||
-                                              _edgeTriggerSide != null,
+                                                    );
+                                                  },
+                                            onEmptyTap: showingSecondary
+                                                ? null
+                                                : (weekday, session) =>
+                                                      _onEmptySlotTap(
+                                                        context,
+                                                        weekday,
+                                                        session,
+                                                      ),
+                                            onDayDoubleTap: showingSecondary
+                                                ? null
+                                                : (weekday) => _requestClearDay(
+                                                    weekday,
+                                                    week,
+                                                  ),
+                                            onDayTripleTap: showingSecondary
+                                                ? null
+                                                : (weekday) =>
+                                                      _requestRestoreDay(
+                                                        weekday,
+                                                        week,
+                                                      ),
+                                            onDayDrop: showingSecondary
+                                                ? null
+                                                : (data, targetWeekday) =>
+                                                      _requestMoveDay(
+                                                        data,
+                                                        targetWeekday,
+                                                        week,
+                                                      ),
+                                            onDayDragUpdate: showingSecondary
+                                                ? null
+                                                : _onDayDragUpdate,
+                                            onDayDragStart: showingSecondary
+                                                ? null
+                                                : _onDayDragStart,
+                                            onDayDragEnd: showingSecondary
+                                                ? null
+                                                : _onDayDragEnd,
+                                            pendingDayAction: showingSecondary
+                                                ? null
+                                                : pendingDayAction,
+                                            onPendingDayActionCancel:
+                                                _cancelDayAction,
+                                            suppressDayDrop:
+                                                showingSecondary ||
+                                                _edgeTriggerSide != null,
+                                          ),
                                         ),
                                       );
                                     },
@@ -1067,9 +1081,10 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                             error: (e, _) => AppPageBody(
                               maxWidth: AppLayout.contentMaxWidth,
                               safeArea: false,
+                              onRefresh: _onSync,
                               child: Center(
                                 child: AppStateView(
-                                  icon: PhosphorIconsRegular.warning,
+                                  icon: FLucideIcons.triangleAlert,
                                   title: '加载失败',
                                   description: describeError(e),
                                   destructive: true,
@@ -1088,7 +1103,7 @@ class TimetablePageState extends ConsumerState<TimetablePage>
 
   /// 课表首次加载的骨架：保留时间列与 5 列网格的形状，避免整屏 spinner。
   Widget _buildTimetableSkeleton() {
-    final muted = context.theme.colors.secondaryContainer;
+    final muted = context.theme.colors.muted;
     return AppPageBody(
       maxWidth: AppLayout.contentMaxWidth,
       safeArea: false,
@@ -1197,31 +1212,27 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                       Expanded(
                         child: Text(
                           course.title,
-                          style: context.theme.textStyles.title3,
+                          style: context.theme.typography.pageTitle,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  _detailRow(PhosphorIconsRegular.user, '教师', course.teacher),
-                  _detailRow(PhosphorIconsRegular.mapPin, '地点', course.place),
+                  _detailRow(FLucideIcons.userRound, '教师', course.teacher),
+                  _detailRow(FLucideIcons.mapPin, '地点', course.place),
+                  _detailRow(FLucideIcons.building2, '校区', course.campus),
                   _detailRow(
-                    PhosphorIconsRegular.buildings,
-                    '校区',
-                    course.campus,
-                  ),
-                  _detailRow(
-                    PhosphorIconsRegular.clock,
+                    FLucideIcons.clock3,
                     '节次',
                     '第${course.startSession}-${course.endSession}节',
                   ),
                   _detailRow(
-                    PhosphorIconsRegular.calendarDot,
+                    FLucideIcons.calendarRange,
                     '周次',
                     '${formatWeekRanges(course.weeks)}周',
                   ),
                   _detailRow(
-                    PhosphorIconsRegular.tag,
+                    FLucideIcons.tag,
                     '编号',
                     _courseIdForDisplay(course.courseId),
                   ),
@@ -1230,9 +1241,9 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                     children: [
                       if (course.courseId.isNotEmpty) ...[
                         Expanded(
-                          child: AppButton(
-                            variant: AppButtonVariant.destructive,
-                            size: AppButtonSize.md,
+                          child: FButton(
+                            variant: FButtonVariant.destructive,
+                            size: FButtonSizeVariant.md,
                             onPress: () {
                               Navigator.pop(ctx);
                               _confirmGlobalDelete(context, course);
@@ -1244,9 +1255,9 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                       ],
                       if (course.isInWeek(week))
                         Expanded(
-                          child: AppButton(
-                            variant: AppButtonVariant.destructive,
-                            size: AppButtonSize.md,
+                          child: FButton(
+                            variant: FButtonVariant.destructive,
+                            size: FButtonSizeVariant.md,
                             onPress: () {
                               Navigator.pop(ctx);
                               _confirmSingleDelete(context, key, week);
@@ -1257,8 +1268,8 @@ class TimetablePageState extends ConsumerState<TimetablePage>
                       if (course.isInWeek(week))
                         const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: AppButton(
-                          size: AppButtonSize.md,
+                        child: FButton(
+                          size: FButtonSizeVariant.md,
                           onPress: () {
                             Navigator.pop(ctx);
                             _editCourse(context, course, key);
@@ -1283,12 +1294,12 @@ class TimetablePageState extends ConsumerState<TimetablePage>
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: context.theme.colors.onSurfaceSecondary),
+          Icon(icon, size: 18, color: context.theme.colors.mutedForeground),
           const SizedBox(width: 8),
           Text(
             '$label: ',
-            style: context.theme.textStyles.body2.copyWith(
-              color: context.theme.colors.onSurfaceSecondary,
+            style: context.theme.typography.bodySmall.copyWith(
+              color: context.theme.colors.mutedForeground,
             ),
           ),
           Expanded(child: Text(value)),
@@ -1589,7 +1600,7 @@ class _CalendarUpdateNoticeToast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.theme.semantic;
+    final colors = context.theme.colors.semantic;
     return ColoredBox(
       color: colors.warningContainer,
       child: Padding(
@@ -1598,14 +1609,14 @@ class _CalendarUpdateNoticeToast extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(PhosphorIconsRegular.warning, size: 18, color: colors.warning),
+            Icon(FLucideIcons.triangleAlert, size: 18, color: colors.warning),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 '云端课程有所调整，建议重建课表',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.theme.textStyles.body2.copyWith(
+                style: context.theme.typography.bodySmall.copyWith(
                   color: colors.onWarningContainer,
                 ),
               ),

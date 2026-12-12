@@ -1,6 +1,6 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/widgets.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../models/app_settings.dart';
 import '../../providers/app_settings_provider.dart';
@@ -23,7 +23,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
           ProfileSettingsGroup(
             children: [
               for (final feature in AppServiceFeature.values)
-                ProfileSettingsSwitchTile(
+                ProfileSettingsCheckboxTile(
                   icon: _featureIcon(feature),
                   title: feature.title,
                   value: !settings.hiddenServiceFeatures.contains(feature),
@@ -39,14 +39,13 @@ class AppearanceSettingsPage extends ConsumerWidget {
   }
 
   static IconData _featureIcon(AppServiceFeature feature) => switch (feature) {
-    AppServiceFeature.campusCard => PhosphorIconsRegular.creditCard,
-    AppServiceFeature.power => PhosphorIconsRegular.lightning,
-    AppServiceFeature.exams => PhosphorIconsRegular.fileMagnifyingGlass,
-    AppServiceFeature.academic => PhosphorIconsRegular.graduationCap,
-    AppServiceFeature.network => PhosphorIconsRegular.wifiHigh,
-    AppServiceFeature.repair => PhosphorIconsRegular.wrench,
-    AppServiceFeature.calendar => PhosphorIconsRegular.calendarDots,
-    AppServiceFeature.teacherEvaluation =>
-      PhosphorIconsRegular.chatTeardropDots,
+    AppServiceFeature.campusCard => FLucideIcons.creditCard,
+    AppServiceFeature.power => FLucideIcons.zap,
+    AppServiceFeature.exams => FLucideIcons.fileQuestion,
+    AppServiceFeature.academic => FLucideIcons.graduationCap,
+    AppServiceFeature.network => FLucideIcons.wifi,
+    AppServiceFeature.repair => FLucideIcons.wrench,
+    AppServiceFeature.calendar => FLucideIcons.calendarDays,
+    AppServiceFeature.teacherEvaluation => FLucideIcons.messageSquareMore,
   };
 }

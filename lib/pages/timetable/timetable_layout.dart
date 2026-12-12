@@ -1,11 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 
 import '../../models/app_settings.dart';
 import '../../models/school_calendar.dart';
@@ -23,15 +20,11 @@ import 'timetable_providers.dart';
 class TimetableWeekHeader extends ConsumerWidget {
   final VoidCallback? onJumpToCurrentWeek;
   final VoidCallback? onToggleSchedule;
-  final Widget? refreshAction;
-  final Widget? notice;
 
   const TimetableWeekHeader({
     super.key,
     this.onJumpToCurrentWeek,
     this.onToggleSchedule,
-    this.refreshAction,
-    this.notice,
   });
 
   @override
@@ -59,8 +52,6 @@ class TimetableWeekHeader extends ConsumerWidget {
       currentWeek: currentWeek,
       onJumpToCurrentWeek: onJumpToCurrentWeek,
       onToggleSchedule: secondary.hasSchedule ? onToggleSchedule : null,
-      refreshAction: refreshAction,
-      notice: notice,
       showingSecondarySchedule: secondary.active,
       secondaryScheduleTitle: secondary.title,
       showWeekNumber: ref.watch(configProvider).studentId?.isNotEmpty == true,
@@ -82,7 +73,7 @@ class TimetableLayoutProbe extends ConsumerWidget {
     // 与真实课表一致：探针也用按本机比例缩放后的尺寸，测量才准确。
     final scaled = settings.scaledForViewport(MediaQuery.sizeOf(context));
     final background = settings.timetableBackgroundFor(
-      context.theme.brightness,
+      Theme.of(context).brightness,
     );
     final showServices = !AppServiceFeature.values.every(
       settings.hiddenServiceFeatures.contains,
@@ -105,7 +96,7 @@ class TimetableLayoutProbe extends ConsumerWidget {
                   courses: const [],
                   week: 1,
                   calendar: semesterCalendar,
-                  borderColor: context.theme.colors.dividerLine,
+                  borderColor: context.theme.colors.border,
                   visibleSlots: kAdaptiveSectionCount,
                   sectionHeight: 0,
                   timeColumnWidth: scaled.timetableTimeColumnWidth,
@@ -127,21 +118,22 @@ class TimetableLayoutProbe extends ConsumerWidget {
     return MediaQuery(
       data: query,
       child: Builder(
-        builder: (context) => MiuixScaffold(
-          contentWindowInsets: EdgeInsets.zero,
-          bottomBar: buildHomeNavigationBar(
+        builder: (context) => FScaffold(
+          scaffoldStyle: const FScaffoldStyleDelta.delta(
+            footerDecoration: DecorationDelta.value(BoxDecoration()),
+          ),
+          resizeToAvoidBottomInset: false,
+          childPad: false,
+          footer: buildHomeNavigationBar(
             showServices: showServices,
             transparent: background != null && background.isNotEmpty,
             index: 0,
             onChange: _ignoreNavigation,
           ),
-          content: (padding) => Padding(
-            padding: EdgeInsets.only(bottom: padding.bottom),
-            child: MediaQuery.removePadding(
-              context: context,
-              removeBottom: true,
-              child: timetable,
-            ),
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: timetable,
           ),
         ),
       ),

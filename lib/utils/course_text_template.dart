@@ -17,9 +17,8 @@ library;
 
 import 'dart:ui' show Brightness, Color;
 
-/// 默认模板：等价 2.1.0 默认展示（课程名加粗 12px + @教室/校区 11px 明细行）。
-const kDefaultCourseTextTemplate =
-    r'[b][s12]{课程}[/s12][/b]\n[s11]@{教室}[/s11]\n[s11]{校区}[/s11]';
+/// 默认模板：等价旧版默认展示（课程名加粗一行 + @教室/校区 明细行）。
+const kDefaultCourseTextTemplate = r'[b]{课程}[/b]\n@{教室}\n{校区}';
 
 enum CourseTemplateAlign { left, center, right }
 
@@ -346,8 +345,7 @@ String buildCourseTemplateAiPrompt(String currentTemplate) {
       '请询问我要更改什么方面的样式，协助我进行修改，返回时只输出模板。';
 }
 
-/// 2.1.0 的课程块文字开关。模板仍然是唯一的数据来源：打开旧版编辑时从模板
-/// 解析出这五个开关，改动开关后再生成等价的模板。
+/// 将旧版开关转换成课表编辑器可直接使用的文字模板。
 class LegacyCourseTextOptions {
   final bool showStartTime;
   final bool hideLocation;
@@ -362,20 +360,6 @@ class LegacyCourseTextOptions {
     this.hideTeacherBrackets = true,
     this.removeLocationAt = false,
   });
-
-  LegacyCourseTextOptions copyWith({
-    bool? showStartTime,
-    bool? hideLocation,
-    bool? hideTeacher,
-    bool? hideTeacherBrackets,
-    bool? removeLocationAt,
-  }) => LegacyCourseTextOptions(
-    showStartTime: showStartTime ?? this.showStartTime,
-    hideLocation: hideLocation ?? this.hideLocation,
-    hideTeacher: hideTeacher ?? this.hideTeacher,
-    hideTeacherBrackets: hideTeacherBrackets ?? this.hideTeacherBrackets,
-    removeLocationAt: removeLocationAt ?? this.removeLocationAt,
-  );
 
   /// 2.1.0 的行顺序：课程、时间、地点、校区、教师。
   String toTemplate({double scale = 1}) {

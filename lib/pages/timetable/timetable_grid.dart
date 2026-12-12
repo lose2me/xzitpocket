@@ -1,17 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:forui/forui.dart';
 
 import '../../constants/time_slots.dart';
 import '../../models/app_settings.dart';
 import '../../models/course.dart';
 import '../../models/school_calendar.dart';
+import '../../ui/app_tokens.dart';
 import '../../ui/app_colors.dart';
 import '../../ui/scroll_debug_probe.dart';
 import '../../utils/course_text_template.dart';
@@ -365,7 +362,7 @@ class _TimetableGridState extends State<TimetableGrid> {
     final dayCount = showWeekendColumns ? 7 : 5;
     final effectiveTimeColumnWidth = widget.timeColumnWidth;
     final effectiveDayHeaderHeight = widget.dayHeaderHeight;
-    final gridLineColor = (widget.gridLineColor ?? theme.colors.dividerLine)
+    final gridLineColor = (widget.gridLineColor ?? theme.colors.border)
         .withValues(alpha: widget.gridOpacity);
     final todayLineColor = (widget.todayLineColor ?? theme.colors.primary)
         .withValues(alpha: widget.todayLineOpacity);
@@ -433,12 +430,12 @@ class _TimetableGridState extends State<TimetableGrid> {
                   child: Center(
                     child: Text(
                       '${dates[0].month}月',
-                      style: theme.textStyles.footnote1.copyWith(
+                      style: theme.typography.caption.copyWith(
                         fontSize: widget.dateTextSize,
                         fontWeight: FontWeight.w600,
                         color:
                             widget.pageTextColor ??
-                            theme.colors.onSurfaceSecondary,
+                            theme.colors.mutedForeground,
                       ),
                     ),
                   ),
@@ -465,7 +462,12 @@ class _TimetableGridState extends State<TimetableGrid> {
               ],
             ),
             if (widget.showHeaderDivider)
-              MiuixHorizontalDivider(color: theme.colors.dividerLine),
+              FDivider(
+                style: FDividerStyleDelta.delta(
+                  color: theme.colors.border,
+                  padding: const EdgeInsetsGeometryDelta.value(EdgeInsets.zero),
+                ),
+              ),
           ],
         ),
         // Timetable grid
@@ -494,7 +496,9 @@ class _TimetableGridState extends State<TimetableGrid> {
               // Course-card metrics follow the real cell box so the same
               // settings occupy the same fraction on 5/7-column and tall/short
               // layouts.
-              final cardTextSize = widget.courseTextSize * cardScale;
+              // 课程文字沿用 2.1.0 的固定字号（标题 12px、明细 11px），不随
+              // 单元格缩放；边距、圆角、边框和倒计时条仍然跟随 cellScale。
+              final cardTextSize = widget.courseTextSize;
               final cardCornerRadius = widget.courseCornerRadius * cardScale;
               final cardInnerPadding = widget.courseInnerPadding * cardScale;
               final cardOuterPadding = widget.courseOuterPadding * cardScale;
@@ -726,7 +730,7 @@ class _TimetableGridState extends State<TimetableGrid> {
                                                   widget.borderColor,
                                               borderWidth: cardBorderWidth,
                                               textSize: cardTextSize,
-                                              textScale: cardScale,
+                                              textScale: 1.0,
                                               textOpacity:
                                                   widget.courseTextOpacity,
                                               cornerRadius: cardCornerRadius,
@@ -790,8 +794,7 @@ class _TimetableGridState extends State<TimetableGrid> {
                                           child: IgnorePointer(
                                             child: Center(
                                               child: Icon(
-                                                PhosphorIconsRegular
-                                                    .caretDoubleDown,
+                                                FLucideIcons.chevronsDown,
                                                 size: 18,
                                                 color: theme.colors.primary,
                                               ),
@@ -911,7 +914,26 @@ class _TimetableGridState extends State<TimetableGrid> {
         : isMakeupClass
         ? '调'
         : null;
-    final semantic = theme.semantic;
+    final semantic =
+        theme.extensions.whereType<AppSemanticColors>().firstOrNull ??
+        const AppSemanticColors(
+          controlBorder: Color(0xFFCBD5E1),
+          success: Color(0xFF15803D),
+          successContainer: Color(0xFFE8F7ED),
+          onSuccessContainer: Color(0xFF176B38),
+          warning: Color(0xFFC2410C),
+          warningContainer: Color(0xFFFFF1E6),
+          onWarningContainer: Color(0xFF9A3412),
+          info: Color(0xFF2563EB),
+          infoContainer: Color(0xFFE0ECFF),
+          onInfoContainer: Color(0xFF173B7A),
+          holidayBackground: Color(0xFFE8F7ED),
+          holidayForeground: Color(0xFF176B38),
+          makeupBackground: Color(0xFFFFF1E6),
+          makeupForeground: Color(0xFF9A3412),
+          timetableForeground: Color(0xFF172033),
+          timetableMutedForeground: Color(0xFF475569),
+        );
     final statusDateColor =
         !widget.showDayColorMarkers || widget.pageTextColor != null || isToday
         ? null
@@ -991,7 +1013,7 @@ class _TimetableGridState extends State<TimetableGrid> {
                     right: _markerLeft ? null : widget.dayTextMarkerPadding,
                     child: Text(
                       marker,
-                      style: theme.textStyles.footnote1.copyWith(
+                      style: theme.typography.caption.copyWith(
                         color:
                             (isHoliday
                                     ? semantic.holidayForeground
@@ -1022,8 +1044,8 @@ class _TimetableGridState extends State<TimetableGrid> {
       },
       feedback: Transform.translate(
         offset: const Offset(0, -48),
-        child: DefaultTextStyle(
-          style: theme.textStyles.body1,
+        child: Material(
+          color: Colors.transparent,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: const Color(0xFF8B5CF6).withValues(alpha: 0.92),
@@ -1034,7 +1056,7 @@ class _TimetableGridState extends State<TimetableGrid> {
               child: Text(
                 '${date.month}/${date.day} 周$weekdayLabel',
                 style: TextStyle(
-                  color: theme.colors.onPrimary,
+                  color: theme.colors.primaryForeground,
                   fontSize: widget.dateTextSize,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1065,7 +1087,7 @@ class _TimetableGridState extends State<TimetableGrid> {
   }
 
   Widget _buildDayHeaderDate(
-    MiuixThemeData theme, {
+    FThemeData theme, {
     required DateTime date,
     required String weekdayLabel,
     required bool isToday,
@@ -1079,28 +1101,28 @@ class _TimetableGridState extends State<TimetableGrid> {
         if (!hideDate)
           Text(
             '${date.day}',
-            style: theme.textStyles.footnote1.copyWith(
+            style: theme.typography.caption.copyWith(
               fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
               color:
                   (statusDateColor ??
                           (isToday
                               ? theme.colors.primary
                               : widget.pageTextColor ??
-                                    theme.colors.onSurfaceSecondary))
+                                    theme.colors.mutedForeground))
                       .withValues(alpha: widget.pageTextOpacity),
               fontSize: widget.dateTextSize,
             ),
           ),
         Text(
           weekdayLabel,
-          style: theme.textStyles.footnote1.copyWith(
+          style: theme.typography.caption.copyWith(
             fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
             color:
                 (statusDateColor ??
                         (isToday
                             ? theme.colors.primary
                             : widget.pageTextColor ??
-                                  theme.colors.onSurfaceSecondary))
+                                  theme.colors.mutedForeground))
                     .withValues(alpha: widget.pageTextOpacity),
             fontSize: widget.dateTextSize,
           ),
@@ -1117,16 +1139,16 @@ class _TimetableGridState extends State<TimetableGrid> {
       widget.dayTextMarkerPosition == TimetableDayMarkerPosition.topLeft ||
       widget.dayTextMarkerPosition == TimetableDayMarkerPosition.bottomLeft;
 
-  Color? _actionColor(MiuixThemeData theme, TimetableDayActionType? type) =>
+  Color? _actionColor(FThemeData theme, TimetableDayActionType? type) =>
       switch (type) {
         TimetableDayActionType.move => const Color(0xFF8B5CF6),
-        TimetableDayActionType.clear => theme.colors.error,
+        TimetableDayActionType.clear => theme.colors.destructive,
         TimetableDayActionType.restore => const Color(0xFF22C55E),
         null => null,
       };
 
   Widget _buildPendingDayAction(
-    MiuixThemeData theme,
+    FThemeData theme,
     TimetableDayActionIndicator action,
     String? labelOverride,
   ) => Column(
@@ -1134,7 +1156,7 @@ class _TimetableGridState extends State<TimetableGrid> {
     children: [
       Text(
         '${action.seconds}s',
-        style: theme.textStyles.footnote1.copyWith(
+        style: theme.typography.caption.copyWith(
           color: _actionColor(theme, action.type),
           fontSize: widget.dateTextSize,
           fontWeight: FontWeight.w700,
@@ -1144,7 +1166,7 @@ class _TimetableGridState extends State<TimetableGrid> {
         labelOverride ?? action.label,
         maxLines: 1,
         overflow: TextOverflow.clip,
-        style: theme.textStyles.footnote1.copyWith(
+        style: theme.typography.caption.copyWith(
           color: _actionColor(theme, action.type),
           fontSize: widget.dateTextSize,
           fontWeight: FontWeight.w600,

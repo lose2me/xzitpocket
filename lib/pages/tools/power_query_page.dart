@@ -1,10 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
 import 'package:flutter/widgets.dart';
+import 'package:forui/forui.dart';
 
 import '../../services/power_service.dart';
 import '../../services/preferences_storage.dart';
@@ -201,7 +198,7 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
     await _refresh(startDate: start, endDate: end);
   }
 
-  Widget _buildRangeField(MiuixThemeData theme) => AppTextField(
+  Widget _buildRangeField(FThemeData theme) => AppTextField(
     controller: _rangeCtrl,
     hint: '请选择日期范围',
     readOnly: true,
@@ -211,7 +208,7 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
     suffix: _isRefreshing
         ? const Padding(
             padding: EdgeInsets.only(right: AppSpacing.xs),
-            child: MiuixCircularProgressIndicator(size: 20),
+            child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
           )
         : null,
   );
@@ -237,13 +234,12 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
 
     return AppPage(
       title: '电费查询',
-      onRefresh: _refresh,
-      refreshing: _isRefreshing,
       child: AppPageListView(
         controller: _scrollController,
         maxWidth: AppLayout.resultMaxWidth,
         topPadding: _canRefresh ? AppSpacing.lg : AppSpacing.sm,
         bottomPadding: AppSpacing.xxl,
+        onRefresh: () => _refresh(),
         children: [
           if (!_canRefresh) ...[
             // 居中一行小字，无图标（样式对齐 ProfileSettingsHint，需求 8）。
@@ -254,8 +250,8 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
                     ? '正在检测校园网，当前显示缓存数据'
                     : '未连接校园网，当前显示缓存数据',
                 textAlign: TextAlign.center,
-                style: theme.textStyles.footnote1.copyWith(
-                  color: theme.colors.onSurfaceSecondary,
+                style: theme.typography.caption.copyWith(
+                  color: theme.colors.mutedForeground,
                 ),
               ),
             ),
@@ -265,7 +261,7 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.roomId != null && widget.roomId!.isNotEmpty) ...[
-                Text(widget.roomId!, style: theme.textStyles.title3),
+                Text(widget.roomId!, style: theme.typography.pageTitle),
                 const SizedBox(height: AppSpacing.md),
               ],
               AppAdaptiveGrid(
@@ -286,7 +282,7 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
                 children: [
                   Text(
                     '每日用电明细',
-                    style: theme.textStyles.title4.copyWith(
+                    style: theme.typography.tileTitle.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -299,13 +295,17 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
                     .take(_visibleCount)
                     .map((item) => _buildUsageRow(theme, item)),
                 if (_visibleCount < _displayUsage.length)
-                  const Center(child: MiuixCircularProgressIndicator(size: 20)),
+                  const Center(
+                    child: FCircularProgress(
+                      size: FCircularProgressSizeVariant.sm,
+                    ),
+                  ),
               ] else ...[
                 const SizedBox(height: AppSpacing.xl),
                 Text(
                   '该月暂无用电明细',
-                  style: theme.textStyles.footnote1.copyWith(
-                    color: theme.colors.onSurfaceSecondary,
+                  style: theme.typography.caption.copyWith(
+                    color: theme.colors.mutedForeground,
                   ),
                 ),
               ],
@@ -338,7 +338,7 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
     return '${(1 / price).toStringAsFixed(2)} 度/元';
   }
 
-  Widget _buildMetricCell(MiuixThemeData theme, _MetricItem item) {
+  Widget _buildMetricCell(FThemeData theme, _MetricItem item) {
     Widget card = AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
@@ -346,18 +346,18 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
         children: [
           Text(
             item.label,
-            style: theme.textStyles.body2.copyWith(
-              color: theme.colors.onSurfaceSecondary,
+            style: theme.typography.bodySmall.copyWith(
+              color: theme.colors.mutedForeground,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(item.value, style: theme.textStyles.title2),
+          Text(item.value, style: theme.typography.metric),
         ],
       ),
     );
     if (item.interactive) {
-      card = MiuixPressable(
-        onPressed: _toggleUnit,
+      card = FTappable(
+        onPress: _toggleUnit,
         behavior: HitTestBehavior.opaque,
         child: card,
       );
@@ -371,17 +371,17 @@ class _PowerQueryPageState extends State<PowerQueryPage> {
     await widget.preferencesStorage.setPowerUnitShowMoney(_showMoney);
   }
 
-  Widget _buildUsageRow(MiuixThemeData theme, PowerDailyUsage item) {
+  Widget _buildUsageRow(FThemeData theme, PowerDailyUsage item) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: AppCard(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
-            Expanded(child: Text(item.date, style: theme.textStyles.body1)),
+            Expanded(child: Text(item.date, style: theme.typography.bodyText)),
             Text(
               '${_formatAmount(item.usage)} ${_showMoney ? '元' : '度'}',
-              style: theme.textStyles.body1.copyWith(
+              style: theme.typography.bodyText.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),

@@ -1,14 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 
 import '../../models/course.dart';
 import '../../providers/app_settings_provider.dart';
@@ -53,8 +49,8 @@ class _ShareCodeFormatter extends TextInputFormatter {
 class _ConfigBackupPageState extends ConsumerState<ConfigBackupPage> {
   static const _personalizationSuffix = '2';
   static const _scheduleSuffix = '1';
-  final _personalizationController = TextEditingController();
-  final _scheduleController = TextEditingController();
+  final _personalizationController = FOtpController(children: appOtpChildren());
+  final _scheduleController = FOtpController(children: appOtpChildren());
   late final TextEditingController _secondaryNameController;
   bool _busy = false;
 
@@ -224,45 +220,45 @@ class _ConfigBackupPageState extends ConsumerState<ConfigBackupPage> {
   Widget _section({
     required String title,
     required Key fieldKey,
-    required TextEditingController controller,
+    required FOtpController controller,
     required VoidCallback? onExport,
     required VoidCallback? onImport,
     Widget? footer,
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(title, style: context.theme.textStyles.title4),
+      Text(title, style: context.theme.typography.tileTitle),
       const SizedBox(height: AppSpacing.md),
+      // 分享码固定六位，用格子式输入，避免手输空格/小写。
       Center(
-        child: AppCodeField(
+        child: FOtpField(
           key: fieldKey,
-          hint: '输入六位分享码',
-          controller: controller,
+          control: FOtpFieldControl.managed(controller: controller),
           enabled: !_busy,
           keyboardType: TextInputType.visiblePassword,
-
+          textInputAction: TextInputAction.done,
           textCapitalization: TextCapitalization.characters,
-
+          style: appOtpFieldStyle,
           inputFormatters: const [_ShareCodeFormatter()],
-          onSubmitted: (_) => onImport?.call(),
+          onSubmit: (_) => onImport?.call(),
         ),
       ),
       const SizedBox(height: AppSpacing.md),
       Row(
         children: [
           Expanded(
-            child: AppButton(
-              variant: AppButtonVariant.outline,
+            child: FButton(
+              variant: FButtonVariant.outline,
               onPress: onExport,
-              prefix: const Icon(PhosphorIconsRegular.shareNetwork),
+              prefix: const Icon(FLucideIcons.share2),
               child: const Text('生成'),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: AppButton(
+            child: FButton(
               onPress: onImport,
-              prefix: const Icon(PhosphorIconsRegular.download),
+              prefix: const Icon(FLucideIcons.download),
               child: const Text('导入'),
             ),
           ),
@@ -309,10 +305,10 @@ class _ConfigBackupPageState extends ConsumerState<ConfigBackupPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        AppButton(
-          variant: AppButtonVariant.destructive,
+        FButton(
+          variant: FButtonVariant.destructive,
           onPress: _busy ? null : _clearSecondary,
-          prefix: const Icon(PhosphorIconsRegular.trash),
+          prefix: const Icon(FLucideIcons.trash2),
           child: const Text('清空第二课表'),
         ),
       ],

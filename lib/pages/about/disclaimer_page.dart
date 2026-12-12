@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 
 import '../../providers/config_provider.dart';
 import '../../ui/app_components.dart';
@@ -47,15 +47,15 @@ class _DisclaimerPageState extends ConsumerState<DisclaimerPage> {
               Row(
                 children: [
                   Expanded(
-                    child: AppButton(
-                      variant: AppButtonVariant.secondary,
+                    child: FButton(
+                      variant: FButtonVariant.secondary,
                       onPress: () => SystemNavigator.pop(),
                       child: const Text('拒绝'),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: AppButton(
+                    child: FButton(
                       onPress: () => unawaited(_accept()),
                       child: const Text('同意并继续'),
                     ),

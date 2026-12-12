@@ -13,9 +13,11 @@ import 'package:xzitpocket/services/tools_data_manager.dart';
 import 'package:xzitpocket/services/ykt_service.dart';
 import 'package:xzitpocket/ui/app_controls.dart';
 import 'package:xzitpocket/ui/app_page.dart';
-import 'package:xzitpocket/ui/app_theme.dart';
+
 import 'package:xzitpocket/ui/date_range_calendar_sheet.dart';
 import 'package:xzitpocket/utils/snackbar_helper.dart';
+
+import 'tool_test_app.dart';
 
 void main() {
   testWidgets('renders fewer transactions than one page', (tester) async {
@@ -37,7 +39,7 @@ void main() {
     await preferences.setYktCache(jsonEncode(result.toJson()));
 
     await tester.pumpWidget(
-      AppView(
+      toolTestApp(
         home: CampusCardPage(
           result: result,
           studentId: '26000000',
@@ -83,7 +85,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [preferencesStorageProvider.overrideWithValue(prefs)],
-        child: const AppView(home: ToolsPage()),
+        child: toolTestApp(home: const ToolsPage()),
       ),
     );
     await tester.pumpAndSettle();
@@ -114,7 +116,7 @@ void main() {
     await prefs.setYktCache(jsonEncode(result.toJson()));
     final service = _HistoryService();
     await tester.pumpWidget(
-      AppView(
+      toolTestApp(
         home: CampusCardPage(
           result: result,
           studentId: '25000000',
@@ -185,7 +187,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [preferencesStorageProvider.overrideWithValue(prefs)],
-          child: const AppView(home: ToolsPage()),
+          child: toolTestApp(home: const ToolsPage()),
         ),
       );
       await tester.pumpAndSettle();
@@ -196,7 +198,10 @@ void main() {
       expect(find.text('请连接网络后重试'), findsOneWidget);
       expect(checks, 1);
 
-      await tester.tap(find.byType(AppRefreshAction));
+      await tester.drag(
+        find.byType(AppRefreshIndicator).last,
+        const Offset(0, 350),
+      );
       await tester.pumpAndSettle();
       expect(checks, 2);
       dismissAppSnackBar();

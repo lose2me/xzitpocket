@@ -69,7 +69,6 @@ class PreferencesStorage {
     'custom_page_background_color': int,
     'last_custom_page_background_color': int,
     'toast_opacity': double,
-    'force_system_font': bool,
     'timetable_grid_opacity': double,
     'timetable_grid_line_color': int,
     'timetable_last_custom_grid_line_color': int,
@@ -92,9 +91,11 @@ class PreferencesStorage {
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
+    await _migrateCourseText();
     // Older releases persisted these caches outside the normal logout flow.
     final retiredKeys = _prefs.getKeys().where(
       (key) =>
+          key == 'force_system_font' ||
           key == 'book_cache' ||
           key == 'book_cache_time' ||
           key == 'learning_question_bank_cache' ||
@@ -178,6 +179,7 @@ class PreferencesStorage {
         await _prefs.setString(entry.key, value as String);
       }
     }
+    await _migrateCourseText();
   }
 
   String? getSecondaryScheduleJson() =>
@@ -506,41 +508,34 @@ class PreferencesStorage {
     }
   }
 
-  bool getTimetableCourseTextLegacy() =>
-      _prefs.getBool('timetable_course_text_legacy') ?? false;
-
-  Future<void> setTimetableCourseTextLegacy(bool value) =>
-      _prefs.setBool('timetable_course_text_legacy', value);
-
-  bool getTimetableLegacyShowStartTime() =>
-      _prefs.getBool('timetable_legacy_show_start_time') ?? false;
-  Future<void> setTimetableLegacyShowStartTime(bool value) =>
-      _prefs.setBool('timetable_legacy_show_start_time', value);
-
-  bool getTimetableLegacyHideLocation() =>
-      _prefs.getBool('timetable_legacy_hide_location') ?? false;
-  Future<void> setTimetableLegacyHideLocation(bool value) =>
-      _prefs.setBool('timetable_legacy_hide_location', value);
-
-  bool getTimetableLegacyHideTeacher() =>
-      _prefs.getBool('timetable_legacy_hide_teacher') ?? true;
-  Future<void> setTimetableLegacyHideTeacher(bool value) =>
-      _prefs.setBool('timetable_legacy_hide_teacher', value);
-
-  bool getTimetableLegacyHideTeacherBrackets() =>
-      _prefs.getBool('timetable_legacy_hide_teacher_brackets') ?? true;
-  Future<void> setTimetableLegacyHideTeacherBrackets(bool value) =>
-      _prefs.setBool('timetable_legacy_hide_teacher_brackets', value);
-
-  bool getTimetableLegacyRemoveLocationAt() =>
-      _prefs.getBool('timetable_legacy_remove_location_at') ?? false;
-  Future<void> setTimetableLegacyRemoveLocationAt(bool value) =>
-      _prefs.setBool('timetable_legacy_remove_location_at', value);
-
-  double getTimetableLegacyCourseTextScale() =>
-      _prefs.getDouble('timetable_legacy_course_text_scale') ?? 1.0;
-  Future<void> setTimetableLegacyCourseTextScale(double value) =>
-      _prefs.setDouble('timetable_legacy_course_text_scale', value);
+  /// Older 2.2.1 builds stored a separate set of switches. Convert those
+  /// once so the template editor and exports preserve the visible text.
+  Future<void> _migrateCourseText() async {
+    const enabled = 'timetable_course_text_legacy';
+    if (_prefs.getBool(enabled) == true) {
+      final options = LegacyCourseTextOptions(
+        showStartTime:
+            _prefs.getBool('timetable_legacy_show_start_time') ?? false,
+        hideLocation: _prefs.getBool('timetable_legacy_hide_location') ?? false,
+        hideTeacher: _prefs.getBool('timetable_legacy_hide_teacher') ?? true,
+        hideTeacherBrackets:
+            _prefs.getBool('timetable_legacy_hide_teacher_brackets') ?? true,
+        removeLocationAt:
+            _prefs.getBool('timetable_legacy_remove_location_at') ?? false,
+      );
+      final scale =
+          _prefs.getDouble('timetable_legacy_course_text_scale') ?? 1.0;
+      await setTimetableCourseTextTemplate(
+        options.toTemplate(scale: scale.clamp(0.5, 2.0).toDouble()),
+      );
+    }
+    for (final key in _personalizationTypes.keys) {
+      if ((key == enabled || key.startsWith('timetable_legacy_')) &&
+          _prefs.containsKey(key)) {
+        await _prefs.remove(key);
+      }
+    }
+  }
 
   bool hasTimetableSectionHeight() =>
       _prefs.containsKey('timetable_section_height');
@@ -725,11 +720,6 @@ class PreferencesStorage {
 
   Future<void> setToastOpacity(double value) =>
       _prefs.setDouble('toast_opacity', value.clamp(0.0, 1.0).toDouble());
-
-  bool getForceSystemFont() => _prefs.getBool('force_system_font') ?? false;
-
-  Future<void> setForceSystemFont(bool value) =>
-      _prefs.setBool('force_system_font', value);
 
   int? getTimetableGridLineColor() =>
       _prefs.getInt('timetable_grid_line_color');
@@ -988,7 +978,6 @@ class PreferencesStorage {
       _prefs.remove('timetable_use_light_background_in_dark_mode'),
       _prefs.remove('page_background_color'),
       _prefs.remove('toast_opacity'),
-      _prefs.remove('force_system_font'),
       _prefs.remove('timetable_grid_opacity'),
       _prefs.remove('timetable_page_text_opacity'),
       if (!keepGridLineColor) _prefs.remove('timetable_grid_line_color'),

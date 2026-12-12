@@ -1,15 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:forui/forui.dart';
 
 import '../../services/cas_service.dart';
 import '../../services/repair_service.dart';
@@ -23,14 +18,12 @@ class RepairFormPage extends StatefulWidget {
   final String studentId;
   final String password;
   final RepairUserInfo userInfo;
-  final RepairService? service;
 
   const RepairFormPage({
     super.key,
     required this.studentId,
     required this.password,
     required this.userInfo,
-    this.service,
   });
 
   @override
@@ -60,7 +53,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
     RepairItem(id: 'B49F4623369E56BD', name: '其他'),
     RepairItem(id: '82BCA37174827C3E', name: '刷卡机'),
   ];
-  late final _service = widget.service ?? RepairService();
+  final _service = RepairService();
   final _picker = ImagePicker();
   final _addressCtrl = TextEditingController();
   final _contentCtrl = TextEditingController();
@@ -337,16 +330,16 @@ class _RepairFormPageState extends State<RepairFormPage> {
           ],
         ),
         const SizedBox(height: AppSpacing.xxl),
-        AppButton(
+        FButton(
           onPress: _submitDisabled ? null : _submit,
           prefix: _sessionLoading || _submitting
-              ? const MiuixCircularProgressIndicator(size: 20)
-              : const Icon(PhosphorIconsRegular.paperPlaneTilt),
+              ? const FCircularProgress(size: FCircularProgressSizeVariant.sm)
+              : const Icon(FLucideIcons.send),
           child: const Text('提交报修'),
         ),
         if (_tutorial != null && _tutorial!.trim().isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xxl),
-          const MiuixHorizontalDivider(),
+          const FDivider(),
           const SizedBox(height: AppSpacing.lg),
           AppMarkdown(data: _tutorial!),
         ],
@@ -356,7 +349,10 @@ class _RepairFormPageState extends State<RepairFormPage> {
       title: '新建报修',
       actions: [
         if (_sessionLoading)
-          const Center(child: MiuixCircularProgressIndicator(size: 20)),
+          const FHeaderAction(
+            icon: FCircularProgress(size: FCircularProgressSizeVariant.sm),
+            onPress: null,
+          ),
       ],
       child: content,
     );
@@ -374,10 +370,11 @@ class _RepairFormPageState extends State<RepairFormPage> {
       readOnly: true,
       enabled: !_editingDisabled,
       onTap: onTap,
+      suffix: const Icon(FLucideIcons.chevronDown),
     );
   }
 
-  Widget _buildImageTile(MiuixThemeData theme, int index) {
+  Widget _buildImageTile(FThemeData theme, int index) {
     return SizedBox(
       width: 90,
       height: 90,
@@ -396,11 +393,11 @@ class _RepairFormPageState extends State<RepairFormPage> {
             top: 2,
             right: 2,
             child: AppIconButton(
-              icon: PhosphorIconsRegular.x,
+              icon: FLucideIcons.x,
               onPress: () => setState(() => _images.removeAt(index)),
               tooltip: '删除图片',
-              variant: AppButtonVariant.destructive,
-              size: AppButtonSize.xs,
+              variant: FButtonVariant.destructive,
+              size: FButtonSizeVariant.xs,
             ),
           ),
         ],
@@ -408,17 +405,17 @@ class _RepairFormPageState extends State<RepairFormPage> {
     );
   }
 
-  Widget _buildAddImageTile(MiuixThemeData theme) {
-    return MiuixPressable(
-      onPressed: _editingDisabled ? null : _pickImage,
+  Widget _buildAddImageTile(FThemeData theme) {
+    return FTappable(
+      onPress: _editingDisabled ? null : _pickImage,
       child: SizedBox(
         width: 90,
         height: 90,
-        child: MiuixCard(
+        child: FCard(
           child: Icon(
-            PhosphorIconsRegular.fileImage,
+            FLucideIcons.imagePlus,
             size: 32,
-            color: theme.colors.onSurfaceSecondary,
+            color: theme.colors.mutedForeground,
           ),
         ),
       ),

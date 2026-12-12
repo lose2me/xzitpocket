@@ -1,9 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../models/school_calendar.dart';
 import '../../ui/app_components.dart';
@@ -30,7 +26,7 @@ class SchoolCalendarPage extends StatelessWidget {
             title: '校历',
             child: AppPageBody(
               child: AppStateView(
-                icon: PhosphorIconsRegular.calendarSlash,
+                icon: FLucideIcons.calendarOff,
                 title: '校历数据为空',
               ),
             ),
@@ -50,11 +46,19 @@ class SchoolCalendarPage extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _legendDot(theme, theme.colors.secondaryContainer, '周末'),
+                      _legendDot(theme, theme.colors.muted, '周末'),
                       const SizedBox(width: AppSpacing.sm),
-                      _legendDot(theme, theme.semantic.makeupBackground, '调休'),
+                      _legendDot(
+                        theme,
+                        theme.colors.semantic.makeupBackground,
+                        '调休',
+                      ),
                       const SizedBox(width: AppSpacing.sm),
-                      _legendDot(theme, theme.semantic.holidayBackground, '放假'),
+                      _legendDot(
+                        theme,
+                        theme.colors.semantic.holidayBackground,
+                        '放假',
+                      ),
                       const SizedBox(width: AppSpacing.sm),
                       _legendDot(
                         theme,
@@ -71,8 +75,8 @@ class SchoolCalendarPage extends StatelessWidget {
                       textAlign: TextAlign.right,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textStyles.footnote1.copyWith(
-                        color: theme.colors.onSurfaceSecondary,
+                      style: theme.typography.caption.copyWith(
+                        color: theme.colors.mutedForeground,
                       ),
                     ),
                   ),
@@ -88,7 +92,7 @@ class SchoolCalendarPage extends StatelessWidget {
   }
 
   Widget _legendDot(
-    MiuixThemeData theme,
+    FThemeData theme,
     Color color,
     String label, {
     bool outlined = false,
@@ -108,8 +112,8 @@ class SchoolCalendarPage extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           label,
-          style: theme.textStyles.footnote1.copyWith(
-            color: theme.colors.onSurfaceSecondary,
+          style: theme.typography.caption.copyWith(
+            color: theme.colors.mutedForeground,
           ),
         ),
       ],
@@ -117,7 +121,7 @@ class SchoolCalendarPage extends StatelessWidget {
   }
 
   /// 整体网格：表头「周 + 一二三四五六日」在无背景行；下方是「左栏周列（连续背景）+ 日期网格」。
-  Widget _buildGrid(MiuixThemeData theme, SemesterCalendar calendar) {
+  Widget _buildGrid(FThemeData theme, SemesterCalendar calendar) {
     final days = calendar.days;
     final offset = days.first.date.weekday - 1; // 1=周一 → 第 0 列
     final rowItems = <SchoolDay?>[...List.filled(offset, null), ...days];
@@ -126,8 +130,8 @@ class SchoolCalendarPage extends StatelessWidget {
     }
     final rowCount = rowItems.length ~/ 7;
 
-    final headerStyle = theme.textStyles.footnote1.copyWith(
-      color: theme.colors.onSurfaceSecondary,
+    final headerStyle = theme.typography.caption.copyWith(
+      color: theme.colors.mutedForeground,
     );
 
     // 表头：周 + 一二三四五六日（不落在背景上）
@@ -164,7 +168,7 @@ class SchoolCalendarPage extends StatelessWidget {
     final weekColumn = Container(
       width: _weekLabelWidth,
       decoration: BoxDecoration(
-        color: theme.colors.secondaryContainer,
+        color: theme.colors.muted,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(children: weekCells),
@@ -211,7 +215,7 @@ class SchoolCalendarPage extends StatelessWidget {
     );
   }
 
-  Widget _dayCell(MiuixThemeData theme, SchoolDay day) {
+  Widget _dayCell(FThemeData theme, SchoolDay day) {
     final hasName = day.name.isNotEmpty;
     final isHoliday = day.isHoliday;
     final isMakeupClass = day.isMakeupClass;
@@ -224,7 +228,7 @@ class SchoolCalendarPage extends StatelessWidget {
         day.date.day == now.day;
 
     // 校历状态色走主题语义色，暗色模式下自动切换。
-    final semantic = theme.semantic;
+    final semantic = theme.colors.semantic;
     final Color bg;
     final Color fg;
     if (isHoliday) {
@@ -234,11 +238,11 @@ class SchoolCalendarPage extends StatelessWidget {
       bg = semantic.makeupBackground;
       fg = semantic.makeupForeground;
     } else if (isWeekend) {
-      bg = theme.colors.secondaryContainer;
-      fg = theme.colors.onSurfaceSecondary;
+      bg = theme.colors.muted;
+      fg = theme.colors.mutedForeground;
     } else {
-      bg = theme.colors.surfaceContainer;
-      fg = theme.colors.onSurface;
+      bg = theme.colors.card;
+      fg = theme.colors.foreground;
     }
     // 每月 1 日用「月.日」标注，其余显示日号。
     final label = isMonthStart
@@ -252,7 +256,7 @@ class SchoolCalendarPage extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: isToday ? theme.colors.primary : theme.colors.dividerLine,
+          color: isToday ? theme.colors.primary : theme.colors.border,
           width: isToday ? 1.5 : 0.5,
         ),
       ),
@@ -263,7 +267,7 @@ class SchoolCalendarPage extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textStyles.body1.copyWith(
+            style: theme.typography.body.sm.copyWith(
               color: fg,
               fontWeight: isMonthStart || hasName
                   ? FontWeight.w700
@@ -275,7 +279,7 @@ class SchoolCalendarPage extends StatelessWidget {
               day.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textStyles.footnote1.copyWith(
+              style: theme.typography.caption.copyWith(
                 color: fg,
                 fontSize: 9,
                 fontWeight: FontWeight.w600,

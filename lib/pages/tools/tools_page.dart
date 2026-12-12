@@ -1,13 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 
 import '../../providers/config_provider.dart';
 import '../../providers/schedule_provider.dart';
@@ -419,83 +414,134 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     }
 
     if (visible(AppServiceFeature.exams)) addCard(_buildExamCard(theme));
-    final entries = <Widget>[];
     if (visible(AppServiceFeature.academic)) {
-      entries.add(
+      addCard(
         _buildSimpleCard(
-          icon: PhosphorIconsRegular.graduationCap,
+          theme,
+          icon: FLucideIcons.graduationCap,
           title: '学业情况',
           onTap: _openGradeQuery,
         ),
       );
     }
     if (visible(AppServiceFeature.network)) {
-      entries.add(
+      addCard(
         _buildSimpleCard(
-          icon: PhosphorIconsRegular.wifiHigh,
+          theme,
+          icon: FLucideIcons.wifi,
           title: '网络管理',
           onTap: _manager.netAuthLoading ? null : _openNetAuth,
         ),
       );
     }
     if (visible(AppServiceFeature.repair)) {
-      entries.add(
+      addCard(
         _buildSimpleCard(
-          icon: PhosphorIconsRegular.wrench,
+          theme,
+          icon: FLucideIcons.wrench,
           title: '极速报修',
           onTap: _manager.repairLoading ? null : _openRepair,
         ),
       );
     }
     if (visible(AppServiceFeature.calendar)) {
-      entries.add(
+      addCard(
         _buildSimpleCard(
-          icon: PhosphorIconsRegular.calendarDots,
+          theme,
+          icon: FLucideIcons.calendarDays,
           title: '学校校历',
           onTap: _openSchoolCalendar,
         ),
       );
     }
     if (visible(AppServiceFeature.teacherEvaluation)) {
-      entries.add(
+      addCard(
         _buildSimpleCard(
-          icon: PhosphorIconsRegular.chatTeardropDots,
+          theme,
+          icon: FLucideIcons.messageSquareMore,
           title: '教师评价',
           // 未登录/未连校园网由 _openJp 内部给出统一提示，不再静默禁用。
           onTap: _manager.jpLoading ? null : _openJp,
         ),
       );
     }
-    if (entries.isNotEmpty) {
-      addCard(MiuixCard(child: Column(children: entries)));
-    }
 
     return AppPage(
-      title: '服务',
+      title: '便捷服务',
       root: true,
-      onRefresh: showCampusCard || showPower || visible(AppServiceFeature.exams)
-          ? () => refreshData(forceRefresh: true)
-          : null,
-      refreshing: _refreshingTabData,
       child: AppPageListView(
         maxWidth: AppLayout.resultMaxWidth,
         bottomPadding: AppSpacing.xxl,
+        onRefresh:
+            showCampusCard || showPower || visible(AppServiceFeature.exams)
+            ? () => refreshData(forceRefresh: true)
+            : null,
         children: cards,
       ),
     );
   }
 
-  Widget _buildSimpleCard({
+  Widget _buildSimpleCard(
+    FThemeData theme, {
     required IconData icon,
     required String title,
+    String? subtitle,
+    bool loading = false,
     required VoidCallback? onTap,
-  }) => MiuixArrowPreference(
-    title: title,
-    startAction: MiuixIcon(icon: icon),
-    onClick: onTap,
-  );
+  }) {
+    final enabled = onTap != null && !loading;
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      onPress: enabled ? onTap : null,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            color: enabled
+                ? theme.colors.primary
+                : theme.colors.mutedForeground,
+            size: 22,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.typography.tileTitle.copyWith(
+                    color: enabled
+                        ? theme.colors.foreground
+                        : theme.colors.mutedForeground,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle,
+                    style: theme.typography.bodySmall.copyWith(
+                      color: theme.colors.mutedForeground,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (loading)
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
+            )
+          else if (enabled)
+            Icon(
+              FLucideIcons.chevronRight,
+              color: theme.colors.mutedForeground,
+            ),
+        ],
+      ),
+    );
+  }
 
-  Widget _buildExamCard(MiuixThemeData theme) {
+  Widget _buildExamCard(FThemeData theme) {
     final now = DateTime.now();
     final exams =
         _manager.exams?.exams.where((e) {
@@ -543,15 +589,15 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                       Row(
                         children: [
                           Icon(
-                            PhosphorIconsRegular.fileMagnifyingGlass,
+                            FLucideIcons.fileQuestion,
                             color: theme.colors.primary,
                             size: 18,
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Text(
                             '考试安排',
-                            style: theme.textStyles.body2.copyWith(
-                              color: theme.colors.onSurfaceSecondary,
+                            style: theme.typography.bodySmall.copyWith(
+                              color: theme.colors.mutedForeground,
                             ),
                           ),
                         ],
@@ -559,7 +605,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         nextExam.title,
-                        style: theme.textStyles.title4.copyWith(
+                        style: theme.typography.tileTitle.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                         maxLines: 1,
@@ -568,8 +614,8 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                       if (nextExam.time.isNotEmpty)
                         Text(
                           examTimeLabel(nextExam),
-                          style: theme.textStyles.body2.copyWith(
-                            color: theme.colors.onSurfaceSecondary,
+                          style: theme.typography.bodySmall.copyWith(
+                            color: theme.colors.mutedForeground,
                           ),
                         ),
                     ],
@@ -577,12 +623,12 @@ class ToolsPageState extends ConsumerState<ToolsPage>
                 : Row(
                     children: [
                       Icon(
-                        PhosphorIconsRegular.fileMagnifyingGlass,
+                        FLucideIcons.fileQuestion,
                         color: theme.colors.primary,
                         size: 22,
                       ),
                       const SizedBox(width: AppSpacing.md),
-                      Text('考试安排', style: theme.textStyles.title4),
+                      Text('考试安排', style: theme.typography.tileTitle),
                     ],
                   ),
           ),
@@ -590,19 +636,19 @@ class ToolsPageState extends ConsumerState<ToolsPage>
             const SizedBox(
               width: 18,
               height: 18,
-              child: MiuixCircularProgressIndicator(size: 20),
+              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
             )
           else
             Icon(
-              PhosphorIconsRegular.caretRight,
-              color: theme.colors.onSurfaceSecondary,
+              FLucideIcons.chevronRight,
+              color: theme.colors.mutedForeground,
             ),
         ],
       ),
     );
   }
 
-  Widget _buildYktCard(MiuixThemeData theme) {
+  Widget _buildYktCard(FThemeData theme) {
     final card = _manager.ykt;
     final balance = card == null
         ? null
@@ -617,42 +663,42 @@ class ToolsPageState extends ConsumerState<ToolsPage>
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    MiuixIcon(icon: PhosphorIconsRegular.creditCard, size: 16),
-                    const SizedBox(width: AppSpacing.xs),
-                    Flexible(
-                      child: Text(
-                        '一卡通查询',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textStyles.body2.copyWith(
-                          color: theme.colors.onSurfaceSecondary,
-                        ),
+            child: balance != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            FLucideIcons.creditCard,
+                            size: 16,
+                            color: theme.colors.mutedForeground,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            '一卡通查询',
+                            style: theme.typography.bodySmall.copyWith(
+                              color: theme.colors.mutedForeground,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                if (balance != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text('$balance 元', style: theme.textStyles.title2),
-                ],
-              ],
-            ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('$balance 元', style: theme.typography.metric),
+                    ],
+                  )
+                : Text('一卡通查询', style: theme.typography.tileTitle),
           ),
           if (_manager.yktLoading)
             const SizedBox(
               width: 18,
               height: 18,
-              child: MiuixCircularProgressIndicator(size: 20),
+              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
             )
           else
             Icon(
-              PhosphorIconsRegular.caretRight,
-              color: theme.colors.onSurfaceSecondary,
+              FLucideIcons.chevronRight,
+              color: theme.colors.mutedForeground,
             ),
         ],
       ),
@@ -660,7 +706,7 @@ class ToolsPageState extends ConsumerState<ToolsPage>
   }
 
   Widget _buildPowerCard(
-    MiuixThemeData theme,
+    FThemeData theme,
     bool hasRoom,
     String? roomId,
     String? studentId,
@@ -679,26 +725,26 @@ class ToolsPageState extends ConsumerState<ToolsPage>
     // 先检测校园网连接，再考虑是否已填写宿舍号。
     if (!campusAvailable) {
       statusText = campusChecking ? '正在检测校园网' : '请连接校园网';
-      statusStyle = theme.textStyles.body2.copyWith(
-        color: theme.colors.onSurfaceSecondary,
+      statusStyle = theme.typography.bodySmall.copyWith(
+        color: theme.colors.mutedForeground,
       );
     } else if (!hasRoom) {
       statusText = '请先在「我的」中设置宿舍号';
-      statusStyle = theme.textStyles.body2.copyWith(
-        color: theme.colors.onSurfaceSecondary,
+      statusStyle = theme.typography.bodySmall.copyWith(
+        color: theme.colors.mutedForeground,
       );
     } else if (data != null) {
       statusText = showMoney
           ? '${powerAmountAsMoney(data.available, data.price)} 元'
           : '${powerAmountAsKwh(data.available)} 度';
-      statusStyle = theme.textStyles.title2;
+      statusStyle = theme.typography.metric;
     } else if (_manager.powerLoading) {
       statusText = '';
       statusStyle = null;
     } else {
       statusText = '暂无数据，点击刷新';
-      statusStyle = theme.textStyles.body2.copyWith(
-        color: theme.colors.onSurfaceSecondary,
+      statusStyle = theme.typography.bodySmall.copyWith(
+        color: theme.colors.mutedForeground,
       );
     }
 
@@ -734,12 +780,16 @@ class ToolsPageState extends ConsumerState<ToolsPage>
               children: [
                 Row(
                   children: [
-                    MiuixIcon(icon: PhosphorIconsRegular.lightning, size: 16),
+                    Icon(
+                      FLucideIcons.zap,
+                      size: 16,
+                      color: theme.colors.mutedForeground,
+                    ),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
                       '电费查询',
-                      style: theme.textStyles.body2.copyWith(
-                        color: theme.colors.onSurfaceSecondary,
+                      style: theme.typography.bodySmall.copyWith(
+                        color: theme.colors.mutedForeground,
                       ),
                     ),
                   ],
@@ -760,12 +810,12 @@ class ToolsPageState extends ConsumerState<ToolsPage>
             const SizedBox(
               width: 18,
               height: 18,
-              child: MiuixCircularProgressIndicator(size: 20),
+              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
             )
           else if (hasRoom && data != null)
             Icon(
-              PhosphorIconsRegular.caretRight,
-              color: theme.colors.onSurfaceSecondary,
+              FLucideIcons.chevronRight,
+              color: theme.colors.mutedForeground,
             ),
         ],
       ),

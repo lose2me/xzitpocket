@@ -1,12 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
-
 import 'package:flutter/widgets.dart';
+import 'package:forui/forui.dart';
 
 import '../../services/cas_service.dart';
 import '../../services/preferences_storage.dart';
@@ -228,7 +223,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
     return '${_fmt(_startDate)} ~ ${_fmt(_endDate)}';
   }
 
-  Widget _buildRangeField(MiuixThemeData theme) {
+  Widget _buildRangeField(FThemeData theme) {
     return AppTextField(
       controller: _rangeCtrl,
       hint: '请选择日期范围',
@@ -239,7 +234,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
       suffix: _isQuerying
           ? const Padding(
               padding: EdgeInsets.only(right: AppSpacing.xs),
-              child: MiuixCircularProgressIndicator(size: 20),
+              child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
             )
           : null,
     );
@@ -268,25 +263,25 @@ class _CampusCardPageState extends State<CampusCardPage> {
 
     return AppPage(
       title: '一卡通查询',
-      onRefresh: _customRange ? () => _queryRange() : _refresh,
-      refreshing: _isRefreshing || _isQuerying,
       child: result == null
           ? AppPageBody(
+              onRefresh: _refresh,
               child: _isRefreshing
-                  ? const Center(child: MiuixCircularProgressIndicator())
+                  ? const Center(child: FCircularProgress())
                   : AppStateView(
-                      icon: PhosphorIconsRegular.warningCircle,
+                      icon: FLucideIcons.circleAlert,
                       title: _loadError ?? '一卡通数据加载失败',
-                      description: '点击右上角刷新重试',
+                      description: '下拉刷新重试',
                     ),
             )
           : _buildDetails(theme, result.balance),
     );
   }
 
-  Widget _buildDetails(MiuixThemeData theme, YktBalanceResult bal) {
+  Widget _buildDetails(FThemeData theme, YktBalanceResult bal) {
     final nextPage = _nextPage;
     return AppPageListViewBuilder(
+      onRefresh: _customRange ? () => _queryRange() : _refresh,
       maxWidth: AppLayout.resultMaxWidth,
       topPadding: AppSpacing.lg,
       bottomPadding: AppSpacing.xxl,
@@ -300,8 +295,8 @@ class _CampusCardPageState extends State<CampusCardPage> {
             remainder: index == 1 && !_customRange ? _balance : null,
           );
         }
-        return AppButton(
-          variant: AppButtonVariant.secondary,
+        return FButton(
+          variant: FButtonVariant.secondary,
           onPress: _isQuerying || _isRefreshing
               ? null
               : () => _queryRange(page: nextPage!),
@@ -311,11 +306,11 @@ class _CampusCardPageState extends State<CampusCardPage> {
     );
   }
 
-  Widget _buildHeader(MiuixThemeData theme, YktBalanceResult bal) {
+  Widget _buildHeader(FThemeData theme, YktBalanceResult bal) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('卡片信息', style: theme.textStyles.title3),
+        Text('卡片信息', style: theme.typography.pageTitle),
         const SizedBox(height: AppSpacing.md),
         AppAdaptiveGrid(
           children: [
@@ -326,13 +321,13 @@ class _CampusCardPageState extends State<CampusCardPage> {
         const SizedBox(height: AppSpacing.xl),
         Row(
           children: [
-            Text('交易明细', style: theme.textStyles.title4),
+            Text('交易明细', style: theme.typography.tileTitle),
             const Spacer(),
             // 未圈存金额放在「交易明细」行右侧，不再单独占一块。
             Text(
               '未圈存金额 $_pendingAmount',
-              style: theme.textStyles.body2.copyWith(
-                color: theme.colors.onSurfaceSecondary,
+              style: theme.typography.bodySmall.copyWith(
+                color: theme.colors.mutedForeground,
               ),
             ),
           ],
@@ -342,13 +337,13 @@ class _CampusCardPageState extends State<CampusCardPage> {
         const SizedBox(height: AppSpacing.lg),
         if (_transactionsFailed)
           const AppStateView(
-            icon: PhosphorIconsRegular.warningCircle,
+            icon: FLucideIcons.circleAlert,
             title: '交易流水查询失败',
-            description: '点击右上角刷新重试',
+            description: '下拉刷新重试',
           )
         else if (_txns.isEmpty)
           const AppStateView(
-            icon: PhosphorIconsRegular.tray,
+            icon: FLucideIcons.inbox,
             title: '暂无交易',
             description: '该时间范围内没有交易记录',
           ),
@@ -356,7 +351,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
     );
   }
 
-  Widget _buildMetricCell(MiuixThemeData theme, String label, String value) {
+  Widget _buildMetricCell(FThemeData theme, String label, String value) {
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
@@ -364,14 +359,16 @@ class _CampusCardPageState extends State<CampusCardPage> {
         children: [
           Text(
             label,
-            style: theme.textStyles.body2.copyWith(
-              color: theme.colors.onSurfaceSecondary,
+            style: theme.typography.bodySmall.copyWith(
+              color: theme.colors.mutedForeground,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             value,
-            style: theme.textStyles.body1.copyWith(fontWeight: FontWeight.w600),
+            style: theme.typography.bodyText.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -381,7 +378,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
   }
 
   Widget _buildTxnTile(
-    MiuixThemeData theme,
+    FThemeData theme,
     YktTransaction t, {
     String? remainder,
   }) {
@@ -398,7 +395,7 @@ class _CampusCardPageState extends State<CampusCardPage> {
                 children: [
                   Text(
                     t.location.isNotEmpty ? t.location : t.type,
-                    style: theme.textStyles.title4.copyWith(
+                    style: theme.typography.tileTitle.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
@@ -407,8 +404,8 @@ class _CampusCardPageState extends State<CampusCardPage> {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     t.time,
-                    style: theme.textStyles.body2.copyWith(
-                      color: theme.colors.onSurfaceSecondary,
+                    style: theme.typography.bodySmall.copyWith(
+                      color: theme.colors.mutedForeground,
                     ),
                   ),
                 ],
@@ -420,16 +417,18 @@ class _CampusCardPageState extends State<CampusCardPage> {
               children: [
                 Text(
                   '${isNeg ? '' : '+'}${t.amount}',
-                  style: theme.textStyles.body1.copyWith(
+                  style: theme.typography.bodyText.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: isNeg ? theme.colors.error : theme.semantic.success,
+                    color: isNeg
+                        ? theme.colors.destructive
+                        : theme.colors.semantic.success,
                   ),
                 ),
                 if (remainder != null && remainder.trim().isNotEmpty)
                   Text(
                     '余 $remainder',
-                    style: theme.textStyles.body2.copyWith(
-                      color: theme.colors.onSurfaceSecondary,
+                    style: theme.typography.bodySmall.copyWith(
+                      color: theme.colors.mutedForeground,
                     ),
                   ),
               ],

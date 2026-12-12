@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_miuix/miuix.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:forui/forui.dart';
 
 /// Keep compact-window safe areas equal in the home shell and its layout probe.
 MediaQueryData normalizeHomeMediaQuery(MediaQueryData query) {
@@ -17,31 +16,50 @@ MediaQueryData normalizeHomeMediaQuery(MediaQueryData query) {
   );
 }
 
-MiuixNavigationBar buildHomeNavigationBar({
+/// Used by HomePage and the settings layout probe so navigation geometry is
+/// measured from the same widgets and theme rather than guessed constants.
+FBottomNavigationBar buildHomeNavigationBar({
   Key? key,
   required bool showServices,
   required bool transparent,
   required int index,
   required ValueChanged<int> onChange,
-}) {
-  final destinations = [
-    ('课表', PhosphorIconsRegular.calendarDots, PhosphorIconsFill.calendarDots),
-    if (showServices)
-      ('服务', PhosphorIconsRegular.squaresFour, PhosphorIconsFill.squaresFour),
-    ('我的', PhosphorIconsRegular.userCircle, PhosphorIconsFill.userCircle),
-  ];
-  return MiuixNavigationBar(
-    key: key,
-    color: transparent ? const Color(0x00000000) : null,
-    showDivider: !transparent,
-    children: [
-      for (var i = 0; i < destinations.length; i++)
-        MiuixNavigationBarItem(
-          label: destinations[i].$1,
-          icon: Icon(index == i ? destinations[i].$3 : destinations[i].$2),
-          selected: index == i,
-          onPressed: () => onChange(i),
+}) => FBottomNavigationBar(
+  key: key,
+  style: transparent
+      ? FBottomNavigationBarStyleDelta.delta(
+          decoration: DecorationDelta.boxDelta(
+            color: const Color(0x00000000),
+            border: const Border.fromBorderSide(BorderSide.none),
+          ),
+          backgroundFilter: null,
+          slideableItems: FVariantsValueDelta.delta([
+            FVariantValueDeltaOperation.all(false),
+          ]),
+        )
+      : FBottomNavigationBarStyleDelta.delta(
+          decoration: DecorationDelta.boxDelta(
+            border: const Border.fromBorderSide(BorderSide.none),
+          ),
+          slideableItems: FVariantsValueDelta.delta([
+            FVariantValueDeltaOperation.all(false),
+          ]),
         ),
-    ],
-  );
-}
+  index: index,
+  onChange: onChange,
+  children: [
+    const FBottomNavigationBarItem(
+      icon: Icon(FLucideIcons.calendarDays),
+      label: Text('课表'),
+    ),
+    if (showServices)
+      const FBottomNavigationBarItem(
+        icon: Icon(FLucideIcons.layoutGrid),
+        label: Text('服务'),
+      ),
+    const FBottomNavigationBarItem(
+      icon: Icon(FLucideIcons.userRound),
+      label: Text('我的'),
+    ),
+  ],
+);

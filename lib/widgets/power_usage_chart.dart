@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
-
-import '../ui/app_theme.dart';
+import 'package:forui/forui.dart';
 
 import '../services/power_service.dart';
 import '../ui/app_components.dart';
@@ -51,8 +50,8 @@ class PowerUsageChart extends StatelessWidget {
               child: Center(
                 child: Text(
                   '暂无可绘制的用电记录',
-                  style: context.theme.textStyles.body2.copyWith(
-                    color: colors.onSurfaceSecondary,
+                  style: context.theme.typography.bodySmall.copyWith(
+                    color: colors.mutedForeground,
                   ),
                 ),
               ),
@@ -64,8 +63,8 @@ class PowerUsageChart extends StatelessWidget {
                 painter: _PowerUsageChartPainter(
                   points: points,
                   lineColor: colors.primary,
-                  gridColor: colors.dividerLine,
-                  labelColor: colors.onSurfaceSecondary,
+                  gridColor: colors.border,
+                  labelColor: colors.mutedForeground,
                 ),
               ),
             ),

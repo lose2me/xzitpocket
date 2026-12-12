@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:forui/forui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -73,7 +74,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     await _refreshSchoolCalendarAndWidget();
   }
 
-  /// Checks the test release channel once per app version and shows the update
+  /// Checks the release channel once per app version and shows the update
   /// dialog at most once for that version. The profile page keeps showing the
   /// update card regardless.
   Future<void> _maybePromptUpdate() async {
@@ -220,10 +221,194 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         setAppToastOpacity(settings.toastOpacity);
       });
     }
-    return AppView(
+    final lightTheme = AppTheme.lightFor(
+      settings.themeColor,
+      customColor: settings.customThemeColor,
+      pageBackgroundColor: settings.pageBackgroundColor,
+      customPageBackgroundColor: settings.customPageBackgroundColor,
+    );
+    final darkTheme = AppTheme.darkFor(
+      settings.themeColor,
+      customColor: settings.customThemeColor,
+      pageBackgroundColor: settings.pageBackgroundColor,
+      customPageBackgroundColor: settings.customPageBackgroundColor,
+    );
+
+    return MaterialApp(
       navigatorKey: _navigatorKey,
-      settings: settings,
+      title: '掌上徐工',
+      debugShowCheckedModeBanner: false,
+      localizationsDelegates: FLocalizations.localizationsDelegates,
+      supportedLocales: FLocalizations.supportedLocales,
+      theme: lightTheme.toApproximateMaterialTheme(),
+      darkTheme: darkTheme.toApproximateMaterialTheme(),
+      themeMode: settings.themePreference.themeMode,
+      themeAnimationDuration: Duration.zero,
+      builder: (context, child) {
+        final theme = Theme.of(context).brightness == Brightness.dark
+            ? darkTheme
+            : lightTheme;
+        final transition = _SmoothThemeTransition(
+          transitionKey:
+              '${Theme.of(context).brightness.name}:'
+              '${theme.colors.background.toARGB32()}:'
+              '${theme.colors.primary.toARGB32()}',
+          theme: theme,
+          child: child!,
+        );
+        // The app always ignores the system text scale so its own layout
+        // metrics stay consistent across devices.
+        final themed = MediaQuery.withNoTextScaling(child: transition);
+        // Provide Material theme and localizations to dependencies that use
+        // package:flutter/material.dart.
+        // ignore: deprecated_member_use
+        return MaterialUiCompatibilityBridge(child: themed);
+      },
       home: HomePage(key: HomePage.globalKey),
     );
   }
+}
+
+class _SmoothThemeTransition extends StatefulWidget {
+  final Object transitionKey;
+  final FThemeData theme;
+  final Widget child;
+
+  const _SmoothThemeTransition({
+    required this.transitionKey,
+    required this.theme,
+    required this.child,
+  });
+
+  @override
+  State<_SmoothThemeTransition> createState() => _SmoothThemeTransitionState();
+}
+
+class _SmoothThemeTransitionState extends State<_SmoothThemeTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _animation;
+  late Object _transitionKey;
+  late FThemeData _beginTheme;
+  late FThemeData _endTheme;
+
+  @override
+  void initState() {
+    super.initState();
+    _transitionKey = widget.transitionKey;
+    _beginTheme = widget.theme;
+    _endTheme = widget.theme;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+      value: 1,
+    );
+    _animation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOutCubicEmphasized,
+    );
+    // Snap the lerp state when a transition finishes so repeated theme
+    // changes cannot accumulate stale begin/end pairs (defensive fix for
+    // the blank-screen regression reported after leaving settings).
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed &&
+          mounted &&
+          !identical(_beginTheme, _endTheme)) {
+        setState(() => _beginTheme = _endTheme);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _SmoothThemeTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_transitionKey == widget.transitionKey) return;
+    _beginTheme = FThemeData.lerp(_beginTheme, _endTheme, _animation.value);
+    _endTheme = widget.theme;
+    _transitionKey = widget.transitionKey;
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: FToaster(child: FTooltipGroup(child: widget.child)),
+    builder: (context, child) {
+      final progress = _animation.value;
+      final theme = FThemeData.lerp(_beginTheme, _endTheme, progress);
+      return FBasicTheme(
+        data: theme,
+        child: Theme(
+          data: theme.toApproximateMaterialTheme(),
+          child: IconTheme(
+            data: IconThemeData(size: 20, color: theme.colors.foreground),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: theme.colors.background, child: child),
+                if (!_controller.isCompleted)
+                  IgnorePointer(
+                    child: CustomPaint(
+                      painter: _ThemeSweepPainter(
+                        progress: progress,
+                        color: Color.lerp(
+                          _endTheme.colors.background,
+                          _endTheme.colors.primary,
+                          0.14,
+                        )!,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _ThemeSweepPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  const _ThemeSweepPainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || progress <= 0 || progress >= 1) return;
+    const samples = 16;
+    final center = -0.25 + progress * 1.5;
+    final motionFade = 4 * progress * (1 - progress);
+    final colors = <Color>[];
+    final stops = <double>[];
+    for (var index = 0; index <= samples; index++) {
+      final position = index / samples;
+      final distance = (position - center).abs();
+      final strength = (1 - distance / 0.28).clamp(0.0, 1.0);
+      colors.add(
+        color.withValues(alpha: 0.07 * strength * strength * motionFade),
+      );
+      stops.add(position);
+    }
+    final bounds = Offset.zero & size;
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: colors,
+        stops: stops,
+      ).createShader(bounds);
+    canvas.drawRect(bounds, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ThemeSweepPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
 }

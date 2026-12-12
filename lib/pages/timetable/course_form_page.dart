@@ -1,10 +1,7 @@
 import 'dart:math' as math;
 
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
-
 import 'package:flutter/widgets.dart';
+import 'package:forui/forui.dart';
 
 import '../../models/course.dart';
 import '../../utils/course_text_parser.dart';
@@ -148,8 +145,8 @@ class _CourseFormPageState extends State<CourseFormPage> {
               ),
               child: SizedBox(
                 width: double.infinity,
-                child: AppButton(
-                  variant: AppButtonVariant.primary,
+                child: FButton(
+                  variant: FButtonVariant.primary,
                   onPress: _save,
                   child: const Text('确定'),
                 ),
@@ -171,8 +168,8 @@ class _CourseFormPageState extends State<CourseFormPage> {
                 child: Text(
                   '课程编号: ${widget.existingCourse!.courseId}',
                   textAlign: TextAlign.center,
-                  style: context.theme.textStyles.footnote1.copyWith(
-                    color: context.theme.colors.onSurfaceSecondary,
+                  style: context.theme.typography.caption.copyWith(
+                    color: context.theme.colors.mutedForeground,
                   ),
                 ),
               ),
@@ -194,6 +191,7 @@ class _CourseFormPageState extends State<CourseFormPage> {
               label: '周次',
               readOnly: true,
               onTap: _openWeekPicker,
+              suffix: const Icon(FLucideIcons.chevronDown),
             ),
             const SizedBox(height: AppSpacing.md),
             AppTextField(
@@ -202,6 +200,7 @@ class _CourseFormPageState extends State<CourseFormPage> {
               label: '星期',
               readOnly: true,
               onTap: _openWeekdayPicker,
+              suffix: const Icon(FLucideIcons.chevronDown),
             ),
             const SizedBox(height: AppSpacing.md),
             AppTextField(
@@ -210,10 +209,11 @@ class _CourseFormPageState extends State<CourseFormPage> {
               label: '节次',
               readOnly: true,
               onTap: _openSessionPicker,
+              suffix: const Icon(FLucideIcons.chevronDown),
             ),
             const SizedBox(height: AppSpacing.md),
             ProfileSettingsColorTile(
-              icon: PhosphorIconsRegular.palette,
+              icon: FLucideIcons.palette,
               title: '颜色',
               value: _selectedColor,
               colors: [
@@ -263,7 +263,9 @@ class _CourseFormPageState extends State<CourseFormPage> {
       context: context,
       builder: (_) => CourseWheelPickerSheet(
         title: '选择星期',
-        columns: const [CoursePickerColumn(label: '', options: _weekdayLabels)],
+        columns: const [
+          CoursePickerColumn(label: '', options: _weekdayLabels),
+        ],
         initialIndexes: [_weekday - 1],
       ),
     );

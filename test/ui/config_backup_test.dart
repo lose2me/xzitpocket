@@ -1,16 +1,15 @@
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
-import 'package:xzitpocket/ui/app_theme.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xzitpocket/models/course.dart';
 import 'package:xzitpocket/models/school_calendar.dart';
+import 'package:xzitpocket/pages/profile/config_backup_page.dart';
 import 'package:xzitpocket/pages/timetable/timetable_grid.dart';
 import 'package:xzitpocket/pages/timetable/timetable_page.dart';
 import 'package:xzitpocket/providers/config_provider.dart';
@@ -21,6 +20,7 @@ import 'package:xzitpocket/providers/secondary_schedule_provider.dart';
 import 'package:xzitpocket/services/course_storage.dart';
 import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/ui/app_components.dart';
+import 'package:xzitpocket/ui/app_theme.dart';
 import 'package:xzitpocket/widgets/week_header.dart';
 
 void main() {
@@ -56,6 +56,35 @@ void main() {
 
   tearDown(() => container.dispose());
 
+  for (final emptyInitialSchedule in [false, true]) {
+    testWidgets(
+      'backup page uses a single share-code page with emptyInitialSchedule=$emptyInitialSchedule',
+      (tester) async {
+        final initial = emptyInitialSchedule
+            ? <Course>[]
+            : [_course('Baseline')];
+        await tester.runAsync(() async {
+          await storage.saveCourses(initial);
+          if (!emptyInitialSchedule) {
+            await storage.clearCourseDayOccurrence(weekday: 1, week: 1);
+          }
+          await storage.addCourse(_course('Added', weekday: 3));
+        });
+        await tester.pumpWidget(_app(container, const ConfigBackupPage()));
+        await tester.pump();
+        expect(find.text('分享码'), findsOneWidget);
+        expect(find.text('个性化设置'), findsOneWidget);
+        expect(find.text('第二课表'), findsOneWidget);
+        expect(find.text('个性化设置 JSON'), findsNothing);
+        expect(find.text('当前课程 JSON'), findsNothing);
+        expect(find.text('备用课程 JSON'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+      semanticsEnabled: false,
+    );
+  }
+
   testWidgets(
     'calendar notice persists and cloud toggle only controls visibility',
     (tester) async {
@@ -69,8 +98,7 @@ void main() {
       expect(find.text('云端课程有所调整，建议重建课表'), findsOneWidget);
       expect(
         find.byWidgetPredicate(
-          (widget) =>
-              widget is AppIconButton && widget.icon == PhosphorIconsRegular.x,
+          (widget) => widget is AppIconButton && widget.icon == FLucideIcons.x,
         ),
         findsNothing,
       );
@@ -179,10 +207,11 @@ void main() {
       final toggleButton = find.byWidgetPredicate(
         (widget) =>
             widget is AppIconButton &&
-            widget.icon == PhosphorIconsRegular.arrowsLeftRight,
+            widget.icon == FLucideIcons.arrowLeftRight,
       );
       expect(toggleButton, findsOneWidget);
-      expect(find.byType(AppRefreshAction), findsOneWidget);
+      // The old sync button is gone; syncing is triggered by pull-to-refresh.
+      expect(find.byIcon(FLucideIcons.refreshCw), findsNothing);
       expect(find.byType(PageView), findsOneWidget);
       final header = tester.widget<WeekHeader>(find.byType(WeekHeader));
       header.onToggleSchedule!();
@@ -237,7 +266,15 @@ void main() {
 Widget _app(ProviderContainer container, Widget child) =>
     UncontrolledProviderScope(
       container: container,
-      child: AppView(home: child),
+      child: MaterialApp(
+        localizationsDelegates: FLocalizations.localizationsDelegates,
+        supportedLocales: FLocalizations.supportedLocales,
+        builder: (context, child) => FTheme(
+          data: AppTheme.light,
+          child: FTooltipGroup(child: child!),
+        ),
+        home: child,
+      ),
     );
 
 Course _course(

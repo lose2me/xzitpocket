@@ -1,12 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
-
 import 'package:flutter/widgets.dart';
+import 'package:forui/forui.dart';
 
 import '../../services/cas_service.dart';
 import '../../services/netauth_service.dart';
@@ -134,13 +129,13 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
 
     return AppPage(
       title: '网络管理',
-      onRefresh: () => _load(forceRefresh: true),
       child: AppPageListView(
         maxWidth: AppLayout.resultMaxWidth,
         topPadding: AppSpacing.lg,
         bottomPadding: AppSpacing.xxl,
+        onRefresh: () => _load(forceRefresh: true),
         children: [
-          Text('账号信息', style: theme.textStyles.title3),
+          Text('账号信息', style: theme.typography.pageTitle),
           const SizedBox(height: AppSpacing.md),
           AppAdaptiveGrid(
             children: [
@@ -161,19 +156,16 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
           const SizedBox(height: AppSpacing.xl),
           Text(
             '绑定设备 (${_devices.length}/${_info.maxDevices})',
-            style: theme.textStyles.title3,
+            style: theme.typography.pageTitle,
           ),
           const SizedBox(height: AppSpacing.md),
           if (_devices.isEmpty)
-            const AppStateView(
-              icon: PhosphorIconsRegular.wifiSlash,
-              title: '暂无绑定设备',
-            )
+            const AppStateView(icon: FLucideIcons.wifiOff, title: '暂无绑定设备')
           else
             ..._devices.map((d) => _buildDeviceTile(theme, d)),
           const SizedBox(height: AppSpacing.xl),
-          AppButton(
-            variant: AppButtonVariant.secondary,
+          FButton(
+            variant: FButtonVariant.secondary,
             onPress: () => Navigator.of(context).push(
               appRoute(
                 name: AppRouteNames.operatorBinding,
@@ -183,7 +175,7 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
                 ),
               ),
             ),
-            prefix: const Icon(PhosphorIconsRegular.creditCard),
+            prefix: const Icon(FLucideIcons.creditCard),
             child: const Text('绑定运营商'),
           ),
         ],
@@ -191,7 +183,7 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
     );
   }
 
-  Widget _buildMetricCell(MiuixThemeData theme, String label, String value) {
+  Widget _buildMetricCell(FThemeData theme, String label, String value) {
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
@@ -199,14 +191,16 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
         children: [
           Text(
             label,
-            style: theme.textStyles.body2.copyWith(
-              color: theme.colors.onSurfaceSecondary,
+            style: theme.typography.bodySmall.copyWith(
+              color: theme.colors.mutedForeground,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             value,
-            style: theme.textStyles.body1.copyWith(fontWeight: FontWeight.w600),
+            style: theme.typography.bodyText.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -215,7 +209,7 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
     );
   }
 
-  Widget _buildDeviceTile(MiuixThemeData theme, NetAuthDevice device) {
+  Widget _buildDeviceTile(FThemeData theme, NetAuthDevice device) {
     final isUnbinding = _unbindingMac == device.mac;
 
     return Padding(
@@ -225,12 +219,10 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
         child: Row(
           children: [
             Icon(
-              device.online
-                  ? PhosphorIconsRegular.wifiHigh
-                  : PhosphorIconsRegular.wifiSlash,
+              device.online ? FLucideIcons.wifi : FLucideIcons.wifiOff,
               color: device.online
                   ? theme.colors.primary
-                  : theme.colors.onSurfaceSecondary,
+                  : theme.colors.mutedForeground,
               size: 20,
             ),
             const SizedBox(width: AppSpacing.md),
@@ -240,7 +232,7 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
                 children: [
                   Text(
                     device.mac,
-                    style: theme.textStyles.title4.copyWith(
+                    style: theme.typography.tileTitle.copyWith(
                       fontWeight: FontWeight.w600,
                       fontFamily: 'monospace',
                     ),
@@ -248,15 +240,15 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     '${device.type}  ${device.ip}',
-                    style: theme.textStyles.body2.copyWith(
-                      color: theme.colors.onSurfaceSecondary,
+                    style: theme.typography.bodySmall.copyWith(
+                      color: theme.colors.mutedForeground,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.micro),
                   Text(
                     device.lastTime,
-                    style: theme.textStyles.body2.copyWith(
-                      color: theme.colors.onSurfaceSecondary,
+                    style: theme.typography.bodySmall.copyWith(
+                      color: theme.colors.mutedForeground,
                     ),
                   ),
                 ],
@@ -266,14 +258,14 @@ class _NetworkManagementPageState extends State<NetworkManagementPage> {
               const SizedBox(
                 width: 18,
                 height: 18,
-                child: MiuixCircularProgressIndicator(size: 20),
+                child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
               )
             else
               AppIconButton(
-                icon: PhosphorIconsRegular.linkBreak,
+                icon: FLucideIcons.link2Off,
                 onPress: () => _unbind(device),
                 tooltip: '解绑',
-                size: AppButtonSize.xs,
+                size: FButtonSizeVariant.xs,
               ),
           ],
         ),

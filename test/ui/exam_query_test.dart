@@ -13,8 +13,10 @@ import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/services/tools_data_manager.dart';
 import 'package:xzitpocket/ui/app_page.dart';
 import 'package:xzitpocket/ui/app_skeleton.dart';
-import 'package:xzitpocket/ui/app_theme.dart';
+
 import 'package:xzitpocket/utils/snackbar_helper.dart';
+
+import 'tool_test_app.dart';
 
 ExamResult _exams(String title) => ExamResult(
   studentId: '123',
@@ -74,7 +76,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [preferencesStorageProvider.overrideWithValue(prefs)],
-          child: const AppView(home: ToolsPage()),
+          child: toolTestApp(home: const ToolsPage()),
         ),
       );
       await tester.tap(find.text('考试安排'));
@@ -100,7 +102,7 @@ void main() {
     (tester) async {
       final response = Completer<ExamResult?>();
       await tester.pumpWidget(
-        AppView(
+        toolTestApp(
           home: ExamQueryPage(
             result: _exams('高等数学'),
             onRefresh: () => response.future,
@@ -121,7 +123,7 @@ void main() {
   ) async {
     final response = Completer<ExamResult?>();
     await tester.pumpWidget(
-      AppView(
+      toolTestApp(
         home: ExamQueryPage(
           result: ExamResult(exams: []),
           onRefresh: () => response.future,
@@ -142,7 +144,7 @@ void main() {
     final response = Completer<ExamResult?>();
     var calls = 0;
     await tester.pumpWidget(
-      AppView(
+      toolTestApp(
         home: ExamQueryPage(
           result: null,
           onRefresh: () async =>
@@ -156,7 +158,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('考试安排加载失败'), findsOneWidget);
     expect(find.text('暂无考试安排'), findsNothing);
-    await tester.tap(find.byType(AppRefreshAction));
+    await tester.drag(
+      find.byType(AppRefreshIndicator).last,
+      const Offset(0, 350),
+    );
     await tester.pumpAndSettle();
     expect(find.text('大学英语'), findsOneWidget);
     expect(calls, 2);

@@ -37,6 +37,34 @@ void main() {
     expect(storage.getTimetableBackgroundPath(), '/local/image.jpg');
   });
 
+  test(
+    'settings from both 2.2.1 formats stay editable after an upgrade',
+    () async {
+      const saved = {
+        'timetable_course_text_legacy': true,
+        'timetable_legacy_show_start_time': true,
+        'timetable_legacy_hide_location': true,
+        'timetable_legacy_course_text_scale': 1.5,
+        'timetable_course_text_template': '{教室}',
+      };
+      const converted = r'[b][s18]{课程}[/s18][/b]\n[s16.5]{时间}[/s16.5]';
+      await initStorage(saved);
+      expect(storage.getTimetableCourseTextTemplate(), converted);
+      expect(storage.getPersonalizationSnapshot(), {
+        'timetable_course_text_template': converted,
+      });
+      await storage.setTimetableCourseTextTemplate('{课程}');
+      await storage.init();
+      expect(storage.getTimetableCourseTextTemplate(), '{课程}');
+      await storage.restorePersonalizationSnapshot(saved);
+      expect(storage.getTimetableCourseTextTemplate(), converted);
+      await storage.restorePersonalizationSnapshot({
+        'timetable_course_text_template': '{教室}',
+      });
+      expect(storage.getTimetableCourseTextTemplate(), '{教室}');
+    },
+  );
+
   test('validates all fields before applying a share code', () async {
     await initStorage({'theme_color': 'teal'});
     await expectLater(

@@ -1,12 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_miuix/miuix.dart';
-
-import '../../ui/app_theme.dart';
-
-import 'package:phosphor_icons/phosphor_icons.dart';
-
 import 'package:flutter/widgets.dart';
+import 'package:forui/forui.dart';
 
 import '../../models/academic.dart';
 import '../../services/talker.dart';
@@ -77,22 +72,19 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
   }
 
   @override
-  Widget build(BuildContext context) => AppPage(
-    title: '考试安排',
-    onRefresh: _refresh,
-    refreshing: _isRefreshing,
-    child: _buildContent(context.theme),
-  );
+  Widget build(BuildContext context) =>
+      AppPage(title: '考试安排', child: _buildContent(context.theme));
 
-  Widget _buildContent(MiuixThemeData theme) {
+  Widget _buildContent(FThemeData theme) {
     final result = _result;
     if (result == null) {
       if (!_refreshFailed) return _buildSkeleton();
-      return const AppPageBody(
-        child: AppStateView(
-          icon: PhosphorIconsRegular.warningCircle,
+      return AppPageBody(
+        onRefresh: _refresh,
+        child: const AppStateView(
+          icon: FLucideIcons.circleAlert,
           title: '考试安排加载失败',
-          description: '请检查网络，点击右上角刷新重试',
+          description: '请检查网络，下拉刷新重试',
         ),
       );
     }
@@ -114,15 +106,17 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
     if (exams.isEmpty) {
       return AppPageBody(
         maxWidth: AppLayout.resultMaxWidth,
+        onRefresh: _refresh,
         child: AppStateView(
-          icon: PhosphorIconsRegular.calendarCheck,
+          icon: FLucideIcons.calendarCheck,
           title: '暂无考试安排',
-          description: _refreshFailed ? cachedNotice : '点击右上角刷新',
+          description: _refreshFailed ? cachedNotice : '下拉刷新',
         ),
       );
     }
 
     return AppPageListView(
+      onRefresh: _refresh,
       maxWidth: AppLayout.resultMaxWidth,
       topPadding: AppSpacing.sm,
       bottomPadding: AppSpacing.xxl,
@@ -136,8 +130,8 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: theme.textStyles.body2.copyWith(
-                color: theme.colors.onSurfaceSecondary,
+              style: theme.typography.bodySmall.copyWith(
+                color: theme.colors.mutedForeground,
               ),
             ),
           ),
@@ -186,7 +180,7 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
     );
   }
 
-  Widget _buildExamCard(MiuixThemeData theme, ExamItem exam) {
+  Widget _buildExamCard(FThemeData theme, ExamItem exam) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: AppCard(
@@ -198,7 +192,7 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 Expanded(
                   child: Text(
                     exam.title,
-                    style: theme.textStyles.title4.copyWith(
+                    style: theme.typography.tileTitle.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -206,23 +200,22 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 if (exam.location.isNotEmpty) ...[
                   const SizedBox(width: AppSpacing.sm),
                   Icon(
-                    PhosphorIconsRegular.mapPin,
+                    FLucideIcons.mapPin,
                     size: 16,
-                    color: theme.colors.onSurfaceSecondary,
+                    color: theme.colors.mutedForeground,
                   ),
                   const SizedBox(width: AppSpacing.micro),
                   Text(
                     exam.location,
-                    style: theme.textStyles.body2.copyWith(
-                      color: theme.colors.onSurfaceSecondary,
+                    style: theme.typography.bodySmall.copyWith(
+                      color: theme.colors.mutedForeground,
                     ),
                   ),
                 ],
                 if (exam.isResit) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  MiuixBadge(
-                    containerColor: theme.colors.errorContainer,
-                    contentColor: theme.colors.onErrorContainer,
+                  FBadge(
+                    variant: FBadgeVariant.destructive,
                     child: const Text('补考'),
                   ),
                 ],
@@ -235,24 +228,24 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 child: Row(
                   children: [
                     Icon(
-                      PhosphorIconsRegular.clock,
+                      FLucideIcons.clock3,
                       size: 16,
-                      color: theme.colors.onSurfaceSecondary,
+                      color: theme.colors.mutedForeground,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         exam.time,
-                        style: theme.textStyles.body2.copyWith(
-                          color: theme.colors.onSurfaceSecondary,
+                        style: theme.typography.bodySmall.copyWith(
+                          color: theme.colors.mutedForeground,
                         ),
                       ),
                     ),
                     if (_daysUntil(exam.time) case final days? when days >= 0)
                       Text(
                         '$days 天',
-                        style: theme.textStyles.body2.copyWith(
-                          color: theme.colors.onSurfaceSecondary,
+                        style: theme.typography.bodySmall.copyWith(
+                          color: theme.colors.mutedForeground,
                         ),
                       ),
                   ],

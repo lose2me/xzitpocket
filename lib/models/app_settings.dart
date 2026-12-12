@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../utils/course_text_template.dart';
 
@@ -28,11 +28,13 @@ enum AppThemePreference {
 
   String get storageValue => name;
 
-  Brightness resolve(Brightness platformBrightness) => switch (this) {
-    AppThemePreference.system => platformBrightness,
-    AppThemePreference.light => Brightness.light,
-    AppThemePreference.dark => Brightness.dark,
-  };
+  ThemeMode get themeMode {
+    return switch (this) {
+      AppThemePreference.system => ThemeMode.system,
+      AppThemePreference.light => ThemeMode.light,
+      AppThemePreference.dark => ThemeMode.dark,
+    };
+  }
 
   static AppThemePreference fromStorage(String? value) {
     return AppThemePreference.values.firstWhere(
@@ -43,7 +45,6 @@ enum AppThemePreference {
 }
 
 enum AppThemeColor {
-  miuix(Color(0xFF3482FF), Color(0xFF277AF7), 'Miuix 默认'),
   blue(Color(0xFF2563EB), Color(0xFF8AB4FF), '海蓝'),
   rose(Color(0xFFBE185D), Color(0xFFFF8DB7), '玫红'),
   green(Color(0xFF15803D), Color(0xFF7BE495), '翠绿'),
@@ -68,7 +69,7 @@ enum AppThemeColor {
   static AppThemeColor fromStorage(String? value) {
     return AppThemeColor.values.firstWhere(
       (item) => item.storageValue == value,
-      orElse: () => AppThemeColor.miuix,
+      orElse: () => AppThemeColor.teal,
     );
   }
 }
@@ -206,15 +207,6 @@ class AppSettings {
   final double timetableCourseOuterPadding;
   final double timetableCourseAlpha;
   final String timetableCourseTextTemplate;
-
-  /// 旧版开关一旦被改动就锁定，课程块文字改由旧版设置生成。
-  final bool timetableCourseTextLegacy;
-  final bool timetableLegacyShowStartTime;
-  final bool timetableLegacyHideLocation;
-  final bool timetableLegacyHideTeacher;
-  final bool timetableLegacyHideTeacherBrackets;
-  final bool timetableLegacyRemoveLocationAt;
-  final double timetableLegacyCourseTextScale;
   final double timetableDashedBorderDensity;
   final bool timetableHideSectionTime;
   final bool timetableHideDateUnderDay;
@@ -267,13 +259,9 @@ class AppSettings {
   final bool useCloudTimetableAdjustments;
   final Set<AppServiceFeature> hiddenServiceFeatures;
 
-  /// Uses the platform font instead of the bundled Forui typeface. On by
-  /// default so the app follows the system font and any accessibility font.
-  final bool forceSystemFont;
-
   const AppSettings({
     this.themePreference = AppThemePreference.system,
-    this.themeColor = AppThemeColor.miuix,
+    this.themeColor = AppThemeColor.teal,
     this.customThemeColor,
     this.lastCustomThemeColor,
     this.customPageBackgroundColor,
@@ -306,13 +294,6 @@ class AppSettings {
     this.timetableCourseOuterPadding = 2.0,
     this.timetableCourseAlpha = 1.0,
     this.timetableCourseTextTemplate = kDefaultCourseTextTemplate,
-    this.timetableCourseTextLegacy = false,
-    this.timetableLegacyShowStartTime = false,
-    this.timetableLegacyHideLocation = false,
-    this.timetableLegacyHideTeacher = true,
-    this.timetableLegacyHideTeacherBrackets = true,
-    this.timetableLegacyRemoveLocationAt = false,
-    this.timetableLegacyCourseTextScale = 1.0,
     this.timetableDashedBorderDensity = 1.0,
     this.timetableHideSectionTime = false,
     this.timetableHideDateUnderDay = false,
@@ -359,7 +340,6 @@ class AppSettings {
     this.showNonCurrentWeekCourses = false,
     this.useCloudTimetableAdjustments = true,
     this.hiddenServiceFeatures = const {},
-    this.forceSystemFont = false,
   });
 
   static const _unset = Object();
@@ -399,13 +379,6 @@ class AppSettings {
     double? timetableCourseOuterPadding,
     double? timetableCourseAlpha,
     String? timetableCourseTextTemplate,
-    bool? timetableCourseTextLegacy,
-    bool? timetableLegacyShowStartTime,
-    bool? timetableLegacyHideLocation,
-    bool? timetableLegacyHideTeacher,
-    bool? timetableLegacyHideTeacherBrackets,
-    bool? timetableLegacyRemoveLocationAt,
-    double? timetableLegacyCourseTextScale,
     double? timetableDashedBorderDensity,
     bool? timetableHideSectionTime,
     bool? timetableHideDateUnderDay,
@@ -452,7 +425,6 @@ class AppSettings {
     bool? showNonCurrentWeekCourses,
     bool? useCloudTimetableAdjustments,
     Set<AppServiceFeature>? hiddenServiceFeatures,
-    bool? forceSystemFont,
   }) {
     return AppSettings(
       themePreference: themePreference ?? this.themePreference,
@@ -527,22 +499,6 @@ class AppSettings {
       timetableCourseAlpha: timetableCourseAlpha ?? this.timetableCourseAlpha,
       timetableCourseTextTemplate:
           timetableCourseTextTemplate ?? this.timetableCourseTextTemplate,
-      timetableCourseTextLegacy:
-          timetableCourseTextLegacy ?? this.timetableCourseTextLegacy,
-      timetableLegacyShowStartTime:
-          timetableLegacyShowStartTime ?? this.timetableLegacyShowStartTime,
-      timetableLegacyHideLocation:
-          timetableLegacyHideLocation ?? this.timetableLegacyHideLocation,
-      timetableLegacyHideTeacher:
-          timetableLegacyHideTeacher ?? this.timetableLegacyHideTeacher,
-      timetableLegacyHideTeacherBrackets:
-          timetableLegacyHideTeacherBrackets ??
-          this.timetableLegacyHideTeacherBrackets,
-      timetableLegacyRemoveLocationAt:
-          timetableLegacyRemoveLocationAt ??
-          this.timetableLegacyRemoveLocationAt,
-      timetableLegacyCourseTextScale:
-          timetableLegacyCourseTextScale ?? this.timetableLegacyCourseTextScale,
       timetableDashedBorderDensity:
           timetableDashedBorderDensity ?? this.timetableDashedBorderDensity,
       timetableHideSectionTime:
@@ -653,25 +609,8 @@ class AppSettings {
           useCloudTimetableAdjustments ?? this.useCloudTimetableAdjustments,
       hiddenServiceFeatures:
           hiddenServiceFeatures ?? this.hiddenServiceFeatures,
-      forceSystemFont: forceSystemFont ?? this.forceSystemFont,
     );
   }
-
-  LegacyCourseTextOptions get legacyCourseTextOptions =>
-      LegacyCourseTextOptions(
-        showStartTime: timetableLegacyShowStartTime,
-        hideLocation: timetableLegacyHideLocation,
-        hideTeacher: timetableLegacyHideTeacher,
-        hideTeacherBrackets: timetableLegacyHideTeacherBrackets,
-        removeLocationAt: timetableLegacyRemoveLocationAt,
-      );
-
-  /// 锁定后模板由旧版开关实时生成；否则用用户写的模板。
-  String get effectiveCourseTextTemplate => timetableCourseTextLegacy
-      ? legacyCourseTextOptions.toTemplate(
-          scale: timetableLegacyCourseTextScale,
-        )
-      : timetableCourseTextTemplate;
 
   String? timetableBackgroundFor(Brightness brightness) {
     if (brightness == Brightness.dark &&

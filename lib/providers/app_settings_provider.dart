@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/app_settings.dart';
@@ -59,7 +58,6 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
                   customPageBackgroundColor!,
             ),
       toastOpacity: _storage.getToastOpacity(),
-      forceSystemFont: _storage.getForceSystemFont(),
       classAutomationMode: ClassAutomationMode.fromStorage(
         _storage.getClassAutomationMode(),
       ),
@@ -104,16 +102,6 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
       timetableCourseTextTemplate:
           _storage.getTimetableCourseTextTemplate() ??
           kDefaultCourseTextTemplate,
-      timetableCourseTextLegacy: _storage.getTimetableCourseTextLegacy(),
-      timetableLegacyShowStartTime: _storage.getTimetableLegacyShowStartTime(),
-      timetableLegacyHideLocation: _storage.getTimetableLegacyHideLocation(),
-      timetableLegacyHideTeacher: _storage.getTimetableLegacyHideTeacher(),
-      timetableLegacyHideTeacherBrackets: _storage
-          .getTimetableLegacyHideTeacherBrackets(),
-      timetableLegacyRemoveLocationAt: _storage
-          .getTimetableLegacyRemoveLocationAt(),
-      timetableLegacyCourseTextScale: _storage
-          .getTimetableLegacyCourseTextScale(),
       timetableDashedBorderDensity: _storage.getTimetableDashedBorderDensity(),
       timetableHideSectionTime: _storage.getTimetableHideSectionTime(),
       timetableHideDateUnderDay: _storage.getTimetableHideDateUnderDay(),
@@ -411,42 +399,6 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
     await _storage.setTimetableCourseAlpha(normalized);
   }
 
-  /// 改动旧版开关即锁定：课程块文字改由旧版设置生成，直到个性化被重置或重新导入。
-  Future<void> setLegacyCourseTextOptions(
-    LegacyCourseTextOptions options,
-  ) async {
-    state = state.copyWith(
-      timetableCourseTextLegacy: true,
-      timetableLegacyShowStartTime: options.showStartTime,
-      timetableLegacyHideLocation: options.hideLocation,
-      timetableLegacyHideTeacher: options.hideTeacher,
-      timetableLegacyHideTeacherBrackets: options.hideTeacherBrackets,
-      timetableLegacyRemoveLocationAt: options.removeLocationAt,
-    );
-    await Future.wait([
-      _storage.setTimetableCourseTextLegacy(true),
-      _storage.setTimetableLegacyShowStartTime(options.showStartTime),
-      _storage.setTimetableLegacyHideLocation(options.hideLocation),
-      _storage.setTimetableLegacyHideTeacher(options.hideTeacher),
-      _storage.setTimetableLegacyHideTeacherBrackets(
-        options.hideTeacherBrackets,
-      ),
-      _storage.setTimetableLegacyRemoveLocationAt(options.removeLocationAt),
-    ]);
-  }
-
-  Future<void> setLegacyCourseTextScale(double value) async {
-    final normalized = value.clamp(0.5, 2.0).toDouble();
-    state = state.copyWith(
-      timetableCourseTextLegacy: true,
-      timetableLegacyCourseTextScale: normalized,
-    );
-    await Future.wait([
-      _storage.setTimetableCourseTextLegacy(true),
-      _storage.setTimetableLegacyCourseTextScale(normalized),
-    ]);
-  }
-
   Future<void> setTimetableCourseTextTemplate(String value) async {
     final normalized = value.trim();
     state = state.copyWith(
@@ -578,11 +530,6 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
     final normalized = value.clamp(0.0, 1.0).toDouble();
     state = state.copyWith(toastOpacity: normalized);
     await _storage.setToastOpacity(normalized);
-  }
-
-  Future<void> setForceSystemFont(bool value) async {
-    state = state.copyWith(forceSystemFont: value);
-    await _storage.setForceSystemFont(value);
   }
 
   Future<void> setTimetableGridLineColor(Color? value) async {
@@ -751,7 +698,6 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
           defaults.timetableUseLightBackgroundInDarkMode,
       pageBackgroundColor: null,
       toastOpacity: defaults.toastOpacity,
-      forceSystemFont: defaults.forceSystemFont,
       timetableGridOpacity: defaults.timetableGridOpacity,
       timetablePageTextOpacity: defaults.timetablePageTextOpacity,
       timetableGridLineColor: activeCustomColor(
@@ -819,14 +765,6 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
       timetableCountdownBarBottomPadding:
           defaults.timetableCountdownBarBottomPadding,
       showCurrentTimeLine: defaults.showCurrentTimeLine,
-      timetableCourseTextLegacy: defaults.timetableCourseTextLegacy,
-      timetableLegacyShowStartTime: defaults.timetableLegacyShowStartTime,
-      timetableLegacyHideLocation: defaults.timetableLegacyHideLocation,
-      timetableLegacyHideTeacher: defaults.timetableLegacyHideTeacher,
-      timetableLegacyHideTeacherBrackets:
-          defaults.timetableLegacyHideTeacherBrackets,
-      timetableLegacyRemoveLocationAt: defaults.timetableLegacyRemoveLocationAt,
-      timetableLegacyCourseTextScale: defaults.timetableLegacyCourseTextScale,
       timetableTextAlignCenterHorizontal:
           defaults.timetableTextAlignCenterHorizontal,
       timetableTextAlignCenterVertical:

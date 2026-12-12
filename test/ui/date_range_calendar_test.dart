@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_miuix/miuix.dart';
+import 'package:forui/forui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xzitpocket/ui/app_theme.dart';
+
 import 'package:xzitpocket/ui/date_range_calendar_sheet.dart';
+
+import 'tool_test_app.dart';
 
 void main() {
   final now = DateTime.now();
@@ -20,9 +22,9 @@ void main() {
     await open();
 
     final monthList = tester.widget<ListView>(find.byType(ListView));
-    expect(monthList.reverse, isTrue);
-    final earlier = _day(previousDay);
-    final latest = _day(today);
+    expect(monthList.reverse, isFalse);
+    final earlier = find.text('${previousDay.day}').first;
+    final latest = find.text('${today.day}').last;
     expect(
       tester.getTopLeft(earlier).dy,
       lessThan(tester.getTopLeft(latest).dy),
@@ -34,7 +36,10 @@ void main() {
     await tester.tap(find.text('确定'));
     await tester.pumpAndSettle();
 
-    expect(readResult(), (previousDay, today));
+    expect(readResult(), (
+      DateTime.utc(previousDay.year, previousDay.month, previousDay.day),
+      DateTime.utc(today.year, today.month, today.day),
+    ));
   });
 
   testWidgets('select all spans the full history on a short viewport', (
@@ -51,12 +56,12 @@ void main() {
     await tester.tap(find.text('确定'));
     await tester.pumpAndSettle();
 
-    expect(readResult(), (previousMonth, today));
+    expect(readResult(), (
+      DateTime.utc(previousMonth.year, previousMonth.month),
+      DateTime.utc(today.year, today.month, today.day),
+    ));
   });
 }
-
-Finder _day(DateTime date) =>
-    find.bySemanticsLabel('${date.year}年${date.month}月${date.day}日');
 
 Future<(Future<void> Function(), (DateTime, DateTime)? Function())> _mount(
   WidgetTester tester,
@@ -64,12 +69,12 @@ Future<(Future<void> Function(), (DateTime, DateTime)? Function())> _mount(
 ) async {
   (DateTime, DateTime)? result;
   await tester.pumpWidget(
-    AppView(
+    toolTestApp(
       home: Builder(
         builder: (context) => Center(
-          child: MiuixTextButton(
-            '选择日期',
-            onPressed: () async {
+          child: FButton(
+            child: const Text('选择日期'),
+            onPress: () async {
               result = await Navigator.of(context).push<(DateTime, DateTime)>(
                 PageRouteBuilder(
                   pageBuilder: (_, _, _) => AppDateRangeCalendarPage(
