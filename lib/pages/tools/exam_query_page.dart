@@ -192,6 +192,8 @@ class _ExamQueryPageState extends State<ExamQueryPage> {
                 Expanded(
                   child: Text(
                     exam.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.typography.tileTitle.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

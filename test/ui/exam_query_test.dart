@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,7 +15,6 @@ import 'package:xzitpocket/services/preferences_storage.dart';
 import 'package:xzitpocket/services/tools_data_manager.dart';
 import 'package:xzitpocket/ui/app_page.dart';
 import 'package:xzitpocket/ui/app_skeleton.dart';
-
 import 'package:xzitpocket/utils/snackbar_helper.dart';
 
 import 'tool_test_app.dart';
@@ -42,6 +43,36 @@ ExamResult _exams(String title) => ExamResult(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('long exam titles stay on one line beside the location', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    const title = '工程数学与计算机程序设计基础综合实践课程期末考试';
+    final result = _exams(title);
+    await tester.pumpWidget(
+      toolTestApp(
+        home: ExamQueryPage(result: result, onRefresh: () async => result),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final subject = find.text(title);
+    final text = tester.widget<Text>(subject);
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(
+      tester.renderObject<RenderParagraph>(subject).didExceedMaxLines,
+      isTrue,
+    );
+    expect(
+      tester.getRect(subject).right,
+      lessThan(tester.getRect(find.text('教学楼')).left),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'opens cached exams while a refresh is pending and keeps them offline',
