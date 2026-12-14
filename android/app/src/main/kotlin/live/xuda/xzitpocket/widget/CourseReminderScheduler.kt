@@ -9,33 +9,29 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.text.format.DateUtils
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.Worker
-import androidx.work.WorkerParameters
 import live.xuda.xzitpocket.MainActivity
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Locale
+import java.util.UUID
+
+private fun reminderHistory(context: Context) =
+    context.getSharedPreferences("course_reminder_history", Context.MODE_PRIVATE)
+
+// Alarm slots and widget IDs change when the schedule is sorted or refreshed.
+// Keep an occurrence stable across those changes without storing student IDs.
+private fun reminderKey(studentId: String, start: Long, title: String): String =
+    UUID.nameUUIDFromBytes("$studentId|$start|${title.trim()}".toByteArray()).toString()
 
 internal object CourseReminderScheduler {
     private const val TAG = "CourseReminderScheduler"
-    private const val WORK_NAME = "xzit_course_reminder_sync"
     private const val REQUEST_BASE = 51000
     private const val REQUEST_COUNT = 100
 
-    fun enqueueWork(context: Context) {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<CourseReminderWorker>().build(),
-        )
-    }
-
+    @Synchronized
     internal fun refreshNow(context: Context) {
         // A clock/date change can move the eight-day snapshot window. Refresh
         // the derived snapshot before calculating alarm trigger times.
@@ -65,6 +61,16 @@ internal object CourseReminderScheduler {
         if (!remindersEnabled) return
 
         val now = System.currentTimeMillis()
+        val studentId = prefs.getString("flutter.student_id", null).orEmpty()
+        val history = reminderHistory(context)
+        val posted = history.all
+        val expired = posted.filterValues { it is Long && it < now - DateUtils.DAY_IN_MILLIS }
+        if (expired.isNotEmpty()) {
+            val editor = history.edit()
+            expired.keys.forEach { editor.remove(it) }
+            editor.apply()
+        }
+        val scheduled = mutableSetOf<String>()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         var slot = 0
         var invalidTimes = 0
@@ -81,23 +87,21 @@ internal object CourseReminderScheduler {
                     invalidTimes++
                     return@forEach
                 }
-                var triggerAt = start - minutes * 60_000L
                 if (start <= now) {
                     elapsedCourses++
                     return@forEach
                 }
-                // If the app is enabled after the configured lead time, still
-                // remind once while the class has not started. This also makes
-                // changing the system clock to shortly before class testable.
-                if (triggerAt <= now) triggerAt = now + 1_000L
+                val key = reminderKey(studentId, start, course.title)
+                if (key in posted || !scheduled.add(key)) return@forEach
+                // A first reminder is still useful when enabled inside the lead window.
+                val triggerAt = maxOf(start - minutes * DateUtils.MINUTE_IN_MILLIS, now + 1_000L)
                 val requestCode = REQUEST_BASE + slot++
                 val intent = Intent(context, CourseReminderReceiver::class.java).apply {
                     action = ACTION_REMINDER
-                    putExtra(EXTRA_REQUEST_CODE, requestCode)
-                    putExtra(EXTRA_COURSE_ID, course.id)
+                    putExtra(EXTRA_COURSE_ID, key)
+                    putExtra(EXTRA_START, start)
                     putExtra(EXTRA_TITLE, course.title)
                     putExtra(EXTRA_PLACE, course.place)
-                    putExtra(EXTRA_TEACHER, "")
                 }
                 val pendingIntent = PendingIntent.getBroadcast(
                     context,
@@ -146,22 +150,12 @@ internal object CourseReminderScheduler {
     }
 }
 
-internal class CourseReminderWorker(
-    appContext: Context,
-    workerParams: WorkerParameters,
-) : Worker(appContext, workerParams) {
-    override fun doWork(): Result {
-        CourseReminderScheduler.refreshNow(applicationContext)
-        return Result.success()
-    }
-}
-
 internal const val ACTION_REMINDER = "live.xuda.xzitpocket.action.COURSE_REMINDER"
 internal const val EXTRA_REQUEST_CODE = "request_code"
 internal const val EXTRA_COURSE_ID = "course_id"
 internal const val EXTRA_TITLE = "course_title"
 internal const val EXTRA_PLACE = "course_place"
-internal const val EXTRA_TEACHER = "course_teacher"
+private const val EXTRA_START = "course_start"
 private const val CHANNEL_ID = "course_reminders"
 private const val REMINDER_RECEIVER_TAG = "CourseReminderReceiver"
 
@@ -178,6 +172,11 @@ internal class CourseReminderReceiver : BroadcastReceiver() {
             return
         }
         if (intent?.action != ACTION_REMINDER) return
+        val key = intent.getStringExtra(EXTRA_COURSE_ID) ?: return
+        val start = intent.getLongExtra(EXTRA_START, 0L)
+        val history = reminderHistory(context)
+        // A previously queued alarm can arrive after another copy was posted.
+        if (start <= System.currentTimeMillis() || history.contains(key)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 context,
@@ -194,6 +193,9 @@ internal class CourseReminderReceiver : BroadcastReceiver() {
             NotificationManager.IMPORTANCE_HIGH,
         )
         notificationManager.createNotificationChannel(channel)
+        if (!notificationManager.areNotificationsEnabled() ||
+            notificationManager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
+        ) return
 
         val prefs = context.getSharedPreferences(
             "FlutterSharedPreferences",
@@ -209,8 +211,12 @@ internal class CourseReminderReceiver : BroadcastReceiver() {
             "flutter.wearable_notification_compatibility",
             false,
         )
-        val requestCode = intent.getIntExtra(EXTRA_REQUEST_CODE, 0)
-        val title = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { "即将上课" }
+        val courseTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        val studentId = prefs.getString("flutter.student_id", null).orEmpty()
+        if (key != reminderKey(studentId, start, courseTitle)) return
+        // A reschedule can reuse an alarm slot while its notification is still visible.
+        val requestCode = key.hashCode()
+        val title = courseTitle.ifBlank { "即将上课" }
         val place = intent.getStringExtra(EXTRA_PLACE).orEmpty()
         val dismissIntent = PendingIntent.getBroadcast(
             context,
@@ -227,6 +233,7 @@ internal class CourseReminderReceiver : BroadcastReceiver() {
             .setContentText(if (place.isBlank()) "课程即将开始" else place)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setOnlyAlertOnce(true)
             .setShowWhen(true)
             .setOngoing(!compatibility)
             .setAutoCancel(compatibility)
@@ -242,12 +249,14 @@ internal class CourseReminderReceiver : BroadcastReceiver() {
                 ),
             )
         notificationManager.notify(requestCode, builder.build())
+        // Record delivery, not just the close action: swipes, auto-cancel and
+        // wearable dismissals must not cause a second alert on the next sync.
+        history.edit().putLong(key, start).apply()
         Log.i(
             REMINDER_RECEIVER_TAG,
             "posted id=$requestCode channelImportance=${notificationManager.getNotificationChannel(CHANNEL_ID)?.importance} " +
                 "interruptionFilter=${notificationManager.currentInterruptionFilter}",
         )
-        CourseReminderScheduler.enqueueWork(context)
     }
 
     companion object {

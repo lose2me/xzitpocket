@@ -128,6 +128,51 @@ class NetAuthResult {
   );
 }
 
+/// /service/myMac may return the profile directly or pass it to a script.
+NetAuthInfo? parseNetAuthInfo(String response) {
+  NetAuthInfo? decodeProfile(String source) {
+    try {
+      final user = jsonDecode(source);
+      if (user is Map<String, dynamic> &&
+          (user['userName'] != null || user['userRealName'] != null)) {
+        return NetAuthInfo.fromJson(user);
+      }
+    } on FormatException {
+      // A different script on the page may take a non-JSON argument.
+    }
+    return null;
+  }
+
+  final body = response.trimLeft();
+  if (body.startsWith('{')) return decodeProfile(body);
+
+  final callback = RegExp(r'\}\s*\)\s*\(\s*(?=\{)');
+  for (final match in callback.allMatches(body)) {
+    var depth = 0;
+    var inString = false;
+    for (var i = match.end; i < body.length; i++) {
+      final char = body[i];
+      if (inString) {
+        // Skip escaped quotes and backslashes. Braces here are field data.
+        if (char == r'\') {
+          i++;
+        } else if (char == '"') {
+          inString = false;
+        }
+      } else if (char == '"') {
+        inString = true;
+      } else if (char == '{') {
+        depth++;
+      } else if (char == '}' && --depth == 0) {
+        final info = decodeProfile(body.substring(match.end, i + 1));
+        if (info != null) return info;
+        break;
+      }
+    }
+  }
+  return null;
+}
+
 class NetAuthService {
   static String _extractCheckcode(String html) {
     final match = RegExp(
@@ -141,31 +186,6 @@ class NetAuthService {
   static String _extractErrorTip(String html) {
     final match = RegExp(r"\}\)\('([^']*?)'\);").firstMatch(html);
     return match?.group(1) ?? '';
-  }
-
-  static Map<String, dynamic> _extractUserJson(String html) {
-    final prefix = RegExp(r'\}\)\(');
-    final match = prefix.firstMatch(html);
-    if (match == null) return {};
-    final start = match.end;
-    if (start >= html.length || html[start] != '{') return {};
-    var depth = 0;
-    var end = start;
-    for (var i = start; i < html.length; i++) {
-      if (html[i] == '{') depth++;
-      if (html[i] == '}') depth--;
-      if (depth == 0) {
-        end = i + 1;
-        break;
-      }
-    }
-    if (depth != 0) return {};
-    try {
-      return jsonDecode(html.substring(start, end)) as Map<String, dynamic>;
-    } catch (e, stackTrace) {
-      talker.debug('网络管理用户 JSON 解析失败', e, stackTrace);
-      return {};
-    }
   }
 
   static String _extractAjaxCsrf(String html) {
@@ -306,9 +326,8 @@ class NetAuthService {
     try {
       await _doLogin(dio, account, password);
 
-      final userJson = await _fetchUserInfo(dio);
-      if (userJson.isEmpty) throw AuthException('无法获取用户信息');
-      final info = NetAuthInfo.fromJson(userJson);
+      final info = await _fetchUserInfo(dio);
+      if (info == null) throw AuthException('无法获取用户信息');
 
       final macResp = await dio.get<Map<String, dynamic>>(
         '$netAuthBaseUrl/service/getMacList',
@@ -325,8 +344,7 @@ class NetAuthService {
     }
   }
 
-  Future<Map<String, dynamic>> _fetchUserInfo(Dio dio) async {
-    // Try AJAX request for direct JSON response
+  Future<NetAuthInfo?> _fetchUserInfo(Dio dio) async {
     try {
       final ajaxResp = await dio.get<String>(
         '$netAuthBaseUrl/service/myMac',
@@ -341,21 +359,14 @@ class NetAuthService {
       );
 
       if (ajaxResp.statusCode == 200) {
-        final body = (ajaxResp.data ?? '').trim();
-        if (body.startsWith('{')) {
-          final json = jsonDecode(body) as Map<String, dynamic>;
-          if (json.containsKey('userName') ||
-              json.containsKey('userRealName')) {
-            talker.debug('[NET] 网络管理AJAX\nmyMac JSON直接获取');
-            return json;
-          }
-        }
+        final info = parseNetAuthInfo(ajaxResp.data ?? '');
+        if (info != null) return info;
       }
     } catch (e, stackTrace) {
       talker.debug('网络管理 AJAX 用户信息获取失败，继续回退', e, stackTrace);
     }
 
-    // Fallback: extract JSON from embedded JavaScript
+    // Some deployments only include the profile on a normal page request.
     final userPage = await dio.get<String>(
       '$netAuthBaseUrl/service/myMac',
       options: Options(
@@ -363,7 +374,8 @@ class NetAuthService {
         validateStatus: (s) => s != null && s < 500,
       ),
     );
-    return _extractUserJson(userPage.data ?? '');
+    if (userPage.statusCode != 200) return null;
+    return parseNetAuthInfo(userPage.data ?? '');
   }
 
   Future<String?> _tryAjaxAction(

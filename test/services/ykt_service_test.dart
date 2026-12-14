@@ -11,6 +11,28 @@ const _legacyPortal = 'http://myu.xzit.edu.cn/yikat-detail';
 String _loginRedirect(String service, {String host = 'ca.xzit.edu.cn'}) =>
     Uri.https(host, '/cas/login', {'service': service}).toString();
 
+DioException _ticketError(
+  String original,
+  String supplied, {
+  String callback = '$_portal?ticket=test',
+  int status = 500,
+  String? message,
+}) {
+  final request = RequestOptions(path: callback);
+  return DioException.badResponse(
+    statusCode: status,
+    requestOptions: request,
+    response: Response<String>(
+      requestOptions: request,
+      statusCode: status,
+      data:
+          message ??
+          'TicketValidationException: Ticket does not match supplied service. '
+              "The original service was '$original' and the supplied service was '$supplied'.",
+    ),
+  );
+}
+
 void main() {
   test(
     'looks up the registered CAS service and queries both endpoints over HTTPS',
@@ -29,6 +51,73 @@ void main() {
       expect(result.balance.balance, '21.00');
       expect(result.transactions, isEmpty);
       expect(result.txnError, isNull);
+    },
+  );
+
+  test(
+    'requests one fresh ticket when the portal changes the service scheme',
+    () async {
+      for (final (first, second) in [
+        (_legacyPortal, _portal),
+        (_portal, _legacyPortal),
+      ]) {
+        final cas = _TestCasService()
+          ..advertised = first
+          ..failures.add(_ticketError(first, second));
+        await YktService(casService: cas).getDetail('student', 'password');
+        expect(cas.attempts, [first, second]);
+        expect(cas.httpsRedirectHosts, {'ca.xzit.edu.cn', 'myu.xzit.edu.cn'});
+        expect(
+          cas.requests,
+          everyElement(contains(' https://myu.xzit.edu.cn/')),
+        );
+      }
+    },
+  );
+
+  test('does not retry a second mismatch during a ledger query', () async {
+    final cas = _TestCasService()
+      ..failures.addAll([
+        _ticketError(_legacyPortal, _portal),
+        _ticketError(_portal, _legacyPortal),
+      ]);
+    await expectLater(
+      YktService(casService: cas).getTransactions(
+        'student',
+        'password',
+        start: '2026-12-01',
+        end: '2026-12-02',
+        page: 1,
+      ),
+      throwsA(isA<DioException>()),
+    );
+    expect(cas.attempts, [_legacyPortal, _portal]);
+    expect(cas.requests, isEmpty);
+  });
+
+  test(
+    'rejects unrelated errors, callbacks and service URLs without retrying',
+    () async {
+      for (final failure in [
+        _ticketError(_legacyPortal, _portal, message: 'Internal Server Error'),
+        _ticketError(_legacyPortal, _portal, callback: _portal),
+        _ticketError(
+          _legacyPortal,
+          _portal,
+          callback: 'https://other.invalid/yikat-detail?ticket=test',
+        ),
+        _ticketError(_legacyPortal, 'https://myu.xzit.edu.cn/another'),
+        _ticketError(_legacyPortal, 'https://other.invalid/yikat-detail'),
+        _ticketError(_legacyPortal, _portal, status: 403),
+        AuthException('用户名或密码不正确'),
+      ]) {
+        final cas = _TestCasService()..failures.add(failure);
+        await expectLater(
+          YktService(casService: cas).getDetail('student', 'password'),
+          throwsA(same(failure)),
+        );
+        expect(cas.attempts, [_legacyPortal]);
+      }
     },
   );
 
@@ -258,6 +347,9 @@ void main() {
 class _TestCasService extends CasService {
   String? discoveryEntry;
   String? service;
+  String advertised = _legacyPortal;
+  final failures = <Object>[];
+  final attempts = <String?>[];
   Set<String> httpsRedirectHosts = {};
   final requests = <String>[];
   Map<String, dynamic> ledger = {'items': <Object>[]};
@@ -266,7 +358,7 @@ class _TestCasService extends CasService {
   @override
   Future<String> discoverServiceUrl(String entryUrl) async {
     discoveryEntry = entryUrl;
-    return _legacyPortal;
+    return advertised;
   }
 
   @override
@@ -278,6 +370,8 @@ class _TestCasService extends CasService {
   }) async {
     service = serviceUrl;
     this.httpsRedirectHosts = httpsRedirectHosts;
+    attempts.add(serviceUrl);
+    if (failures.isNotEmpty) throw failures.removeAt(0);
     final dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(

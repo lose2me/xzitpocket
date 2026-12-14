@@ -122,15 +122,24 @@ class YktService {
 
   Future<CasSession> _login(String username, String password) async {
     final serviceUrl = await _casService.discoverServiceUrl(_portalEntry);
-    return _casService.loginCas(
+    Future<CasSession> login(String service) => _casService.loginCas(
       username,
       password,
-      serviceUrl: serviceUrl,
+      serviceUrl: service,
       httpsRedirectHosts: {
         Uri.parse(casBaseUrl).host,
         Uri.parse(myuBaseUrl).host,
       },
     );
+
+    try {
+      return await login(serviceUrl);
+    } on DioException catch (error) {
+      final alternate = casServiceUrlFromMismatch(serviceUrl, error);
+      if (alternate == null) rethrow;
+      // A service ticket is single-use. Request a fresh one exactly once.
+      return login(alternate);
+    }
   }
 
   Future<YktDetailResult> getDetail(

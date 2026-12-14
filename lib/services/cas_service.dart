@@ -149,8 +149,15 @@ class CasService {
       dio.close(force: true);
       rethrow;
     } catch (e, stackTrace) {
-      talker.warning('CAS REST 登录异常，回退 HTML', e, stackTrace);
       dio.close(force: true);
+      // The ticket was issued successfully. Retrying the same service via
+      // HTML would repeat the mismatch and disable REST for unrelated tools.
+      if (e is DioException &&
+          httpsRedirectHosts.isNotEmpty &&
+          casServiceUrlFromMismatch(serviceUrl, e) != null) {
+        rethrow;
+      }
+      talker.warning('CAS REST 登录异常，回退 HTML', e, stackTrace);
       throw _RestUnavailableException();
     }
   }
@@ -369,11 +376,16 @@ class CasService {
       if (resp.statusCode == 302) {
         final loc = resp.headers.value('location');
         if (loc != null && loc.isNotEmpty) {
-          await followRedirectsManually(
-            dio,
-            _resolveRedirect(loginUrl, loc),
-            httpsRedirectHosts: httpsRedirectHosts,
-          );
+          try {
+            await followRedirectsManually(
+              dio,
+              _resolveRedirect(loginUrl, loc),
+              httpsRedirectHosts: httpsRedirectHosts,
+            );
+          } catch (_) {
+            dio.close(force: true);
+            rethrow;
+          }
         }
         talker.info('[AUTH] $logLabel 登录成功\n$username');
         return CasSession(dio, jar);
@@ -477,6 +489,37 @@ bool _isDefaultWebAddress(Uri uri) =>
     uri.userInfo.isEmpty &&
     ((uri.scheme == 'https' && uri.port == 443) ||
         (uri.scheme == 'http' && uri.port == 80));
+
+/// The portal can change the registered service between discovery and
+/// validation. Only switch the identifier's scheme, never trust a URL from
+/// an error response as a redirect target.
+String? casServiceUrlFromMismatch(String serviceUrl, DioException error) {
+  final response = error.response;
+  if (response == null || response.statusCode != 500) return null;
+  final service = Uri.tryParse(serviceUrl);
+  final callback = response.realUri;
+  if (service == null ||
+      !_isDefaultWebAddress(service) ||
+      service.hasQuery ||
+      service.hasFragment ||
+      callback.scheme != 'https' ||
+      callback.host != service.host ||
+      callback.port != 443 ||
+      callback.path != service.path ||
+      !callback.queryParameters.containsKey('ticket')) {
+    return null;
+  }
+  final alternate = service.scheme == 'https'
+      ? service.replace(scheme: 'http', port: 80)
+      : service.replace(scheme: 'https', port: 443);
+  final body = response.data.toString();
+  if (body.contains('TicketValidationException') &&
+      body.contains("original service was '$serviceUrl'") &&
+      body.contains("supplied service was '$alternate'")) {
+    return alternate.toString();
+  }
+  return null;
+}
 
 /// Manually follow redirects so CookieJar is consulted at each hop.
 Future<Response<String>> followRedirectsManually(
