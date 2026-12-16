@@ -1,56 +1,16 @@
-<div align="center">
+# 掌上徐工 · XzitPocket
 
-# XzitPocket - 掌上徐工
+非官方校园助手。`main` 分支使用 Flutter 和 [Forui](https://forui.dev)，需要 Flutter 3.50.0+ 和 Dart `^3.14.0`。
 
-[![License: GPL](https://img.shields.io/badge/License-GPLv3-yellow.svg)](https://opensource.org/licenses/gpl-3-0)
+## Android ARM64
 
-</div>
-
-[**掌上徐工**](https://github.com/lose2me/xzitpocket) 是一款开源，高性能，跨平台，采用 [Forui](https://forui.dev) 组件的校园助手APP（非官方）。
-
-> 当 ``WakeUp课程表`` 开始变更开发者，植入开屏广告时，我就知道我该做些什么了。
-
-<div align="center">
-
-***``永无广告`` ``永久开源``***
-
-</div>
-
-**待办 | 较大更新**: 
-- [x] 桌面小组件支持
-- [x] 设计软件图标
-- [ ] 苹果端适配
-- [x] 更多小组件类型支持
-- [x] 界面优化
-- [x] 更多个性化设置
-*以优先级排序*
-
-## 致谢
-
-感谢 [shiguangschedule](https://github.com/xingheyuzhuan/shiguangschedule) 项目在桌面小组件、系统通知、课堂提醒和个性化设置方面提供的思路参考。
-
-## 软件截图
-<p align="center">
-  <img src="https://github.com/lose2me/xzitpocket/blob/main/screenshots/1.jpg" width="180px" />
-  <img src="https://github.com/lose2me/xzitpocket/blob/main/screenshots/2.jpg" width="180px" />
-  <img src="https://github.com/lose2me/xzitpocket/blob/main/screenshots/3.jpg" width="180px" />
-  <img src="https://github.com/lose2me/xzitpocket/blob/main/screenshots/4.jpg" width="180px" />
-</p>
-
-## 调试
-Android
-```
-flutter run -d emulator-5554 --target-platform android-arm64
-```
-
-## 构建
-Android
-```
-flutter build apk --target-platform android-arm64 --split-debug-info=./symbols --obfuscate
-```
-
-## Release
-Android
-```
+```sh
+flutter pub get
+flutter devices
+flutter run -d "替换为设备 ID" --target-platform android-arm64
 flutter build apk --release --target-platform android-arm64
 ```
+
+如需混淆，在构建命令后追加 `--obfuscate --split-debug-info=./symbols`，保留对应版本的符号文件用于还原崩溃堆栈。
+
+项目采用 [GPLv3](LICENSE)。小组件、通知和个性化功能参考了 [shiguangschedule](https://github.com/xingheyuzhuan/shiguangschedule)。
