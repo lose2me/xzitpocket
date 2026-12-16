@@ -142,6 +142,39 @@ def harmony_start():
     return wait_for(connect, f"等待鸿蒙模拟器与包管理器，请检查是否已创建 {HVD}", child=child)
 
 
+def ios_gui():
+    dev = Path(read("xcode-select", "-p")).resolve()
+    hub = dev.parent / "Applications/DeviceHub.app"
+    return hub if hub.exists() else dev / "Applications/Simulator.app"
+
+
+def quit_idle_ios_gui():
+    if os.getenv("XZ_HEADLESS"):
+        return
+    devices = json.loads(read("xcrun", "simctl", "list", "devices", "-j"))["devices"]
+    if any(d["state"] != "Shutdown" for group in devices.values() for d in group):
+        print("其他模拟器仍在运行或切换状态，保留 iOS 管理窗口")
+        return
+
+    # 只请求当前 Xcode 已运行的应用正常退出，避免关闭后又被自动唤起。
+    gui = ios_gui()
+    result = read("osascript", "-l", "JavaScript", "-e", """
+        ObjC.import("AppKit")
+        function run(argv) {
+            const apps = $.NSWorkspace.sharedWorkspace.runningApplications.js
+                .filter(app => ObjC.unwrap(app.bundleURL.path) === argv[0]);
+            for (const app of apps) {
+                if (!app.terminate && !app.terminated) throw Error("应用拒绝退出");
+            }
+            return apps.map(app => app.processIdentifier).join(",");
+        }
+    """, gui)
+    if result:
+        wait_for(lambda: not read("ps", "-p", result, "-o", "pid=", optional=True),
+                 f"退出 {gui.stem}", 16)
+        print(gui.stem, "已退出")
+
+
 def start(platform):
     if platform == "android":
         serial = android_start()
@@ -149,12 +182,9 @@ def start(platform):
         serial = iphone()["udid"]
         run("xcrun", "simctl", "bootstatus", serial, "-b", timeout=240)
         if not os.getenv("XZ_HEADLESS"):
-            dev = Path(read("xcode-select", "-p"))
-            hub = dev.parent / "Applications/DeviceHub.app"
-            if hub.exists():
-                run("open", "-g", hub)
-            else:
-                run("open", "-g", dev / "Applications/Simulator.app", "--args", "-CurrentDeviceUDID", serial)
+            gui = ios_gui()
+            args = ("--args", "-CurrentDeviceUDID", serial) if gui.name == "Simulator.app" else ()
+            run("open", "-g", gui, *args)
     else:
         serial = harmony_start()
         print("鸿蒙设备架构", read("hdc", "-t", serial, "shell", "uname", "-m"))
@@ -189,6 +219,7 @@ def stop(platform):
         if d["state"] != "Shutdown":
             run("xcrun", "simctl", "shutdown", d["udid"])
             wait_for(lambda: iphone()["state"] == "Shutdown", "关闭 iPhone", 90)
+        quit_idle_ios_gui()
     elif str(harmony_device().get("isRunning")).lower() == "true":
         run(EMU, "-stop", HVD)
         wait_for(lambda: str(harmony_device().get("isRunning")).lower() != "true", "关闭鸿蒙", 90)

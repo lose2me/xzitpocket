@@ -14,7 +14,7 @@ cd "$HOME/Developer/projects/xzitpocket-v3"
 ./scripts/mac/stop.sh                # 关闭三个模拟器
 ```
 
-平台参数可组合使用 `android`、`harmony` 和 `ios`。省略时依次处理三端。16 GB 机器建议日常只开一到两个模拟器。
+平台参数可组合使用 `android`、`harmony` 和 `ios`。省略时依次处理三端。执行 `stop.sh ios` 或关闭三端时，若所有 Apple 模拟器都已关机，会一并退出 Device Hub。设置 `XZ_HEADLESS=1` 可保留窗口。16 GB 机器建议日常只开一到两个模拟器。
 
 ## 完整工程的开发命令
 
