@@ -38,7 +38,7 @@ fi
     -DOHOS_ARCH="$ABI" \
     -DOHOS_PLATFORM=OHOS \
     -DCMAKE_BUILD_TYPE=Release
-"$CMAKE" --build "$BUILD" --target compose_arkui_utils -j 8
+"$CMAKE" --build "$BUILD" --target compose_arkui_utils -j "${CMAKE_BUILD_PARALLEL_LEVEL:-8}"
 
 mkdir -p "$OUT"
 cp "$BUILD/libcompose_arkui_utils.a" "$OUT/"

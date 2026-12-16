@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>掌上徐工</title>
-  <rect width="512" height="512" rx="60.5" fill="#FFFEF9"/>
-  <!-- Logo paths from welcome-logo.svg. -->
-  <g transform="translate(46 61) scale(3.75)" fill="none" stroke-width="8" stroke-linecap="round">
-    <path stroke="#16C6AB" d="M64.82,48.89 A27,27 0 1 1 62.38,27.5"/>
-    <path stroke="#3C8FFE" d="M47.18,55.11 A27,27 0 1 1 49.62,76.5"/>
-  </g>
-</svg>

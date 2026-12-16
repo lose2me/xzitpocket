@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 104" width="112" height="104">
-  <title>掌上徐工</title>
-  <!-- Each ring has a narrow break where it passes behind the other. -->
-  <g fill="none" stroke-width="8" stroke-linecap="round">
-    <path stroke="#16C6AB" d="M64.82,48.89 A27,27 0 1 1 62.38,27.5"/>
-    <path stroke="#3C8FFE" d="M47.18,55.11 A27,27 0 1 1 49.62,76.5"/>
-  </g>
-</svg>
