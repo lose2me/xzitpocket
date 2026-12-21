@@ -1,10 +1,13 @@
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../constants/network_config.dart';
 import '../utils/cas_encrypt.dart';
-import 'talker.dart';
+import '../utils/json_object.dart';
+import 'auth_debug.dart';
 import 'dio_factory.dart';
+import 'talker.dart';
 
 class CasSession {
   final Dio dio;
@@ -16,7 +19,12 @@ class CasSession {
 }
 
 class CasService {
+  CasService({Dio Function(CookieJar)? createDio})
+    : _dioFactory = createDio ?? _defaultDio;
+
+  final Dio Function(CookieJar) _dioFactory;
   static bool? _restAvailable;
+  static final _jwRedirectHosts = {jwHost, Uri.parse(casBaseUrl).host};
 
   /// Reads the service identifier that the portal uses to start CAS login.
   /// An unavailable or unexpected redirect leaves the HTTPS entry URL usable.
@@ -68,7 +76,7 @@ class CasService {
     } on AuthException {
       rethrow;
     } catch (e, stackTrace) {
-      talker.warning('CAS REST Service Ticket 获取异常', e, stackTrace);
+      talker.warning('CAS REST Service Ticket 获取异常', e.runtimeType, stackTrace);
       return null;
     } finally {
       dio.close(force: true);
@@ -103,6 +111,12 @@ class CasService {
   }
 
   Future<CasSession> loginJw(String username, String password) async {
+    if (kDebugMode) {
+      final account = username.length > 4
+          ? '***${username.substring(username.length - 2)}'
+          : '***';
+      talker.debug('[AUTH] 教务登录 账号=$account REST 可用性=$_restAvailable');
+    }
     if (_restAvailable != false) {
       try {
         return await _restLoginJw(username, password);
@@ -115,6 +129,7 @@ class CasService {
         talker.warning('CAS REST JW SSO 失败，回退 HTML', error, stackTrace);
       }
     }
+    talker.debug('[AUTH] 教务登录使用 CAS HTML 表单');
     return _htmlLoginJw(username, password);
   }
 
@@ -126,7 +141,7 @@ class CasService {
     required String serviceUrl,
     required Set<String> httpsRedirectHosts,
   }) async {
-    talker.info('[AUTH] CAS REST\n用户: $username, 服务: $serviceUrl');
+    talker.info('[AUTH] CAS REST 登录');
     final jar = CookieJar();
     final dio = _createDio(jar);
 
@@ -140,7 +155,7 @@ class CasService {
         httpsRedirectHosts: httpsRedirectHosts,
       );
       _restAvailable = true;
-      talker.info('[AUTH] CAS REST\n登录成功: $username');
+      talker.info('[AUTH] CAS REST 登录成功');
       return CasSession(dio, jar);
     } on _RestUnavailableException {
       dio.close(force: true);
@@ -157,53 +172,23 @@ class CasService {
           casServiceUrlFromMismatch(serviceUrl, e) != null) {
         rethrow;
       }
-      talker.warning('CAS REST 登录异常，回退 HTML', e, stackTrace);
+      talker.warning('CAS REST 登录异常，回退 HTML', e.runtimeType, stackTrace);
       throw _RestUnavailableException();
     }
   }
 
   Future<CasSession> _restLoginJw(String username, String password) async {
-    talker.info('[AUTH] CAS REST JW\n用户: $username');
     final jar = CookieJar();
     final dio = _createDio(jar);
-
     try {
       final tgtUrl = await _restGetTgt(dio, username, password);
-      final st = await _restGetSt(dio, tgtUrl, jwSsoUrl);
-
-      final sep = jwSsoUrl.contains('?') ? '&' : '?';
-      var url = '$jwSsoUrl${sep}ticket=$st';
-      for (var i = 0; i < 10; i++) {
-        final resp = await dio.get(
-          url,
-          options: Options(
-            responseType: ResponseType.plain,
-            followRedirects: false,
-            validateStatus: (s) =>
-                s != null && (s < 400 || s == 302 || s == 301),
-          ),
-        );
-
-        if (resp.statusCode == 301 || resp.statusCode == 302) {
-          final loc = resp.headers.value('location');
-          if (loc == null || loc.isEmpty) break;
-          url = _resolveRedirect(url, loc);
-          continue;
-        }
-
-        final body = resp.data as String? ?? '';
-        if (resp.statusCode == 200 &&
-            !body.contains('用户登录') &&
-            !resp.realUri.toString().contains('cas/login')) {
-          _restAvailable = true;
-          talker.info('[AUTH] CAS REST JW\n登录成功: $username');
-          return CasSession(dio, jar);
-        }
-        break;
-      }
-
-      dio.close(force: true);
-      throw AuthException('教务系统 SSO 登录失败');
+      talker.debug('[AUTH] CAS 已签发 TGT，申请教务服务票据 service=$jwCasServiceUrl');
+      final st = await _restGetSt(dio, tgtUrl, jwCasServiceUrl);
+      final callback = Uri.parse(jwSsoUrl)
+          .replace(queryParameters: {'ticket': st});
+      await _enterJw(dio, callback.toString());
+      _restAvailable = true;
+      return CasSession(dio, jar);
     } on _RestUnavailableException {
       dio.close(force: true);
       rethrow;
@@ -211,7 +196,7 @@ class CasService {
       dio.close(force: true);
       rethrow;
     } catch (e, stackTrace) {
-      talker.warning('CAS REST JW 登录异常，回退 HTML', e, stackTrace);
+      talker.warning('CAS REST JW 登录异常，回退 HTML', e.runtimeType, stackTrace);
       dio.close(force: true);
       throw _RestUnavailableException();
     }
@@ -265,13 +250,14 @@ class CasService {
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
         responseType: ResponseType.plain,
+        followRedirects: false,
         validateStatus: (s) => s != null && s < 500,
       ),
     );
 
     if (resp.statusCode == 200) {
       final st = (resp.data?.toString() ?? '').trim();
-      if (st.isNotEmpty) return st;
+      if (st.startsWith('ST-') && !st.contains(RegExp(r'\s'))) return st;
     }
 
     throw AuthException('获取 Service Ticket 失败');
@@ -284,39 +270,34 @@ class CasService {
       username,
       password,
       logLabel: 'JW SSO',
+      httpsRedirectHosts: _jwRedirectHosts,
     );
-
-    var ssoUrl = jwSsoUrl;
-    for (var i = 0; i < 10; i++) {
-      final resp = await session.dio.get(
-        ssoUrl,
-        options: Options(
-          responseType: ResponseType.plain,
-          followRedirects: false,
-          validateStatus: (s) => s != null && (s < 400 || s == 302 || s == 301),
-        ),
-      );
-
-      if (resp.statusCode == 301 || resp.statusCode == 302) {
-        final loc = resp.headers.value('location');
-        if (loc == null || loc.isEmpty) break;
-        ssoUrl = _resolveRedirect(ssoUrl, loc);
-        continue;
-      }
-
-      final body = resp.data as String? ?? '';
-      if (resp.statusCode == 200 &&
-          !body.contains('用户登录') &&
-          !resp.realUri.toString().contains('cas/login')) {
-        talker.info('[AUTH] JW SSO 登录成功\n$username');
-        return session;
-      }
-      break;
+    try {
+      await _enterJw(session.dio, jwSsoUrl);
+      return session;
+    } catch (_) {
+      session.close();
+      rethrow;
     }
+  }
 
-    session.close();
-    talker.error('JW SSO 登录失败\n$username');
-    throw AuthException('教务系统 SSO 登录失败');
+  Future<void> _enterJw(Dio dio, String url) async {
+    final response = await followRedirectsManually(
+      dio,
+      url,
+      httpsRedirectHosts: _jwRedirectHosts,
+    );
+    final body = response.data ?? '';
+    if (response.statusCode != 200 ||
+        response.realUri.host != jwHost ||
+        response.realUri.path.endsWith('/login_slogin.html') ||
+        body.trim().isEmpty ||
+        body.contains('用户登录')) {
+      throw AuthException('教务系统 SSO 登录失败');
+    }
+    // Subsequent JW requests must expose login redirects to the caller.
+    dio.options.followRedirects = false;
+    talker.info('[AUTH] 教务 SSO 已完成，开始校验数据会话');
   }
 
   Future<CasSession> _performCasLogin(
@@ -326,37 +307,42 @@ class CasService {
     String logLabel = 'CAS',
     Set<String> httpsRedirectHosts = const {},
   }) async {
-    const maxAttempts = 3;
-    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
-      talker.info(
-        '[AUTH] $logLabel 登录${attempt > 1 ? ' (重试$attempt/$maxAttempts)' : ''}\n'
-        '用户: $username${serviceUrl != null ? ', 服务: $serviceUrl' : ''}',
-      );
-      final jar = CookieJar();
-      final dio = _createDio(jar);
-
+    talker.debug('[AUTH] $logLabel 获取登录页及公钥');
+    final jar = CookieJar();
+    final dio = _createDio(jar);
+    try {
       var loginUrl = '$casBaseUrl$casLoginPath';
       if (serviceUrl != null) {
         loginUrl += '?service=${Uri.encodeComponent(serviceUrl)}';
       }
       dio.options.headers['Referer'] = loginUrl;
-
-      final page = await dio.get(
+      final page = await followRedirectsManually(
+        dio,
         loginUrl,
-        options: Options(responseType: ResponseType.plain),
+        httpsRedirectHosts: httpsRedirectHosts,
       );
-      final html = page.data as String;
-      final execution = _extractExecution(html);
-
-      final pkResp = await dio.get('$casBaseUrl$casPubKeyPath');
-      final pkJson = pkResp.data as Map<String, dynamic>;
-      final encrypted = casEncryptPassword(
-        password,
-        pkJson['modulus'] as String,
-        pkJson['exponent'] as String,
+      final execution = _extractExecution(page.data ?? '');
+      final pkResp = await dio.get(
+        '$casBaseUrl$casPubKeyPath',
+        options: Options(
+          responseType: ResponseType.plain,
+          followRedirects: false,
+        ),
       );
-
-      final resp = await dio.post(
+      final pkJson = tryDecodeJsonObject(pkResp.data);
+      final modulus = pkJson?['modulus'];
+      final exponent = pkJson?['exponent'];
+      if (pkResp.statusCode != 200 ||
+          modulus is! String ||
+          exponent is! String ||
+          // casEncryptPassword needs at least two 16-bit digits per modulus.
+          !_validKeyPart(modulus, minBits: 17) ||
+          !_validKeyPart(exponent)) {
+        throw AuthException('统一认证公钥格式异常，请稍后重试');
+      }
+      talker.debug('[AUTH] $logLabel 公钥解析成功，提交认证表单');
+      final encrypted = casEncryptPassword(password, modulus, exponent);
+      final resp = await dio.post<String>(
         loginUrl,
         data: {
           'username': username,
@@ -368,56 +354,52 @@ class CasService {
           contentType: Headers.formUrlEncodedContentType,
           responseType: ResponseType.plain,
           followRedirects: false,
-          validateStatus: (status) =>
-              status != null && (status < 400 || status == 302),
         ),
       );
 
       if (resp.statusCode == 302) {
         final loc = resp.headers.value('location');
         if (loc != null && loc.isNotEmpty) {
-          try {
-            await followRedirectsManually(
-              dio,
-              _resolveRedirect(loginUrl, loc),
-              httpsRedirectHosts: httpsRedirectHosts,
-            );
-          } catch (_) {
-            dio.close(force: true);
-            rethrow;
-          }
+          await followRedirectsManually(
+            dio,
+            _resolveRedirect(loginUrl, loc),
+            httpsRedirectHosts: httpsRedirectHosts,
+          );
         }
-        talker.info('[AUTH] $logLabel 登录成功\n$username');
+        talker.info('[AUTH] $logLabel 登录成功');
         return CasSession(dio, jar);
       }
 
-      final errMsg = _extractErrorMsg(resp.data as String? ?? '');
-      dio.close(force: true);
-      final isCredentialErr = errMsg.contains('密码') || errMsg.contains('用户名');
-      if (isCredentialErr && attempt < maxAttempts) {
-        talker.info(
-          '[AUTH] $logLabel 登录重试\n'
-          '第$attempt次失败(服务端偶发)，${500 * attempt}ms 后重试',
-        );
-        await Future.delayed(Duration(milliseconds: 500 * attempt));
-        continue;
-      }
-
-      talker.error('$logLabel 登录失败\n$errMsg');
-      if (isCredentialErr) {
+      final errMsg = _extractErrorMsg(resp.data ?? '');
+      if (errMsg.contains('密码') || errMsg.contains('用户名')) {
         throw AuthException('用户名或密码不正确');
       }
       if (errMsg.contains('验证码')) {
         throw AuthException('需要验证码，请稍后再试');
       }
       throw AuthException(errMsg.isNotEmpty ? errMsg : '登录失败');
+    } catch (_) {
+      dio.close(force: true);
+      rethrow;
     }
-    throw AuthException('登录失败');
+  }
+
+  static bool _validKeyPart(String value, {int minBits = 1}) {
+    final number = BigInt.tryParse(value, radix: 16);
+    return number != null &&
+        number > BigInt.zero &&
+        number.bitLength >= minBits;
   }
 
   // ── Helpers ──
 
   Dio _createDio(CookieJar jar) {
+    final dio = _dioFactory(jar);
+    if (kDebugMode) dio.interceptors.add(AuthDebugInterceptor());
+    return dio;
+  }
+
+  static Dio _defaultDio(CookieJar jar) {
     return DioFactory.createNaked(
       cookieJar: jar,
       connectTimeout: requestTimeout,
@@ -522,6 +504,7 @@ String? casServiceUrlFromMismatch(String serviceUrl, DioException error) {
 }
 
 /// Manually follow redirects so CookieJar is consulted at each hop.
+/// When supplied, [httpsRedirectHosts] restricts the chain to trusted hosts.
 Future<Response<String>> followRedirectsManually(
   Dio dio,
   String url, {
@@ -532,21 +515,25 @@ Future<Response<String>> followRedirectsManually(
   for (var i = 0; i < maxRedirects; i++) {
     if (httpsRedirectHosts.isNotEmpty) {
       final current = Uri.parse(currentUrl);
-      if (current.scheme == 'http' &&
-          httpsRedirectHosts.contains(current.host)) {
+      if (!_isDefaultWebAddress(current) ||
+          !httpsRedirectHosts.contains(current.host)) {
+        throw AuthException('统一认证返回了异常跳转，请检查网络后重试');
+      }
+      if (current.scheme == 'http') {
         currentUrl = current.replace(scheme: 'https', port: 443).toString();
       }
     }
+    talker.debug('[AUTH] 单点登录跳转 第${i + 1}/$maxRedirects 步');
     final resp = await dio.get<String>(
       currentUrl,
       options: Options(
         responseType: ResponseType.plain,
         followRedirects: false,
-        validateStatus: (s) => s != null && (s < 400 || s == 302 || s == 301),
+        validateStatus: (s) => s != null && s < 400,
       ),
     );
 
-    if (resp.statusCode == 301 || resp.statusCode == 302) {
+    if (const {301, 302, 303, 307, 308}.contains(resp.statusCode)) {
       final loc = resp.headers.value('location');
       if (loc == null || loc.isEmpty) return resp;
       currentUrl = _resolveRedirect(currentUrl, loc);

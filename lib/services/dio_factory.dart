@@ -87,14 +87,14 @@ class _LenientCookieManager extends CookieManager {
           cookies.add(Cookie.fromSetCookieValue(raw));
         } catch (e, stackTrace) {
           // Never include the raw header: it may contain a session cookie.
-          talker.warning('Set-Cookie 解析失败', e, stackTrace);
+          talker.warning('Set-Cookie 解析失败', e.runtimeType, stackTrace);
         }
       }
       if (cookies.isNotEmpty) {
         await cookieJar.saveFromResponse(response.requestOptions.uri, cookies);
       }
     } catch (e, stackTrace) {
-      talker.warning('响应 Cookie 保存失败', e, stackTrace);
+      talker.warning('响应 Cookie 保存失败', e.runtimeType, stackTrace);
     }
   }
 }

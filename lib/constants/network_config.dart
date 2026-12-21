@@ -6,8 +6,11 @@ const casRestPath = '/v1/tickets';
 const imBaseUrl = 'http://ca.xzit.edu.cn:81/im';
 const findPwdUrl = '$imBaseUrl/V3/securitycenter/findPwd/';
 
-const jwBaseUrl = 'http://jwglxt.xzit.edu.cn/jwglxt';
-const jwSsoUrl = 'http://jwglxt.xzit.edu.cn/sso/zfiotlogin';
+const jwHost = 'jwglxt.xzit.edu.cn';
+const jwBaseUrl = 'https://$jwHost/jwglxt';
+const jwSsoUrl = 'https://$jwHost/sso/zfiotlogin';
+// CAS matches this registered identifier literally. Send tickets over HTTPS.
+const jwCasServiceUrl = 'http://$jwHost/sso/zfiotlogin';
 
 const myuBaseUrl = 'https://myu.xzit.edu.cn';
 

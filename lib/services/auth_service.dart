@@ -9,30 +9,50 @@ import '../constants/time_slots.dart';
 import '../models/academic.dart';
 import '../models/course.dart';
 import '../utils/course_text_parser.dart';
+import '../utils/json_object.dart';
 import '../utils/week_calculator.dart';
 import 'cas_service.dart';
 import 'talker.dart';
 
+class _JwSessionExpired extends AuthException {
+  _JwSessionExpired(this.reason) : super('教务会话已失效，请重新登录');
+  final String reason;
+}
+
 class AuthService {
-  final _casService = CasService();
+  AuthService({CasService? casService})
+    : _casService = casService ?? CasService();
 
-  Future<LoginResult> loginAndFetch(String studentId, String password) async {
-    final session = await _casService.loginJw(studentId, password);
-    try {
-      return await _fetchSchedule(session.dio);
-    } finally {
-      session.close();
+  final CasService _casService;
+
+  // A rejected session needs a fresh ticket and cookie jar. Never retry a
+  // credential error, an unexpected response, or a failed optional fetch.
+  Future<T> _withJwSession<T>(
+    String studentId,
+    String password,
+    Future<T> Function(Dio dio) read,
+  ) async {
+    for (var attempt = 0; ; attempt++) {
+      talker.debug('[AUTH] 建立教务会话 第${attempt + 1}/2 次');
+      final session = await _casService.loginJw(studentId, password);
+      try {
+        return await read(session.dio);
+      } on _JwSessionExpired catch (error, stackTrace) {
+        final action = attempt == 0 ? '重建会话并重试' : '已到重试上限';
+        talker.warning('[AUTH] ${error.reason}，$action', error, stackTrace);
+        if (attempt > 0) rethrow;
+      } finally {
+        session.close();
+        talker.debug('[AUTH] 教务会话已关闭');
+      }
     }
   }
 
-  Future<ExamResult> fetchExams(String studentId, String password) async {
-    final session = await _casService.loginJw(studentId, password);
-    try {
-      return await _fetchExams(session.dio);
-    } finally {
-      session.close();
-    }
-  }
+  Future<LoginResult> loginAndFetch(String studentId, String password) =>
+      _withJwSession(studentId, password, _fetchSchedule);
+
+  Future<ExamResult> fetchExams(String studentId, String password) =>
+      _withJwSession(studentId, password, _fetchExams);
 
   Future<(LoginResult, ExamResult?, GradeResult?, AcademicStatus?)>
   loginAndFetchAll(
@@ -42,30 +62,20 @@ class AuthService {
     bool fetchGrades = true,
     bool fetchAcademic = true,
     Future<void> Function(LoginResult schedule)? onScheduleReady,
-  }) async {
-    final session = await _casService.loginJw(studentId, password);
-    try {
-      // Schedule first: a successful schedule read defines login success so the
-      // caller can navigate immediately. The remaining data is background
-      // enrichment that must not turn a successful schedule login into a
-      // failure.
-      final schedule = await _fetchSchedule(session.dio);
-      if (onScheduleReady != null) await onScheduleReady(schedule);
+  }) => _withJwSession(studentId, password, (dio) async {
+    // Commit login once the schedule is valid. Other requests are optional.
+    final schedule = await _fetchSchedule(dio);
+    if (onScheduleReady != null) await onScheduleReady(schedule);
 
-      final exams = fetchExams
-          ? await _tryFetch(() => _fetchExams(session.dio))
-          : null;
-      final grades = fetchGrades
-          ? await _tryFetch(() => _fetchGrades(session.dio))
-          : null;
-      final academic = fetchAcademic
-          ? await _tryFetch(() => _fetchAcademicStatus(session.dio))
-          : null;
-      return (schedule, exams, grades, academic);
-    } finally {
-      session.close();
-    }
-  }
+    final exams = fetchExams ? await _tryFetch(() => _fetchExams(dio)) : null;
+    final grades = fetchGrades
+        ? await _tryFetch(() => _fetchGrades(dio))
+        : null;
+    final academic = fetchAcademic
+        ? await _tryFetch(() => _fetchAcademicStatus(dio))
+        : null;
+    return (schedule, exams, grades, academic);
+  });
 
   /// Runs an optional OA fetch, returning null on failure so the login result
   /// stays valid when a single enrichment request fails.
@@ -81,51 +91,112 @@ class AuthService {
   Future<(GradeResult, AcademicStatus)> fetchGradesAndAcademic(
     String studentId,
     String password,
-  ) async {
-    final session = await _casService.loginJw(studentId, password);
-    try {
-      final results = await Future.wait([
-        _fetchGrades(session.dio),
-        _fetchAcademicStatus(session.dio),
-      ]);
-      return (results[0] as GradeResult, results[1] as AcademicStatus);
-    } finally {
-      session.close();
+  ) => _withJwSession(studentId, password, (dio) async {
+    final results = await Future.wait([
+      _fetchGrades(dio),
+      _fetchAcademicStatus(dio),
+    ]);
+    return (results[0] as GradeResult, results[1] as AcademicStatus);
+  });
+
+  static void _checkJwResponse(Response response, String label) {
+    final status = response.statusCode ?? 0;
+    if (status == 401) throw _JwSessionExpired('$label HTTP 401');
+    if (status >= 300 && status < 400) {
+      final location = response.headers.value('location');
+      final target = location == null ? null : Uri.tryParse(location);
+      if (target != null) {
+        final uri = response.realUri.resolveUri(target);
+        if ((uri.host == jwHost && uri.path.endsWith('/login_slogin.html')) ||
+            (uri.host == Uri.parse(casBaseUrl).host &&
+                const {'/cas', '/cas/', '/cas/login'}.contains(uri.path))) {
+          throw _JwSessionExpired('$label HTTP $status 跳转到登录页');
+        }
+      }
+      throw AuthException('查询$label时教务系统返回了意外跳转，请检查网络后重试');
     }
+    final body = response.data;
+    if (status != 200 ||
+        body == null ||
+        (body is String && body.trim().isEmpty)) {
+      throw AuthException('未获取到$label数据，请稍后重试');
+    }
+    if (body is String &&
+        body.trimLeft().startsWith('<') &&
+        (body.contains('用户登录') ||
+            body.contains('统一身份认证') ||
+            body.contains('login_slogin.html'))) {
+      throw _JwSessionExpired('$label 返回登录页面');
+    }
+  }
+
+  Future<Map<String, dynamic>> _postJw(
+    Dio dio,
+    String label,
+    String url, {
+    required Map<String, String> data,
+  }) async {
+    talker.debug('[AUTH] 查询$label 学年=${data['xnm']} 学期=${data['xqm']}');
+    final response = await dio.post(
+      url,
+      data: data,
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        // Keep 302s visible even when their response body is empty.
+        followRedirects: false,
+        responseType: ResponseType.plain,
+        validateStatus: (s) => s != null && (s < 400 || s == 401),
+      ),
+    );
+    _checkJwResponse(response, label);
+    final object = tryDecodeJsonObject(response.data);
+    if (object == null) {
+      talker.warning('[AUTH] $label 响应无法解析为 JSON 对象');
+      throw AuthException('教务系统返回的$label格式异常，请稍后重试');
+    }
+    return object;
+  }
+
+  static List<Map<String, dynamic>> _rows(Object? rows, String label) {
+    talker.debug(
+      '[AUTH] $label JSON 解析完成 rows=${rows.runtimeType} '
+      'count=${rows is List ? rows.length : '-'}',
+    );
+    if (rows is! List || rows.any((row) => row is! Map<String, dynamic>)) {
+      throw AuthException('教务系统返回的$label列表格式异常');
+    }
+    return rows.cast<Map<String, dynamic>>();
   }
 
   Future<LoginResult> _fetchSchedule(Dio dio) async {
     final (year, term) = getCurrentSchoolTerm();
     final xqm = term * term * 3;
 
-    final scheduleResp = await dio.post(
+    final data = await _postJw(
+      dio,
+      '课表',
       '$jwBaseUrl/kbcx/xskbcx_cxXsKb.html?gnmkdm=N2151',
       data: {'xnm': year.toString(), 'xqm': xqm.toString()},
-      options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-
-    final payload = scheduleResp.data;
-    if (payload is String && payload.contains('用户登录')) {
-      throw AuthException('会话已过期');
-    }
-
-    final data = payload as Map<String, dynamic>;
-    if (!data.containsKey('kbList')) {
-      throw AuthException('未获取到课表数据');
+    final kbList = _rows(data['kbList'], '课表');
+    talker.debug('[AUTH] 课表学生信息 xsxx=${data['xsxx'].runtimeType}');
+    final xsxx = data['xsxx'] ?? <String, dynamic>{};
+    if (xsxx is! Map<String, dynamic>) {
+      throw AuthException('课表中的学生信息格式异常');
     }
 
     final courses = <Course>[];
-    final kbList = (data['kbList'] as List?) ?? [];
     int colorIdx = 0;
     final colorMap = <String, int>{};
 
     for (final c in kbList) {
-      final title = ((c['kcmc'] ?? '') as String).trim();
+      final name = c['kcmc'];
+      final title = name is String ? name.trim() : '';
       if (title.isEmpty) {
         throw AuthException('解析课表失败：存在课程名称为空的数据');
       }
 
-      final courseId = (c['kch'] ?? '') as String;
+      final courseId = c['kch']?.toString() ?? '';
       final colorKey = courseId.isNotEmpty ? courseId : title;
       if (!colorMap.containsKey(colorKey)) {
         colorMap[colorKey] = colorIdx % Course.colors.length;
@@ -154,19 +225,19 @@ class AuthService {
       courses.add(
         Course(
           title: title,
-          teacher: (c['xm'] ?? '') as String,
+          teacher: c['xm']?.toString() ?? '',
           weekday: weekday,
           sessions: sessions,
           weeks: weeks,
-          campus: (c['xqmc'] ?? '') as String,
-          place: (c['cdmc'] ?? '') as String,
+          campus: c['xqmc']?.toString() ?? '',
+          place: c['cdmc']?.toString() ?? '',
           colorIndex: colorMap[colorKey]!,
           courseId: courseId,
         ),
       );
     }
 
-    final xsxx = (data['xsxx'] as Map<String, dynamic>?) ?? {};
+    talker.info('[AUTH] 课表校验成功 共 ${courses.length} 门课');
     final (collegeName, majorName) = await _fetchStudentProfile(dio);
 
     return LoginResult(
@@ -206,8 +277,8 @@ class AuthService {
         if (isMajor && majorName.isEmpty) majorName = normalized;
       }
       return (collegeName, majorName);
-    } catch (_) {
-      // The profile page is supplementary; do not fail a successful schedule login.
+    } catch (error, stackTrace) {
+      talker.warning('[AUTH] 学籍附加信息加载失败', error.runtimeType, stackTrace);
     }
     return ('', '');
   }
@@ -216,7 +287,9 @@ class AuthService {
     final (year, term) = getCurrentSchoolTerm();
     final xqm = term * term * 3;
 
-    final examResp = await dio.post(
+    final data = await _postJw(
+      dio,
+      '考试',
       '$jwBaseUrl/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105',
       data: {
         'xnm': year.toString(),
@@ -228,16 +301,8 @@ class AuthService {
         'queryModel.sortOrder': 'asc',
         'time': '0',
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-
-    final payload = examResp.data;
-    if (payload is String && payload.contains('用户登录')) {
-      throw AuthException('会话已过期');
-    }
-
-    final data = payload as Map<String, dynamic>;
-    final items = (data['items'] as List?) ?? [];
+    final items = _rows(data['items'], '考试');
 
     if (items.isEmpty) {
       return ExamResult(exams: []);
@@ -285,7 +350,9 @@ class AuthService {
       options: Options(responseType: ResponseType.plain),
     );
 
-    final resp = await dio.post(
+    final data = await _postJw(
+      dio,
+      '成绩',
       '$jwBaseUrl/cjcx/cjcx_cxDgXscj.html?doType=query&gnmkdm=N305005',
       data: {
         'xnm': '',
@@ -297,16 +364,8 @@ class AuthService {
         'queryModel.sortOrder': 'asc',
         'time': '0',
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-
-    final payload = resp.data;
-    if (payload is String && payload.contains('用户登录')) {
-      throw AuthException('会话已过期');
-    }
-
-    final data = payload as Map<String, dynamic>;
-    final items = (data['items'] as List?) ?? [];
+    final items = _rows(data['items'], '成绩');
 
     final grades = <GradeItem>[];
 
@@ -359,10 +418,8 @@ class AuthService {
       options: Options(responseType: ResponseType.plain),
     );
 
+    _checkJwResponse(resp, '学业情况');
     final body = resp.data.toString();
-    if (body.contains('用户登录')) {
-      throw AuthException('会话已过期');
-    }
 
     final gpaMatch = RegExp(r'GPA）：\s*<font[^>]*>\s*([\d.]+)').firstMatch(body);
     final gpaText = _stripHtml(body);
