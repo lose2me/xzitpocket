@@ -6,6 +6,7 @@ abstract final class AppRouteNames {
   static const licenses = '/about/licenses';
   static const disclaimer = '/about/disclaimer';
   static const faq = '/about/faq';
+  static const debugLogs = '/about/debug-logs';
   static const extraPages = '/about/extra-pages';
   static const appUpdate = '/about/app-update';
   static const teacherEvaluation = '/tools/teacher-evaluation';

@@ -1,7 +1,7 @@
 name: xzitpocket
 description: "掌上徐工"
 publish_to: 'none'
-version: 2.2.3+2203
+version: 2.2.4+2204
 
 environment:
   sdk: ^3.14.0
@@ -30,7 +30,9 @@ dependencies:
   flutter_markdown_plus: ^1.0.12
   image_picker: ^1.2.3
   image: ^4.9.1
-  talker: ^5.1.21
+  talker_flutter:
+    path: third_party/talker_flutter
+  talker_dio_logger: ^5.1.20
   material_ui: 1.8.0
   forui: 0.27.6
   path_provider: ^2.1.6

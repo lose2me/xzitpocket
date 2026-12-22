@@ -40,6 +40,7 @@ class DioFactory {
       );
     }
     dio.interceptors.add(_LenientCookieManager(cookieJar));
+    dio.interceptors.add(talkerDioLogger);
     return dio;
   }
 
@@ -60,6 +61,7 @@ class DioFactory {
       ),
     );
     dio.interceptors.add(_LenientCookieManager(cookieJar));
+    dio.interceptors.add(talkerDioLogger);
     return dio;
   }
 }

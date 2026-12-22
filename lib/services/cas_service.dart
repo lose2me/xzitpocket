@@ -23,7 +23,6 @@ class CasService {
     : _dioFactory = createDio ?? _defaultDio;
 
   final Dio Function(CookieJar) _dioFactory;
-  static bool? _restAvailable;
   static final _jwRedirectHosts = {jwHost, Uri.parse(casBaseUrl).host};
 
   /// Reads the service identifier that the portal uses to start CAS login.
@@ -62,16 +61,13 @@ class CasService {
     String password,
     String serviceUrl,
   ) async {
-    if (_restAvailable == false) return null;
     final jar = CookieJar();
     final dio = _createDio(jar);
     try {
       final tgtUrl = await _restGetTgt(dio, username, password);
       final st = await _restGetSt(dio, tgtUrl, serviceUrl);
-      _restAvailable = true;
       return st;
     } on _RestUnavailableException {
-      _restAvailable = false;
       return null;
     } on AuthException {
       rethrow;
@@ -89,7 +85,7 @@ class CasService {
     String? serviceUrl,
     Set<String> httpsRedirectHosts = const {},
   }) async {
-    if (serviceUrl != null && _restAvailable != false) {
+    if (serviceUrl != null) {
       try {
         return await _restLogin(
           username,
@@ -98,8 +94,9 @@ class CasService {
           httpsRedirectHosts: httpsRedirectHosts,
         );
       } on _RestUnavailableException {
-        _restAvailable = false;
-        talker.info('[AUTH] CAS REST\n不可用, 回退HTML');
+        // REST may be disabled on this deployment or hit a transient fault.
+        // Fall back for this attempt only; the next login tries REST again.
+        talker.info('[AUTH] 本次 CAS REST 请求不可用, 回退 HTML');
       }
     }
     return _performCasLogin(
@@ -115,19 +112,17 @@ class CasService {
       final account = username.length > 4
           ? '***${username.substring(username.length - 2)}'
           : '***';
-      talker.debug('[AUTH] 教务登录 账号=$account REST 可用性=$_restAvailable');
+      talker.debug('[AUTH] 教务登录 账号=$account');
     }
-    if (_restAvailable != false) {
-      try {
-        return await _restLoginJw(username, password);
-      } on _RestUnavailableException {
-        _restAvailable = false;
-        talker.info('[AUTH] CAS REST\n不可用, 回退HTML');
-      } on AuthException catch (error, stackTrace) {
-        if (error.message != '教务系统 SSO 登录失败') rethrow;
-        _restAvailable = false;
-        talker.warning('CAS REST JW SSO 失败，回退 HTML', error, stackTrace);
-      }
+    try {
+      return await _restLoginJw(username, password);
+    } on _RestUnavailableException {
+      // Never disable REST process-wide: a wrong password, a single timeout or
+      // one bad account must not force every later login onto the HTML path.
+      talker.info('[AUTH] 本次 CAS REST 请求不可用, 回退 HTML');
+    } on AuthException catch (error, stackTrace) {
+      if (error.message != '教务系统 SSO 登录失败') rethrow;
+      talker.warning('CAS REST JW SSO 失败，本次回退 HTML', error, stackTrace);
     }
     talker.debug('[AUTH] 教务登录使用 CAS HTML 表单');
     return _htmlLoginJw(username, password);
@@ -154,7 +149,6 @@ class CasService {
         '$serviceUrl${sep}ticket=$st',
         httpsRedirectHosts: httpsRedirectHosts,
       );
-      _restAvailable = true;
       talker.info('[AUTH] CAS REST 登录成功');
       return CasSession(dio, jar);
     } on _RestUnavailableException {
@@ -166,7 +160,7 @@ class CasService {
     } catch (e, stackTrace) {
       dio.close(force: true);
       // The ticket was issued successfully. Retrying the same service via
-      // HTML would repeat the mismatch and disable REST for unrelated tools.
+      // HTML would only repeat the ticket-validation mismatch.
       if (e is DioException &&
           httpsRedirectHosts.isNotEmpty &&
           casServiceUrlFromMismatch(serviceUrl, e) != null) {
@@ -187,7 +181,6 @@ class CasService {
       final callback = Uri.parse(jwSsoUrl)
           .replace(queryParameters: {'ticket': st});
       await _enterJw(dio, callback.toString());
-      _restAvailable = true;
       return CasSession(dio, jar);
     } on _RestUnavailableException {
       dio.close(force: true);
@@ -214,7 +207,9 @@ class CasService {
       ),
     );
 
-    if (resp.statusCode == 404 || resp.statusCode == 405) {
+    if (resp.statusCode == 404 ||
+        resp.statusCode == 405 ||
+        resp.statusCode == 501) {
       throw _RestUnavailableException();
     }
 
@@ -236,8 +231,19 @@ class CasService {
           .toString();
     }
 
-    if (resp.statusCode == 400) {
+    // The campus CAS reports bad credentials as 400 in its older REST
+    // contract and as 401 (FailedLoginException) on the current deployment.
+    // Both are credential errors: they must never disable REST globally.
+    if (resp.statusCode == 400 || resp.statusCode == 401) {
+      final body = (resp.data?.toString() ?? '').toLowerCase();
+      if (body.contains('locked') || body.contains('disabled')) {
+        throw AuthException('账号已被锁定或停用，请稍后再试或联系学校信息化中心');
+      }
       throw AuthException('用户名或密码不正确');
+    }
+
+    if (resp.statusCode == 429) {
+      throw AuthException('统一认证请求过于频繁，请稍后再试');
     }
 
     throw _RestUnavailableException();
@@ -359,8 +365,16 @@ class CasService {
 
       if (resp.statusCode == 302) {
         final loc = resp.headers.value('location');
-        if (loc != null && loc.isNotEmpty) {
-          await followRedirectsManually(
+        // The CAS credential exchange has already succeeded: it set its TGC
+        // cookie and returned a 302. With no registered service (the JW HTML
+        // fallback) the Location is only CAS's default portal landing page;
+        // following it adds unrelated redirects that can leave our host
+        // allow-list or hit an HTTP-only page. Callers drive the real service
+        // flow themselves (JW SSO, AGG, HQGL). With a service, complete the
+        // landing redirects best-effort so a landing failure never turns a
+        // successful authentication into a credential error.
+        if (serviceUrl != null && loc != null && loc.isNotEmpty) {
+          await _followLandingBestEffort(
             dio,
             _resolveRedirect(loginUrl, loc),
             httpsRedirectHosts: httpsRedirectHosts,
@@ -371,7 +385,7 @@ class CasService {
       }
 
       final errMsg = _extractErrorMsg(resp.data ?? '');
-      if (errMsg.contains('密码') || errMsg.contains('用户名')) {
+      if (_isCredentialErrorText(errMsg)) {
         throw AuthException('用户名或密码不正确');
       }
       if (errMsg.contains('验证码')) {
@@ -389,6 +403,68 @@ class CasService {
     return number != null &&
         number > BigInt.zero &&
         number.bitLength >= minBits;
+  }
+
+  static bool _isCredentialErrorText(String message) {
+    final text = message.replaceAll(RegExp(r'\s+'), '');
+    if (text.isEmpty) return false;
+    // "密码错误次数过多/已锁定/已过期" are account state problems, not a
+    // mistyped password; show those server messages verbatim instead.
+    if (RegExp(r'次数|锁定|停用|冻结|过期|有效期|验证码|修改').hasMatch(text)) {
+      return false;
+    }
+    return text.contains('用户名或密码') ||
+        text.contains('账号或密码') ||
+        text.contains('密码不正确') ||
+        text.contains('密码错误') ||
+        text.contains('用户名不存在') ||
+        text.contains('账号不存在') ||
+        text.contains('用户名错误');
+  }
+
+  /// Completes the service landing redirects after an HTML form login.
+  /// Only trusted, default-port hosts are requested; anything else simply
+  /// ends the best-effort walk while the authenticated session is kept.
+  Future<void> _followLandingBestEffort(
+    Dio dio,
+    String url, {
+    required Set<String> httpsRedirectHosts,
+    int maxRedirects = 6,
+  }) async {
+    var currentUrl = url;
+    for (var i = 0; i < maxRedirects; i++) {
+      final current = Uri.tryParse(currentUrl);
+      if (current == null ||
+          !_isDefaultWebAddress(current) ||
+          !httpsRedirectHosts.contains(current.host)) {
+        return;
+      }
+      if (current.scheme == 'http') {
+        currentUrl = current.replace(scheme: 'https', port: 443).toString();
+      }
+      final Response<String> resp;
+      try {
+        resp = await dio.get<String>(
+          currentUrl,
+          options: Options(
+            responseType: ResponseType.plain,
+            followRedirects: false,
+            validateStatus: (s) => s != null && s < 500,
+          ),
+        );
+      } on DioException catch (error, stackTrace) {
+        talker.debug('CAS 登录后落地页加载失败', error.runtimeType, stackTrace);
+        return;
+      }
+      final loc = resp.headers.value('location');
+      if (const {301, 302, 303, 307, 308}.contains(resp.statusCode) &&
+          loc != null &&
+          loc.isNotEmpty) {
+        currentUrl = _resolveRedirect(currentUrl, loc);
+        continue;
+      }
+      return;
+    }
   }
 
   // ── Helpers ──
@@ -517,6 +593,10 @@ Future<Response<String>> followRedirectsManually(
       final current = Uri.parse(currentUrl);
       if (!_isDefaultWebAddress(current) ||
           !httpsRedirectHosts.contains(current.host)) {
+        if (current.host == Uri.parse(casBaseUrl).host &&
+            current.path.contains('/modifyPwd')) {
+          throw AuthException('统一身份认证要求先修改密码，请先在统一身份认证平台完成修改后重试');
+        }
         throw AuthException('统一认证返回了异常跳转，请检查网络后重试');
       }
       if (current.scheme == 'http') {

@@ -115,10 +115,20 @@ class ToolsPageState extends ConsumerState<ToolsPage>
       if (showPrompt) _requireLogin();
       return null;
     }
-    final password = await CredentialStorage.getSavedPassword();
+    final password = await CredentialStorage.getSavedPassword(
+      studentId: config.studentId,
+    );
     if (password == null || password.isEmpty) {
       if (mounted && showPrompt) {
-        _requireLogin();
+        if (config.studentId == null || config.studentId!.isEmpty) {
+          _requireLogin();
+        } else {
+          showAppSnackBar(
+            context,
+            '登录凭据已失效，请到“我的”页面退出后重新登录',
+            severity: ToastSeverity.warning,
+          );
+        }
       }
       return null;
     }

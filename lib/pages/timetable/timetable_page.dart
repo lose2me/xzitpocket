@@ -567,8 +567,10 @@ class TimetablePageState extends ConsumerState<TimetablePage>
     try {
       final prefs = ref.read(preferencesStorageProvider);
       final sid = prefs.getStudentId();
-      final pwd = await CredentialStorage.getSavedPassword();
-      if (sid == null || pwd == null) {
+      final pwd = sid == null
+          ? null
+          : await CredentialStorage.getSavedPassword(studentId: sid);
+      if (sid == null || sid.isEmpty || pwd == null || pwd.isEmpty) {
         if (mounted) {
           showAppSnackBar(
             context,

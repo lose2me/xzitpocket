@@ -1,4 +1,4 @@
-# 掌上徐工 · XzitPocket
+# 掌上徐工 XzitPocket
 
 非官方校园助手。`main` 分支使用 Flutter 和 [Forui](https://forui.dev)，需要 Flutter 3.50.0+ 和 Dart `^3.14.0`。
 

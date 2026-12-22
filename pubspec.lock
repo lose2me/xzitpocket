@@ -357,6 +357,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.27.0"
+  group_button:
+    dependency: transitive
+    description:
+      name: group_button
+      sha256: "0610fcf28ed122bfb4b410fce161a390f7f2531d55d1d65c5375982001415940"
+      url: "https://pub.dev"
+    source: hosted
+    version: "5.3.4"
   hive_ce:
     dependency: "direct main"
     description:
@@ -789,6 +797,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.4.3"
+  share_plus:
+    dependency: transitive
+    description:
+      name: share_plus
+      sha256: db40767f130189d53f3ae8a6393c217ff4a492da1baff718a9873679c0c00224
+      url: "https://pub.dev"
+    source: hosted
+    version: "13.3.1"
+  share_plus_platform_interface:
+    dependency: transitive
+    description:
+      name: share_plus_platform_interface
+      sha256: "365ef7379fc22507256adda3385152942ffce08935452bc972c2e52a0bebae41"
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.2.0"
   shared_preferences:
     dependency: "direct main"
     description:
@@ -947,13 +971,28 @@ packages:
     source: hosted
     version: "3.6.1+1"
   talker:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: talker
       sha256: "749e3fe1a2605e7a62f00a014fdfa994a65dff74972f19d9424c01b5823108f3"
       url: "https://pub.dev"
     source: hosted
     version: "5.3.0"
+  talker_dio_logger:
+    dependency: "direct main"
+    description:
+      name: talker_dio_logger
+      sha256: "21e7faa6901ccdc9a65b103508eeee38b34f66d25826b05855312b86f5a7655c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "5.3.0"
+  talker_flutter:
+    dependency: "direct main"
+    description:
+      path: "third_party/talker_flutter"
+      relative: true
+    source: path
+    version: "5.1.21"
   talker_logger:
     dependency: transitive
     description:

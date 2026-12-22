@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:talker_flutter/talker_flutter.dart';
 
 import 'app.dart';
 import 'models/school_calendar.dart';
@@ -29,6 +30,8 @@ void main() async {
     );
     await applyOrientationPolicy(logicalSize);
   }
+
+  await setupErrorHooks(talker);
 
   final courseStorage = CourseStorage();
   final preferencesStorage = PreferencesStorage();

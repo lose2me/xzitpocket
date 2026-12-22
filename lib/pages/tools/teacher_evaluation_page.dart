@@ -87,7 +87,9 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
     if (!_requireCampusNetwork()) return;
     final config = ref.read(configProvider);
     if (config.studentId == null || config.studentId!.isEmpty) return;
-    final password = await CredentialStorage.getSavedPassword();
+    final password = await CredentialStorage.getSavedPassword(
+      studentId: config.studentId,
+    );
     if (password == null || password.isEmpty) return;
     if (!_requireCampusNetwork()) return;
     final prefs = ref.read(preferencesStorageProvider);
@@ -133,7 +135,9 @@ class _TeacherEvaluationPageState extends ConsumerState<TeacherEvaluationPage> {
     if (!_requireCampusNetwork()) return;
     final config = ref.read(configProvider);
     if (config.studentId == null || config.studentId!.isEmpty) return;
-    final password = await CredentialStorage.getSavedPassword();
+    final password = await CredentialStorage.getSavedPassword(
+      studentId: config.studentId,
+    );
     if (password == null || password.isEmpty) return;
     if (!_requireCampusNetwork()) return;
 

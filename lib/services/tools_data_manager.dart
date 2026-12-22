@@ -598,7 +598,9 @@ class ToolsDataManager extends ChangeNotifier {
     final generation = _dataGeneration;
     final success = await _examOperation.run(() async {
       if (!await checkInternetAvailable()) return false;
-      final password = await CredentialStorage.getSavedPassword();
+      final password = await CredentialStorage.getSavedPassword(
+        studentId: studentId,
+      );
       if (generation != _dataGeneration ||
           prefs.getStudentId() != studentId ||
           password == null ||

@@ -5,6 +5,7 @@ import 'package:forui/forui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:talker_flutter/talker_flutter.dart';
 
 import 'constants/semester_config.dart';
 import 'pages/home_page.dart';
@@ -244,6 +245,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       darkTheme: darkTheme.toApproximateMaterialTheme(),
       themeMode: settings.themePreference.themeMode,
       themeAnimationDuration: Duration.zero,
+      navigatorObservers: [TalkerRouteObserver(talker)],
       builder: (context, child) {
         final theme = Theme.of(context).brightness == Brightness.dark
             ? darkTheme
