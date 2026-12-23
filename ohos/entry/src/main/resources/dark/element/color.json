@@ -1,0 +1,16 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#000000"
+    },
+    {
+      "name": "card_background",
+      "value": "#1C1D20"
+    },
+    {
+      "name": "card_foreground",
+      "value": "#FFFFFF"
+    }
+  ]
+}

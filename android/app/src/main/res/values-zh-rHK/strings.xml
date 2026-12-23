@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Nexio 課程表</string>
+    <string name="class_focus">上課勿擾</string>
+    <string name="class_focus_rule">Nexio 上課勿擾</string>
+    <string name="widget_day">課程提醒</string>
+    <string name="widget_compact">課程提醒 小</string>
+    <string name="widget_pair">今明課程</string>
+    <string name="widget_next">今日課程</string>
+    <string name="preview_today">今日</string>
+    <string name="preview_tomorrow">明日</string>
+    <string name="preview_math">高等數學</string>
+    <string name="preview_physics">大學物理</string>
+    <string name="preview_english">大學英語</string>
+    <string name="preview_programming">程式設計</string>
+    <string name="permission_course">讀取課表</string>
+    <string name="permission_course_detail">讀取今明兩天的課程名稱、時間、地點及可見的教師姓名</string>
+</resources>

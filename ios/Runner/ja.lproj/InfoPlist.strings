@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Nexio 時間割";
+"NSCalendarsUsageDescription" = "Nexio 専用カレンダーに授業を追加し、前回同期した授業を更新します。";
+"NSCalendarsFullAccessUsageDescription" = "重複しないように Nexio カレンダー内の前回同期した授業を検索して更新します。";
+"NSLocationWhenInUseUsageDescription" = "位置情報ボタンをタップしたときに、おおよその位置を一度だけ取得して近くの天気を表示します。";

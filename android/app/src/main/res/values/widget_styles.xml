@@ -1,0 +1,10 @@
+<resources>
+    <style name="WidgetWallpaper">
+        <item name="android:textViewStyle">@style/WidgetWallpaperLabel</item>
+    </style>
+    <style name="WidgetWallpaperLabel" parent="@android:style/Widget.TextView">
+        <item name="android:shadowColor">#D9000000</item>
+        <item name="android:shadowRadius">5</item>
+        <item name="android:shadowDy">1</item>
+    </style>
+</resources>

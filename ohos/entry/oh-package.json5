@@ -1,0 +1,9 @@
+
+{
+  "name": "entry",
+  "version": "3.0.0",
+  "description": "Schedule, system reminders and home screen cards",
+  "license": "AGPL-3.0-only",
+  "dependencies": {}
+}
+

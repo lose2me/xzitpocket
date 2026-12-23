@@ -1,0 +1,56 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "時間割、試験と予定"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "授業の確認と管理"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Nexio 時間割"
+    },
+    {
+      "name": "card_schedule",
+      "value": "授業リマインダー"
+    },
+    {
+      "name": "card_schedule_desc",
+      "value": "今日の授業、予定、試験を表示します。"
+    },
+    {
+      "name": "card_small",
+      "value": "コンパクト"
+    },
+    {
+      "name": "card_small_desc",
+      "value": "今日の授業と予定を小さく表示します。"
+    },
+    {
+      "name": "card_today",
+      "value": "今日の授業"
+    },
+    {
+      "name": "card_today_desc",
+      "value": "今日の次の授業を表示します。"
+    },
+    {
+      "name": "card_pair",
+      "value": "今日と明日"
+    },
+    {
+      "name": "card_pair_desc",
+      "value": "今日と明日の時間割を並べて表示します。"
+    },
+    {
+      "name": "calendar_reason",
+      "value": "Nexio 専用カレンダーに授業を追加し、前回同期した授業を更新します。"
+    },
+    {
+      "name": "weather_location",
+      "value": "位置情報ボタンをタップしたときに、おおよその位置を一度だけ取得して近くの天気を表示します。"
+    }
+  ]
+}

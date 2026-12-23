@@ -1,0 +1,11 @@
+{
+  "modelVersion": "5.1.0",
+  "name": "xzitpocket",
+  "version": "3.0.0",
+  "description": "Nexio Schedule for HarmonyOS",
+  "license": "AGPL-3.0-only",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hypium": "1.0.30"
+  }
+}

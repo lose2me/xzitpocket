@@ -1,0 +1,343 @@
+import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'dart:math' as math;
+import '../domain/day.dart';
+import '../domain/grid.dart';
+import '../domain/schedule.dart';
+import 'actions.dart';
+import 'schedule_card.dart';
+import 'editor.dart';
+import 'pending_card.dart';
+import 'kit.dart';
+import 'timeline_axis.dart';
+import 'day_pager.dart';
+
+class DayTimeline extends StatefulWidget {
+  const DayTimeline({
+    super.key,
+    required this.plan,
+    this.position,
+    required this.active,
+    required this.barHeight,
+    required this.header,
+    required this.bottom,
+    required this.style,
+  });
+  final DayPlan plan;
+  final DayPosition? position;
+  final Json style;
+  final Widget? header;
+  final double bottom, barHeight;
+  final bool active;
+  @override
+  State<DayTimeline> createState() => _DayTimelineState();
+}
+
+class _DayTimelineState extends State<DayTimeline> {
+  late final ScrollController scroll = ScrollController(
+    initialScrollOffset: initial(),
+    keepScrollOffset: false,
+  )..addListener(remember);
+
+  void remember() {
+    if (widget.active && !scroll.position.outOfRange) {
+      widget.position?.hour = (scroll.offset - topInset) / hour;
+    }
+  }
+
+  final touches = <int, Offset>{};
+  Slot? selected;
+  late double hour, savedHour;
+  double get configuredHour =>
+      widget.style.real('dayHourHeight', 72).clamp(42, 156);
+  double pinchStart = 0, oldHour = 0, anchor = 0;
+  bool expanded = false;
+  double topInset = 0;
+  bool alignOnLayout = false;
+  double? viewport;
+  double center = 0;
+  DayPlan get plan => widget.plan;
+
+  @override
+  void initState() {
+    super.initState();
+    hour = savedHour = configuredHour;
+  }
+
+  double initial() {
+    final previous = widget.position?.hour;
+    if (previous != null) return math.max(0, previous * hour + topInset);
+    if (plan.current) {
+      final now = (plan.now.hour + plan.now.minute / 60) * hour;
+      return math.max(0, now + topInset - center);
+    }
+    final lead = math.min(2 * hour, (viewport ?? 600) * .26);
+    return math.max(0, plan.firstVisibleStart * hour / 60 - lead);
+  }
+
+  @override
+  void didUpdateWidget(DayTimeline oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (pinchStart == 0 && configuredHour != savedHour) {
+      hour = savedHour = configuredHour;
+      alignOnLayout = true;
+    }
+    if (oldWidget.plan.date != plan.date ||
+        oldWidget.plan.current != plan.current ||
+        (oldWidget.header == null) != (widget.header == null)) {
+      selected = null;
+      expanded = false;
+      alignOnLayout = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  double get distance => (touches.values.first - touches.values.last).distance;
+  double get focus => (touches.values.first.dy + touches.values.last.dy) / 2;
+
+  void begin(PointerDownEvent event) {
+    touches[event.pointer] = event.localPosition;
+    if (touches.length == 2 && scroll.hasClients) {
+      setState(() {
+        selected = null;
+        pinchStart = math.max(10, distance);
+        oldHour = hour;
+        anchor = (scroll.offset + focus - topInset) / hour;
+        expanded = false;
+      });
+    }
+  }
+
+  void end(PointerEvent event) {
+    touches.remove(event.pointer);
+    if (touches.length < 2 && pinchStart > 0) {
+      setState(() => pinchStart = 0);
+      savedHour = hour;
+      final m = context.read;
+      m.style['dayHourHeight'] = hour;
+      m.changed(sync: false);
+    }
+  }
+
+  void move(PointerMoveEvent event) {
+    if (!touches.containsKey(event.pointer)) return;
+    touches[event.pointer] = event.localPosition;
+    if (touches.length != 2 || pinchStart == 0 || !scroll.hasClients) return;
+    setState(() => hour = (oldHour * distance / pinchStart).clamp(42, 156));
+    scroll.jumpTo(
+      (topInset + anchor * hour - focus).clamp(
+        0,
+        scroll.position.maxScrollExtent,
+      ),
+    );
+  }
+
+  void add(Slot slot) {
+    setState(() => selected = null);
+    editEntry(context, slot);
+  }
+
+  void open(BuildContext card, Occurrence item, bool longPress) {
+    if (selected != null) setState(() => selected = null);
+    showEvents(context, [item], longPress, anchor: entryAnchor(card));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = widget.bottom + MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(top: widget.barHeight),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final space = box.maxHeight - bottom;
+          final compact = space < 300;
+          final header = widget.header;
+          final pinned = !compact && header != null;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // Lay out the summary first but paint it last. Its natural height
+              // defines midnight without a second layout or a post-frame jump.
+              Column(
+                verticalDirection: VerticalDirection.up,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, viewport) =>
+                          _timeline(viewport, bottom, pinned),
+                    ),
+                  ),
+                  if (pinned) _summary(header, space * .6),
+                ],
+              ),
+              if (compact && header != null)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 190),
+                    child: expanded
+                        ? GestureDetector(
+                            onVerticalDragEnd: (event) {
+                              if ((event.primaryVelocity ?? 0) < 0) {
+                                setState(() => expanded = false);
+                              }
+                            },
+                            child: _summary(header, box.maxHeight * .66),
+                          )
+                        : Align(
+                            alignment: Alignment.topRight,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 16, top: 6),
+                              child: SoftGlass(
+                                material: context.glass,
+                                child: Glyph(
+                                  Icons.expand_more,
+                                  '展开',
+                                  () => setState(() => expanded = true),
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _summary(Widget header, double limit) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: limit),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: header,
+    ),
+  );
+
+  Widget _timeline(BoxConstraints box, double bottom, bool pinned) {
+    final usable = math.max(0.0, box.maxHeight - bottom);
+    // On a phone the Android timeline centers between the summary and the
+    // bottom of the screen. Keep the marker clear of controls on short panes.
+    center = pinned ? math.min(box.maxHeight / 2, usable - 10) : usable / 2;
+    topInset = !pinned && plan.current ? center : 0;
+    final resized = viewport != null && viewport != usable;
+    viewport = usable;
+    if (alignOnLayout || resized) {
+      alignOnLayout = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !scroll.hasClients || pinchStart > 0) return;
+        scroll.jumpTo(initial().clamp(0.0, scroll.position.maxScrollExtent));
+      });
+    }
+    final width = math.max(1.0, box.maxWidth - 52);
+    final axis = GridAxis(
+      plan.schedule.lessonsOn(plan.date),
+      plan.events,
+      timeline: true,
+      hour: hour,
+    );
+    final columns = plan.columns(minimumMinutes: (32 * 60 / hour).ceil());
+    final current = plan.current;
+    final now = plan.now.hour * 60 + plan.now.minute;
+    final style = {...widget.style, 'timeline': true};
+    final glass =
+        widget.style.str('wallpaper').isNotEmpty &&
+        widget.style.flag('cardGlass', true);
+    return Listener(
+      onPointerDown: begin,
+      onPointerMove: move,
+      onPointerUp: end,
+      onPointerCancel: end,
+      child: NexioTopBarScroll(
+        active: widget.active,
+        child: SingleChildScrollView(
+          dragStartBehavior: DragStartBehavior.down,
+          key: const ValueKey('day-timeline'),
+          clipBehavior: Clip.none,
+          controller: scroll,
+          physics: pinchStart == 0
+              ? bounce
+              : const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.only(top: topInset, bottom: bottom + usable / 2),
+          child: SizedBox(
+            height: hour * 24 + 20,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (d) {
+                      if (d.localPosition.dx < 36 || pinchStart != 0) {
+                        return;
+                      }
+                      final slot = axis.hit(plan.date, d.localPosition.dy);
+                      if (slot == null) return;
+                      setState(() {
+                        selected = slot;
+                      });
+                    },
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 16,
+                  top: 0,
+                  height: hour * 24,
+                  child: TimelineAxis(
+                    rail: 36,
+                    hour: hour,
+                    ink: context.ink,
+                    dark: context.dark,
+                  ),
+                ),
+                for (final row in columns)
+                  Positioned(
+                    top: math.min(hour * 24 - 28, row.start * hour / 60) + 2,
+                    left: 38 + row.index * width / row.count,
+                    width: math.max(1, width / row.count - 3),
+                    height: math.max(28, (row.end - row.start) * hour / 60 - 4),
+                    child: Builder(
+                      builder: (card) => ScheduleCard(
+                        block: Block(
+                          [row.item],
+                          0,
+                          (row.end - row.start) * hour / 60,
+                        ),
+                        style: style,
+                        wallpaper: glass,
+                        textScale: 1.2,
+                        onTap: () => open(card, row.item, false),
+                        onLongPress: () => open(card, row.item, true),
+                      ),
+                    ),
+                  ),
+                PendingCard(
+                  key: const ValueKey('day-add'),
+                  axis: axis,
+                  slot: selected,
+                  left: 36,
+                  width: width,
+                  style: widget.style,
+                  onResize: (slot) => setState(() => selected = slot),
+                  onCreate: add,
+                ),
+                if (current)
+                  TimelineNow(rail: 36, minute: now, y: now * hour / 60),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

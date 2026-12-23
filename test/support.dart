@@ -1,0 +1,98 @@
+import 'dart:ui' show DisplayFeature;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/data/archive.dart';
+import 'package:xzitpocket/domain/schedule.dart';
+import 'package:xzitpocket/domain/course.dart';
+import 'package:xzitpocket/domain/agenda.dart';
+import 'package:xzitpocket/ui/kit.dart';
+
+Finder get weekdayRow => find.byKey(const ValueKey('weekday-row'));
+
+Finder get weekPages => find.descendant(
+  of: find.byKey(const ValueKey('home-page-1')),
+  matching: find.byType(PageView),
+);
+
+final monday = DateTime(2026, 12, 21, 9);
+AppModel fixture({int language = 0, bool dark = false}) => AppModel(
+  clock: () => monday,
+  persistent: false,
+  preferences: {
+    'onboarded': true,
+    'language': language,
+    'theme': dark ? 2 : 1,
+    'weather': false,
+  },
+  data: Library(
+    schedules: [
+      Schedule(
+        start: monday.date,
+        courses: [
+          Course(
+            name: '多元微积分与线性代数基础',
+            room: '教学楼 A 101',
+            teacher: 'Teacher Example',
+            day: 1,
+            weeks: [1, 2, 3],
+          ),
+          Course(name: '同节课', day: 1, weeks: [1], custom: const Span(480, 525)),
+          Course(name: '早读', day: 2, weeks: [1], custom: const Span(420, 445)),
+        ],
+      ),
+    ],
+    agenda: [
+      Agenda(
+        title: '期中考试',
+        date: monday.date,
+        span: const Span(600, 690),
+        seat: '15',
+      ),
+    ],
+  ),
+);
+
+void setup(WidgetTester tester, Size size) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> show(
+  WidgetTester tester,
+  AppModel model,
+  Widget page, {
+  double scale = 1,
+  double keyboard = 0,
+  List<DisplayFeature> features = const [],
+}) async {
+  await tester.pumpWidget(
+    ModelScope(
+      model: model,
+      child: Strings(
+        index: model.prefs.integer('language'),
+        child: MaterialApp(
+          theme: nexioTheme(
+            brightness: model.prefs.integer('theme') == 2
+                ? Brightness.dark
+                : Brightness.light,
+          ),
+          builder: (c, w) => MediaQuery(
+            data: MediaQuery.of(c).copyWith(
+              textScaler: TextScaler.linear(scale),
+              viewInsets: EdgeInsets.only(bottom: keyboard),
+              displayFeatures: features,
+            ),
+            child: w!,
+          ),
+          home: page,
+        ),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 450));
+}
+
+Future<void> close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(seconds: 1));
+}

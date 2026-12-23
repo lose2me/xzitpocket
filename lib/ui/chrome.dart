@@ -1,0 +1,332 @@
+import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/services.dart';
+
+import 'kit.dart';
+
+SystemUiOverlayStyle systemBars({required bool darkSurface}) =>
+    (darkSurface ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+        .copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarContrastEnforced: false,
+          systemNavigationBarIconBrightness: darkSurface
+              ? Brightness.light
+              : Brightness.dark,
+        );
+
+/// Keep the editor preview, app bar, week header and glass buttons in sync.
+/// A custom foreground only belongs to the timetable, never the settings menu.
+class ScheduleChrome {
+  factory ScheduleChrome(BuildContext context, Json style) {
+    final explicit = style.integer('ink');
+    final wall = style.str('wallpaper').isNotEmpty;
+    final level = style.real('wallLuma', context.dark ? 0 : 1);
+    final brightness = style.real('brightness', 1).clamp(0.0, 1.5);
+    final light = brightness < 1
+        ? level * brightness
+        : level + (1 - level) * (brightness - 1);
+    final mode = wall ? style.integer('wallTheme') : 1;
+    final dark = switch (mode) {
+      0 => light < .53,
+      2 => false,
+      3 => true,
+      _ => context.dark,
+    };
+    return ScheduleChrome._(
+      explicit != 0 || mode != 1,
+      explicit != 0
+          ? Color(explicit)
+          : mode == 1
+          ? context.ink
+          : dark
+          ? Colors.white
+          : const Color(0xff141414),
+      context.dark,
+      context.secondary,
+      !wall && context.model.prefs.flag('monet') ? context.bg : null,
+    );
+  }
+  const ScheduleChrome._(
+    this.custom,
+    this.ink,
+    this.systemDark,
+    this.secondary,
+    this._dynamicBackground,
+  );
+  final Color? _dynamicBackground;
+  final bool custom, systemDark;
+  final Color ink, secondary;
+  bool get dark => custom ? ink.computeLuminance() > .5 : systemDark;
+  Color get muted => custom ? ink.withValues(alpha: .68) : secondary;
+  Color? get glassTint => !custom
+      ? null
+      : dark
+      ? const Color(0x66121212)
+      : const Color(0x66fafafa);
+  Color surface(Json style, {bool highlight = false}) {
+    final opacity = style.real('opacity', .34) * (dark ? .8 : 1);
+    final alpha = opacity + (highlight ? .15 : -.15);
+    return (dark ? Colors.black : Colors.white).withValues(
+      alpha: alpha.clamp(.0, 1.0),
+    );
+  }
+
+  Color courseInk(Color tint, {required bool glass, required bool muted}) {
+    if (muted) {
+      if (glass) {
+        return dark ? const Color(0x66ffffff) : const Color(0x4d000000);
+      }
+      return tint.withValues(alpha: dark ? .28 : .45);
+    }
+    if (!glass) return tint;
+    final hsv = HSVColor.fromColor(tint);
+    return hsv
+        .withSaturation(hsv.saturation * (dark ? .5 : .84))
+        .withValue((hsv.value + (dark ? .4 : .5)).clamp(.0, 1.0))
+        .toColor();
+  }
+
+  Color get background =>
+      _dynamicBackground ?? (dark ? Colors.black : const Color(0xfff7f7f7));
+}
+
+/// The same material settings are used by day cards, week cards and separators.
+class ScheduleGlass extends StatelessWidget {
+  const ScheduleGlass({
+    super.key,
+    required this.style,
+    required this.radius,
+    required this.tint,
+    this.shared = true,
+    required this.child,
+  });
+  final Json style;
+  final double radius;
+  final Color tint;
+  final bool shared;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => SoftGlass(
+    radius: radius,
+    shadow: false,
+    trackPointer: false,
+    useSharedBackdrop: shared,
+    material: context.glass,
+    tint: tint,
+    blur: style.real('blur', 12) / MediaQuery.devicePixelRatioOf(context),
+    rim: style.flag('rim', true),
+    edgeThickness: style.real('edgeThickness', 1),
+    refraction: style.real('refraction', 5),
+    child: child,
+  );
+}
+
+/// Limit the readback on the first translucent frames. Once the bar reaches
+/// 14% opacity the whole gradient, including the clear edge, is visible.
+class _BarReveal extends CustomClipper<Rect> {
+  _BarReveal(this.fade) : super(reclip: fade);
+  final Animation<double> fade;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTWH(
+    0,
+    0,
+    size.width,
+    size.height * (fade.value * 7).clamp(0.0, 1.0),
+  );
+
+  @override
+  bool shouldReclip(_BarReveal old) => old.fade != fade;
+}
+
+/// Draw the material above the scrolling content, below the text and controls.
+/// All layers in a pane use the same threshold, including jumpTo and restore.
+class ScheduleBarShade extends StatelessWidget {
+  const ScheduleBarShade({
+    super.key,
+    required this.height,
+    required this.chrome,
+    required this.wallpaper,
+  });
+  final double height;
+  final ScheduleChrome chrome;
+  final bool wallpaper;
+
+  @override
+  Widget build(BuildContext context) {
+    final solid = context.glass == GlassMaterial.solid;
+    final fade = NexioTopBarMaterial.progressOf(context);
+    return IgnorePointer(
+      child: SizedBox(
+        height: height + (solid ? 0 : 26),
+        child: ClipRect(
+          clipper: solid ? null : _BarReveal(fade),
+          child: FadeTransition(
+            opacity: fade,
+            child: AppProgressiveBlur(
+              color: chrome.background,
+              // Wallpaper already carries a gradient over the status bar.
+              tintOpacity: wallpaper ? 0 : .2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The week and comparison views share the same pinned date row. The
+/// scrollbar includes the bar in its padding so cards can pass underneath.
+class WeekScrollView extends StatelessWidget {
+  const WeekScrollView({
+    super.key,
+    required this.chrome,
+    required this.wallpaper,
+    required this.barHeight,
+    required this.wide,
+    required this.bottom,
+    required this.weekdays,
+    required this.child,
+    this.controller,
+    this.scrollKey,
+  });
+  final ScheduleChrome chrome;
+  final bool wallpaper, wide;
+  final double barHeight, bottom;
+  final Widget weekdays, child;
+  final ScrollController? controller;
+  final Key? scrollKey;
+
+  static double weekdayHeight(bool wide) => wide ? 51 : 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final daysHeight = weekdayHeight(wide);
+    final header = barHeight + daysHeight;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        SingleChildScrollView(
+          dragStartBehavior: DragStartBehavior.down,
+          key: scrollKey,
+          controller: controller,
+          physics: bounce,
+          padding: EdgeInsets.only(top: header, bottom: bottom),
+          child: child,
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: ScheduleBarShade(
+            height: header,
+            chrome: chrome,
+            wallpaper: wallpaper,
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: barHeight,
+          height: daysHeight,
+          child: Listener(
+            key: const ValueKey('weekday-row'),
+            behavior: HitTestBehavior.opaque,
+            child: weekdays,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class ScheduleGlyph extends StatelessWidget {
+  const ScheduleGlyph(this.symbol, {super.key, required this.chrome});
+  final NexioSymbol symbol;
+  final ScheduleChrome chrome;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 42,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        FadeTransition(
+          opacity: NexioTopBarMaterial.progressOf(context),
+          child: SoftGlass(
+            radius: 24,
+            tint: chrome.glassTint,
+            material: context.glass,
+            child: const SizedBox.expand(),
+          ),
+        ),
+        Center(child: NexioIcon(symbol, size: 26, color: chrome.ink)),
+      ],
+    ),
+  );
+}
+
+class ScheduleHeader extends StatelessWidget {
+  const ScheduleHeader({
+    super.key,
+    required this.title,
+    required this.chrome,
+    required this.center,
+    required this.actions,
+    this.onTap,
+    this.leading,
+    this.compact = false,
+  });
+  final String title;
+  final ScheduleChrome chrome;
+  final bool center, compact;
+  static double extent(bool compact) => compact ? 47 : 54;
+  final List<Widget> actions;
+  final VoidCallback? onTap;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: extent(compact),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned(
+          left: center
+              ? 10 + actions.length * 51.0
+              : compact
+              ? 16
+              : 30,
+          right: 10 + actions.length * 51.0,
+          child: Align(
+            alignment: center ? Alignment.center : Alignment.centerLeft,
+            child: NexioPress(
+              onTap: onTap,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        title,
+                        style: barTitle.copyWith(color: chrome.ink),
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.unfold_more_rounded,
+                    size: 18,
+                    color: chrome.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (leading != null) Positioned(left: 16, width: 78, child: leading!),
+        Positioned(right: 10, child: Row(children: actions)),
+      ],
+    ),
+  );
+}

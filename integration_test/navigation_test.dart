@@ -1,0 +1,115 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:xzitpocket/main.dart';
+import 'package:xzitpocket/ui/home_motion.dart';
+import 'package:xzitpocket/ui/kit.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'navigation renders intermediate selection and page positions on device',
+    (t) async {
+      final m = AppModel(
+        persistent: false,
+        preferences: {
+          'onboarded': true,
+          'language': 0,
+          'weather': false,
+          'haptic': false,
+        },
+      );
+      await Strings.load();
+      await t.pumpWidget(NexioApp(model: m));
+      await t.pumpAndSettle();
+      final bar = find.byType(NexioBar);
+      final indicator = find.byKey(const ValueKey('nav-selection'));
+      final reduce = MediaQuery.disableAnimationsOf(t.element(bar));
+      final pager = t.widget<HomeMotion>(find.byType(HomeMotion));
+      final clock = t.widget<NexioBar>(bar).position!;
+      expect(clock.value, 1);
+      final start = t.getCenter(indicator);
+      for (final target in [0, 1]) {
+        final samples = <Offset>[];
+        final offsets = <double>[];
+        final before = t.getCenter(indicator);
+        // Read from the live render objects. WidgetTester lookup is guarded
+        // while a pump is in progress, including in post-frame callbacks.
+        final pill = t.renderObject<RenderBox>(indicator);
+        final pane = t.renderObject<RenderBox>(
+          find.byKey(const ValueKey('home-page-1'), skipOffstage: false),
+        );
+        void collect() {
+          if (clock.value <= 0 || clock.value >= 1) return;
+          t.binding.addPostFrameCallback((_) {
+            if (pill.attached) {
+              samples.add(pill.localToGlobal(pill.size.center(Offset.zero)));
+            }
+            if (!pager.wide && pane.attached) {
+              offsets.add(pane.localToGlobal(Offset.zero).dx);
+            }
+          });
+        }
+
+        clock.addListener(collect);
+        try {
+          await t.tap(
+            find.descendant(
+              of: bar,
+              matching: find.text(target == 0 ? '今日' : '课程表'),
+            ),
+          );
+          await t.pumpAndSettle(const Duration(milliseconds: 24));
+        } finally {
+          clock.removeListener(collect);
+        }
+        final after = t.getCenter(indicator);
+        expect(clock.value, target);
+        expect(
+          pill.attached,
+          isTrue,
+          reason: 'The navigation bar was replaced',
+        );
+        expect(t.renderObject<RenderBox>(indicator), same(pill));
+        expect((after - before).distance, greaterThan(25));
+        if (!reduce) {
+          expect(
+            samples.any(
+              (p) => (p - before).distance > .1 && (p - after).distance > .1,
+            ),
+            isTrue,
+            reason: 'The selection jumped directly between tabs',
+          );
+          if (!pager.wide) {
+            expect(
+              offsets.toSet().length,
+              greaterThan(1),
+              reason: 'The timetable did not slide',
+            );
+          }
+        }
+      }
+      expect((t.getCenter(indicator) - start).distance, lessThan(.1));
+      // Rapid reversals should settle on the last tab without leaving the
+      // indicator on the other page (upstream #52).
+      for (final name in ['今日', '课程表', '今日', '课程表']) {
+        await t.tap(find.descendant(of: bar, matching: find.text(name)));
+        await t.pump(const Duration(milliseconds: 46));
+      }
+      await t.pumpAndSettle(const Duration(milliseconds: 24));
+      expect(t.widget<HomeMotion>(find.byType(HomeMotion)).tab, 1);
+      expect(clock.value, 1);
+      expect((t.getCenter(indicator) - start).distance, lessThan(.1));
+      if (!pager.wide) {
+        final active = t.getRect(find.byKey(const ValueKey('home-page-1')));
+        expect(active.overlaps(t.getRect(find.byType(HomeMotion))), isTrue);
+        expect(
+          find.byKey(const ValueKey('home-page-0')).hitTestable(),
+          findsNothing,
+        );
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+      m.dispose();
+    },
+  );
+}

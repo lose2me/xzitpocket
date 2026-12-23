@@ -1,0 +1,283 @@
+package live.xuda.xzitpocket
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.lifecycle.lifecycleScope
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
+import live.xuda.xzitpocket.wearable.BandLink
+import live.xuda.xzitpocket.wearable.WatchLink
+import live.xuda.xzitpocket.wearable.WearableLink
+import org.json.JSONObject
+
+class MainActivity : FlutterActivity() {
+    private val watch by lazy { WatchLink(this) }
+    private val band by lazy { BandLink(applicationContext, lifecycleScope) }
+    private val weather = WeatherLocation(this)
+    private val calendar by lazy { SystemCalendar(applicationContext) }
+    private val worker = Executors.newSingleThreadExecutor()
+    private val backupFolder by lazy { BackupFolder(applicationContext) }
+    private val store by lazy { LocalStore(applicationContext) }
+    private var picker: MethodChannel.Result? = null
+    private var permission: MethodChannel.Result? = null
+    private var exportData: ByteArray? = null
+    private lateinit var channel: MethodChannel
+
+    private val recents by lazy { TaskVisibility(this) }
+
+    override fun onResume() {
+        super.onResume()
+        recents.restore()
+    }
+
+    override fun configureFlutterEngine(engine: FlutterEngine) {
+        super.configureFlutterEngine(engine)
+        channel = MethodChannel(engine.dartExecutor.binaryMessenger, "live.xuda.xzitpocket/device")
+        channel.setMethodCallHandler(::handle)
+    }
+
+    private fun <T> async(
+        result: MethodChannel.Result,
+        deliver: (T) -> Unit = { result.success(it) },
+        block: () -> T,
+    ) {
+        worker.execute {
+            try {
+                val value = block()
+                runOnUiThread { deliver(value) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error("IO", e.localizedMessage, null) }
+            }
+        }
+    }
+
+    private fun wearable(call: MethodCall): WearableLink =
+        if (call.argument<Boolean>("band") == true) band else watch
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            when (call.method) {
+                "hideFromRecents" -> result.success(recents.access(call.arguments as? Boolean))
+                "weatherLocation" -> weather.request(result)
+                "calendarPermission" -> {
+                    val missing = calendar.missing()
+                    if (missing.isEmpty()) result.success(true)
+                    else if (permission == null) {
+                        permission = result
+                        requestPermissions(missing.toTypedArray(), 50)
+                    } else result.error("BUSY", "正在申请权限", null)
+                }
+                "calendarSync" -> async(result) { calendar.replace(call.arguments as String) }
+                "watchDiscover" -> wearable(call).discover(result)
+                "watchSend" ->
+                    wearable(call).send(
+                        requireNotNull(call.argument("id")),
+                        requireNotNull(call.argument("data")),
+                        result,
+                    )
+                "watchCancel" -> {
+                    wearable(call).cancel()
+                    result.success(null)
+                }
+                "files" -> result.success(filesDir.absolutePath)
+                "load" -> async(result) { store.load(call.arguments == true) }
+                "save" ->
+                    async(result) {
+                        store.save(call.arguments as String)
+                        null
+                    }
+                "initialPage" -> {
+                    result.success(intent.getStringExtra("target"))
+                    intent.removeExtra("target")
+                }
+                "refresh" ->
+                    async(result) {
+                        Planner.save(applicationContext, call.arguments as String)
+                        null
+                    }
+                "repostLive" ->
+                    async(result) {
+                        CourseNotifications.repostLive(
+                            applicationContext,
+                            JSONObject(call.arguments as? Map<*, *> ?: emptyMap<String, String>()),
+                        )
+                    }
+                "testReminder" ->
+                    async(result) {
+                        CourseNotifications.test(
+                            this,
+                            JSONObject(call.arguments as? Map<*, *> ?: emptyMap<String, String>()),
+                        )
+                        null
+                    }
+                "courseAccess" ->
+                    async(result) {
+                        CourseProvider.access(applicationContext, call.arguments as? Boolean)
+                    }
+                "addWidget" ->
+                    result.success(CourseWidgets.pin(this, (call.arguments as Number).toInt()))
+                "status" -> async(result) { ReminderAccess.status(applicationContext) }
+                "androidApi" -> result.success(Build.VERSION.SDK_INT)
+                "permission" -> {
+                    startActivity(ReminderAccess.page(this, call.arguments as String))
+                    result.success(null)
+                }
+                "share" ->
+                    async<Intent>(
+                        result,
+                        deliver = { send ->
+                            startActivity(Intent.createChooser(send, null))
+                            result.success(null)
+                        },
+                    ) {
+                        ShareProvider.card(
+                            applicationContext,
+                            requireNotNull(call.argument("text")),
+                            requireNotNull(call.argument("image")),
+                        )
+                    }
+                "backupFolder" -> {
+                    if (call.argument<String>("action") == "choose") {
+                        if (picker != null) return result.error("BUSY", "文件选择器已打开", null)
+                        picker = result
+                        startActivityForResult(BackupFolder.picker(), 44)
+                    } else {
+                        async(result) { backupFolder.handle(call) }
+                    }
+                }
+                "pickImage",
+                "readText",
+                "exportFile" -> {
+                    if (picker != null) return result.error("BUSY", "文件选择器已打开", null)
+                    val save = call.method == "exportFile"
+                    val photo = call.method == "pickImage"
+                    if (photo && call.arguments != true) {
+                        val request = PickVisualMediaRequest(PickVisualMedia.ImageOnly)
+                        picker = result
+                        startActivityForResult(PickVisualMedia().createIntent(this, request), 42)
+                        return
+                    }
+                    val name = if (save) call.argument<String>("name") else null
+                    val select =
+                        Intent(
+                                if (save) Intent.ACTION_CREATE_DOCUMENT
+                                else Intent.ACTION_OPEN_DOCUMENT
+                            )
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                    select.type =
+                        when {
+                            photo -> "image/*"
+                            !save -> "*/*"
+                            name?.endsWith(".png") == true -> "image/png"
+                            name?.endsWith(".ics") == true -> "text/calendar"
+                            name?.endsWith(".txt") == true -> "text/plain"
+                            else -> "application/json"
+                        }
+                    if (save) {
+                        select.putExtra(Intent.EXTRA_TITLE, name)
+                        exportData = call.argument("bytes")
+                    }
+                    picker = result
+                    startActivityForResult(select, if (save) 41 else if (photo) 42 else 43)
+                }
+                "notifications" -> {
+                    if (
+                        Build.VERSION.SDK_INT < 33 ||
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                                PackageManager.PERMISSION_GRANTED
+                    ) {
+                        result.success(true)
+                    } else if (permission == null) {
+                        permission = result
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 49)
+                    } else result.success(false)
+                }
+                "monet" ->
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        result.success(
+                            mapOf(
+                                "light" to SystemPalette(this, false).colors,
+                                "dark" to SystemPalette(this, true).colors,
+                            )
+                        )
+                    } else result.success(null)
+                else -> result.notImplemented()
+            }
+        } catch (e: Exception) {
+            if (picker === result) {
+                picker = null
+                exportData = null
+            }
+            if (permission === result) permission = null
+            result.error("ACTION", e.localizedMessage, null)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra("target")?.let {
+            channel.invokeMethod("openPage", it)
+            intent.removeExtra("target")
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        code: Int,
+        permissions: Array<out String>,
+        results: IntArray,
+    ) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code == WeatherLocation.REQUEST) weather.locate()
+        if (code == WatchLink.REQUEST) watch.onPermissionResult()
+        if (code == 50) {
+            permission?.success(calendar.missing().isEmpty())
+            permission = null
+        }
+        if (code == 49) {
+            permission?.success(results.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            permission = null
+        }
+    }
+
+    override fun onActivityResult(code: Int, status: Int, data: Intent?) {
+        super.onActivityResult(code, status, data)
+        if (code !in 41..44) return
+        val reply = picker ?: return
+        val bytes = exportData
+        picker = null
+        exportData = null
+        val uri = data?.data
+        if (status != RESULT_OK || uri == null) {
+            reply.success(null)
+            return
+        }
+        async(reply) {
+            when (code) {
+                41 -> {
+                    val out = requireNotNull(contentResolver.openOutputStream(uri, "wt"))
+                    out.use { it.write(requireNotNull(bytes)) }
+                    true
+                }
+                44 -> backupFolder.select(uri, data.flags)
+                42 -> contentResolver.boundedRead(uri, 24 * 1024 * 1024)
+                else -> String(contentResolver.boundedRead(uri, 8 * 1024 * 1024), Charsets.UTF_8)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        weather.cancel()
+        watch.cancel()
+        worker.execute { store.close() }
+        worker.shutdown()
+        super.onDestroy()
+    }
+}

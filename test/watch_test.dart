@@ -1,0 +1,264 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/data/model.dart';
+import 'package:xzitpocket/data/watch.dart';
+import 'package:xzitpocket/domain/course.dart';
+import 'package:xzitpocket/domain/plans.dart';
+import 'package:xzitpocket/domain/schedule.dart';
+import 'package:xzitpocket/domain/values.dart';
+import 'package:xzitpocket/platform/device.dart';
+import 'package:xzitpocket/ui/kit.dart' show Size;
+import 'package:xzitpocket/ui/watch.dart';
+import 'support.dart';
+
+class _Watch extends Device {
+  final actions = <String>[];
+  final bands = <bool>[];
+  Uint8List? payload;
+  @override
+  Future<T?> call<T>(String method, [Object? args]) async {
+    actions.add(method);
+    bands.add(object(args)['band'] == true);
+    if (method == 'watchDiscover') {
+      return [
+            {'name': 'Nexio Demo', 'id': 'target'},
+          ]
+          as T;
+    }
+    if (method == 'watchSend') {
+      expect(object(args)['id'], 'target');
+      payload = object(args)['data'] as Uint8List;
+      if (bands.last) return true as T;
+      return {'bytes': payload!.length, 'mtu': 517, 'packets': 2} as T;
+    }
+    return null;
+  }
+}
+
+void main() {
+  final today = monday.date;
+  final c = Course(
+    name: '数学 🎒',
+    day: 1,
+    weeks: [1, 3],
+    teacher: '教师',
+    room: '一教 201',
+    note: '不应导出',
+    weekNotes: {1: '不应导出'},
+  );
+  Json parse(WatchPacket p) => object(jsonDecode(utf8.decode(p.bytes)));
+  test(
+    'v4.1 export carries pre-class minutes, custom time, priority and work swaps',
+    () {
+      final fri = today.addDays(4);
+      final data = Schedule(
+        start: today,
+        name: '秋季',
+        courses: [
+          c,
+          Course(
+            name: '晚课',
+            day: 1,
+            weeks: [1],
+            custom: const Span(1380, 1470),
+          ),
+        ],
+        holidays: [
+          Holiday(fri, fri, '公共假期', custom: false),
+          Holiday(
+            fri,
+            fri,
+            '补课',
+            follow: today,
+            additional: {'private': '不应导出'},
+          ),
+          Holiday(today.addDays(600), today.addDays(606), '窗口外'),
+        ],
+      );
+      final packet = WatchPacket.build((data, monday, 35));
+      final raw = parse(packet);
+      expect(raw['protocol'], 'nexio.schedule');
+      expect(raw['version'], 4.1);
+      expect(raw['settings']['pre_class_reminder_minutes'], 35);
+      expect(raw['times']['morning']['1'], '08:00-08:45');
+      expect(raw['courses'][1]['customEndTime'], '00:30');
+      expect(raw['courses'][0]['selectedWeeks'], [1, 3]);
+      expect(utf8.decode(packet.bytes), isNot(contains('不应导出')));
+      expect(raw['holidays'], hasLength(1));
+      final swap = objects(
+        raw['overrides'],
+      ).singleWhere((day) => day['date'] == fri.iso);
+      expect(swap['courses'][0]['name'], c.name);
+      expect(swap['weekday'], 1);
+      expect(swap['workswap'], true);
+      expect(packet.omitted, 0);
+      data.options['holidays'] = false;
+      expect(parse(WatchPacket.build((data, monday, 0)))['holidays'], isEmpty);
+    },
+  );
+  test(
+    'a seasonal change freezes only the affected override at its local lesson time',
+    () {
+      final newYear = DateTime(2027, 1, 1);
+      final s = Schedule(
+        start: today,
+        courses: [c],
+        holidays: [Holiday(newYear, newYear, '补课', follow: today)],
+      );
+      s.routine = s.routine.withPlans([
+        {'effectiveMonth': 1, 'effectiveDay': 1, 'morningStartHour': 7},
+        {'effectiveMonth': 11, 'effectiveDay': 1, 'morningStartHour': 8},
+      ]);
+      final raw = parse(WatchPacket.build((s, monday, 15)));
+      expect(raw['courses'][0]['isCustomTime'], false);
+      expect(raw['overrides'][1]['courses'][0]['customStartTime'], '07:00');
+    },
+  );
+  test(
+    'custom weekday does not leak across the watch base and nearby weeks',
+    () {
+      final s = Schedule(
+        start: today,
+        courses: [
+          c,
+          Course(name: '物理', day: 2, weeks: [1, 2, 3]),
+          Course(name: '自习', day: 1, weeks: [2], custom: const Span(670, 680)),
+        ],
+      );
+      s.routine.setDay(1, {'morning_1': '07:30-08:15'});
+      final raw = parse(WatchPacket.build((s, monday, 10)));
+      expect(raw['times']['morning']['1'], '08:00-08:45');
+      final explicit = objects(raw['overrides']);
+      expect(explicit.map((e) => e.str('date')), [
+        today.iso,
+        today.addDays(14).iso,
+      ]);
+      for (final item in explicit) {
+        final course = objects(item['courses']).single;
+        expect(course['customStartTime'], '07:30');
+        expect(course['customEndTime'], '08:15');
+        expect(course['isCustomTime'], true);
+      }
+    },
+  );
+  test(
+    'reorganized teaching weeks remove stale classes and include actual dates',
+    () {
+      final s = Schedule(
+        start: today,
+        courses: [c],
+        rules: [const WeekRule(1, 3, 3)],
+      );
+      final raw = parse(WatchPacket.build((s, monday, 10)));
+      final byDate = {
+        for (final day in objects(raw['overrides'])) day['date']: day,
+      };
+      expect(byDate[today.addDays(14).iso]!['courses'], isEmpty);
+      final moved = byDate[today.addDays(28).iso]!;
+      expect(moved['week'], 3);
+      expect(objects(moved['courses']).single['name'], c.name);
+    },
+  );
+  test(
+    'v4.1 seasonal times are explicit on regular dates after the season changes',
+    () {
+      final s = Schedule(start: today, courses: [c]);
+      s.routine = s.routine.withPlans([
+        {'effectiveMonth': 1, 'effectiveDay': 1, 'morningStartHour': 7},
+        {'effectiveMonth': 11, 'effectiveDay': 1, 'morningStartHour': 8},
+      ]);
+      final raw = parse(WatchPacket.build((s, monday, 0)));
+      final changed = objects(
+        raw['overrides'],
+      ).singleWhere((d) => d['date'] == today.addDays(14).iso);
+      final item = objects(changed['courses']).single;
+      expect(item['customStartTime'], '07:00');
+      expect(item['customEndTime'], '07:45');
+    },
+  );
+  test(
+    'UTF-8 budget trims only overrides, retaining all base courses (#99)',
+    () {
+      final s = Schedule(
+        start: today,
+        courses: [
+          for (int i = 0; i < 35; i++)
+            Course(name: '高等数学公共选修与研究课程 $i', day: 1, weeks: [1, 3]),
+        ],
+        holidays: [
+          for (int i = 1; i < 60; i++)
+            Holiday(today.addDays(i), today.addDays(i), '调休', follow: today),
+        ],
+      );
+      final p = WatchPacket.build((s, monday, 20));
+      expect(p.bytes.length, lessThanOrEqualTo(WatchPacket.budget));
+      expect(p.omitted, greaterThan(0));
+      expect(parse(p)['courses'], hasLength(35));
+      expect(parse(p)['holidays'], hasLength(59));
+      expect(parse(p)['overrides'].first['date'], today.iso);
+    },
+  );
+  testWidgets(
+    'Mi Fitness uses the same explicit selection but never claims a watch acknowledgment',
+    (t) async {
+      setup(t, const Size(320, 590));
+      final device = _Watch();
+      final m = AppModel(
+        device: device,
+        persistent: false,
+        clock: () => monday,
+      );
+      m.schedule.courses.add(c);
+      await show(t, m, WatchPage(m.schedule, band: true));
+      expect(device.actions, isEmpty);
+      await t.tap(find.text('查找手环'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nexio Demo'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('取消').hitTestable());
+      await t.pumpAndSettle();
+      expect(device.actions, ['watchDiscover']);
+      await t.tap(find.text('Nexio Demo'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('发送'));
+      await t.pumpAndSettle();
+      expect(device.actions, ['watchDiscover', 'watchSend']);
+      expect(utf8.decode(device.payload!), contains(c.title));
+      expect(find.textContaining('已提交给小米运动健康'), findsOneWidget);
+      expect(find.textContaining('手表已确认'), findsNothing);
+      await close(t);
+      expect(device.bands, everyElement(true));
+      m.dispose();
+    },
+  );
+  testWidgets(
+    'watch transfer waits for the user to choose and confirm the watch',
+    (t) async {
+      setup(t, const Size(320, 590));
+      final device = _Watch();
+      final m = AppModel(
+        device: device,
+        persistent: false,
+        clock: () => monday,
+      );
+      m.schedule.courses.add(c);
+      await show(t, m, WatchPage(m.schedule));
+      expect(device.actions, isEmpty);
+      await t.tap(find.text('查找手表'));
+      await t.pumpAndSettle();
+      expect(device.actions, ['watchDiscover']);
+      await t.tap(find.text('Nexio Demo'));
+      await t.pumpAndSettle();
+      expect(device.payload, isNull);
+      await t.tap(find.text('发送'));
+      await t.pumpAndSettle();
+      expect(device.actions, ['watchDiscover', 'watchSend']);
+      expect(utf8.decode(device.payload!), contains(c.title));
+      await close(t);
+      expect(device.actions.last, 'watchCancel');
+      expect(device.bands, everyElement(false));
+      m.dispose();
+    },
+  );
+}

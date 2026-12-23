@@ -1,0 +1,292 @@
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'catalog.dart';
+import 'chrome.dart';
+import 'drag_preview.dart';
+import 'home_motion.dart';
+import 'kit.dart';
+import 'tablet_navigation.dart';
+import 'wallpaper.dart';
+import 'course_manager.dart';
+
+/// Layout of the two pagers and their shared navigation. The page widgets are
+/// created outside the rail animation so its ticks only change their bounds.
+class HomeScene extends StatelessWidget {
+  const HomeScene({
+    super.key,
+    required this.tab,
+    required this.week,
+    required this.away,
+    required this.style,
+    required this.preview,
+    required this.chrome,
+    required this.dragging,
+    required this.gearKey,
+    required this.onSelected,
+    required this.openSettings,
+    required this.buildToday,
+    required this.buildWeek,
+    required this.buildHeader,
+  });
+  final int tab, week;
+  final bool away, preview;
+  final Json style;
+  final ScheduleChrome chrome;
+  final ValueListenable<WeekDrag?> dragging;
+  final Key gearKey;
+  final ValueChanged<int> onSelected;
+  final VoidCallback openSettings;
+  final Widget Function({required bool wide, required double barHeight})
+  buildToday;
+  final Widget Function(double barHeight) buildWeek;
+  final Widget Function(int page, TabletLayout layout, double width)
+  buildHeader;
+
+  Widget _phoneBar(
+    BuildContext context,
+    Animation<double> position,
+    double width,
+    Color? tint,
+  ) {
+    final shift = context.model.comparing;
+    final switches = SoftGlass(
+      material: context.glass,
+      radius: 32,
+      tint: tint,
+      child: NexioBar(
+        indicatorKey: const ValueKey('nav-selection'),
+        position: shift ? null : position,
+        index: shift ? 0 : tab,
+        onSelected: onSelected,
+        itemExtent: width,
+        items: shift
+            ? [NexioBarItem(NexioSymbol.months, context.tr('排班课表'))]
+            : [
+                NexioBarItem(NexioSymbol.album, context.tr('今日')),
+                NexioBarItem(NexioSymbol.months, context.tr('课程表')),
+              ],
+      ),
+    );
+    final cog = NexioPress(
+      key: gearKey,
+      label: context.tr('设置'),
+      onTap: openSettings,
+      child: SoftGlass(
+        material: context.glass,
+        radius: 30,
+        tint: tint,
+        child: const SizedBox.square(
+          dimension: 56,
+          child: Center(child: NexioIcon(NexioSymbol.settings, size: 28)),
+        ),
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [switches, const SizedBox(width: 10), cog],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: _layout);
+
+  Widget _layout(BuildContext context, BoxConstraints constraints) {
+    final padding = MediaQuery.paddingOf(context);
+    final layout = TabletLayout.of(context, size: constraints.biggest);
+    final w = layout.size.width;
+    final split = layout.split;
+    final tablet = layout.tablet;
+    final immersive = layout.immersive;
+    final wallpaper = style.str('wallpaper').isNotEmpty;
+    final bottom = math.max(28.0, padding.bottom + 3);
+    final navWidth = (w * .21).clamp(67.0, 98.0);
+    final docked = tablet && layout.topInset > 0;
+    final sceneTop = docked ? layout.topInset + padding.top : 0.0;
+    final controlsTop = docked ? 0.0 : padding.top;
+    final barHeight = ScheduleHeader.extent(layout.compact) + controlsTop;
+    final desired = tablet ? layout.rail : 0.0;
+    final today = layout.comparing
+        ? null
+        : buildToday(wide: layout.wide, barHeight: barHeight);
+    final grid = buildWeek(barHeight);
+
+    return TweenAnimationBuilder<double>(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 290),
+      tween: Tween(begin: desired, end: desired),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, _) {
+        final rail = !tablet || layout.top
+            ? 0.0
+            : value.clamp(88.0, math.max(88.0, layout.maxRail)).toDouble();
+        final divider = layout.divider(rail);
+        final weekStart = split ? divider + (layout.hinge?.width ?? 0) : rail;
+
+        return HomeMotion(
+          tab: tab,
+          wide: layout.wide,
+          width: w,
+          onSwipe: layout.wide || split || layout.comparing ? null : onSelected,
+          builder: (position, wrapHeader) {
+            Widget pane(int page) {
+              final day = page == 0;
+              final left = day ? rail : weekStart;
+              final right = split && day ? w - divider : 0.0;
+              final header = buildHeader(page, layout, w - left - right);
+              return Positioned(
+                key: ValueKey(page),
+                left: left,
+                right: right,
+                top: sceneTop,
+                bottom: 0,
+                child: ClipRect(
+                  child: HomePane(
+                    page: page,
+                    active: tab,
+                    position: position,
+                    wide: layout.wide,
+                    split: split,
+                    child: ColoredBox(
+                      color: wallpaper
+                          ? Colors.transparent
+                          : day
+                          ? context.bg
+                          : chrome.background,
+                      child: NexioTopBarMaterial(
+                        child: Stack(
+                          key: ValueKey('home-page-$page'),
+                          fit: StackFit.expand,
+                          children: [
+                            if (day) ...[
+                              today!,
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: 0,
+                                child: ScheduleBarShade(
+                                  height: barHeight,
+                                  chrome: wallpaper
+                                      ? chrome
+                                      : ScheduleChrome(context, const {}),
+                                  wallpaper: wallpaper,
+                                ),
+                              ),
+                            ] else
+                              grid,
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: controlsTop,
+                              child: wrapHeader(header),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            return Wallpaper(
+              style: style,
+              motion: position,
+              preview: preview,
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: Stack(
+                  children: [
+                    if (!layout.comparing) pane(1 - tab),
+                    pane(tab),
+                    if (tablet)
+                      Positioned(
+                        key: const ValueKey('tablet-navigation'),
+                        left: 0,
+                        top: padding.top,
+                        width: layout.top ? layout.room : rail,
+                        bottom: layout.top ? null : padding.bottom,
+                        child: TabletNavigation(
+                          layout: layout,
+                          rail: rail,
+                          tab: tab,
+                          position: position,
+                          onSelected: onSelected,
+                          settings: openSettings,
+                          settingsKey: gearKey,
+                          catalog: () => context.push(const CatalogPage()),
+                          courses: () => context.push(const CourseManager()),
+                          away: away,
+                        ),
+                      ),
+                    if (!layout.wide && !immersive)
+                      Positioned(
+                        key: const ValueKey('phone-navigation'),
+                        bottom: bottom,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: _phoneBar(
+                            context,
+                            position,
+                            navWidth,
+                            wallpaper ? chrome.glassTint : null,
+                          ),
+                        ),
+                      ),
+                    if (immersive && !layout.comparing)
+                      Positioned(
+                        key: const ValueKey('immersive-navigation'),
+                        right: 14,
+                        bottom: bottom,
+                        child: SoftGlass(
+                          material: context.glass,
+                          child: Glyph(
+                            Icons.swap_horiz_rounded,
+                            '切换视图',
+                            () => onSelected(1 - tab),
+                          ),
+                        ),
+                      ),
+                    if (!tablet && !layout.comparing && !preview)
+                      Positioned(
+                        key: const ValueKey('return-to-now'),
+                        left: split && tab == 1 ? weekStart : 0,
+                        right: split && tab == 0 ? w - divider : 0,
+                        bottom: bottom + (immersive ? 0 : 68),
+                        child: Center(
+                          child: ValueListenableBuilder(
+                            valueListenable: dragging,
+                            builder: (context, drag, _) => ReturnToNow(
+                              visible: away && drag == null,
+                              week: tab == 1,
+                              accent: context.accent,
+                              navWidth: immersive ? null : navWidth,
+                              onTap: () => onSelected(tab),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (!layout.comparing && !preview && (tab == 1 || split))
+                      Positioned.fill(
+                        key: const ValueKey('weekly-drag-hints'),
+                        left: weekStart,
+                        top: sceneTop,
+                        child: WeekDragHint(
+                          status: dragging,
+                          week: week,
+                          bottom: bottom + (tablet || immersive ? 14 : 64),
+                          accent: context.accent,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}

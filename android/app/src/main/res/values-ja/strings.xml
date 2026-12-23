@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Nexio 時間割</string>
+    <string name="class_focus">授業中のおやすみモード</string>
+    <string name="class_focus_rule">Nexio 授業中の通知制限</string>
+    <string name="widget_day">授業リマインダー</string>
+    <string name="widget_compact">授業通知 小</string>
+    <string name="widget_pair">今日と明日</string>
+    <string name="widget_next">今日の授業</string>
+    <string name="preview_today">今日</string>
+    <string name="preview_tomorrow">明日</string>
+    <string name="preview_math">微積分</string>
+    <string name="preview_physics">物理学</string>
+    <string name="preview_english">英語</string>
+    <string name="preview_programming">プログラミング</string>
+    <string name="permission_course">時間割の読み取り</string>
+    <string name="permission_course_detail">今日と明日の授業名、時間、教室、表示中の教員名の読み取り</string>
+</resources>

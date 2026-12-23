@@ -1,0 +1,11 @@
+NexioSchedule (https://github.com/HaoZai000/NexioSchedule), revision 2b8a124f.
+Copyright HaoZai000 and contributors. Licensed under the GNU AGPL v3.
+Flutter adaptation, platform hosts, changes and tests by lose2me, 2026.
+The app includes adapted translations, artwork and animations from NexioSchedule.
+NexioUI, Miuix and SoftGlass Flutter components are distributed separately
+under Apache-2.0. See https://github.com/lose2me/nexio-flutter.
+
+Android uses Xiaomi's XMS Wearable SDK 1.4 for user-initiated band exports.
+The unmodified AAR in android/app/libs is a separate Xiaomi SDK from
+https://iot.mi.com/vela/quickapp/zh/features/network/interconnect.html
+(interconnect_dev_test_demo.zip, libs/xms-wearable-lib_1.4_release.aar).

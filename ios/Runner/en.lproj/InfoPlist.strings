@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Nexio Schedule";
+"NSCalendarsUsageDescription" = "Add classes to the Nexio calendar and update previously synced classes.";
+"NSCalendarsFullAccessUsageDescription" = "Find and update previously synced classes in the Nexio calendar to avoid duplicates.";
+"NSLocationWhenInUseUsageDescription" = "Use your approximate location once to show nearby weather when you tap Locate.";

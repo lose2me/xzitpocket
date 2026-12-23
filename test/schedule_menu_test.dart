@@ -1,0 +1,101 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/ui/home.dart';
+import 'package:xzitpocket/ui/kit.dart';
+import 'support.dart';
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await Strings.load();
+  });
+  final menu = find.byType(NexioMorphMenu);
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'the second panel opens from the trigger, on phones and tablets',
+    (t) async {
+      for (final size in [const Size(360, 780), const Size(1194, 834)]) {
+        setup(t, size);
+        final m = fixture();
+        await show(t, m, const Home());
+        final anchor = t.getTopRight(menu);
+        await tap(t, menu);
+        expect(
+          t.getTopRight(
+            find
+                .ancestor(
+                  of: find.text('切换视图'),
+                  matching: find.byType(SoftGlass),
+                )
+                .first,
+          ),
+          anchor,
+        );
+        await tap(t, find.text('切换视图'));
+        expect(find.text('时间轴视图'), findsOneWidget);
+        await tap(t, find.text('时间轴视图'));
+        expect(m.style.flag('timeline'), isTrue);
+        expect(m.style.flag('dayTimeline'), isFalse);
+        await tap(t, find.text('今日'));
+        await tap(t, menu);
+        if (size.width > 1000) {
+          expect(t.getTopRight(find.text('切换视图')).dx, lessThan(500));
+        }
+        await tap(t, find.text('切换视图'));
+        await tap(t, find.text('时间轴视图'));
+        expect(m.style.flag('dayTimeline'), isTrue);
+        expect(m.style.flag('timeline'), isTrue);
+        await close(t);
+        m.dispose();
+      }
+    },
+  );
+
+  testWidgets('back unwinds the submenu, menu and only then the tab', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final m = fixture();
+    await show(t, m, const Home());
+    await tap(t, find.text('今日'));
+    await tap(t, menu);
+    await tap(t, find.text('切换视图'));
+    Future<void> back() async {
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+    }
+
+    await back();
+    expect(find.text('时间轴视图'), findsNothing);
+    expect(find.text('课程管理'), findsOneWidget);
+    await back();
+    expect(find.text('课程管理'), findsNothing);
+    expect(find.byKey(const ValueKey('home-page-0')), findsOneWidget);
+    await back();
+    expect(find.byKey(const ValueKey('home-page-1')), findsOneWidget);
+    await close(t);
+    m.dispose();
+  });
+  testWidgets(
+    'small windows and large fonts leave immersive settings reachable',
+    (t) async {
+      setup(t, const Size(320, 258));
+      final m = fixture(language: 4);
+      m.put('mode', 1);
+      await show(t, m, const Home(), scale: 1.7);
+      await tap(t, menu);
+      final settings = find.text('Settings');
+      await t.ensureVisible(settings);
+      await t.pumpAndSettle();
+      expect(settings.hitTestable(), findsOneWidget);
+      await tap(t, settings);
+      expect(find.text('Settings'), findsAtLeastNWidgets(1));
+      expect(t.takeException(), isNull);
+      await close(t);
+      m.dispose();
+    },
+  );
+}

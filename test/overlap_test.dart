@@ -1,0 +1,167 @@
+import 'dart:ui' show DisplayFeature, DisplayFeatureType, DisplayFeatureState;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/domain/course.dart';
+import 'package:xzitpocket/domain/grid.dart';
+import 'package:xzitpocket/domain/schedule.dart';
+import 'package:xzitpocket/ui/details.dart';
+import 'package:xzitpocket/ui/quick_actions.dart';
+import 'package:xzitpocket/ui/kit.dart';
+
+import 'support.dart';
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await Strings.load();
+  });
+  final day = monday.date;
+  const fold = [
+    DisplayFeature(
+      bounds: Rect.fromLTWH(390, 0, 20, 720),
+      type: DisplayFeatureType.hinge,
+      state: DisplayFeatureState.postureFlat,
+    ),
+  ];
+  const right = Rect.fromLTWH(480, 186, 104, 92);
+
+  test(
+    'inactive alternatives remain reachable without counting as active conflicts',
+    () {
+      final m = fixture();
+      m.schedule.courses[1] = m.schedule.courses[1].copy(weeks: [2]);
+      final events = m.entries(day, preview: true);
+      final block = GridAxis(m.schedule.lessonsOn(day), events)
+          .blocks(events)
+          .singleWhere((b) => b.first.id == m.schedule.courses.first.id);
+      expect(block.activeCount, 1);
+      expect(block.items, hasLength(1));
+      expect(block.alternatives, isTrue);
+      expect(block.details.map((e) => e.inactive), [false, true]);
+    },
+  );
+
+  testWidgets(
+    'toolbar uses the source fold panel and accepts touch inside it',
+    (t) async {
+      setup(t, const Size(800, 720));
+      final m = fixture();
+      EntryAction? result;
+      await show(
+        t,
+        m,
+        Builder(
+          builder: (c) => TextButton(
+            onPressed: () async {
+              result = await quickActions(
+                c,
+                anchor: right,
+                canCopy: true,
+                preview: const ColoredBox(
+                  key: ValueKey('preview'),
+                  color: Colors.green,
+                ),
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+        features: fold,
+      );
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      final preview = t.getRect(find.byKey(const ValueKey('preview')));
+      expect(preview.center.dx, closeTo(right.center.dx, 3));
+      expect(t.getCenter(find.byTooltip('编辑')).dx, greaterThan(410));
+      expect(t.getCenter(find.byTooltip('删除')).dx, lessThan(790));
+      await t.tap(find.byTooltip('复制课程'));
+      await t.pumpAndSettle();
+      expect(result, EntryAction.copy);
+      await close(t);
+    },
+  );
+
+  Widget entry(List<Occurrence> entries, {Rect? anchor}) => Builder(
+    builder: (c) => Center(
+      child: TextButton(
+        child: const Text('enter'),
+        onPressed: () =>
+            showDetails(c, entries, longPress: false, anchor: anchor),
+      ),
+    ),
+  );
+  Future<void> press(WidgetTester t, Finder finder) async {
+    await t.tap(finder);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets(
+    'folded overlap uses the touched pane and keeps a draft through both back paths',
+    (t) async {
+      setup(t, const Size(800, 720));
+      final m = fixture();
+      final entries = m.entries(day).where((e) => e.span.start == 480).toList();
+      await show(t, m, entry(entries, anchor: right), features: fold);
+      await press(t, find.text('enter'));
+      expect(t.getCenter(find.text('2门重叠课程')).dx, greaterThan(410));
+      await press(t, find.byTooltip('更多'));
+      expect(t.getTopLeft(find.byType(TextField).first).dx, greaterThan(410));
+      await t.enterText(find.byType(TextField).first, '替换一周的备注');
+      await t.pumpAndSettle();
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      await press(t, find.byTooltip('返回'));
+      expect(find.text('2门重叠课程'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      await press(t, find.byTooltip('更多'));
+      expect(find.text('替换一周的备注'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('2门重叠课程'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('2门重叠课程'), findsNothing);
+      expect(m.schedule.courses.first.noteAt(1), '替换一周的备注');
+      expect(m.schedule.courses[1].noteAt(1), isEmpty);
+      await close(t);
+    },
+  );
+
+  for (final (width, height, scale) in [
+    (320.0, 580.0, 1.65),
+    (720.0, 340.0, 1.2),
+    (1280.0, 820.0, 1.0),
+  ]) {
+    testWidgets(
+      'many partially overlapping courses stay operable at $width x $height',
+      (t) async {
+        setup(t, Size(width, height));
+        final m = fixture(language: 4)..library.agenda.clear();
+        m.schedule.courses = List.generate(
+          8,
+          (i) => Course(
+            day: 1,
+            weeks: [1, 2, 3],
+            name: '${i + 1} Independent Study and Engineering',
+            custom: Span(460 + i * 25, 570 + i * 25),
+            room: 'Laboratory 12103',
+            teacher: 'A professor',
+          ),
+        );
+        await show(
+          t,
+          m,
+          entry(m.entries(day), anchor: const Rect.fromLTWH(52, 122, 46, 120)),
+          scale: scale,
+        );
+        await press(t, find.text('enter'));
+        expect(find.text('8 overlapping courses'), findsOneWidget);
+        await press(t, find.byTooltip(Strings.translate(4, '更多')));
+        expect(find.byType(TextField), findsNWidgets(8));
+        await press(t, find.byTooltip(Strings.translate(4, '返回')));
+        expect(find.text('8 overlapping courses'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await close(t);
+      },
+    );
+  }
+}

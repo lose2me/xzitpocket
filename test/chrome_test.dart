@@ -1,0 +1,209 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/ui/appearance.dart';
+import 'package:xzitpocket/ui/chrome.dart';
+import 'package:xzitpocket/ui/home.dart';
+import 'package:xzitpocket/ui/kit.dart';
+
+import 'support.dart';
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await Strings.load();
+  });
+  SystemUiOverlayStyle bars(WidgetTester t) => t
+      .widgetList<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+      )
+      .last
+      .value;
+
+  for (final dark in [false, true]) {
+    final ink = dark ? const Color(0xff161616) : Colors.white;
+    final expected = dark ? Brightness.dark : Brightness.light;
+    testWidgets(
+      'custom ink and tinted buttons match the preview on tablets (dark = $dark)',
+      (t) async {
+        setup(t, const Size(1080, 800));
+        final model = fixture(dark: dark);
+        model.library.appearance = {'ink': ink.toARGB32(), 'timeline': true};
+        await show(t, model, const Home());
+        void header() {
+          final title = t.widget<Text>(find.text('第1周').first);
+          expect(title.style?.color, ink);
+          for (final symbol in [NexioSymbol.convertFile, NexioSymbol.more]) {
+            final icon = t
+                .widgetList<NexioIcon>(find.byType(NexioIcon))
+                .firstWhere((e) => e.symbol == symbol);
+            expect(icon.color, ink);
+          }
+          final week = find.byKey(const ValueKey('home-page-1'));
+          final today = find.byKey(const ValueKey('home-page-0'));
+          final buttons = t
+              .widgetList<ScheduleGlyph>(
+                find.descendant(of: week, matching: find.byType(ScheduleGlyph)),
+              )
+              .toList();
+          expect(buttons.length, greaterThanOrEqualTo(2));
+          for (final button in buttons) {
+            final fade = t.widget<FadeTransition>(
+              find.descendant(
+                of: find.byWidget(button),
+                matching: find.byType(FadeTransition),
+              ),
+            );
+            expect(fade.opacity.value, 1);
+            expect(button.chrome.ink, ink);
+            expect(
+              button.chrome.glassTint!.computeLuminance(),
+              dark ? greaterThan(.75) : lessThan(.25),
+            );
+          }
+          // In a split layout Today has its own app-colored background.
+          for (final button in t.widgetList<ScheduleGlyph>(
+            find.descendant(of: today, matching: find.byType(ScheduleGlyph)),
+          )) {
+            expect(button.chrome.custom, isFalse);
+            expect(button.chrome.systemDark, dark);
+            expect(button.chrome.glassTint, isNull);
+          }
+        }
+
+        header();
+        expect(bars(t).statusBarIconBrightness, expected);
+        await close(t);
+        await show(t, model, const AppearancePage(week: 1));
+        header();
+        expect(bars(t).statusBarIconBrightness, Brightness.light);
+        await close(t);
+        model.dispose();
+      },
+    );
+    testWidgets('switching to Today restores app brightness (dark = $dark)', (
+      t,
+    ) async {
+      setup(t, const Size(390, 844));
+      final model = fixture(dark: dark);
+      model.library.appearance = {'ink': ink.toARGB32()};
+      await show(t, model, const Home());
+      expect(bars(t).statusBarIconBrightness, expected);
+      await t.tap(find.text('今日'));
+      await t.pumpAndSettle();
+      expect(
+        bars(t).statusBarIconBrightness,
+        dark ? Brightness.light : Brightness.dark,
+      );
+      await t.tap(find.text('课程表'));
+      await t.pumpAndSettle();
+      expect(bars(t).statusBarIconBrightness, expected);
+      await close(t);
+      model.dispose();
+    });
+  }
+  testWidgets(
+    'a vertical gesture moves the grid with the threshold-crossing event',
+    (t) async {
+      setup(t, const Size(390, 710));
+      final model = fixture()..style['rowHeight'] = 90.0;
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      await t.pumpAndSettle();
+      final grid = find
+          .descendant(
+            of: find.byKey(const ValueKey('home-page-1')),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first;
+      final controller = t.widget<SingleChildScrollView>(grid).controller!;
+      final finger = await t.startGesture(const Offset(302, 430));
+      await finger.moveBy(const Offset(0, -2));
+      await t.pump();
+      expect(controller.offset, 0);
+      await finger.moveBy(const Offset(0, -23));
+      await t.pump(const Duration(milliseconds: 16));
+      expect(controller.offset, greaterThan(0));
+      await finger.up();
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pending-slot')), findsNothing);
+      await close(t);
+    },
+  );
+
+  for (final wall in [false, true]) {
+    testWidgets(
+      'weekday names stay pinned while the grid scrolls under the shared glass (wallpaper=$wall)',
+      (t) async {
+        setup(t, const Size(390, 720));
+        final m = fixture();
+        addTearDown(m.dispose);
+        m.library.appearance = {
+          'rowHeight': 91.0,
+          if (wall) 'wallpaper': 'wallpaper-9.img',
+        };
+        await show(t, m, const Home());
+        await t.pumpAndSettle();
+        final week = find.byKey(const ValueKey('home-page-1'));
+        final shade = find.descendant(
+          of: week,
+          matching: find.byType(ScheduleBarShade),
+        );
+        final fade = find.descendant(
+          of: shade,
+          matching: find.byType(FadeTransition),
+        );
+        final motion = t.widget<FadeTransition>(fade).opacity;
+        expect(motion.value, 0);
+        final glass = find.descendant(
+          of: week,
+          matching: find.byType(ScheduleGlyph),
+        );
+        for (final icon in t.widgetList<ScheduleGlyph>(glass)) {
+          expect(
+            t
+                .widget<FadeTransition>(
+                  find.descendant(
+                    of: find.byWidget(icon),
+                    matching: find.byType(FadeTransition),
+                  ),
+                )
+                .opacity,
+            same(motion),
+          );
+        }
+        final viewport = find
+            .descendant(of: week, matching: find.byType(SingleChildScrollView))
+            .first;
+        final scroll = t.widget<SingleChildScrollView>(viewport).controller!;
+        final day = find.text('周二');
+        final before = t.getCenter(day);
+        final title = t.getTopLeft(find.text('第1周'));
+        expect(t.getTopLeft(viewport).dy, lessThan(title.dy));
+        scroll.jumpTo(10);
+        await t.pumpAndSettle();
+        expect(motion.value, 0);
+        scroll.jumpTo(140);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 100));
+        expect(motion.value, inExclusiveRange(0, 1));
+        await t.pumpAndSettle();
+        expect(motion.value, 1);
+        expect(t.getCenter(day), before);
+        expect(t.getTopLeft(find.text('第1周')), title);
+        await t.dragFrom(before, const Offset(0, 80));
+        await t.pumpAndSettle();
+        expect(scroll.offset, closeTo(140, .2));
+        await t.tap(day);
+        await t.pumpAndSettle();
+        expect(find.text('12月22日 周二'), findsOneWidget);
+        await t.tap(find.text('课程表'));
+        await t.pumpAndSettle();
+        expect(motion.value, 1);
+        scroll.jumpTo(0);
+        await t.pumpAndSettle();
+        expect(motion.value, 0);
+        await close(t);
+      },
+    );
+  }
+}

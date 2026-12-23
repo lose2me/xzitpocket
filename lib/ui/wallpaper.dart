@@ -1,0 +1,269 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
+import 'chrome.dart';
+import 'kit.dart';
+
+/// Only decode a thumbnail when choosing the default foreground. Both the
+/// brightness sample and the photo itself stay in the app's private directory.
+Future<({double aspect, double luma})> inspectWallpaper(Uint8List data) async {
+  if (data.isEmpty || data.length > 24 * 1024 * 1024) {
+    throw const FormatException();
+  }
+  final bytes = await ui.ImmutableBuffer.fromUint8List(data);
+  ui.ImageDescriptor? descriptor;
+  ui.Codec? codec;
+  ui.Image? image;
+  try {
+    descriptor = await ui.ImageDescriptor.encoded(bytes);
+    final w = descriptor.width, h = descriptor.height;
+    final ratio = w / h;
+    if (w <= 0 || h <= 0 || ratio > 100 || ratio < .01 || w * h > 120000000) {
+      throw const FormatException();
+    }
+    codec = await descriptor.instantiateCodec(
+      targetWidth: w >= h ? math.min(96, w) : null,
+      targetHeight: h > w ? math.min(96, h) : null,
+    );
+    image = (await codec.getNextFrame()).image;
+    final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (pixels == null || pixels.lengthInBytes < 4) {
+      throw const FormatException();
+    }
+    double sum = 0;
+    for (int i = 0; i < pixels.lengthInBytes; i += 4) {
+      sum +=
+          .2126 * pixels.getUint8(i) +
+          .7152 * pixels.getUint8(i + 1) +
+          .0722 * pixels.getUint8(i + 2) +
+          255 -
+          pixels.getUint8(i + 3);
+    }
+    return (aspect: ratio, luma: sum * 4 / (pixels.lengthInBytes * 255));
+  } finally {
+    image?.dispose();
+    codec?.dispose();
+    descriptor?.dispose();
+    bytes.dispose();
+  }
+}
+
+/// Owns files created by one editing session until Apply transfers them
+/// to the snapshot. Cancelling also cleans up a pending photo picker.
+class WallpaperDraft {
+  final _created = <String, File>{};
+  bool _closed = false;
+
+  Future<Json?> pick(AppModel model, {bool fromFiles = false}) async {
+    final bytes = await model.device.pickImage(fromFiles: fromFiles);
+    if (bytes == null || _closed) return null;
+    final info = await inspectWallpaper(bytes);
+    final name = 'wallpaper-${newId()}.img';
+    await save(model.files!, name, bytes);
+    return {
+      'wallpaper': name,
+      'wallLuma': info.luma,
+      'wallAspect': info.aspect,
+      'wallScale': 1.0,
+      'wallX': 0.0,
+      'wallY': 0.0,
+    };
+  }
+
+  Future<void> save(Directory dir, String name, Uint8List bytes) async {
+    final file = File('${dir.path}/$name');
+    try {
+      await file.writeAsBytes(bytes, flush: true);
+    } catch (_) {
+      file.delete().ignore();
+      rethrow;
+    }
+    if (_closed) {
+      await file.delete();
+    } else {
+      _created[name] = file;
+    }
+  }
+
+  void retain(Json style) {
+    _created.remove(style.str('wallpaper'));
+    _created.remove(style.str('image'));
+  }
+
+  void dispose() {
+    _closed = true;
+    for (final file in _created.values) {
+      file.delete().ignore();
+    }
+    _created.clear();
+  }
+}
+
+/// A normalized crop survives rotation, split-screen and preview scaling.
+class WallpaperCrop {
+  WallpaperCrop.from(Json style)
+    : scale = style.real('wallScale', 1).clamp(1.0, 5.0),
+      x = style.real('wallX').clamp(-1.0, 1.0),
+      y = style.real('wallY').clamp(-1.0, 1.0),
+      aspect = style.real('wallAspect');
+
+  final double scale, x, y, aspect;
+
+  Size extent(Size area, double zoom) {
+    final ratio = aspect > 0 ? aspect : area.aspectRatio;
+    return Size(
+      math.max(area.width, area.height * ratio) * zoom,
+      math.max(area.height, area.width / ratio) * zoom,
+    );
+  }
+
+  Rect frame(Size area) {
+    final image = extent(area, scale);
+    return Offset(
+          (area.width - image.width) * (1 + x) / 2,
+          (area.height - image.height) * (1 + y) / 2,
+        ) &
+        image;
+  }
+
+  Json transform(Size area, Offset origin, Offset focal, double pinch) {
+    final next = (scale * pinch).clamp(1.0, 5.0);
+    final before = frame(area);
+    final size = extent(area, next);
+    final point = focal - (origin - before.topLeft) * (next / scale);
+    double align(double delta, double extra) =>
+        extra <= .01 ? 0 : (-2 * delta / extra - 1).clamp(-1.0, 1.0);
+    return {
+      'wallScale': next,
+      'wallX': align(point.dx, size.width - area.width),
+      'wallY': align(point.dy, size.height - area.height),
+    };
+  }
+}
+
+class Wallpaper extends StatelessWidget {
+  const Wallpaper({
+    super.key,
+    required this.style,
+    required this.motion,
+    required this.preview,
+    required this.child,
+  });
+  final Json style;
+  final Listenable motion;
+  final bool preview;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final dir = context.model.files;
+    final name = style.str('wallpaper');
+    if (dir == null ||
+        !RegExp(r'^wallpaper-[a-f0-9-]{1,80}\.img$').hasMatch(name)) {
+      return child;
+    }
+    final blur = style.real('wallBlur').clamp(0.0, 48.0);
+    final tint = ScheduleChrome(context, style).background;
+    final crop = WallpaperCrop.from(style);
+    final tone = style.real('brightness', 1).clamp(0.0, 1.5) - 1;
+    final frost =
+        style.real('blur', 12) / MediaQuery.devicePixelRatioOf(context);
+    final progressive =
+        style.flag('progressiveBlur') && context.glass != GlassMaterial.solid;
+    final top = MediaQuery.paddingOf(context).top + 142;
+    final share =
+        !preview &&
+        style.flag('cardGlass', true) &&
+        context.glass != GlassMaterial.solid;
+    return Image(
+      excludeFromSemantics: true,
+      image: ResizeImage(
+        FileImage(File('${dir.path}/$name')),
+        width: 1920,
+        height: 1920,
+        policy: ResizeImagePolicy.fit,
+      ),
+      fit: BoxFit.cover,
+      color: tone == 0
+          ? null
+          : (tone < 0 ? Colors.black : Colors.white).withValues(
+              alpha: tone.abs(),
+            ),
+      colorBlendMode: BlendMode.srcOver,
+      errorBuilder: (_, _, _) => child,
+      // Keep the page mounted through decoding. Animation frames and the
+      // interactive crop preview need a live backdrop, never a stale photo.
+      frameBuilder: (context, picture, frame, _) => GlassBackdrop(
+        enabled: share && frame == 0,
+        motion: motion,
+        blur: frost,
+        revision: (
+          name,
+          crop.scale,
+          crop.x,
+          crop.y,
+          crop.aspect,
+          tone,
+          blur,
+          tint,
+          progressive,
+          top,
+          MediaQuery.invertColorsOf(context),
+        ),
+        background: ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ImageFiltered(
+                enabled: blur > 0,
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: blur,
+                  sigmaY: blur,
+                  tileMode: TileMode.clamp,
+                ),
+                child: LayoutBuilder(
+                  builder: (context, box) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned.fromRect(
+                        rect: crop.frame(box.biggest),
+                        child: picture,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: top,
+                child: progressive
+                    ? AppProgressiveBlur(
+                        color: tint,
+                        sigma: 5.4,
+                        tintOpacity: .2,
+                      )
+                    : DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              tint.withValues(alpha: .20),
+                              tint.withValues(alpha: .10),
+                              tint.withValues(alpha: 0),
+                            ],
+                            stops: const [0, .65, 1],
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}

@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Nexio Schedule</string>
+    <string name="class_focus">In-Class DND</string>
+    <string name="class_focus_rule">Nexio Class Focus</string>
+    <string name="widget_day">Course Reminders</string>
+    <string name="widget_compact">Compact classes</string>
+    <string name="widget_pair">Today and tomorrow</string>
+    <string name="widget_next">Today’s classes</string>
+    <string name="preview_today">Today</string>
+    <string name="preview_tomorrow">Tomorrow</string>
+    <string name="preview_math">Calculus</string>
+    <string name="preview_physics">Physics</string>
+    <string name="preview_english">English</string>
+    <string name="preview_programming">Programming</string>
+    <string name="permission_course">Read the course schedule</string>
+    <string name="permission_course_detail">read course names, times, rooms and visible teacher names for today and tomorrow</string>
+</resources>

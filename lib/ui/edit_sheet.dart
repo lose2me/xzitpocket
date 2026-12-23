@@ -1,0 +1,148 @@
+import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'kit.dart';
+
+/// Shared full-width sheet, including the drag handle and fixed document controls.
+class EditSheet extends StatelessWidget {
+  const EditSheet(
+    this.title, {
+    required this.onSave,
+    required this.child,
+    this.iconSize = 25,
+    super.key,
+  });
+
+  final String title;
+  final VoidCallback? onSave;
+  final Widget child;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = context.dark
+        ? const Color(0xff151515)
+        : const Color(0xfff9f9f9);
+    return SoftGlass(
+      radius: 36,
+      roundBottom: false,
+      blur: 20,
+      shadow: false,
+      material: context.glass,
+      tint: surface.withValues(alpha: context.dark ? .81 : .72),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 8),
+          Container(
+            height: 4,
+            width: 46,
+            decoration: BoxDecoration(
+              color: context.ink.withValues(alpha: .22),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: SizedBox(
+              height: 52,
+              child: Row(
+                children: [
+                  PageAction(
+                    NexioSymbol.close,
+                    '取消',
+                    () => Navigator.pop(context),
+                    size: iconSize,
+                  ),
+                  Expanded(
+                    child: Text(
+                      context.tr(title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: heading,
+                    ),
+                  ),
+                  PageAction(NexioSymbol.ok, '保存', onSave, size: iconSize),
+                ],
+              ),
+            ),
+          ),
+          Flexible(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+class EditForm extends StatelessWidget {
+  const EditForm({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    dragStartBehavior: DragStartBehavior.down,
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    physics: bounce,
+    padding: EdgeInsets.fromLTRB(
+      16,
+      6,
+      16,
+      MediaQuery.paddingOf(context).bottom + 6,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+}
+
+class DeleteAction extends StatelessWidget {
+  const DeleteAction(this.title, this.message, this.onConfirm, {super.key});
+  final String title, message;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: NexioPress(
+        onTap: () async {
+          if (await confirm(
+                context,
+                title,
+                message,
+                ok: '删除',
+                destructive: true,
+              ) &&
+              context.mounted) {
+            onConfirm();
+          }
+        },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 50),
+          decoration: ShapeDecoration(
+            color: context.chip,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              NexioIcon(NexioSymbol.delete, color: danger, size: 18),
+              const SizedBox(width: 4),
+              Text(
+                context.tr('删除'),
+                style: heading.copyWith(
+                  color: danger,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

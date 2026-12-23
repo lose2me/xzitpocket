@@ -1,0 +1,173 @@
+import { describe, expect, it } from '@ohos/hypium';
+import { abilityDelegatorRegistry } from '@kit.TestKit';
+import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
+import { cardData } from '../../../main/ets/entryability/ShareCard';
+import { CalendarEvent, DisplayData, Lesson } from '../../../main/ets/schedule/Plan';
+import { projectCard, Tile } from '../../../main/ets/schedule/CardModel';
+import { alarmIdentity, canDeliver, futureAlarms } from '../../../main/ets/schedule/AlarmQueue';
+
+function at(day: number, hour: number, minute: number = 0): number {
+  return new Date(2026, 11, day, hour, minute).getTime();
+}
+
+function lesson(title: string, day: number, hour: number, agenda: boolean = false): Lesson {
+  return {
+    compactTitle: title, compactRoom: ' A102 ', teacher: 'Lin', date: '',
+    color: 0xFF3482FF, start: '09:00', finish: '09:50',
+    begin: at(day, hour), end: at(day, hour, 50), agenda: agenda, course: !agenda
+  };
+}
+
+function alarm(title: string, time: number): CalendarEvent {
+  return { kind: 'next', time: time, title: title, body: 'A102', target: 'today' };
+}
+
+export default function testsuite(): void {
+  describe('ScheduleCards', () => {
+    it('shareUsesAnImageUriAndCaptionWithoutOpeningATarget', 0, async () => {
+      const cache = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().cacheDir;
+      const records = (await cardData(cache, 'Code 123456', new Uint8Array([1, 2, 3]))).getRecords();
+      expect(records.length).assertEqual(1);
+      const one = records[0];
+      const path = new fileUri.FileUri(one.uri as string).path;
+      try {
+        expect(one.utd).assertEqual('general.png');
+        expect(one.description).assertEqual('Code 123456');
+        expect(path.startsWith(cache + '/schedule-card-')).assertTrue();
+        expect((await fs.stat(path)).size).assertEqual(3);
+      } finally {
+        await fs.unlink(path);
+      }
+    });
+
+    it('summaryMovesOnlyRegularAndUpcomingCards', 0, () => {
+      const data: DisplayData = {
+        events: [lesson('Today', 31, 8), lesson('Tomorrow', 32, 9)],
+        widget: { hideFinished: false, tomorrowAt: [at(30, 21), at(31, 21)] }
+      };
+      const now = new Date(at(31, 21));
+      const small = projectCard(data, 'CompactWidget', now).content;
+      const pair = projectCard(data, 'TodayTomorrowWidget', now).content;
+      expect(small.advance).assertFalse();
+      expect(small.first[0].name).assertEqual('Today');
+      expect(pair.today).assertEqual('今日 12/31');
+      expect(pair.tomorrow).assertEqual('明日 1/1');
+      expect(pair.first[0].name).assertEqual('Today');
+      expect(pair.second[0].name).assertEqual('Tomorrow');
+      expect(projectCard(data, 'ScheduleWidget', now).content.advance).assertTrue();
+      expect(projectCard(data, 'TodayWidget', now).content.first[0].name).assertEqual('Tomorrow');
+      expect(projectCard(data, 'ScheduleWidget', new Date(at(32, 0))).content.advance).assertFalse();
+    });
+
+    it('midnightKeepsOnlyTheActiveOvernightItem', 0, () => {
+      const night = lesson('Night', 31, 23, true);
+      night.end = at(32, 0, 15);
+      const data: DisplayData = { events: [night, lesson('Old', 31, 13)], widget: { hideFinished: false } };
+      const active = projectCard(data, 'ScheduleWidget', new Date(at(32, 0, 3)));
+      expect(active.content.first.length).assertEqual(1);
+      expect(active.content.first[0].name).assertEqual('Night');
+      expect(active.refreshMinutes).assertEqual(12);
+      expect(projectCard(data, 'ScheduleWidget', new Date(night.end)).content.first.length).assertEqual(0);
+    });
+
+    it('upcomingSortsAndHonoursBothPrivacyOptions', 0, () => {
+      const data: DisplayData = {
+        events: [lesson('Later', 22, 14), lesson('Test', 22, 8, true),
+          lesson('Course', 22, 9), lesson('Finished', 22, 7)],
+        widget: { teacher: false, agenda: false, hideFinished: false }
+      };
+      const card = projectCard(data, 'TodayWidget', new Date(at(22, 8))).content;
+      expect(card.first.length).assertEqual(1);
+      expect(card.first[0].name).assertEqual('Course');
+      expect(card.first[0].detail).assertEqual('09:00–09:50 A102');
+      expect(card.first[0].accent).assertEqual('#ff3482ff');
+      expect(data.events[0].compactTitle).assertEqual('Later');
+    });
+
+    it('activeCourseAndHiddenRowsFollowStartAndEnd', 0, () => {
+      const data: DisplayData = {
+        events: [lesson('Class', 22, 9), lesson('Exam', 22, 10, true), lesson('Lab', 22, 14)],
+        widget: { hideFinished: false, labels: { inClass: 'Live' } }
+      };
+      const before = projectCard(data, 'ScheduleWidget', new Date(at(22, 8, 45)));
+      expect(before.refreshMinutes).assertEqual(15);
+      expect(before.content.first[0].detail.startsWith('Live')).assertFalse();
+      const active = projectCard(data, 'TodayWidget', new Date(at(22, 9)));
+      expect(active.content.first[0].detail.startsWith('Live ')).assertTrue();
+      expect(active.content.first.length).assertEqual(1);
+      expect(active.content.firstTotal).assertEqual(3);
+      expect(active.refreshMinutes).assertEqual(50);
+      const ended = projectCard(data, 'TodayWidget', new Date(at(22, 9, 50)));
+      expect(ended.content.first[0].name).assertEqual('Exam');
+      expect(ended.content.firstTotal).assertEqual(2);
+      const duringExam = projectCard(data, 'ScheduleWidget', new Date(at(22, 10, 3)));
+      expect(duringExam.content.first.some((item: Tile) => item.detail.startsWith('Live'))).assertFalse();
+    });
+
+    it('refreshFollowsSummaryAndSystemMinimum', 0, () => {
+      const data: DisplayData = { events: [], widget: { tomorrowAt: [at(22, 21)] } };
+      expect(projectCard(data, 'ScheduleWidget', new Date(at(22, 20, 46))).refreshMinutes).assertEqual(14);
+      expect(projectCard(data, 'ScheduleWidget', new Date(at(22, 20, 59))).refreshMinutes).assertEqual(5);
+      expect(projectCard(data, 'CompactWidget', new Date(at(22, 20, 59))).refreshMinutes).assertEqual(181);
+      expect(projectCard(data, 'TodayTomorrowWidget', new Date(at(22, 23, 53))).refreshMinutes).assertEqual(7);
+    });
+
+    it('perFaceAppearanceStaysOnItsOwnCard', 0, () => {
+      const data: DisplayData = {
+        events: [], widget: { scale: 1, faces: { 'compact': { scale: 1.2, opacity: 0, theme: 2, image: 'photo' } } }
+      };
+      const small = projectCard(data, 'CompactWidget', new Date(at(22, 8))).content;
+      expect(small.image).assertEqual('photo');
+      expect(small.alpha).assertEqual(0);
+      expect(small.theme).assertEqual(2);
+      expect(small.scale).assertEqual(1.2);
+      const other = projectCard(data, 'TodayTomorrowWidget', new Date(at(22, 8))).content;
+      expect(other.image).assertEqual('');
+      expect(other.scale).assertEqual(1);
+    });
+
+    it('preferencesStayBoundedAndEmptyLabelsAreLocal', 0, () => {
+      const data: DisplayData = {
+        events: [], widget: { opacity: -0.5, scale: 4, labels: { today: 'Today', empty: 'Free' } }
+      };
+      const card = projectCard(data, 'ScheduleWidget', new Date(at(22, 8))).content;
+      expect(card.today).assertEqual('Today 12/22');
+      expect(card.empty).assertEqual('Free');
+      expect(card.first.length).assertEqual(0);
+      expect(card.alpha).assertEqual(0);
+      expect(card.scale).assertEqual(1.5);
+    });
+  });
+
+  describe('ReminderQueue', () => {
+    it('expiredAndDuplicatedAlarmsDoNotConsumeSlots', 0, () => {
+      const due = alarm('Due', 70);
+      const invalid = alarm('Ended', 120);
+      invalid.end = 109;
+      const list = [alarm('Last', 150), due, alarm('Due', 70), invalid, alarm('Past', 50), alarm('Same time', 70)];
+      const result = futureAlarms(list, 50);
+      expect(result.length).assertEqual(3);
+      expect(result[0].time).assertEqual(70);
+      expect(result[2].title).assertEqual('Last');
+      expect(list.length).assertEqual(6);
+    });
+
+    it('timerChecksTheInclusiveGracePeriodAndExclusiveEnd', 0, () => {
+      const item = alarm('A', 10000);
+      expect(canDeliver(item, 9999)).assertFalse();
+      expect(canDeliver(item, 10000)).assertTrue();
+      expect(canDeliver(item, 130000)).assertTrue();
+      expect(canDeliver(item, 130001)).assertFalse();
+      item.end = 30000;
+      expect(canDeliver(item, 29999)).assertTrue();
+      expect(canDeliver(item, 30000)).assertFalse();
+    });
+
+    it('titlesAndRoomsCannotCollideAtPunctuation', 0, () => {
+      const first = alarm('A:B', 1000);
+      const second = alarm('A', 1000);
+      second.body = 'B:A102';
+      expect(alarmIdentity(first) === alarmIdentity(second)).assertFalse();
+    });
+  });
+}

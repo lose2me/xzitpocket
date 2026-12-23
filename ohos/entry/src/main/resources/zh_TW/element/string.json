@@ -1,0 +1,56 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "課程表、考試與行程"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "查看及管理課程"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Nexio 課程表"
+    },
+    {
+      "name": "card_schedule",
+      "value": "課程提醒"
+    },
+    {
+      "name": "card_schedule_desc",
+      "value": "查看今天的課程、行程及考試。"
+    },
+    {
+      "name": "card_small",
+      "value": "小尺寸"
+    },
+    {
+      "name": "card_small_desc",
+      "value": "精簡顯示今天的課程和行程。"
+    },
+    {
+      "name": "card_today",
+      "value": "今日課程"
+    },
+    {
+      "name": "card_today_desc",
+      "value": "查看今天即將開始的課程。"
+    },
+    {
+      "name": "card_pair",
+      "value": "今明課程"
+    },
+    {
+      "name": "card_pair_desc",
+      "value": "比較今天與明天的課程。"
+    },
+    {
+      "name": "calendar_reason",
+      "value": "將課程寫入 Nexio 行事曆並更新上次同步的課程。"
+    },
+    {
+      "name": "weather_location",
+      "value": "點選定位時取得一次大概位置，用於查詢附近的天氣。"
+    }
+  ]
+}

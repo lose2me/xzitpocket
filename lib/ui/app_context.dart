@@ -1,0 +1,114 @@
+// Flutter OH 3.44 and our component libraries use the SDK widget types.
+// Keep these imports together until both SDKs expose the same split packages.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:miuix_flutter/miuix_flutter.dart';
+import 'package:nexio_ui/nexio_ui.dart' show NexioContentColors;
+import 'package:soft_glass/soft_glass.dart';
+import '../data/model.dart';
+import '../domain/values.dart';
+import 'locale.dart';
+
+// Flutter OH exposes this internal enum from Material. Upstream omits it.
+// ignore: deprecated_member_use, undefined_hidden_name
+export 'package:flutter/material.dart' hide TranslateAnimationSource;
+export 'package:miuix_flutter/miuix_flutter.dart';
+export 'package:nexio_ui/nexio_ui.dart';
+export 'package:soft_glass/soft_glass.dart';
+export '../data/model.dart';
+export '../domain/values.dart';
+export 'locale.dart';
+
+Rect? entryAnchor(BuildContext? context) {
+  final box = context?.findRenderObject();
+  if (box is! RenderBox || !box.attached || !box.hasSize || box.size.isEmpty) {
+    return null;
+  }
+  final rect = box.localToGlobal(Offset.zero) & box.size;
+  return rect.isFinite ? rect : null;
+}
+
+class ModelScope extends InheritedNotifier<AppModel> {
+  const ModelScope({super.key, required AppModel model, required super.child})
+    : super(notifier: model);
+}
+
+extension AppContext on BuildContext {
+  AppModel get model =>
+      dependOnInheritedWidgetOfExactType<ModelScope>()!.notifier!;
+  AppModel get read => getInheritedWidgetOfExactType<ModelScope>()!.notifier!;
+  bool get dark => Theme.of(this).brightness == Brightness.dark;
+  Color get ink => Theme.of(this).colorScheme.onSurface;
+  Color get accent => Theme.of(this).colorScheme.primary;
+  Color get secondary => Theme.of(this).hintColor;
+  Color get summaryColor => NexioContentColors.of(this).summary;
+  Color get actionColor => NexioContentColors.of(this).actions;
+  Color get card => Theme.of(this).cardColor;
+  Color get bg => Theme.of(this).scaffoldBackgroundColor;
+  Color get chip => ink.withValues(alpha: dark ? .12 : .055);
+  GlassMaterial get glass =>
+      GlassMaterial.values[model.prefs.integer('material').clamp(0, 2)];
+  void toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(this)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(tr(message)),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  Future<T?> push<T>(Widget page) =>
+      Navigator.of(this).push<T>(MaterialPageRoute(builder: (_) => page));
+}
+
+const gap = SizedBox(height: 12);
+
+Widget glassMenuSurface(BuildContext context, double radius, Widget child) =>
+    SoftGlass(
+      radius: radius,
+      material: context.glass,
+      tint: context.glass == GlassMaterial.soft
+          ? (context.dark ? const Color(0x73353535) : const Color(0x8CFFFFFF))
+          : context.card.withValues(alpha: context.dark ? .84 : .76),
+      blur: context.glass == GlassMaterial.soft ? 6 : 12,
+      child: child,
+    );
+
+const smallGap = SizedBox(height: 8);
+const heading = TextStyle(
+  fontSize: 17,
+  fontWeight: FontWeight.w600,
+  height: 1.3,
+);
+
+/// Reduced motion skips the layout animation entirely. A zero-duration
+/// AnimatedSize can invalidate its own layout when the child changes size.
+Widget resizeContent(
+  BuildContext context, {
+  required Widget child,
+  AlignmentGeometry alignment = Alignment.center,
+  Curve curve = Curves.easeOutCubic,
+}) => MediaQuery.disableAnimationsOf(context)
+    ? child
+    : AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        alignment: alignment,
+        curve: curve,
+        child: child,
+      );
+
+const pageTitle = TextStyle(
+  fontSize: 30,
+  height: 1.2,
+  fontWeight: FontWeight.normal,
+);
+const barTitle = TextStyle(
+  fontSize: 19,
+  height: 1.2,
+  fontWeight: FontWeight.w500,
+);
+const bounce = MiuixBounce(parent: AlwaysScrollableScrollPhysics());

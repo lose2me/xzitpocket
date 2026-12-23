@@ -1,0 +1,257 @@
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/domain/schedule_json.dart';
+import 'package:xzitpocket/ui/appearance.dart';
+import 'package:xzitpocket/ui/appearance_controls.dart';
+import 'package:xzitpocket/ui/chrome.dart';
+import 'package:xzitpocket/ui/home.dart';
+import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/wallpaper.dart';
+import 'support.dart';
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await Strings.load();
+  });
+
+  test(
+    'crop covers every rotated viewport and keeps the pinch anchor stable',
+    () {
+      for (final ratio in [.15, .5, 1.0, 4.0, 18.0]) {
+        var style = <String, dynamic>{'wallAspect': ratio};
+        for (final size in [
+          const Size(360, 780),
+          const Size(1270, 740),
+          const Size(320, 590),
+        ]) {
+          final center = size.center(Offset.zero);
+          final crop = WallpaperCrop.from(style);
+          final image = crop.frame(size);
+          final scaled = crop.transform(size, center, center, 1.6);
+          final zoom = WallpaperCrop.from({...style, ...scaled}).frame(size);
+          expect(
+            (center - zoom.topLeft).distance,
+            closeTo((center - image.topLeft).distance * 1.6, .001),
+          );
+          for (final amount in [0.0, 1.5, 10.0, -2.0]) {
+            final update = crop.transform(
+              size,
+              center,
+              const Offset(4100, -2800),
+              amount,
+            );
+            style = {...style, ...update};
+            final rect = WallpaperCrop.from(style).frame(size);
+            expect(rect.left, lessThanOrEqualTo(.001));
+            expect(rect.top, lessThanOrEqualTo(.001));
+            expect(rect.right, greaterThanOrEqualTo(size.width - .001));
+            expect(rect.bottom, greaterThanOrEqualTo(size.height - .001));
+          }
+        }
+      }
+    },
+  );
+
+  test(
+    'photo sample detects extreme light and dark images and rejects oversized data',
+    () async {
+      for (final color in [Colors.black, Colors.white]) {
+        final recorder = ui.PictureRecorder();
+        ui.Canvas(recorder).drawColor(color, BlendMode.src);
+        final picture = recorder.endRecording();
+        final image = await picture.toImage(234, 117);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        picture.dispose();
+        final sample = await inspectWallpaper(png!.buffer.asUint8List());
+        expect(sample.aspect, 2);
+        expect(sample.luma, closeTo(color == Colors.black ? 0 : 1, .01));
+      }
+      await expectLater(inspectWallpaper(Uint8List(0)), throwsFormatException);
+      await expectLater(
+        inspectWallpaper(Uint8List(24 * 1024 * 1024 + 1)),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'wallpaper metadata stays local even with a syntactically valid name',
+    () {
+      final style = <String, dynamic>{
+        'wallpaper': 'wallpaper-b1d3.img',
+        'wallScale': 18,
+        'wallAspect': 4,
+        'wallLuma': 4,
+        'wallX': -80,
+        'wallY': 90,
+        'cardGlass': true,
+        'edgeThickness': 1.5,
+        'gridLines': true,
+      };
+      final local = ScheduleJson.appearance(style, local: true);
+      expect(local['wallScale'], 5.0);
+      expect(local['wallLuma'], 1.0);
+      expect(local['wallX'], -1.0);
+      expect(local['wallY'], 1.0);
+      expect(ScheduleJson.appearance(local), {
+        'cardGlass': true,
+        'edgeThickness': 1.5,
+        'gridLines': true,
+      });
+    },
+  );
+
+  Finder press(String text) =>
+      find.byWidgetPredicate((w) => w is NexioPress && w.label == text);
+  Future<void> tap(WidgetTester t, Finder target) async {
+    await t.tap(target.first);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets(
+    'preview shares the real home panes, cancelling and applying are separate',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(
+        t,
+        m,
+        Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () => AppearancePage.open(c, 1),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      for (final save in [false, true]) {
+        await tap(t, find.text('open'));
+        expect(find.byType(Home), findsOneWidget);
+        expect(find.byKey(const ValueKey('nav-selection')), findsOneWidget);
+        await tap(t, press('今日'));
+        expect(find.byKey(const ValueKey('home-page-0')), findsOneWidget);
+        await tap(t, press('课程表'));
+        expect(find.text('第1周'), findsOneWidget);
+        await tap(t, press('自定义'));
+        final slider = find.byKey(const ValueKey('rowHeight'));
+        await t.tapAt(t.getTopRight(slider) + const Offset(-44, 22));
+        await t.pumpAndSettle();
+        final preview = t.widget<Home>(find.byType(Home)).preview!;
+        expect(preview.style.real('rowHeight'), greaterThan(54));
+        expect(m.style, isEmpty);
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        expect(find.byType(AppearanceControls), findsNothing);
+        await tap(t, find.text(save ? '应用' : '取消'));
+        expect(m.style, save ? preview.style : isEmpty);
+        expect(m.style.containsKey('timeline'), isFalse);
+      }
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'week and today timeline controls do not change the saved appearance while editing',
+    (t) async {
+      setup(t, const Size(1200, 900));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const AppearancePage(week: 1));
+      await tap(t, press('自定义'));
+      final scroll = find.descendant(
+        of: find.byType(AppearanceControls),
+        matching: find.byType(CustomScrollView),
+      );
+      for (final title in ['课表视图', '今日视图']) {
+        await t.drag(scroll, const Offset(0, -620));
+        await t.pumpAndSettle();
+        await t.ensureVisible(find.text(title));
+        await t.pumpAndSettle();
+        await tap(t, find.text(title));
+        await tap(t, find.text('时间轴视图').last);
+      }
+      final preview = t.widget<Home>(find.byType(Home)).preview!;
+      expect(preview.style.flag('timeline'), isTrue);
+      expect(preview.style.flag('dayTimeline'), isTrue);
+      expect(find.byKey(const ValueKey('hourHeight')), findsOneWidget);
+      expect(find.byKey(const ValueKey('dayHourHeight')), findsOneWidget);
+      expect(m.style, isEmpty);
+      await close(t);
+    },
+  );
+
+  for (final size in [
+    const Size(320, 568),
+    const Size(780, 360),
+    const Size(1280, 800),
+  ]) {
+    testWidgets(
+      'appearance panels retain readable controls with large type on $size',
+      (t) async {
+        setup(t, size);
+        final m = fixture(language: 4, dark: true);
+        addTearDown(m.dispose);
+        await show(t, m, const AppearancePage(week: 1), scale: 1.6);
+        for (final name in ['效果', '自定义']) {
+          await tap(t, find.byKey(ValueKey(name)));
+          final panel = find.byType(AppearanceControls);
+          expect(panel, findsOneWidget);
+          if (name == '效果') {
+            final target = find.byKey(const ValueKey('brightness'));
+            if (target.evaluate().isEmpty) {
+              await t.dragUntilVisible(
+                target,
+                find.descendant(
+                  of: panel,
+                  matching: find.byType(CustomScrollView),
+                ),
+                const Offset(0, -110),
+                maxIteration: 8,
+              );
+              await t.pumpAndSettle();
+            }
+            final brightness = t.widget<MiuixSlider>(target);
+            expect(brightness.onChanged, isNull);
+          }
+          final scroll = find.descendant(
+            of: panel,
+            matching: find.byType(CustomScrollView),
+          );
+          await t.drag(scroll, const Offset(0, -420));
+          await t.pumpAndSettle();
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+          expect(panel, findsNothing);
+        }
+        await close(t);
+      },
+    );
+  }
+
+  testWidgets(
+    'automatic wallpaper ink follows brightness and respects overrides',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const Scaffold());
+      final c = t.element(find.byType(Scaffold));
+      final style = <String, dynamic>{
+        'wallpaper': 'wallpaper-ab.img',
+        'wallLuma': .12,
+      };
+      expect(ScheduleChrome(c, style).dark, isTrue);
+      expect(ScheduleChrome(c, {...style, 'brightness': 1.5}).dark, isFalse);
+      expect(ScheduleChrome(c, {...style, 'wallTheme': 1}).dark, isFalse);
+      expect(ScheduleChrome(c, {...style, 'wallTheme': 2}).dark, isFalse);
+      expect(ScheduleChrome(c, {...style, 'wallTheme': 3}).dark, isTrue);
+      expect(ScheduleChrome(c, {...style, 'ink': 0xff161616}).dark, isFalse);
+      await close(t);
+    },
+  );
+}

@@ -1,0 +1,180 @@
+import 'app_context.dart';
+
+class OptionTile<T extends Object> extends StatelessWidget {
+  const OptionTile(
+    this.title,
+    this.value,
+    this.choices,
+    this.onChanged, {
+    super.key,
+    this.subtitle,
+    this.literalOptions = false,
+  });
+  final String title;
+  final T value;
+  final String? subtitle;
+  final Map<T, String> choices;
+  final bool literalOptions;
+  final ValueChanged<T>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => NexioOptionDropdown<T>(
+    title: context.tr(title),
+    subtitle: subtitle == null ? null : context.tr(subtitle!),
+    value: value,
+    options: literalOptions
+        ? choices
+        : choices.map((key, label) => MapEntry(key, context.tr(label))),
+    onChanged: onChanged,
+    width: Strings.of(context) == 4 ? 260 : 200,
+    haptics: context.model.prefs.flag('haptic', true),
+    surfaceBuilder: glassMenuSurface,
+  );
+}
+
+class Segments extends StatelessWidget {
+  const Segments(
+    this.values,
+    this.selected,
+    this.onChanged, {
+    super.key,
+    this.icons = const [],
+    this.transparent = false,
+  });
+  final List<String> values;
+  final int selected;
+  final ValueChanged<int> onChanged;
+  final List<IconData> icons;
+  final bool transparent;
+  @override
+  Widget build(BuildContext context) => NexioSegmentedControl(
+    options: values.map(context.tr).toList(),
+    index: selected,
+    onSelected: onChanged,
+    icons: icons,
+    haptics: context.model.prefs.flag('haptic', true),
+    color: transparent
+        ? Colors.transparent
+        : context.card.withValues(alpha: .85),
+  );
+}
+
+class ToggleTile extends StatelessWidget {
+  const ToggleTile(
+    this.name,
+    this.value,
+    this.change, {
+    super.key,
+    this.subtitle,
+    this.enabled = true,
+    this.onTap,
+    this.detail,
+    this.literal = false,
+    this.literalSubtitle = false,
+  });
+  final bool literal, literalSubtitle;
+  final String name;
+  final String? subtitle, detail;
+  final bool value, enabled;
+  final ValueChanged<bool> change;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => NexioTile(
+    literal ? name : context.tr(name),
+    subtitle: subtitle == null || literal || literalSubtitle
+        ? subtitle
+        : context.tr(subtitle!),
+    detail: detail,
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onTap != null && detail != null) ...[
+          NexioIcon(
+            NexioSymbol.chevronForward,
+            size: 17,
+            color: context.secondary,
+          ),
+          const SizedBox(width: 6),
+        ],
+        MiuixSwitch(
+          label: literal ? name : context.tr(name),
+          value: value,
+          onChanged: change,
+          activeColor: context.accent,
+          haptics: context.model.prefs.flag('haptic', true),
+        ),
+      ],
+    ),
+    onTap: onTap ?? () => change(!value),
+    enabled: enabled,
+  );
+}
+
+class EntryField extends StatelessWidget {
+  const EntryField(
+    this.label,
+    this.controller, {
+    super.key,
+    this.hint = '非必填',
+    this.maxLength = 120,
+    this.obscure = false,
+    this.focus = false,
+    this.keyboard,
+    this.onChanged,
+    this.onSubmitted,
+  });
+  final String label, hint;
+  final int maxLength;
+  final bool obscure, focus;
+  final TextInputType? keyboard;
+  final TextEditingController controller;
+  final ValueChanged<String>? onChanged, onSubmitted;
+  @override
+  Widget build(BuildContext context) => NexioPreferenceFocus.mark(
+    context,
+    context.tr(label),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Row(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: Text(
+                context.tr(label),
+                style: heading.copyWith(fontWeight: FontWeight.w500),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: TextField(
+                controller: controller,
+                autofocus: focus,
+                onChanged: onChanged,
+                onSubmitted: onSubmitted,
+                obscureText: obscure,
+                enableSuggestions: !obscure,
+                autocorrect: !obscure,
+                enableIMEPersonalizedLearning: !obscure,
+                maxLength: maxLength,
+                textAlign: TextAlign.end,
+                keyboardType: keyboard,
+                textInputAction: TextInputAction.done,
+                style: TextStyle(color: context.ink, fontSize: 17),
+                decoration: InputDecoration(
+                  hintText: context.tr(hint),
+                  counterText: '',
+                  hintStyle: TextStyle(color: context.secondary),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

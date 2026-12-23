@@ -1,0 +1,363 @@
+import 'reminder_access.dart';
+import 'kit.dart';
+import 'settings_icon.dart';
+import 'empty_state.dart';
+
+/// The same destination may appear twice, for example the AI import action
+/// under AI features and under import/export. Keep its path with the result.
+class SettingTopic {
+  const SettingTopic(this.title, [this.section = '', this.aliases = ''])
+    : export = false;
+  const SettingTopic.output(this.title, this.section, [this.aliases = ''])
+    : export = true;
+  final String title, section, aliases;
+  final bool export;
+
+  static List<SettingTopic> forPage(
+    SettingsSymbol page, {
+    required int androidApi,
+    required bool weather,
+  }) => switch (page) {
+    SettingsSymbol.schedule => const [
+      SettingTopic('开始上课日期', '', '开学日期 学期'),
+      SettingTopic('当前周数'),
+      SettingTopic('本学期总周数'),
+      SettingTopic('课表节数'),
+      SettingTopic('上课时间', '', '作息时间'),
+      SettingTopic('节假日与调休', '', '补课 假期'),
+      SettingTopic('智能显示周末'),
+      SettingTopic('显示非本周课程'),
+      SettingTopic('排班模式', '其他'),
+      SettingTopic('开启新学期', '其他'),
+    ],
+    SettingsSymbol.reminders => [
+      const SettingTopic('开启提醒'),
+      const SettingTopic('下节课提醒', '提醒内容', '提前提醒时间'),
+      const SettingTopic('次日课程提醒', '提醒内容'),
+      const SettingTopic('课中提醒', '提醒内容', '倒计时'),
+      const SettingTopic('通知外观'),
+      const SettingTopic('显示教师', '下课与课间'),
+      if (ReminderAccess.dnd.available(androidApi))
+        const SettingTopic('自动开启勿扰', '上课勿扰', '勿扰模式'),
+      const SettingTopic('连堂课分节倒计时', '下课与课间'),
+      const SettingTopic('下课提醒', '下课与课间'),
+      for (final permission in ReminderAccess.forApi(androidApi))
+        SettingTopic(
+          permission.title,
+          '系统权限',
+          permission == ReminderAccess.precise ? '精准闹钟' : '',
+        ),
+    ],
+    SettingsSymbol.widgets => [
+      const SettingTopic('自定义', '', '小部件壁纸'),
+      if (androidApi > 0) const SettingTopic('小组件适应布局'),
+      const SettingTopic('隐藏已结束课程', '显示内容', '今日课程 今明课程'),
+      const SettingTopic('显示教师', '显示内容'),
+      const SettingTopic('显示日程', '显示内容'),
+      const SettingTopic('深色模式', '外观'),
+      const SettingTopic('字体大小', '外观'),
+      const SettingTopic('背景不透明度', '外观'),
+    ],
+    SettingsSymbol.assistant => const [
+      SettingTopic('服务商', '模型服务商', '模型服务商'),
+      SettingTopic('模型名称', '模型服务商'),
+      SettingTopic('API Key', '模型服务商', '密钥'),
+      SettingTopic('AI 文本导入', '功能入口'),
+      SettingTopic('通知精简缩略语', '功能入口', 'AI 简称'),
+      SettingTopic('MCP 服务', '', 'AI'),
+    ],
+    SettingsSymbol.personalization => [
+      const SettingTopic('浅色模式', '', '主题'),
+      const SettingTopic('深色模式', '', '主题'),
+      const SettingTopic('自动切换深色模式', '', '主题'),
+      if (androidApi >= 31) const SettingTopic('莫奈取色', '', '壁纸'),
+      const SettingTopic('应用材质效果', '', '液态玻璃'),
+      const SettingTopic('渐进模糊样式', '', 'COUI'),
+      const SettingTopic('主界面风格', '应用设置', '沉浸模式'),
+      const SettingTopic('默认首页', '应用设置'),
+      if (androidApi >= 34) const SettingTopic('预测性返回动画', '应用设置'),
+      const SettingTopic('显示天气', '应用设置'),
+      const SettingTopic('应用触感反馈', '应用设置', '振动 震动'),
+      if (androidApi > 0) const SettingTopic('隐藏后台', '应用设置', '最近任务'),
+      const SettingTopic('设置语言'),
+      const SettingTopic('课表外观'),
+      const SettingTopic('天气数据源', '数据源', '天气预报'),
+      if (weather) const SettingTopic('天气', '数据源'),
+      const SettingTopic('节假日数据源', '数据源', '假期 调休'),
+    ],
+    SettingsSymbol.transfer => [
+      const SettingTopic('AI 文本导入', '导入方式'),
+      const SettingTopic('分享口令导入', '文件与口令'),
+      const SettingTopic('星链课表分享码导入', '文件与口令'),
+      const SettingTopic('JSON 文件导入', '文件与口令'),
+      const SettingTopic('ICS 文件导入', '文件与口令'),
+      const SettingTopic('CalDAV 导入', '文件与口令', '远程日历'),
+      const SettingTopic('WakeUp 课表文件导入', '文件与口令'),
+      const SettingTopic('粘贴课表数据', '文件与口令'),
+      const SettingTopic.output('选择课表', '导出课表'),
+      const SettingTopic.output('JSON 格式导出', '导出格式', '导出 JSON'),
+      const SettingTopic.output('ICS 格式导出', '导出格式', '导出 ICS'),
+      const SettingTopic.output('口令分享导出', '导出格式', '生成分享口令 分享课表'),
+      const SettingTopic.output('同步到日历', '导出格式', '系统日历'),
+      const SettingTopic.output('同步日程与考试', '导出格式', '系统日历'),
+      if (androidApi > 0) ...[
+        const SettingTopic.output('导出到手环', '导出格式', '小米运动健康 打包JSON并推送到手表/手环'),
+        const SettingTopic.output('导出到安卓手表', '导出格式', '发送到手表 蓝牙'),
+      ],
+      const SettingTopic.output('复制课表数据', '其他操作'),
+      const SettingTopic.output('日历提醒', '其他操作'),
+      const SettingTopic.output('导出文本', '其他操作'),
+    ],
+    SettingsSymbol.backup => const [
+      SettingTopic('备份到', '备份'),
+      SettingTopic('备份模式', '备份'),
+      SettingTopic('选择课表', '备份'),
+      SettingTopic('WebDAV 云同步', '其他操作', '云端'),
+      SettingTopic('从文件恢复', '其他操作'),
+    ],
+    SettingsSymbol.about => const [
+      SettingTopic('隐私政策'),
+      SettingTopic('开源协议'),
+      SettingTopic('第三方开源许可'),
+    ],
+  };
+}
+
+class SettingsResults extends StatelessWidget {
+  const SettingsResults({
+    super.key,
+    required this.query,
+    required this.androidApi,
+    required this.pages,
+    required this.onOpen,
+  });
+  final String query;
+  final int androidApi;
+  final Map<SettingsSymbol, String> pages;
+  final void Function(SettingsSymbol page, SettingTopic? match) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final term = query.trim().toLowerCase();
+    if (term.isEmpty) return const SizedBox.shrink();
+    final weather = context.model.prefs.flag('weather', true);
+    final results = <Widget>[];
+    bool matches(String s) =>
+        s.toLowerCase().contains(term) ||
+        context.tr(s).toLowerCase().contains(term);
+    for (final page in pages.keys) {
+      final title = pages[page]!;
+      final direct = <SettingTopic?>[], related = <SettingTopic>[];
+      if (matches(title)) direct.add(null);
+      for (final item in SettingTopic.forPage(
+        page,
+        androidApi: androidApi,
+        weather: weather,
+      )) {
+        if (matches(item.title)) {
+          direct.add(item);
+        } else if (item.aliases.isNotEmpty &&
+            item.aliases.split(' ').any(matches)) {
+          related.add(item);
+        }
+      }
+      if (direct.isEmpty && related.isEmpty) continue;
+      results.add(
+        NexioCard(
+          children: [
+            for (final (i, item) in [...direct, ...related].indexed)
+              _Hit(
+                icon: i == 0 ? page : null,
+                title: context.tr(item?.title ?? title),
+                path: [
+                  context.tr(title),
+                  if (item != null && item.section.isNotEmpty)
+                    context.tr(item.section),
+                  context.tr(item?.title ?? title),
+                ].join('/'),
+                term: term,
+                open: () => onOpen(page, item),
+              ),
+          ],
+        ),
+      );
+      results.add(gap);
+    }
+    return results.isEmpty
+        ? const PageEmptyState(NexioSymbol.search, '未找到相关设置', '试试更短的关键词')
+        : Column(mainAxisSize: MainAxisSize.min, children: results);
+  }
+}
+
+class _Hit extends StatelessWidget {
+  const _Hit({
+    required this.icon,
+    required this.title,
+    required this.path,
+    required this.term,
+    required this.open,
+  });
+  final SettingsSymbol? icon;
+  final String title, path, term;
+  final VoidCallback open;
+
+  @override
+  Widget build(BuildContext context) {
+    final match = title.toLowerCase().indexOf(term);
+    final label = match < 0
+        ? TextSpan(text: title)
+        : TextSpan(
+            children: [
+              TextSpan(text: title.substring(0, match)),
+              TextSpan(
+                text: title.substring(match, match + term.length),
+                style: TextStyle(color: context.accent),
+              ),
+              TextSpan(text: title.substring(match + term.length)),
+            ],
+          );
+    return NexioPress(
+      onTap: open,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        child: Row(
+          children: [
+            if (icon != null) ...[
+              SettingsIcon(icon!),
+              const SizedBox(width: 16),
+            ] else
+              const SizedBox(width: 44),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      height: 1.35,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    path,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: context.ink.withValues(alpha: .6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Remains below the collapsed app bar while the matches scroll underneath.
+class SettingsSearchHeader extends StatelessWidget {
+  const SettingsSearchHeader({
+    super.key,
+    required this.expanded,
+    required this.controller,
+    required this.focus,
+    required this.onChanged,
+    required this.onCancel,
+  });
+
+  final bool expanded;
+  final TextEditingController controller;
+  final FocusNode focus;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final clear = controller.text.isNotEmpty;
+    return SliverLayoutBuilder(
+      builder: (c, box) {
+        final raised = expanded || box.overlap > 0;
+        return PinnedHeaderSliver(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              expanded ? 3 : 7,
+              16,
+              expanded ? 20 : 16,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (raised)
+                        Positioned.fill(
+                          child: SoftGlass(
+                            radius: 32,
+                            material: context.glass,
+                            tint: context.card.withValues(
+                              alpha: context.dark ? .7 : .58,
+                            ),
+                            blur: 10,
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      NexioSearch(
+                        key: const ValueKey('settings-search'),
+                        hint: expanded ? '' : context.tr('搜索设置项'),
+                        fillColor: raised ? Colors.transparent : null,
+                        controller: controller,
+                        focusNode: focus,
+                        onChanged: onChanged,
+                        onSubmitted: (_) => focus.unfocus(),
+                        clearLabel: context.tr('清除搜索内容'),
+                        onClear: clear
+                            ? () {
+                                controller.clear();
+                                onChanged('');
+                                focus.requestFocus();
+                              }
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+                resizeContent(
+                  context,
+                  child: expanded
+                      ? Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 10),
+                          child: SoftGlass(
+                            radius: 23,
+                            material: context.glass,
+                            tint: context.card.withValues(alpha: .55),
+                            child: SizedBox.square(
+                              dimension: 46,
+                              child: PageAction(
+                                NexioSymbol.close,
+                                '取消',
+                                onCancel,
+                                size: 23,
+                                color: context.ink.withValues(alpha: .6),
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

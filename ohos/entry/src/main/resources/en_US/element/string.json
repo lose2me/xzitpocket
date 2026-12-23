@@ -1,0 +1,56 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Classes, exams and events"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "View and manage your classes"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Nexio Schedule"
+    },
+    {
+      "name": "card_schedule",
+      "value": "Course Reminders"
+    },
+    {
+      "name": "card_schedule_desc",
+      "value": "See today’s classes, events and exams."
+    },
+    {
+      "name": "card_small",
+      "value": "Compact classes"
+    },
+    {
+      "name": "card_small_desc",
+      "value": "Show today’s schedule in a small space."
+    },
+    {
+      "name": "card_today",
+      "value": "Today’s classes"
+    },
+    {
+      "name": "card_today_desc",
+      "value": "See the next class today."
+    },
+    {
+      "name": "card_pair",
+      "value": "Today and tomorrow"
+    },
+    {
+      "name": "card_pair_desc",
+      "value": "Compare classes for today and tomorrow."
+    },
+    {
+      "name": "calendar_reason",
+      "value": "Add classes to the Nexio calendar and update previously synced classes."
+    },
+    {
+      "name": "weather_location",
+      "value": "Use your approximate location once to show nearby weather when you tap Locate."
+    }
+  ]
+}

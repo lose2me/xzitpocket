@@ -1,0 +1,124 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/main.dart';
+import 'package:xzitpocket/ui/home.dart';
+import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/onboarding.dart';
+import 'package:xzitpocket/ui/welcome/backdrop.dart';
+
+import 'support.dart';
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await Strings.load();
+  });
+
+  testWidgets(
+    'back mid expansion resumes from the visible card, then opens again',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture()..prefs['onboarded'] = false;
+      await t.pumpWidget(NexioApp(model: m));
+      await t.pump(const Duration(seconds: 2));
+      const button = Offset(180, 632);
+      final card = find.byKey(const ValueKey('language-morph'));
+      await t.tapAt(button);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 240));
+      final early = t.getRect(card);
+      expect(early.width, inExclusiveRange(96, 304));
+      expect(early.center.dy, inExclusiveRange(322, 632));
+      await t.binding.handlePopRoute();
+      await t.pump();
+      expect(t.getRect(card), early);
+      await t.pump(const Duration(milliseconds: 45));
+      expect(t.getRect(card).width, lessThan(early.width));
+      await t.pump(const Duration(milliseconds: 560));
+      expect(card, findsNothing);
+      expect(find.byType(WelcomeBackdrop), findsOneWidget);
+      await t.tapAt(button);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 1600));
+      expect(find.text('简体中文'), findsOneWidget);
+      await t.tap(find.text('English'));
+      await t.pumpAndSettle();
+      expect(m.prefs['language'], 4);
+      await t.binding.handlePopRoute();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 660));
+      expect(find.byType(WelcomeBackdrop), findsOneWidget);
+      await t.tapAt(button);
+      await t.pump();
+      await t.pump(const Duration(seconds: 2));
+      expect(m.prefs['language'], 4);
+      expect(find.text('English'), findsOneWidget);
+      expect(find.text('设置语言'), findsNothing);
+      expect(m.onboarded, isFalse);
+      await close(t);
+      m.dispose();
+    },
+  );
+
+  testWidgets(
+    'small windows can scroll all languages and rotate without losing the choice',
+    (t) async {
+      setup(t, const Size(288, 454));
+      final m = fixture()..prefs['onboarded'] = false;
+      await show(t, m, const Welcome(), scale: 2.1);
+      await t.pump(const Duration(seconds: 2));
+      await t.tapAt(const Offset(144, 401));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 1550));
+      await t.drag(find.byType(ListView), const Offset(0, -440));
+      await t.pumpAndSettle();
+      await t.tap(find.text('English'));
+      await t.pump();
+      expect(m.prefs['language'], 4);
+      t.view.physicalSize = const Size(720, 320);
+      await t.pumpAndSettle();
+      expect(find.text('English').hitTestable(), findsOneWidget);
+      await t.drag(find.byType(ListView), const Offset(0, 540));
+      await t.pumpAndSettle();
+      await t.tap(find.text('简体中文'));
+      expect(m.prefs['language'], 0);
+      expect(t.takeException(), isNull);
+      await close(t);
+      m.dispose();
+    },
+  );
+
+  testWidgets(
+    'reduced motion completes every step without a transition or a running clock',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final dispatcher = t.binding.platformDispatcher;
+      dispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+      final m = fixture()..prefs['onboarded'] = false;
+      await t.pumpWidget(NexioApp(model: m));
+      await t.pumpAndSettle();
+      await t.tapAt(const Offset(195, 696));
+      await t.pump();
+      expect(find.text('设置语言'), findsOneWidget);
+      expect(find.byKey(const ValueKey('language-morph')), findsNothing);
+      Future<void> next(String label) async {
+        await t.tap(find.text(label));
+        await t.pumpAndSettle();
+      }
+
+      await next('继续');
+      await t.tap(find.textContaining('我已阅读'));
+      await t.pumpAndSettle();
+      await next('继续');
+      await next('继续');
+      await next('开始使用');
+      expect(m.onboarded, isTrue);
+      expect(find.byType(Home), findsOneWidget);
+      expect(find.byType(Welcome), findsNothing);
+      expect(t.binding.hasScheduledFrame, isFalse);
+      await close(t);
+      m.dispose();
+    },
+  );
+}

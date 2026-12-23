@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Nexio课程表";
+"NSCalendarsUsageDescription" = "将课程写入 Nexio 专用日历并更新上次同步的课程。";
+"NSCalendarsFullAccessUsageDescription" = "在 Nexio 专用日历中查找并更新上次同步的课程，避免重复写入。";
+"NSLocationWhenInUseUsageDescription" = "点击定位时获取一次大致位置，用于查询附近的天气。";
