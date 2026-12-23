@@ -284,9 +284,15 @@ def flutter_sdk(platform, release=False):
 
 
 def signing_file(release=False):
-    if release:
-        return Path(os.environ.get('XZ_HARMONY_RELEASE_SIGNING', Path.home()/'.config/xzitpocket/harmony-release.json'))
-    return Path(os.environ.get('XZ_HARMONY_SIGNING', Path.home()/'.config/xzitpocket/harmony-debug.json'))
+    env = 'XZ_HARMONY_RELEASE_SIGNING' if release else 'XZ_HARMONY_SIGNING'
+    if env in os.environ:
+        return Path(os.environ[env])
+    name = 'harmony-release.json' if release else 'harmony-debug.json'
+    local = ROOT / 'signing' / 'harmony' / name
+    if local.is_file():
+        return local
+    # Keep supporting signing files made outside this checkout.
+    return Path.home() / '.config' / 'xzitpocket' / name
 
 
 def stage_sources(name, files, exclude):

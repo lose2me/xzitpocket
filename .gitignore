@@ -55,5 +55,6 @@ app.*.map.json
 *.provisionprofile
 .env
 /android/key.properties
+/signing/
 /ohos/entry/oh_modules/
 /ohos/entry/src/main/ets/plugins/GeneratedPluginRegistrant.ets

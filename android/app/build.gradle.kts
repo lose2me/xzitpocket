@@ -1,6 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing material is intentionally local-only (see /signing/README.md).
+// CI and contributors without it still get the unsigned release build.
+val releaseSigningProperties = rootProject.file("../signing/android/keystore.properties")
+val releaseSigning = if (releaseSigningProperties.isFile) {
+    Properties().apply {
+        releaseSigningProperties.inputStream().use(::load)
+    }
+} else {
+    null
 }
 
 android {
@@ -13,7 +26,25 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildTypes { debug { applicationIdSuffix = ".flutter" } }
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug { applicationIdSuffix = ".flutter" }
+        if (releaseSigning != null) {
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "live.xuda.xzitpocket"
