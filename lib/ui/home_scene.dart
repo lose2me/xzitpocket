@@ -21,7 +21,7 @@ class HomeScene extends StatelessWidget {
     required this.preview,
     required this.chrome,
     required this.dragging,
-    required this.gearKey,
+    required this.gear,
     required this.onSelected,
     required this.openSettings,
     required this.buildToday,
@@ -33,7 +33,7 @@ class HomeScene extends StatelessWidget {
   final Json style;
   final ScheduleChrome chrome;
   final ValueListenable<WeekDrag?> dragging;
-  final Key gearKey;
+  final NexioMorphBackdrop gear;
   final ValueChanged<int> onSelected;
   final VoidCallback openSettings;
   final Widget Function({required bool wide, required double barHeight})
@@ -68,7 +68,6 @@ class HomeScene extends StatelessWidget {
       ),
     );
     final cog = NexioPress(
-      key: gearKey,
       label: context.tr('设置'),
       onTap: openSettings,
       child: SoftGlass(
@@ -83,7 +82,7 @@ class HomeScene extends StatelessWidget {
     );
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [switches, const SizedBox(width: 10), cog],
+      children: [switches, const SizedBox(width: 10), gear.source(cog)],
     );
   }
 
@@ -214,7 +213,7 @@ class HomeScene extends StatelessWidget {
                           position: position,
                           onSelected: onSelected,
                           settings: openSettings,
-                          settingsKey: gearKey,
+                          source: gear,
                           catalog: () => CatalogRoute.open(context),
                           courses: () => context.push(const CourseManager()),
                           away: away,

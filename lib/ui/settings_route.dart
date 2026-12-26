@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'kit.dart';
 import 'page_morph.dart';
 
@@ -7,33 +8,34 @@ class SettingsRoute extends HomeRoute {
     required this.source,
     required this.initial,
     required super.animate,
-  }) : super(
+  }) : button = animate ? source.capture() : null,
+       super(
          enter: NexioMorphTransition.openDuration,
-         exit: pageReturnDuration,
+         exit: NexioMorphTransition.closeDuration,
        );
 
-  final GlobalKey source;
+  final NexioMorphBackdrop source;
   final Rect initial;
+  final ui.Image? button;
+
+  @override
+  void dispose() {
+    button?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget transition(
     BuildContext context,
     Animation<double> motion,
     Widget child,
-  ) => Stack(
-    fit: StackFit.expand,
-    children: [
-      FadeTransition(
-        opacity: motion,
-        child: const ColoredBox(color: Color(0x29000000)),
-      ),
-      pageMorph(
-        key: const ValueKey('settings-morph'),
-        anchor: entryAnchor(source.currentContext) ?? initial,
-        animation: motion,
-        radius: initial.height / 2,
-        child: child,
-      ),
-    ],
+  ) => NexioMorphTransition(
+    key: const ValueKey('settings-morph'),
+    anchor: entryAnchor(source.origin) ?? initial,
+    animation: motion,
+    sourceRadius: initial.height / 2,
+    capsule: context.bg,
+    sourceImage: button,
+    child: RepaintBoundary(child: child),
   );
 }

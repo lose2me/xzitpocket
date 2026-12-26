@@ -91,7 +91,7 @@ class TabletNavigation extends StatelessWidget {
     required this.position,
     required this.onSelected,
     required this.settings,
-    this.settingsKey,
+    required this.source,
     required this.catalog,
     required this.courses,
     required this.away,
@@ -103,7 +103,7 @@ class TabletNavigation extends StatelessWidget {
   final Animation<double> position;
   final ValueChanged<int> onSelected;
   final VoidCallback settings, catalog, courses;
-  final Key? settingsKey;
+  final NexioMorphBackdrop source;
   final bool away;
 
   @override
@@ -119,7 +119,6 @@ class TabletNavigation extends StatelessWidget {
     Widget row(NexioSymbol symbol, String text, VoidCallback tap) {
       final title = context.tr(text);
       return NexioPress(
-        key: symbol == NexioSymbol.settings ? settingsKey : null,
         label: title,
         onTap: tap,
         child: SizedBox(
@@ -188,7 +187,7 @@ class TabletNavigation extends StatelessWidget {
             )
           : null,
     );
-    final gear = row(NexioSymbol.settings, '设置', settings);
+    final gear = source.source(row(NexioSymbol.settings, '设置', settings));
     final splitLabel = layout.split ? '切换到单页' : '切换到双栏';
     void changeSplit() => m.put('tabletSplit', !layout.split);
     final split = expanded

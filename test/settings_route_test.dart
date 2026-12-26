@@ -30,12 +30,18 @@ void main() {
         final morph = t.widget<NexioMorphTransition>(transition);
         expect((morph.anchor!.center - source.center).distance, lessThan(2));
         expect(morph.sourceRadius, closeTo(source.height / 2, 1));
+        expect(morph.sourceImage, isNotNull);
+        final backdrop = find.byType(SnapshotWidget, skipOffstage: false).first;
+        bool mirrored() =>
+            t.widget<SnapshotWidget>(backdrop).controller.allowSnapshotting;
+        expect(mirrored(), isTrue);
         expect(morph.animation.value, inExclusiveRange(0.0, 1.0));
         final early = t.getRect(page);
         expect(early.width, lessThan(size.width));
         expect(early.height, lessThan(size.height));
         await t.pumpAndSettle();
         expect(t.getSize(page), size);
+        expect(mirrored(), isFalse);
         t.view.physicalSize = const Size(780, 360);
         await t.pumpAndSettle();
         expect(page, findsOneWidget);
@@ -48,6 +54,7 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(page, findsNothing);
+        expect(mirrored(), isFalse);
         expect(button, findsOneWidget);
         expect(t.takeException(), isNull);
         await close(t);
@@ -98,6 +105,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(t.widget<NexioMorphTransition>(transition).animation.value, 1);
+    expect(t.widget<NexioMorphTransition>(transition).sourceImage, isNull);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(button, findsOneWidget);

@@ -45,7 +45,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   late DateTime now, date, preferred;
   late int tab, week;
   late Schedule schedule;
-  final gearKey = GlobalKey(debugLabel: 'settings button');
+  final gear = NexioMorphBackdrop();
   // Reparent the same viewport when a rotation switches to split view.
   final weekKey = GlobalKey(debugLabel: 'week view');
   final dragging = ValueNotifier<WeekDrag?>(null);
@@ -195,6 +195,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    gear.dispose();
     dragging.dispose();
     WidgetsBinding.instance.removeObserver(this);
     clock.stop();
@@ -248,18 +249,25 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Future<void> settings() async {
     if (ModalRoute.isCurrentOf(context) == false) return;
     final before = schedule.start;
-    final source = entryAnchor(gearKey.currentContext);
+    final source = entryAnchor(gear.origin);
     if (source == null) {
       await context.push(const SettingsPage());
     } else {
-      await Navigator.of(context).push(
-        SettingsRoute(
-          source: gearKey,
-          initial: source,
-          animate: !MediaQuery.disableAnimationsOf(context),
-          builder: (_) => const SettingsPage(),
-        ),
+      final navigator = Navigator.of(context);
+      final route = SettingsRoute(
+        source: gear,
+        initial: source,
+        animate: !MediaQuery.disableAnimationsOf(context),
+        builder: (_) => const SettingsPage(),
       );
+      final result = navigator.push(route);
+      if (route.animate) {
+        gear.follow(
+          route.animation!,
+          gesture: navigator.userGestureInProgressNotifier,
+        );
+      }
+      await result;
     }
     if (mounted && (schedule.start != before || week > schedule.weeks)) {
       jump(context.read.currentWeek);
@@ -452,7 +460,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 preview: widget.preview != null,
                 chrome: chrome,
                 dragging: dragging,
-                gearKey: gearKey,
+                gear: gear,
                 onSelected: changeTab,
                 openSettings: settings,
                 buildToday: _today,
@@ -479,7 +487,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         value: systemBars(
           darkSurface: hidden || (themed ? base.dark : context.dark),
         ),
-        child: body,
+        child: gear.behind(body, dark: context.dark),
       ),
     );
   }
