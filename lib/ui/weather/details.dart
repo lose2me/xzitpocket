@@ -62,15 +62,45 @@ void _openWeatherDetail(BuildContext c, String title, List<Widget> content) {
   );
 }
 
-String _airLevel(int aqi) => switch (aqi) {
-  <= 50 => '优',
-  <= 100 => '中等',
-  <= 150 => '对敏感人群不健康',
-  <= 200 => '不健康',
-  <= 300 => '非常不健康',
-  _ => '危险',
+String _airLevel(Json air) {
+  final aqi = air.integer('aqi');
+  if (air['standard'] == 'cn') {
+    return switch (aqi) {
+      <= 50 => '优',
+      <= 100 => '良',
+      <= 150 => '轻度污染',
+      <= 200 => '中度污染',
+      <= 300 => '重度污染',
+      _ => '严重污染',
+    };
+  }
+  return switch (aqi) {
+    <= 50 => '优',
+    <= 100 => '中等',
+    <= 150 => '对敏感人群不健康',
+    <= 200 => '不健康',
+    <= 300 => '非常不健康',
+    _ => '危险',
+  };
+}
+
+String _airTip(int aqi) => switch (aqi) {
+  <= 50 => '空气很好，随便呼吸',
+  <= 100 => '可以正常户外活动',
+  <= 150 => '敏感人群少在外面久待',
+  <= 200 => '戴口罩，别去跑步',
+  _ => '尽量待在室内，关窗',
+};
+Color _airTint(int aqi) => switch (aqi) {
+  < 0 => const Color(0xff8a8a8a),
+  <= 50 => const Color(0xff47b881),
+  <= 100 => const Color(0xffe8b23a),
+  <= 150 => const Color(0xffe8833a),
+  <= 200 => const Color(0xffd9534f),
+  _ => const Color(0xff9b59b6),
 };
 Color _airColor(int aqi, bool dark) => switch (aqi) {
+  < 0 => dark ? const Color(0xffbfbfbf) : const Color(0xff595959),
   <= 50 => dark ? const Color(0xff50c699) : const Color(0xff096240),
   <= 100 => dark ? const Color(0xffffd860) : const Color(0xff795500),
   <= 150 => dark ? const Color(0xffffae50) : const Color(0xff943700),
@@ -93,7 +123,8 @@ Widget _surface(BuildContext c, Widget child) => Container(
 );
 
 void _showAir(BuildContext c, Json air) {
-  final aqi = air.integer('aqi');
+  final aqi = air.integer('aqi', -1);
+  final chinese = air['standard'] == 'cn';
   final color = _airColor(aqi, c.dark);
   final names = {
     'pm25': 'PM2.5',
@@ -117,31 +148,40 @@ void _showAir(BuildContext c, Json air) {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
-            '$aqi',
+            aqi < 0 ? '—' : '$aqi',
             style: TextStyle(
               color: color,
               fontSize: 43,
               fontWeight: FontWeight.w600,
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Text(
-              c.tr(_airLevel(aqi)),
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+          if (aqi >= 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: _airTint(aqi).withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Text(
+                c.tr(_airLevel(air)),
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
         ],
       ),
     ),
+    if (chinese || aqi < 0)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
+        child: Text(
+          c.tr(aqi < 0 ? '数据源没有给 AQI，只列浓度' : _airTip(aqi)),
+          style: _muted(c),
+        ),
+      ),
     if (names.isNotEmpty) ...[
       _surface(
         c,
@@ -191,8 +231,15 @@ void _showAir(BuildContext c, Json air) {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Text(
         [
-          if (names.isNotEmpty) c.tr('浓度单位为 μg/m³，CO 为 mg/m³'),
-          c.tr('空气质量来自 CAMS ENSEMBLE / Open-Meteo，采用美国 AQI 标准。'),
+          if (air.str('primary').isNotEmpty)
+            c.fmt('首要污染物 %s', [air.str('primary')]),
+          if (names.isNotEmpty) c.tr('单位 μg/m³（CO 为 mg/m³）'),
+          if (aqi >= 0)
+            c.tr(
+              chinese
+                  ? '空气质量采用中国 AQI 标准。'
+                  : '空气质量来自 CAMS ENSEMBLE / Open-Meteo，采用美国 AQI 标准。',
+            ),
         ].join('\n'),
         style: _muted(c, 11),
       ),
@@ -230,6 +277,10 @@ class _DayBlock extends StatelessWidget {
       if (day['uv'] != null) '${context.tr('紫外线')} ${day.real('uv').round()}',
       if (day['wind'] != null)
         '${_windName(context, day)} ${_trim(day.real('wind'))} km/h',
+      if (day.str('sunrise').isNotEmpty)
+        '${context.tr('日出')} ${day.str('sunrise')}',
+      if (day.str('sunset').isNotEmpty)
+        '${context.tr('日落')} ${day.str('sunset')}',
       if (day['rain'] != null) '${_trim(day.real('rain'))} mm',
     ];
     return Column(
@@ -282,7 +333,12 @@ class _DayBlock extends StatelessWidget {
                   const SizedBox(width: 10),
                   Flexible(
                     child: Text(
-                      context.tr(weatherName(day.integer('code'))),
+                      [
+                        _condition(context, day),
+                        if (day.str('nightCondition').isNotEmpty &&
+                            day.str('nightCondition') != day.str('condition'))
+                          context.tr(day.str('nightCondition')),
+                      ].join(' / '),
                       style: const TextStyle(fontSize: 16),
                     ),
                   ),

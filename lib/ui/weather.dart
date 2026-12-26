@@ -11,6 +11,8 @@ import 'minute_timer.dart';
 import 'kit.dart';
 import 'empty_state.dart';
 
+part 'weather/access.dart';
+part 'weather/advisories.dart';
 part 'weather/sky.dart';
 part 'weather/precipitation.dart';
 part 'weather/forecast.dart';
@@ -21,8 +23,11 @@ part 'weather/trend.dart';
 part 'weather/day_marks.dart';
 
 String weatherCity(BuildContext context, Json weather) => weather.flag('nearby')
-    ? context.tr('附近')
+    ? weather.str('district', context.tr('附近'))
     : weather.str('city', context.tr('选择城市'));
+
+String _condition(BuildContext context, Json row) =>
+    context.tr(row.str('condition', weatherName(row.integer('code'))));
 
 String weatherName(int code) => switch (code) {
   0 => '晴',
@@ -65,12 +70,7 @@ class WeatherBadge extends StatelessWidget {
   final Color? color;
   final bool compact;
 
-  String _summary(
-    BuildContext context,
-    ForecastWindow view,
-    String temp,
-    int code,
-  ) {
+  String _summary(BuildContext context, ForecastWindow view, String temp) {
     final day = view.today;
     final high = day?['high'], low = day?['low'];
     final chance = day?.integer('probability') ?? 0;
@@ -78,21 +78,27 @@ class WeatherBadge extends StatelessWidget {
       if (high is num && low is num) '${high.round()}°/${low.round()}°',
       if (chance >= 30) '${context.tr('降水')} $chance%',
     ];
+    if (notice.isEmpty && view.nowcast.isNotEmpty) {
+      final headline = object(view.report['nowcast']).str('headline');
+      if (headline.isNotEmpty) notice.add(headline);
+    }
     if (notice.isEmpty && view.report['angle'] != null) {
       notice.add(_windName(context, view.report));
     }
-    return ['$temp°C', context.tr(weatherName(code)), ...notice].join(' ');
+    return ['$temp°C', _condition(context, view.report), ...notice].join(' ');
   }
 
   @override
   Widget build(BuildContext context) {
-    final weather = context.model.weather.current;
+    final feed = context.model.weather;
+    final weather = feed.current;
+    final alert = objects(weather['alerts']).firstOrNull;
     final temp = weather.str('temp'), code = weather.integer('code');
     if (compact && temp.isEmpty) return const SizedBox.shrink();
     final view = ForecastWindow(weather, now);
     final size = compact ? 22.0 : 23.0;
     return NexioPress(
-      onTap: () => context.push(const WeatherPage()),
+      onTap: () => context.push(const WeatherPage(fromHome: true)),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 2, vertical: 2),
         child: Row(
@@ -110,10 +116,16 @@ class WeatherBadge extends StatelessWidget {
             Flexible(
               child: Text(
                 temp.isEmpty
-                    ? context.tr('选择城市 查看天气')
+                    ? context.tr(
+                        feed.place != null
+                            ? '天气离线中 点击重试'
+                            : feed.issue == WeatherIssue.location
+                            ? '定位走丢了 点击重试'
+                            : '需要定位权限 点击授权',
+                      )
                     : compact
                     ? '$temp°'
-                    : _summary(context, view, temp, code),
+                    : _summary(context, view, temp),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -123,6 +135,10 @@ class WeatherBadge extends StatelessWidget {
                 ),
               ),
             ),
+            if (alert != null) ...[
+              const SizedBox(width: 6),
+              _AlertBadge(alert),
+            ],
             if (!compact && temp.isNotEmpty) ...[
               const SizedBox(width: 2),
               NexioIcon(
@@ -139,7 +155,8 @@ class WeatherBadge extends StatelessWidget {
 }
 
 class WeatherPage extends StatefulWidget {
-  const WeatherPage({super.key});
+  const WeatherPage({super.key, this.fromHome = false});
+  final bool fromHome;
   @override
   State<WeatherPage> createState() => _WeatherState();
 }
@@ -176,6 +193,15 @@ class _WeatherState extends State<WeatherPage>
     super.initState();
     _ticker = createTicker(_advance);
     WidgetsBinding.instance.addObserver(this);
+    if (widget.fromHome) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final feed = context.read.weather;
+        if (feed.current.isEmpty) {
+          _lookup(feed.place == null ? _Choice.nearby : _Choice.refresh);
+        }
+      });
+    }
   }
 
   @override
@@ -227,9 +253,17 @@ class _WeatherState extends State<WeatherPage>
   final _themes = AppThemes();
   bool _busy = false;
   String _error = '';
+  WeatherPlace? _retry;
 
   Future<WeatherPlace?> _search(WeatherFeed feed) async {
-    final city = await editText(context, '选择城市', hint: '城市名称');
+    final city = await editText(
+      context,
+      '选择城市',
+      hint: '城市名称',
+      description: context.fmt('使用 Open-Meteo 搜索城市，选中后通过 %s 查询天气。', [
+        _providers(context, feed.source),
+      ]),
+    );
     if (city == null || !mounted || city.trim().isEmpty) return null;
     final results = await feed.service.find(
       city,
@@ -245,7 +279,9 @@ class _WeatherState extends State<WeatherPage>
     final agreed = await confirm(
       context,
       '使用大致位置',
-      '只获取一次位置，经纬度取到小数点后一位，用于向 Open-Meteo 查询天气和空气质量。刷新时复用这个区域，不会重新定位。',
+      context.fmt('只获取一次位置，经纬度保留一位小数。通过 %s 查询天气，刷新时复用这个区域，不会重新定位。', [
+        _providers(context, context.read.weather.source),
+      ]),
     );
     if (!mounted || !agreed) return null;
     return WeatherPlace.near(
@@ -260,24 +296,33 @@ class _WeatherState extends State<WeatherPage>
       _busy = true;
       _error = '';
     });
-    var querying = false;
+    WeatherPlace? place;
     try {
-      final place = switch (choice) {
+      place = switch (choice) {
         _Choice.city => await _search(feed),
         _Choice.nearby => await _locate(),
-        _Choice.refresh => feed.place,
+        _Choice.refresh => _retry ?? feed.place,
       };
       if (place == null || !mounted) return;
-      querying = true;
       await feed.refresh(place, withAir: true);
+      _retry = null;
     } on PlatformException catch (e) {
+      if (!mounted) return;
+      feed.report(
+        e.code == 'DENIED' ? WeatherIssue.denied : WeatherIssue.location,
+      );
       _error = switch (e.code) {
         'DENIED' => '未获定位权限，可手动选择城市',
         'DISABLED' => '定位服务已关闭，可手动选择城市',
         _ => '无法获取大致位置，请手动选择城市',
       };
     } on Exception {
-      _error = querying
+      if (!mounted) return;
+      if (place == null && choice == _Choice.nearby) {
+        feed.report(WeatherIssue.location);
+      }
+      _retry = feed.current.isEmpty ? place : null;
+      _error = place != null
           ? feed.current.isEmpty
                 ? '天气服务暂不可用'
                 : '天气服务暂不可用，已保留上次结果'
@@ -313,6 +358,11 @@ class _WeatherState extends State<WeatherPage>
     final hours = view.hours;
     final rain = view.rainfall;
     final air = view.air;
+    final alerts = objects(p['alerts']);
+    final indices = objects(p['indices']);
+    final manage = !widget.fromHome || !hasData;
+    final failed =
+        _error.isEmpty && m.weather.issue == WeatherIssue.network && !_busy;
     final search = _busy ? null : () => _lookup(_Choice.city);
     final refresh = _busy ? null : () => _lookup(_Choice.refresh);
     final sky = _Sky(view, c.dark);
@@ -355,12 +405,26 @@ class _WeatherState extends State<WeatherPage>
       ],
       children: [
         if (hasData) const SizedBox(height: 1),
-        if (_error.isNotEmpty)
+        if (_error.isNotEmpty || failed)
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 16),
-            child: Semantics(liveRegion: true, child: Text(c.tr(_error))),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                c.tr(
+                  failed
+                      ? (hasData ? '天气服务暂不可用，已保留上次结果' : '天气离线中 点击重试')
+                      : _error,
+                ),
+              ),
+            ),
           ),
-        if (!hasData && _error.isEmpty && !_busy) ...[
+        if (!hasData && _busy)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: Text(c.tr('正在获取天气…'))),
+          ),
+        if (!hasData && !_busy && _error.isEmpty && !failed) ...[
           NexioPress(
             onTap: m.weather.place == null ? search : refresh,
             child: NexioCard(
@@ -375,20 +439,35 @@ class _WeatherState extends State<WeatherPage>
           ),
           gap,
         ],
+        if (!hasData &&
+            !_busy &&
+            (_error.isNotEmpty || failed) &&
+            (m.weather.place != null || _retry != null)) ...[
+          NexioButton(c.tr('重试'), onPressed: refresh),
+          gap,
+        ],
         if (hasData) ...[
           LayoutBuilder(
             builder: (context, b) {
               final hero = glass(
                 _HeroCard(p, view.today, air, search, refresh, sky.hero),
               );
-              final rainfall = [
-                if (rain.any((r) => r['rain'] != null)) ...[
+              final notices = [
+                if (alerts.isNotEmpty) ...[gap, _WeatherAlerts(alerts)],
+                if (view.nowcast.any((v) => (v ?? 0) > .1)) ...[
+                  gap,
+                  glass(_Nowcast(object(p['nowcast']), view.nowcast)),
+                ] else if (view.nowcast.isEmpty &&
+                    rain.any((r) => r.real('rain') > 0)) ...[
                   gap,
                   glass(_Rainfall(rain)),
                 ],
               ];
+              final advice = [
+                if (indices.isNotEmpty) ...[gap, _Indices(indices)],
+              ];
               final hourly = glass(_Hourly(view));
-              final daily = glass(_Daily(days));
+              final daily = alerts.isEmpty ? glass(_Daily(days)) : _Daily(days);
               final metrics = _Metrics(view);
               final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
               final spread =
@@ -402,68 +481,42 @@ class _WeatherState extends State<WeatherPage>
               if (!spread) {
                 return stack([
                   hero,
-                  ...rainfall,
+                  ...notices,
                   if (hours.isNotEmpty) ...[gap, hourly],
                   if (days.isNotEmpty) ...[gap, daily],
                   gap,
                   metrics,
+                  ...advice,
                 ]);
               }
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: stack([hero, ...rainfall, gap, daily])),
+                  Expanded(child: stack([hero, ...notices, gap, daily])),
                   const SizedBox(width: 16),
-                  Expanded(child: stack([hourly, gap, metrics])),
+                  Expanded(child: stack([hourly, gap, metrics, ...advice])),
                 ],
               );
             },
           ),
           gap,
+          _WeatherSources(p),
         ],
-        NexioCard(
-          children: [
-            NexioTile(c.tr('城市'), detail: weatherCity(c, p), onTap: search),
-            NexioTile(
-              c.tr('使用大致位置'),
-              onTap: _busy ? null : () => _lookup(_Choice.nearby),
-            ),
-            if (hasData)
-              ToggleTile(
-                '今日页面可见时自动刷新',
-                m.prefs.flag('refreshWeather'),
-                (v) => m.put('refreshWeather', v),
-                subtitle: c.tr('每 15 分钟最多刷新一次，沿用已选区域，不会重新定位'),
-              ),
-            if (hasData)
-              NexioTile(
-                c.tr('清除城市和天气数据'),
-                chevron: false,
-                onTap: _busy
-                    ? null
-                    : () {
-                        m.weather.clear();
-                        setState(() => _error = '');
-                      },
-              ),
-          ],
-        ),
-        gap,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            [
-              if (hasData)
-                c.fmt('本次预报使用 %s', [c.tr(m.weather.currentSource.label)]),
-              if (hasData && m.weather.source != m.weather.currentSource)
-                c.fmt('刷新后切换至 %s', [c.tr(m.weather.source.label)]),
-              c.tr('天气数据来自 Open-Meteo。手动选择城市无需定位。'),
-              if (air.isNotEmpty)
-                c.tr('空气质量来自 CAMS ENSEMBLE / Open-Meteo，采用美国 AQI 标准。'),
-            ].join('\n'),
-            style: TextStyle(color: c.ink.withValues(alpha: .68), fontSize: 13),
+        if (manage) ...[
+          if (hasData) gap,
+          _WeatherAccess(
+            feed: m.weather,
+            search: search,
+            locate: _busy ? null : () => _lookup(_Choice.nearby),
+            clear: _busy
+                ? null
+                : () {
+                    _retry = null;
+                    m.weather.clear();
+                    setState(() => _error = '');
+                  },
           ),
-        ),
+        ],
       ],
     );
   }
@@ -531,6 +584,6 @@ Widget _weatherIcon(BuildContext c, Json point, {double size = 25}) {
     'assets/images/icon_${iconFor(code, night: night)}.webp',
     width: size,
     height: size,
-    semanticLabel: c.tr(weatherName(code)),
+    semanticLabel: _condition(c, point),
   );
 }

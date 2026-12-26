@@ -207,14 +207,14 @@ void main() {
     'models select a real API source without changing the city or granting automatic refresh',
     () async {
       prefs['weatherSource'] = 'unknown';
-      expect(feed.source, WeatherSource.automatic);
-      for (final source in WeatherSource.values) {
+      expect(feed.source, WeatherSource.openMeteo);
+      for (final source in WeatherSource.values.where((s) => s.model != null)) {
         feed.choose(source);
         final requests = api.requests.length;
         await feed.onToday();
         expect(api.requests, hasLength(requests));
         final fetch = feed.refresh(place);
-        expect(api.requests.last.queryParameters['models'], source.key);
+        expect(api.requests.last.queryParameters['models'], source.model);
         api.replies.last.complete(sample);
         await fetch;
         expect(feed.currentSource, source);
@@ -234,7 +234,7 @@ void main() {
       feed.choose(WeatherSource.ecmwf);
       final three = feed.onToday();
       expect(api.requests, hasLength(3));
-      expect(feed.currentSource, WeatherSource.automatic);
+      expect(feed.currentSource, WeatherSource.openMeteo);
       api.replies[2].complete(sample);
       await three;
       api.replies[1].complete(sample);
@@ -286,7 +286,7 @@ void main() {
       final failed = feed.onToday();
       api.replies.single.completeError(const FormatException('offline'));
       await failed;
-      now = now.add(const Duration(minutes: 14));
+      now = now.add(const Duration(seconds: 59));
       await feed.onToday();
       expect(api.requests, hasLength(1));
       final manual = feed.refresh(place, withAir: true);

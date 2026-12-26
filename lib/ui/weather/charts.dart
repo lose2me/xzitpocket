@@ -111,7 +111,8 @@ class _TemperatureLine extends CustomPainter {
 }
 
 class _RainBars extends CustomPainter {
-  const _RainBars(this.values, this.peak, this.dark);
+  const _RainBars(this.values, this.peak, this.dark, {this.minutes = false});
+  final bool minutes;
   final List<double?> values;
   final double peak;
   final bool dark;
@@ -129,37 +130,48 @@ class _RainBars extends CustomPainter {
     }
     canvas.drawLine(Offset.zero, Offset(0, h), paint);
     canvas.drawLine(Offset(0, h), Offset(w, h), paint);
-    final step = w / values.length;
+    if (minutes) {
+      for (double y = 0; y < h; y += 8) {
+        canvas.drawLine(Offset(w, y), Offset(w, math.min(h, y + 4)), paint);
+      }
+    }
+    final bar = Paint()
+      ..color = dark ? const Color(0xff9ab9e6) : const Color(0xff4a7fc1);
+    final step = w / (minutes ? 60 : values.length);
+    final width = minutes
+        ? math.max(step * .62, 1.5)
+        : math.min(step * .68, 32.0);
+    final radius = Radius.circular(math.min(3.0, width / 2));
     for (var i = 0; i < values.length; i++) {
       final x = (i + .5) * step;
       final value = values[i];
       if (value == null) {
+        if (minutes) continue;
         canvas.drawLine(Offset(x - 4, h / 2), Offset(x + 4, h / 2), paint);
         continue;
       }
       if (value == 0) continue;
-      final width = math.min(step * .68, 32.0);
       final rect = Rect.fromLTRB(
         x - width / 2,
-        h - math.max(1.5, h * value / peak),
+        h - math.max(2.0, h * value / peak),
         x + width / 2,
         h,
       );
       canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          rect,
-          topLeft: const Radius.circular(3),
-          topRight: const Radius.circular(3),
-        ),
-        Paint()
-          ..color = dark ? const Color(0xff9bc1ee) : const Color(0xff4989c3),
+        minutes
+            ? RRect.fromRectAndRadius(rect, radius)
+            : RRect.fromRectAndCorners(rect, topLeft: radius, topRight: radius),
+        bar,
       );
     }
   }
 
   @override
   bool shouldRepaint(_RainBars old) =>
-      old.values != values || old.peak != peak || old.dark != dark;
+      old.values != values ||
+      old.peak != peak ||
+      old.dark != dark ||
+      old.minutes != minutes;
 }
 
 class _Gauge extends CustomPainter {

@@ -253,7 +253,7 @@ class _Sky {
         (night ? b : Color.lerp(b, Colors.white, .46)!).withValues(
           alpha: night ? .14 : .30,
         ),
-        Colors.transparent,
+        b.withValues(alpha: 0),
       ],
     );
   }

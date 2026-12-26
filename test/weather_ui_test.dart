@@ -23,12 +23,14 @@ class _Location extends Device {
 
 class _Forecast extends WeatherService {
   final calls = <WeatherPlace>[];
+  bool fail = false;
   @override
   Future<Json> fetch(
     WeatherPlace place, {
-    WeatherSource source = WeatherSource.automatic,
+    WeatherSource source = WeatherSource.openMeteo,
   }) async {
     calls.add(place);
+    if (fail) throw const FormatException();
     return {
       ...sampleWeather(),
       'city': place.name,
@@ -121,6 +123,7 @@ void main() {
     AppModel model, {
     Size size = const Size(360, 780),
     double scale = 1,
+    bool fromHome = false,
   }) async {
     setup(t, size);
     final platform = t.binding.platformDispatcher;
@@ -128,7 +131,7 @@ void main() {
       disableAnimations: true,
     );
     addTearDown(platform.clearAccessibilityFeaturesTestValue);
-    await show(t, model, const WeatherPage(), scale: scale);
+    await show(t, model, WeatherPage(fromHome: fromHome), scale: scale);
     await t.pumpAndSettle();
   }
 
@@ -254,6 +257,232 @@ void main() {
     );
     await t.pumpAndSettle();
   }
+
+  Json advisoryWeather() => {
+    ...sampleWeather(),
+    'model': 'fusion',
+    'condition': '暴雨',
+    'sources': ['xiaomi', 'openmeteo', 'weathercn'],
+    'alerts': [
+      {
+        'title': '大风蓝色预警',
+        'kind': '大风',
+        'level': '蓝色',
+        'time': '18:32',
+        'publisher': '示例市气象台',
+        'detail': '预计今晚会有六到七级大风，请注意出行安全。' * 8,
+      },
+      {'title': '大雾预警', 'kind': '大雾', 'detail': '能见度低。'},
+    ],
+    'nowcast': {
+      'time': '2026-12-21T19:15',
+      'detail': '预计十分钟后有小雨',
+      'values': [0, .2, .4, .6, .3, null],
+    },
+    'indices': [
+      for (int i = 0; i < 10; i++)
+        {'name': '出行指数$i', 'level': '不宜', 'tip': '出行带伞，远离临时建筑。' * 4},
+    ],
+    'air': {
+      'standard': 'cn',
+      'aqi': 128,
+      'pm25': 84,
+      'co': 900,
+      'primary': 'PM2.5',
+    },
+  };
+
+  for (final (width, scale, temp) in [
+    (360.0, 1.0, '12'),
+    (320.0, 2.0, '-26'),
+  ]) {
+    testWidgets(
+      'week header fits temperature and warning at $width and $scale',
+      (t) async {
+        setup(t, Size(width, 780));
+        final m = fixture();
+        addTearDown(m.dispose);
+        m.prefs.addAll({
+          'tab': 1,
+          'weather': true,
+          'forecast': advisoryWeather()..['temp'] = temp,
+        });
+        await show(t, m, const Home(), scale: scale);
+        await t.pumpAndSettle();
+        final value = find.text('$temp°').hitTestable();
+        final badge = find.text('大风').hitTestable();
+        expect(value, findsOneWidget);
+        expect(badge, findsOneWidget);
+        expect(
+          t.getTopRight(value).dx - t.getTopLeft(value).dx,
+          greaterThan(15),
+        );
+        expect(t.getTopRight(value).dx, lessThan(t.getTopLeft(badge).dx));
+        expect(
+          t.getTopRight(badge).dx,
+          lessThan(t.getTopLeft(find.text('第1周').hitTestable()).dx),
+        );
+        expect(t.takeException(), isNull);
+        await close(t);
+      },
+    );
+  }
+
+  testWidgets(
+    'long advisories expand independently and keep the publication source',
+    (t) async {
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        preferences: {'forecast': advisoryWeather()},
+      );
+      addTearDown(m.dispose);
+      await setupPage(t, m);
+      expect(find.text('暴雨'), findsOneWidget);
+      expect(find.text('大风蓝色预警'), findsOneWidget);
+      expect(find.text('18:32 发布'), findsOneWidget);
+      expect(find.text('来源 示例市气象台'), findsOneWidget);
+      expect(find.text('大雾预警'), findsOneWidget);
+      expect(find.text('展开全文'), findsOneWidget);
+      final body = find.textContaining('预计今晚');
+      expect(t.widget<Text>(body).maxLines, 4);
+      await tap(t, '展开全文');
+      expect(t.widget<Text>(body).maxLines, isNull);
+      await tap(t, '收起');
+      expect(t.widget<Text>(body).maxLines, 4);
+      await reveal(t, '预计十分钟后有小雨');
+      expect(find.text('1小时后'), findsOneWidget);
+      expect(find.text('2小时后'), findsOneWidget);
+      expect(find.text('毫米 / 15 分钟'), findsNothing);
+      await reveal(t, '生活指数');
+      expect(find.text('出行指数7'), findsOneWidget);
+      expect(find.text('出行指数8'), findsNothing);
+      await reveal(t, '出行指数7');
+      await tap(t, '出行指数7');
+      expect(find.text('出行指数7'), findsNWidgets(2));
+      await t.tap(find.byTooltip('关闭'));
+      await t.pumpAndSettle();
+      await reveal(t, '小米天气 Open-Meteo 中国天气网');
+      expect(find.text('多家源加权融合，温度取中位数'), findsOneWidget);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'Chinese AQI includes guidance, concentration-only reports never claim an AQI',
+    (t) async {
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        preferences: {'forecast': advisoryWeather()},
+      );
+      addTearDown(m.dispose);
+      await setupPage(t, m);
+      await tap(t, '空气 128 轻度污染');
+      expect(find.text('敏感人群少在外面久待'), findsOneWidget);
+      expect(find.text('0.9'), findsOneWidget);
+      expect(find.textContaining('首要污染物 PM2.5'), findsOneWidget);
+      expect(find.textContaining('中国 AQI'), findsOneWidget);
+      expect(find.textContaining('美国 AQI'), findsNothing);
+      await t.tap(find.byTooltip('关闭'));
+      await t.pumpAndSettle();
+      m.put('forecast', advisoryWeather()..['air'] = {'pm25': 23});
+      await t.pumpAndSettle();
+      await tap(t, '空气质量');
+      expect(find.text('数据源没有给 AQI，只列浓度'), findsOneWidget);
+      expect(find.text('23'), findsOneWidget);
+      expect(find.textContaining('美国 AQI'), findsNothing);
+      expect(find.textContaining('中国 AQI'), findsNothing);
+      await close(t);
+    },
+  );
+
+  testWidgets('dry minute samples suppress both precipitation charts', (
+    t,
+  ) async {
+    final f = advisoryWeather();
+    f['nowcast']['values'] = [.1, 0, null];
+    final m = AppModel(
+      clock: () => date,
+      persistent: false,
+      preferences: {'forecast': f},
+    );
+    addTearDown(m.dispose);
+    await setupPage(t, m);
+    await reveal(t, '24 小时预报');
+    expect(find.text('1小时后'), findsNothing);
+    expect(find.text('预计十分钟后有小雨'), findsNothing);
+    expect(find.text('毫米 / 15 分钟'), findsNothing);
+    await close(t);
+  });
+
+  testWidgets(
+    'home entry waits for authorization, network retry does not relocalize',
+    (t) async {
+      final api = _Forecast()..fail = true;
+      final device = _Location();
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        weatherService: api,
+        device: device,
+      );
+      addTearDown(m.dispose);
+      await setupPage(t, m, fromHome: true);
+      expect(device.calls, 0);
+      expect(api.calls, isEmpty);
+      expect(find.textContaining('小米天气 / Open-Meteo / 中国天气网'), findsWidgets);
+      await tap(t, '确定');
+      expect(device.calls, 1);
+      expect(m.weather.place, isNull);
+      expect(find.text('天气服务暂不可用'), findsOneWidget);
+      api.fail = false;
+      await tap(t, '重试');
+      expect(device.calls, 1);
+      expect(api.calls, hasLength(2));
+      expect(api.calls.first, same(api.calls.last));
+      expect(m.weather.place!.nearby, isTrue);
+      expect(find.text('清除城市和天气数据'), findsNothing);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'changing services needs agreement before an existing area is reused',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final api = _Forecast();
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        weatherService: api,
+        preferences: {'forecast': sampleWeather()},
+      );
+      addTearDown(m.dispose);
+      await show(
+        t,
+        m,
+        Scaffold(
+          body: Builder(
+            builder: (c) => NexioButton(
+              '切换',
+              onPressed: () =>
+                  chooseWeatherSource(c, m.weather, WeatherSource.fusion),
+            ),
+          ),
+        ),
+      );
+      await tap(t, '切换');
+      await tap(t, '取消');
+      expect(m.weather.source, WeatherSource.openMeteo);
+      await tap(t, '切换');
+      await tap(t, '确定');
+      expect(m.weather.source, WeatherSource.fusion);
+      expect(m.weather.currentSource, WeatherSource.openMeteo);
+      expect(api.calls, isEmpty);
+      await close(t);
+    },
+  );
 
   testWidgets(
     'no device request without consent, denial keeps city selection, refresh reuses rounded area',
@@ -471,7 +700,9 @@ void main() {
     testWidgets('weather adapts to $size at $scale in language $lang', (
       t,
     ) async {
-      final f = sampleWeather(night: false)
+      final f = advisoryWeather()
+        ..['night'] = false
+        ..['nowcast']['time'] = '2026-12-21T15:15'
         ..['temp'] = '-32'
         ..['city'] = 'Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson'
         ..['rain'] = .32

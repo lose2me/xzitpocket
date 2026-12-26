@@ -23,6 +23,12 @@
     "\nデータ量が多いため、一部の時計では受信できない場合があります。",
     "\nThis schedule may be too large for some watches."
   ],
+  "%": [
+    "%",
+    "%",
+    "%",
+    "%"
+  ],
   "%d / %d": [
     "%d / %d",
     "%d / %d",
@@ -215,6 +221,12 @@
     "%s と %s",
     "%s and %s"
   ],
+  "%s 发布": [
+    "%s 釋出",
+    "%s 發佈",
+    "%s 発行",
+    "Issued at %s"
+  ],
   "%s 张课表": [
     "%s 張課表",
     "%s 張課表",
@@ -244,6 +256,12 @@
     "%s 門課程 %s 週 每天 %s 節",
     "授業 %s件 %s週 1日%s時限",
     "Classes %s Weeks %s Periods per day %s"
+  ],
+  "%s%s预警": [
+    "%s%s預警",
+    "%s%s預警",
+    "%s%s警報",
+    "%s %s alert"
   ],
   "%s假期第 %d 天": [
     "%s假期第 %d 天",
@@ -329,6 +347,18 @@
     "%sも授業がある",
     "more classes in the %s"
   ],
+  "%s预警": [
+    "%s預警",
+    "%s預警",
+    "%s警報",
+    "%s alert"
+  ],
+  "1小时后": [
+    "1小時後",
+    "1小時後",
+    "1時間後",
+    "In 1 h"
+  ],
   "24 小时空气": [
     "24 小時空氣",
     "24 小時空氣",
@@ -346,6 +376,12 @@
     "25分鐘結束",
     "あと25分で終了",
     "Ends in 25 min"
+  ],
+  "2小时后": [
+    "2小時後",
+    "2小時後",
+    "2時間後",
+    "In 2 h"
   ],
   "4×6 无字": [
     "4×6 無字",
@@ -521,6 +557,12 @@
     "Nexio 時間割",
     "Nexio Schedule"
   ],
+  "Open-Meteo": [
+    "Open-Meteo",
+    "Open-Meteo",
+    "Open-Meteo",
+    "Open-Meteo"
+  ],
   "Token": [
     "Token",
     "Token",
@@ -569,11 +611,29 @@
     "WebDAV のアドレス、フォルダ、ユーザー名、アプリ用パスワードは端末で暗号化して保存し、時間割のバックアップには含めません。接続の確認後、バックアップ画面を開くとクラウドの一覧を取得します。時間割の送信はバックアップを実行したときだけです。接続を解除すると端末の設定を削除できます。",
     "Your system encrypts the WebDAV address, folder, username and app password on this device. They are excluded from backups. After verification, the backup page loads the list of cloud backups when opened. Your schedule is uploaded only when you request a backup. Disconnect to remove the saved settings."
   ],
+  "hPa": [
+    "hPa",
+    "hPa",
+    "hPa",
+    "hPa"
+  ],
   "https://…/v1": [
     "https://…/v1",
     "https://…/v1",
     "https://…/v1",
     "https://…/v1"
+  ],
+  "km": [
+    "km",
+    "km",
+    "km",
+    "km"
+  ],
+  "km/h": [
+    "km/h",
+    "km/h",
+    "km/h",
+    "km/h"
   ],
   "sk-...": [
     "sk-...",
@@ -586,6 +646,12 @@
     "© 2026 Nexio課程表 ",
     "© 2026 Nexio時間割 ",
     "© 2026 Nexio Schedule "
+  ],
+  "—": [
+    "—",
+    "—",
+    "—",
+    "—"
   ],
   "① 下载并安装坚果云客户端\n② 登录后前往「设置 → 第三方应用管理」获取应用密码\n③ 将应用密码填入上方「应用密码」": [
     "① 下載並安裝堅果雲用戶端\n② 登入後前往「設定 → 第三方應用程式管理」取得應用程式密碼\n③ 將應用程式密碼填入上方「應用程式密碼」",
@@ -1055,6 +1121,12 @@
     "後半の曜日",
     "Second Half Weekdays"
   ],
+  "下次查询将通过 %s 获取当前地区的天气。中国天气网只接收区县代码，区县代码由小米天气根据坐标查询。": [
+    "下次將透過 %s 取得目前區域的天氣。中國天氣網只接收區縣代碼，由小米天氣依座標查詢。",
+    "下次將透過 %s 取得目前地區的天氣。中國天氣網只接收區縣代碼，由小米天氣按座標查詢。",
+    "次回から %s で現在の地域の天気を取得します。中国天気網には Xiaomi 天気が座標から調べた地区コードのみ送ります。",
+    "The next forecast for this area will use %s. China Weather only receives the district code that Xiaomi Weather looks up using the coordinates."
+  ],
   "下次自动导入": [
     "下次自動匯入",
     "下次自動導入",
@@ -1223,17 +1295,65 @@
     "両方",
     "Both"
   ],
+  "严重污染": [
+    "嚴重污染",
+    "嚴重污染",
+    "深刻な汚染",
+    "Severe pollution"
+  ],
+  "严重霾": [
+    "嚴重霾",
+    "嚴重霾",
+    "深刻な煙霧",
+    "Severe haze"
+  ],
+  "中": [
+    "中",
+    "中",
+    "中",
+    "Moderate"
+  ],
   "中元节": [
     "中元節",
     "中元節",
     "中元",
     "Zhongyuan Festival"
   ],
+  "中到大雨": [
+    "中到大雨",
+    "中到大雨",
+    "中雨から大雨",
+    "Moderate to heavy rain"
+  ],
+  "中到大雪": [
+    "中到大雪",
+    "中到大雪",
+    "中雪から大雪",
+    "Moderate to heavy snow"
+  ],
   "中午好": [
     "中午好",
     "中午好",
     "こんにちは",
     "Good noon"
+  ],
+  "中国天气网": [
+    "中國天氣網",
+    "中國天氣網",
+    "中国天気網",
+    "Weather.com.cn"
+  ],
+  "中度污染": [
+    "中度污染",
+    "中度污染",
+    "中程度の汚染",
+    "Moderate pollution"
+  ],
+  "中度霾": [
+    "中度霧霾",
+    "中度霧霾",
+    "中程度の煙霧",
+    "Moderate haze"
   ],
   "中秋节": [
     "中秋節",
@@ -1967,6 +2087,18 @@
     "同じ適用日は指定できません。",
     "Each timetable needs a different start date."
   ],
+  "使用 Open-Meteo 搜索城市，选中后通过 %s 查询天气。": [
+    "使用 Open-Meteo 搜尋城市，選取後透過 %s 查詢天氣。",
+    "使用 Open-Meteo 搜尋城市，選取後透過 %s 查詢天氣。",
+    "Open-Meteo で都市を検索し、選択後に %s から天気を取得します。",
+    "Search for cities with Open-Meteo. After you select a city, %s will provide the weather."
+  ],
+  "使用分享口令时会向对应服务发送口令或你选择的课表。WebDAV 和 CalDAV 只连接你配置的地址。查询公告时不发送设备标识或课表。": [
+    "使用分享口令時會向對應服務傳送口令或你選擇的課表。WebDAV 和 CalDAV 只連線至你設定的位址。查詢公告時不傳送裝置識別碼或課表。",
+    "使用分享口令時會向對應服務傳送口令或你選擇的課表。WebDAV 和 CalDAV 只連接你設定的地址。查詢公告時不傳送裝置識別碼或課表。",
+    "共有時に共有コードまたは選択した時間割を共有サービスに送ります。WebDAV と CalDAV は設定したアドレスにのみ接続します。お知らせの取得時に端末識別子や時間割は送信しません。",
+    "Sharing sends your code or selected timetable to the sharing service. WebDAV and CalDAV only connect to addresses you configure. Checking announcements sends no device ID or timetable."
+  ],
   "使用大致位置": [
     "使用大致位置",
     "使用大致位置",
@@ -2392,6 +2524,12 @@
     "冬至",
     "冬至",
     "Winter Solstice"
+  ],
+  "冰雹": [
+    "冰雹",
+    "冰雹",
+    "ひょう",
+    "Hail"
   ],
   "冷空气到货，秋裤请签收": [
     "冷空氣到貨，秋褲請簽收",
@@ -2897,6 +3035,18 @@
     "規約と声明",
     "Terms & Statements"
   ],
+  "单一数据源，未融合": [
+    "單一資料來源，未融合",
+    "單一數據源，未融合",
+    "単一の情報源、未統合",
+    "Single source, not blended"
+  ],
+  "单位 μg/m³（CO 为 mg/m³）": [
+    "單位 μg/m³（CO 為 mg/m³）",
+    "單位 μg/m³（CO 為 mg/m³）",
+    "単位 μg/m³（CO は mg/m³）",
+    "μg/m³ (CO: mg/m³)"
+  ],
   "单号 %s": [
     "單號 %s",
     "單號 %s",
@@ -3155,11 +3305,17 @@
     "YYYY-MM-DD で指定した日の授業だけを移動します。",
     "Move one occurrence to another date; preview then confirm."
   ],
-  "只获取一次位置，经纬度取到小数点后一位，用于向 Open-Meteo 查询天气和空气质量。刷新时复用这个区域，不会重新定位。": [
-    "只獲取一次位置，經緯度取到小數點後一位，用於向 Open-Meteo 查詢天氣和空氣質量。刷新時復用這個區域，不會重新定位。",
-    "只獲取一次位置，經緯度取到小數點後一位，用於向 Open-Meteo 查詢天氣和空氣質量。刷新時復用這個區域，不會重新定位。",
-    "一度だけ位置を取得し、緯度と経度を小数第1位に丸めて Open-Meteo に天気と大気質を問い合わせます。更新時には同じ地域を使い、位置を再取得しません。",
-    "We’ll get your location once and round the coordinates to one decimal place before requesting weather and air quality from Open-Meteo. Refreshing reuses this area without asking for your location again."
+  "只获取一次位置，经纬度保留一位小数。通过 %s 查询天气，刷新时复用这个区域，不会重新定位。": [
+    "僅取得一次位置，經緯度保留一位小數。透過 %s 查詢天氣，重新整理時沿用該區域，無需再次定位。",
+    "僅取得一次位置，經緯度保留一位小數。透過 %s 查詢天氣，重新整理時沿用該區域，無需再次定位。",
+    "現在地を一度だけ取得し、緯度と経度を小数第1位に丸めて %s に送信します。更新時も同じ地域を使い、再測位はしません。",
+    "Your location is read once and rounded to one decimal place. Weather requests to %s reuse this area without checking your location again."
+  ],
+  "可以正常户外活动": [
+    "可正常進行戶外活動",
+    "可正常進行戶外活動",
+    "屋外活動は問題ありません",
+    "Fine for outdoor activities"
   ],
   "可在确认前预览时间冲突": [
     "可在確認前預覽時間衝突",
@@ -3791,6 +3947,12 @@
     "晴れ時々曇り",
     "Partly cloudy"
   ],
+  "多家源加权融合，温度取中位数": [
+    "多家源加權融合，溫度取中位數",
+    "多家源加權融合，溫度取中位數",
+    "複数の情報源を重み付けで統合し、気温は中央値を採用",
+    "Weighted blend; temperature is a weighted median"
+  ],
   "多源融合（推荐）": [
     "多源融合（推薦）",
     "多源融合（推薦）",
@@ -3808,6 +3970,24 @@
     "夜深喇",
     "夜更け",
     "Late night"
+  ],
+  "大": [
+    "大",
+    "大",
+    "強い",
+    "Heavy"
+  ],
+  "大到暴雨": [
+    "大到暴雨",
+    "大到暴雨",
+    "大雨から豪雨",
+    "Heavy to torrential rain"
+  ],
+  "大到暴雪": [
+    "大到暴雪",
+    "大到暴雪",
+    "大雪から猛吹雪",
+    "Heavy snow to blizzard"
   ],
   "大学物理": [
     "大學物理",
@@ -3832,6 +4012,18 @@
     "大暑",
     "大暑",
     "Major Heat"
+  ],
+  "大暴雨": [
+    "大暴雨",
+    "大暴雨",
+    "非常に激しい雨",
+    "Heavy downpour"
+  ],
+  "大暴雨到特大暴雨": [
+    "大暴雨到特大暴雨",
+    "大暴雨到特大暴雨",
+    "豪雨から特大豪雨",
+    "Downpour to extreme rain"
   ],
   "大课间": [
     "大課間",
@@ -3875,6 +4067,18 @@
     "大雪の頃、温かいものを一杯",
     "Heavy Snow season — time for something hot"
   ],
+  "大雾": [
+    "大霧",
+    "大霧",
+    "濃霧",
+    "Heavy fog"
+  ],
+  "大风": [
+    "大風",
+    "大風",
+    "強風",
+    "Strong wind"
+  ],
   "天": [
     "天",
     "日",
@@ -3899,12 +4103,6 @@
     "現在天気を取得できません。",
     "Weather unavailable"
   ],
-  "天气数据来自 Open-Meteo。手动选择城市无需定位。": [
-    "天氣資料來自 Open-Meteo。手動選擇城市無需定位。",
-    "天氣數據來自 Open-Meteo。手動選擇城市無需定位。",
-    "天気の提供元は Open-Meteo です。都市を手動で選ぶ場合、位置情報は不要です。",
-    "Weather by Open-Meteo. Choosing a city manually does not require location access."
-  ],
   "天气数据源": [
     "天氣資料來源",
     "天氣數據源",
@@ -3923,17 +4121,17 @@
     "天気を取得できません。前回の予報を表示します。",
     "Weather is unavailable. Showing the last forecast."
   ],
-  "天气查询会向 Open-Meteo 发送所选城市或经你同意获取的大致位置。使用分享口令时会向对应服务发送口令或你选择的课表。WebDAV 和 CalDAV 只连接你配置的地址。查询公告时不发送设备标识或课表。": [
-    "查詢天氣時會向 Open-Meteo 傳送所選城市或經你同意取得的大致位置。使用分享口令時會向對應服務傳送口令或你選擇的課表。WebDAV 和 CalDAV 只連線至你設定的位址。查詢公告時不會傳送裝置識別碼或課表。",
-    "查詢天氣時會向 Open-Meteo 傳送所選城市或經你同意取得的大致位置。使用分享口令時會向相應服務傳送口令或你選擇的課表。WebDAV 和 CalDAV 只會連接你設定的地址。查詢公告時不會傳送裝置識別碼或課表。",
-    "天気の取得時には、選択した都市または許可したおおよその位置を Open-Meteo に送信します。共有機能はコードまたは選んだ時間割を該当サービスに送信します。WebDAV と CalDAV は設定したアドレスにのみ接続します。お知らせの取得時には端末 ID や時間割を送信しません。",
-    "Weather sends the selected city or your approximate location with permission to Open-Meteo. Sharing sends the code or selected timetable to the relevant service. WebDAV and CalDAV only connect to the addresses you configure. Announcement requests contain no device ID or timetable."
-  ],
   "天气正好，出门走走": [
     "天氣正好，出門走走",
     "天氣啱啱好，出街行下",
     "気候のよい季節、外へ出よう",
     "The weather's right — go outside"
+  ],
+  "天气离线中 点击重试": [
+    "天氣離線中 點選重試",
+    "天氣離線中 點擊重試",
+    "天気オフライン中 タップして再試行",
+    "Weather offline Tap to retry"
   ],
   "好好休息": [
     "好好休息",
@@ -4042,6 +4240,12 @@
     "定位服務已關閉，可手動選擇城市",
     "位置情報サービスがオフです。都市を選択してください。",
     "Location services are off. Choose a city manually."
+  ],
+  "定位走丢了 点击重试": [
+    "定位走丟了 點選重試",
+    "定位走丟了 點擊重試",
+    "位置情報が取得できません タップして再試行",
+    "Location lost Tap to retry"
   ],
   "定时导入": [
     "定時匯入",
@@ -4397,6 +4601,24 @@
     "時間割「%s」を画像として保存しますか？",
     "Save schedule \"%s\" as an image?"
   ],
+  "小": [
+    "小",
+    "小",
+    "小",
+    "Light"
+  ],
+  "小到中雨": [
+    "小到中雨",
+    "小到中雨",
+    "小雨から中雨",
+    "Light to moderate rain"
+  ],
+  "小到中雪": [
+    "小到中雪",
+    "小到中雪",
+    "小雪から中雪",
+    "Light to moderate snow"
+  ],
   "小寒": [
     "小寒",
     "小寒",
@@ -4444,6 +4666,12 @@
     "小滿啱啱好，唔好逼到自己太滿",
     "小満はちょうどいい、詰め込みすぎず",
     "Just enough is perfect — don't overfill your plate"
+  ],
+  "小米天气": [
+    "小米天氣",
+    "小米天氣",
+    "Xiaomi 天気",
+    "Xiaomi Weather"
   ],
   "小组件适应布局": [
     "小工具適應佈局",
@@ -4499,6 +4727,12 @@
     "未テスト",
     "Not tested yet"
   ],
+  "尽量待在室内，关窗": [
+    "盡量待在室內，關上窗戶",
+    "盡量待在室內，關上窗戶",
+    "できるだけ室内に留まり、窓を閉めてください",
+    "Stay indoors and keep windows closed"
+  ],
   "展开": [
     "展開",
     "展開",
@@ -4510,6 +4744,12 @@
     "展開側欄",
     "サイドバーを開く",
     "Expand sidebar"
+  ],
+  "展开全文": [
+    "展開全文",
+    "展開全文",
+    "全文を表示",
+    "Show all"
   ],
   "已下课": [
     "已下課",
@@ -5129,6 +5369,18 @@
     "張先生",
     "Mr. Zhang"
   ],
+  "强沙尘暴": [
+    "強沙塵暴",
+    "強沙塵暴",
+    "強い砂嵐",
+    "Severe sandstorm"
+  ],
+  "强浓雾": [
+    "強濃霧",
+    "強濃霧",
+    "非常に濃い霧",
+    "Severe dense fog"
+  ],
   "当前使用 Nexio 免费额度，模型：%s": [
     "目前使用 Nexio 免費額度，模型：%s",
     "現時使用 Nexio 免費額度，模型：%s",
@@ -5519,6 +5771,12 @@
     "区切り",
     "Through"
   ],
+  "戴口罩，别去跑步": [
+    "戴口罩，別去跑步",
+    "戴口罩，別去跑步",
+    "マスクを着用し、ランニングは控えてください",
+    "Wear a mask and skip the run"
+  ],
   "所有周": [
     "所有週",
     "所有週",
@@ -5566,6 +5824,12 @@
     "打開設定 → 小米澎湃 AI → 超級小愛 → MCP 服務 → 開啟MCP 服務",
     "設定 → Xiaomi HyperOS AI → スーパー小愛 → MCP サービス → MCP サービスをオンにする",
     "Open Settings → HyperOS AI → Xiao AI → MCP services → Open MCP services"
+  ],
+  "扬沙": [
+    "揚沙",
+    "揚沙",
+    "砂埃",
+    "Blowing sand"
   ],
   "找到 %s 段假期和 %s 个调休工作日。将替换本年度之前导入的安排，并保留手动修改的内容。": [
     "找到 %s 段假期和 %s 個調休工作日。將替換本年度之前匯入的安排，並保留手動修改的內容。",
@@ -5825,6 +6089,12 @@
     "通知の件数が多すぎます",
     "Too many reminders"
   ],
+  "搜索城市时，Open-Meteo 会收到城市名。查询天气时，按所选来源向小米天气或 Open-Meteo 发送城市坐标或你同意提供的大致位置。中国天气网只接收小米天气返回的区县代码。多源融合会使用这三家服务。自动刷新沿用已选区域，你可以随时关闭或清除天气数据。": [
+    "搜尋城市時，Open-Meteo 會收到城市名稱。查詢天氣時，依所選來源向小米天氣或 Open-Meteo 傳送城市座標或你同意提供的大略位置。中國天氣網只接收小米天氣傳回的區縣代碼。多源整合會使用這三項服務。自動重新整理會沿用所選區域，你可以隨時關閉或清除天氣資料。",
+    "搜尋城市時，Open-Meteo 會收到城市名稱。查詢天氣時，依所選來源向小米天氣或 Open-Meteo 傳送城市座標或你同意提供的大概位置。中國天氣網只接收小米天氣傳回的區縣代碼。多源整合會使用這三項服務。自動更新會沿用所選區域，你可以隨時關閉或清除天氣資料。",
+    "都市検索では都市名を Open-Meteo に送信します。予報の取得時には選択した配信元に応じて、都市の座標または許可したおおよその位置を Xiaomi 天気または Open-Meteo に送ります。中国天気網には Xiaomi 天気が返した地区コードのみ送ります。複数ソースの統合では3社のサービスを使います。自動更新は同じ地域を使います。いつでも停止やデータ削除ができます。",
+    "City search sends the city name to Open-Meteo. Depending on your selection, Xiaomi Weather or Open-Meteo receives city coordinates or the approximate location you agree to share. China Weather only receives a district code from Xiaomi Weather. Blended forecasts use all three services. Automatic refresh reuses the selected area. You can disable it or clear weather data at any time."
+  ],
   "搜索设置项": [
     "搜尋設定項",
     "搜尋設定項",
@@ -5963,6 +6233,12 @@
     "効果",
     "Effects"
   ],
+  "敏感人群少在外面久待": [
+    "敏感體質者盡量減少在外停留時間",
+    "敏感體質者盡量減少在外停留時間",
+    "敏感な方は屋外での滞在時間を減らしてください",
+    "Sensitive groups: limit time outdoors"
+  ],
   "教": [
     "教",
     "教",
@@ -6022,6 +6298,12 @@
     "數據源只給了當前讀數，沒有逐時 / 逐日預報",
     "データソースからは現在の値のみ提供され、1時間ごと 1日ごとの予報はありません",
     "The data source only provides the current reading, with no hourly or daily forecast"
+  ],
+  "数据源没有给 AQI，只列浓度": [
+    "資料來源沒有給 AQI，只列濃度",
+    "數據源沒有給 AQI，只列濃度",
+    "データソースに AQI がなく、濃度のみ示されています",
+    "No AQI from sources; concentrations only"
   ],
   "数据管理": [
     "資料管理",
@@ -7031,6 +7313,24 @@
     "暑さが退き、新学期の準備を",
     "The heat is leaving — warm up for the new term"
   ],
+  "暴雨": [
+    "暴雨",
+    "暴雨",
+    "激しい雨",
+    "Torrential rain"
+  ],
+  "暴雨到大暴雨": [
+    "暴雨到大暴雨",
+    "暴雨到大暴雨",
+    "豪雨から集中豪雨",
+    "Torrential rain to downpour"
+  ],
+  "暴雪": [
+    "暴雪",
+    "暴雪",
+    "猛吹雪",
+    "Blizzard"
+  ],
   "更多": [
     "更多",
     "更多",
@@ -7565,6 +7865,12 @@
     "李先生",
     "Mr. Li"
   ],
+  "来源 %s": [
+    "來源 %s",
+    "來源 %s",
+    "ソース %s",
+    "Source %s"
+  ],
   "极干": [
     "極乾",
     "極乾",
@@ -7763,6 +8069,12 @@
     "ぼかしの強さ",
     "Blur amount"
   ],
+  "橙色": [
+    "橙色",
+    "橙色",
+    "オレンジ",
+    "Orange"
+  ],
   "次日%s": [
     "次日%s",
     "次日%s",
@@ -7804,6 +8116,12 @@
     "正在上課的課程高亮顯示剩餘時間",
     "授業中の科目を残り時間とともにハイライト表示します",
     "Highlights the current course with the time remaining"
+  ],
+  "正在刷新": [
+    "正在重新整理",
+    "正在刷新",
+    "更新中",
+    "Refreshing"
   ],
   "正在加载…": [
     "正在載入…",
@@ -7858,6 +8176,12 @@
     "考試進行緊",
     "試験中",
     "Exam in progress"
+  ],
+  "正在获取天气…": [
+    "正在獲取天氣…",
+    "正在獲取天氣…",
+    "天気を取得中…",
+    "Loading weather…"
   ],
   "正在读取…": [
     "正在讀取…",
@@ -8027,6 +8351,12 @@
     "気圧",
     "Pressure"
   ],
+  "气象": [
+    "氣象",
+    "氣象",
+    "気象",
+    "Weather"
+  ],
   "永不": [
     "永不",
     "永不",
@@ -8050,6 +8380,12 @@
     "沉浸模式隱藏底部導航",
     "イマーシブは下部ナビを隠し",
     "Immersive hides the bottom bar"
+  ],
+  "沙尘暴": [
+    "沙塵暴",
+    "沙塵暴",
+    "砂嵐",
+    "Sandstorm"
   ],
   "没有其他课表可复制": [
     "沒有其他課表可複製",
@@ -8092,6 +8428,12 @@
     "河邊放盞燈，寄託一份思念",
     "川辺で灯籠流し、思いを寄せて",
     "Float a lantern, send a thought"
+  ],
+  "沿用已选区域，每 15 分钟更新，失败时一分钟后重试": [
+    "沿用所選區域，每 15 分鐘更新，失敗時一分鐘後重試",
+    "沿用所選地區，每 15 分鐘更新，失敗時一分鐘後重試",
+    "選択した地域を15分ごとに更新し、失敗時は1分後に再試行します",
+    "Update the selected area every 15 minutes and retry after one minute if an update fails"
   ],
   "沿用目标课表开学日（%s），共 %d 周": [
     "沿用目標課表開學日（%s），共 %d 週",
@@ -8153,11 +8495,17 @@
     "接続テスト",
     "Test Connection"
   ],
-  "浓度单位为 μg/m³，CO 为 mg/m³": [
-    "濃度單位為 μg/m³，CO 為 mg/m³",
-    "濃度單位為 μg/m³，CO 為 mg/m³",
-    "濃度の単位は μg/m³、CO は mg/m³",
-    "Concentrations in μg/m³, CO in mg/m³"
+  "浓雾": [
+    "濃霧",
+    "濃霧",
+    "濃霧",
+    "Dense fog"
+  ],
+  "浮尘": [
+    "浮塵",
+    "浮塵",
+    "浮遊粉じん",
+    "Floating dust"
   ],
   "消防日": [
     "消防日",
@@ -8483,6 +8831,18 @@
     "スペシャルサンクス",
     "Special Thanks"
   ],
+  "特大暴雨": [
+    "特大暴雨",
+    "特大暴雨",
+    "極めて激しい雨",
+    "Extreme downpour"
+  ],
+  "特强浓雾": [
+    "特強濃霧",
+    "特強濃霧",
+    "極めて濃い霧",
+    "Extremely dense fog"
+  ],
   "特殊课程": [
     "特殊課程",
     "特殊課程",
@@ -8566,6 +8926,12 @@
     "生效日期無效",
     "適用日が無効です。",
     "Invalid start date"
+  ],
+  "生活指数": [
+    "生活指數",
+    "生活指數",
+    "生活指数",
+    "Life indices"
   ],
   "用「%s」的节数和全部作息方案替换当前配置？": [
     "用「%s」的節數和全部作息方案替換當前配置？",
@@ -8969,6 +9335,12 @@
     "空気 %s",
     "AQI %s"
   ],
+  "空气很好，随便呼吸": [
+    "空氣很好，盡情呼吸",
+    "空氣很好，盡情呼吸",
+    "空気がとてもきれいです。思いきり呼吸しましょう",
+    "Great air, breathe easy"
+  ],
   "空气质量": [
     "空氣質量",
     "空氣質素",
@@ -8980,6 +9352,12 @@
     "空氣質量來自 CAMS ENSEMBLE / Open-Meteo，採用美國 AQI 標準。",
     "大気質の提供元は CAMS ENSEMBLE / Open-Meteo です。米国 AQI を使用しています。",
     "Air quality by CAMS ENSEMBLE / Open-Meteo, using the US AQI scale."
+  ],
+  "空气质量采用中国 AQI 标准。": [
+    "空氣品質採用中國 AQI 標準。",
+    "空氣質素採用中國 AQI 標準。",
+    "空気質は中国の AQI 基準です。",
+    "Air quality uses the Chinese AQI scale."
   ],
   "空课表": [
     "空課表",
@@ -9340,6 +9718,12 @@
     "累計贊助",
     "累計寄付",
     "Total Donations"
+  ],
+  "红色": [
+    "紅色",
+    "紅色",
+    "赤",
+    "Red"
   ],
   "纯色": [
     "純色",
@@ -9713,6 +10097,12 @@
     "快適",
     "Comfortable"
   ],
+  "良": [
+    "良",
+    "良",
+    "良",
+    "Good"
+  ],
   "良好，视野清晰": [
     "良好，視野清晰",
     "良好，視野清晰",
@@ -9802,6 +10192,12 @@
     "藍牙不可用",
     "Bluetooth が利用できません",
     "Bluetooth unavailable"
+  ],
+  "蓝色": [
+    "藍色",
+    "藍色",
+    "青色",
+    "Blue"
   ],
   "虚位以待": [
     "虛位以待",
@@ -10829,6 +11225,12 @@
     "スキップ：終日 %d キャンセル %d 未対応の繰り返し %d 無効 %d",
     "Skipped: all-day %d cancelled %d unsupported recurrence %d invalid %d"
   ],
+  "轻度污染": [
+    "輕度污染",
+    "輕度污染",
+    "軽度の汚染",
+    "Light pollution"
+  ],
   "轻点编辑，长按删除。未指定补课日期的调休工作日仍按原课表显示。": [
     "輕點編輯，長按刪除。未指定補課日期的調休工作日仍按原課表顯示。",
     "輕點編輯，長按刪除。未指定補課日期的調休工作日仍按原課表顯示。",
@@ -11213,12 +11615,6 @@
     "都市を選択",
     "Choose a city"
   ],
-  "选择城市 查看天气": [
-    "選擇城市 查看天氣",
-    "選擇城市 查看天氣",
-    "都市を選んで天気を表示",
-    "Choose a city for weather"
-  ],
   "选择城市或使用大致位置后显示天气": [
     "選擇城市或使用大概位置後顯示天氣",
     "選擇城市或使用大概位置後顯示天氣",
@@ -11357,6 +11753,12 @@
     "通知の略称を短縮",
     "Shorten notification labels"
   ],
+  "通过 %s 查询天气，手动选择城市无需定位。": [
+    "透過 %s 查詢天氣，手動選擇城市不需定位。",
+    "透過 %s 查詢天氣，手動選擇城市毋須定位。",
+    "%s から天気を取得します。都市を手動で選ぶ場合、位置情報は不要です。",
+    "Weather from %s. Choosing a city manually requires no location access."
+  ],
   "通过蓝牙发送完整课表": [
     "通過藍牙傳送完整課表",
     "通過藍牙傳送完整課表",
@@ -11471,6 +11873,18 @@
     "リダイレクトが多すぎます",
     "Too many redirects"
   ],
+  "重度污染": [
+    "重度污染",
+    "重度污染",
+    "重度の汚染",
+    "Heavy pollution"
+  ],
+  "重度霾": [
+    "重度霾",
+    "重度霾",
+    "重度の煙霧",
+    "Heavy haze"
+  ],
   "重新发送课中提醒": [
     "重新傳送課中提醒",
     "重新傳送課中提醒",
@@ -11561,6 +11975,18 @@
     "曇り",
     "Overcast"
   ],
+  "阵雨": [
+    "陣雨",
+    "陣雨",
+    "にわか雨",
+    "Showers"
+  ],
+  "阵雪": [
+    "陣雪",
+    "陣雪",
+    "にわか雪",
+    "Snow showers"
+  ],
   "阶": [
     "階",
     "階",
@@ -11609,6 +12035,18 @@
     "終了した授業を隠す",
     "Hide finished classes"
   ],
+  "雨": [
+    "雨",
+    "雨",
+    "雨",
+    "Rain"
+  ],
+  "雨夹雪": [
+    "雨夾雪",
+    "雨夾雪",
+    "みぞれ",
+    "Sleet"
+  ],
   "雨水": [
     "雨水",
     "雨水",
@@ -11620,6 +12058,12 @@
     "雨水多咗，出街記得帶遮",
     "雨が増える季節、傘を忘れずに",
     "More rain ahead — grab an umbrella"
+  ],
+  "雪": [
+    "雪",
+    "雪",
+    "雪",
+    "Snow"
   ],
   "雷阵雨": [
     "雷陣雨",
@@ -11651,6 +12095,12 @@
     "自動でおやすみモードにするには、まずアクセス許可が必要です",
     "Grant Do Not Disturb access first to turn this on"
   ],
+  "需要定位权限 点击授权": [
+    "需要定位權限 點選授權",
+    "需要定位權限 點擊授權",
+    "位置情報の権限が必要です タップして許可",
+    "Location permission needed Tap to allow"
+  ],
   "需设置壁纸": [
     "需設定桌布",
     "需設定壁紙",
@@ -11674,6 +12124,12 @@
     "露點",
     "露点",
     "Dew point"
+  ],
+  "霾": [
+    "霾",
+    "霾",
+    "煙霧",
+    "Haze"
   ],
   "青年节": [
     "青年節",
@@ -11801,6 +12257,12 @@
     "初回起動時にデフォルトで表示されるページ",
     "The page shown by default on first launch"
   ],
+  "首要污染物 %s": [
+    "首要污染物 %s",
+    "首要污染物 %s",
+    "主要汚染物質 %s",
+    "Main pollutant %s"
+  ],
   "马上就要考试了": [
     "馬上就要考試了",
     "就嚟要考試喇",
@@ -11824,6 +12286,12 @@
     "鵲橋今晚搭好，願望可以先許",
     "今夜は鵲の橋、願い事でも",
     "The magpie bridge is up tonight — make a wish"
+  ],
+  "黄色": [
+    "黃色",
+    "黃色",
+    "黄色",
+    "Yellow"
   ],
   "黑色": [
     "黑色",

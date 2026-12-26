@@ -92,7 +92,7 @@ class Preferences extends StatelessWidget {
             ToggleTile(
               '显示天气',
               weather,
-              (v) => model.put('weather', v),
+              feed.setEnabled,
               subtitle: '今日页与课表顶栏的天气显示',
             ),
             ToggleTile(
@@ -110,8 +110,8 @@ class Preferences extends StatelessWidget {
             OptionTile<WeatherSource>(
               '天气数据源',
               feed.source,
-              {for (final choice in WeatherSource.values) choice: choice.label},
-              feed.choose,
+              {for (final choice in feed.source.options) choice: choice.label},
+              (value) => chooseWeatherSource(context, feed, value),
               subtitle: feed.current.isEmpty
                   ? '选择城市或使用大致位置后显示天气'
                   : context.fmt('当前地区 %s', [

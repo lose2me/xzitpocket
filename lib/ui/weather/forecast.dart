@@ -34,6 +34,7 @@ class _HeroCard extends StatelessWidget {
                   onTap: search,
                   child: Text(
                     weatherCity(context, p),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 16,
@@ -46,10 +47,18 @@ class _HeroCard extends StatelessWidget {
                 Flexible(
                   child: NexioPress(
                     onTap: refresh,
-                    child: Text(
-                      context.fmt('更新于 %s', [updated]),
-                      style: _muted(context, 12),
-                      textAlign: TextAlign.right,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        refresh == null
+                            ? context.tr('正在刷新')
+                            : context.fmt('更新于 %s', [updated]),
+                        style: _muted(context, 12),
+                        textAlign: TextAlign.right,
+                      ),
                     ),
                   ),
                 ),
@@ -57,6 +66,7 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Flexible(
                 child: FittedBox(
@@ -74,22 +84,27 @@ class _HeroCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr(weatherName(p.integer('code'))),
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (p['feel'] != null)
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        context.fmt('体感 %s°', [p.real('feel').round()]),
-                        style: _muted(context),
+                        _condition(context, p),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                  ],
+                      if (p['feel'] != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          context.fmt('体感 %s°', [p.real('feel').round()]),
+                          style: _muted(context),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -108,23 +123,25 @@ class _HeroCard extends StatelessWidget {
                   ]),
                   style: _muted(context),
                 ),
-              if (aqi >= 0)
+              if (aqi >= 0 || air['pm25'] != null || air['pm10'] != null)
                 NexioPress(
                   onTap: () => _showAir(context, air),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: color.withValues(alpha: .15),
+                      color: _airTint(aqi).withValues(alpha: .14),
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 5,
+                        vertical: 4,
                       ),
                       child: Text(
-                        context.fmt('空气 %s', [
-                          '$aqi ${context.tr(_airLevel(aqi))}',
-                        ]),
+                        aqi < 0
+                            ? context.tr('空气质量')
+                            : context.fmt('空气 %s', [
+                                '$aqi ${context.tr(_airLevel(air))}',
+                              ]),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -138,7 +155,7 @@ class _HeroCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(19, 17, 19, 19),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       hero: sky,
     );
   }
@@ -418,7 +435,7 @@ class _Daily extends StatelessWidget {
                                 Expanded(
                                   flex: 6,
                                   child: Text(
-                                    c.tr(weatherName(d.integer('code'))),
+                                    _condition(c, d),
                                     style: const TextStyle(fontSize: 14),
                                   ),
                                 ),
@@ -510,6 +527,104 @@ class _TempRange {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
         ),
       ],
+    );
+  }
+}
+
+class _Nowcast extends StatelessWidget {
+  const _Nowcast(this.cast, this.values);
+  final Json cast;
+  final List<double?> values;
+
+  // Each two-minute bin uses one third of the chart for each intensity band.
+  double? _intensity(int i) {
+    final a = values[i], b = values.elementAtOrNull(i + 1);
+    final v = a == null || b == null ? a ?? b : (a + b) / 2;
+    return switch (v) {
+      null => null,
+      <= .25 => v / .25 / 3,
+      <= .36 => (1 + (v - .25) / .11) / 3,
+      _ => math.min(1.0, (2 + (v - .36) / .19) / 3),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final description = [
+      cast.str('detail'),
+      cast.str('headline'),
+      context.tr('短时降水'),
+    ].firstWhere((s) => s.isNotEmpty);
+    final bars = [for (var i = 0; i < values.length; i += 2) _intensity(i)];
+    final height = math.max(
+      64.0,
+      MediaQuery.textScalerOf(context).scale(11) * 5,
+    );
+    return _SkyCard(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(description, style: _muted(context).copyWith(height: 19 / 13)),
+          gap,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: height,
+                      width: double.infinity,
+                      child: CustomPaint(
+                        painter: _RainBars(
+                          bars,
+                          1,
+                          context.dark,
+                          minutes: true,
+                        ),
+                      ),
+                    ),
+                    smallGap,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (final label in ['现在', '1小时后', '2小时后'])
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                context.tr(label),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final label in ['大', '中', '小'])
+                    SizedBox(
+                      height: height / 3,
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          context.tr(label),
+                          style: _muted(context, 11),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
     );
   }
 }

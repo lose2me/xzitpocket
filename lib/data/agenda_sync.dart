@@ -41,7 +41,7 @@ class AgendaSync {
   Future<void> configure(bool value, {bool cleanup = true}) async {
     if (configuring || _model._disposed) return;
     configuring = true;
-    _model._calendarStatusChanged();
+    _model._statusChanged();
     try {
       if (value || cleanup) {
         if (!await _model.device.calendarPermission()) {
@@ -60,7 +60,7 @@ class AgendaSync {
       if (pending) await reconcile();
     } finally {
       configuring = false;
-      _model._calendarStatusChanged();
+      _model._statusChanged();
     }
   }
 
@@ -103,7 +103,7 @@ class AgendaSync {
       error = e is FormatException && e.source == null
           ? e.message
           : '日程已保存到本机，系统日历尚未同步';
-      _model._calendarStatusChanged();
+      _model._statusChanged();
     }
   }
 }

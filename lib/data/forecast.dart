@@ -220,9 +220,33 @@ class ForecastWindow {
   ).where((r) => r.str('time').compareTo(_minute) > 0).toList();
   late final air = _air();
 
+  /// A rain intensity is relative to its publication minute. Never slide
+  /// expired points into the future when reopening an offline forecast.
+  late final nowcast = _nowcast();
+  List<double?> _nowcast() {
+    final cast = object(report['nowcast']);
+    final points = cast['values'];
+    if (points is! List || points.isEmpty) return [];
+    final time = DateTime.tryParse("${cast.str('time')}Z");
+    if (time == null) return [];
+    final wall = DateTime.utc(
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+    );
+    final skip = wall.difference(time).inMinutes;
+    if (skip < -5 || skip >= points.length) return [];
+    return [
+      for (final v in points.take(120).skip(skip.clamp(0, 120)))
+        v is num ? v.toDouble() : null,
+    ];
+  }
+
   List<Json> _hours(Json data) => objects(
     data['hours'],
-  ).where((h) => h.str('time').compareTo(_hour) >= 0).toList();
+  ).where((h) => h.str('time').compareTo(_hour) >= 0).take(24).toList();
   Json _air() {
     final data = object(report['air']);
     if (data.isNotEmpty) data['hours'] = _hours(data);

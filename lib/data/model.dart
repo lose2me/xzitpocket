@@ -41,7 +41,7 @@ part 'caldav_sync.dart';
 class AppModel extends ChangeNotifier {
   AppModel({
     this.device = const Device(),
-    this.weatherService = const WeatherService(),
+    this.weatherService,
     Library? data,
     Json? preferences,
     this.persistent = true,
@@ -65,16 +65,17 @@ class AppModel extends ChangeNotifier {
     if (prefs.containsKey('caldav')) unawaited(calDav.resume());
   }
 
-  void _calendarStatusChanged() {
+  void _statusChanged() {
     if (!_disposed) notifyListeners();
   }
 
-  final WeatherService weatherService;
+  final WeatherService? weatherService;
   late final weather = WeatherFeed(
-    weatherService,
+    weatherService ?? WeatherService(null, clock),
     prefs,
     clock,
     () => changed(sync: false),
+    statusChanged: _statusChanged,
   );
   final bool persistent;
   final DateTime Function() clock;

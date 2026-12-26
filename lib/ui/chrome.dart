@@ -1,3 +1,4 @@
+import 'dart:math' show max;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 
@@ -311,52 +312,67 @@ class ScheduleHeader extends StatelessWidget {
   final Widget? leading;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: extent(compact),
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Positioned(
-          left: center
-              ? 10 + actions.length * 51.0
-              : compact
-              ? 16
-              : 30,
-          right: 10 + actions.length * 51.0,
-          child: Align(
-            alignment: center ? Alignment.center : Alignment.centerLeft,
-            child: NexioPress(
-              onTap: onTap,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        title,
-                        style: barTitle.copyWith(color: chrome.ink),
+  Widget build(BuildContext context) {
+    final trailing = 10 + actions.length * 51.0;
+    // Reserve the same space on both sides even in comparison mode, where
+    // the switch button is hidden but the weather alert stays on screen.
+    final inset = leading == null ? trailing : max(112.0, trailing);
+    return SizedBox(
+      height: extent(compact),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            left: center
+                ? inset
+                : compact
+                ? 16
+                : 30,
+            right: center ? inset : trailing,
+            child: Align(
+              alignment: center ? Alignment.center : Alignment.centerLeft,
+              child: NexioPress(
+                onTap: onTap,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          title,
+                          style: barTitle.copyWith(color: chrome.ink),
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(
-                    width: 18,
-                    child: Center(
-                      child: NexioIcon(
-                        NexioSymbol.arrowUpDown,
-                        size: 14,
-                        color: chrome.muted,
+                    SizedBox(
+                      width: 18,
+                      child: Center(
+                        child: NexioIcon(
+                          NexioSymbol.arrowUpDown,
+                          size: 14,
+                          color: chrome.muted,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        if (leading != null) Positioned(left: 16, width: 78, child: leading!),
-        Positioned(right: 10, child: Row(children: actions)),
-      ],
-    ),
-  );
+          if (leading != null)
+            Positioned(
+              left: 16,
+              width: inset - 16,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: leading!,
+              ),
+            ),
+          Positioned(right: 10, child: Row(children: actions)),
+        ],
+      ),
+    );
+  }
 }
