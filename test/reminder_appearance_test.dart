@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/reminders.dart';
 import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/reminder_access.dart';
 import 'package:xzitpocket/ui/reminder_appearance.dart';
 import 'support.dart';
 
@@ -104,6 +105,8 @@ void main() {
     WidgetTester t, {
     bool island = false,
     bool activity = true,
+    bool superIsland = false,
+    bool promoted = true,
     double scale = 1,
     bool empty = false,
     Size size = const Size(360, 780),
@@ -125,8 +128,12 @@ void main() {
           builder: (context) => TextButton(
             onPressed: () => showReminderAppearance(
               context,
-              activity: activity,
-              island: island,
+              status: {
+                if (island) 'activity': true,
+                if (activity && !island) 'androidApi': 36,
+                'superIsland': superIsland,
+                'promotion': promoted,
+              },
             ),
             child: const Text('open'),
           ),
@@ -138,6 +145,81 @@ void main() {
     await tap(t, find.text('open'));
     return model;
   }
+
+  testWidgets(
+    'HyperOS exposes three styles, independent slots and the promotion hint',
+    (t) async {
+      final model = await open(t, superIsland: true, promoted: false);
+      expect(find.text('未开启实况通知权限'), findsOneWidget);
+      await tap(t, find.text('通知样式'));
+      await tap(t, find.text('小米超级岛'));
+      expect(find.text('未开启实况通知权限'), findsNothing);
+      expect(find.text('超级岛左侧'), findsOneWidget);
+      expect(find.text('超级岛右侧'), findsOneWidget);
+      expect(find.text('全天候显示时无效'), findsOneWidget);
+      await tap(t, find.text('超级岛右侧'));
+      await tap(t, find.text('倒计时').hitTestable());
+      await tap(t, find.text('息屏显示'));
+      await tap(t, find.text('上课地点').hitTestable());
+      final config = model.reminderSettings;
+      expect(config['superIsland'], true);
+      expect(config['islandRight'], 2);
+      expect(config['islandAod'], 1);
+      await tap(t, find.text('通知样式'));
+      await tap(t, find.text('普通通知'));
+      expect(model.reminderSettings['superIsland'], false);
+      expect(find.text('超级岛左侧'), findsNothing);
+      expect(find.text('实时动态右侧'), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  test('a restored HyperOS choice falls back to the current system', () {
+    const config = {'superIsland': true};
+    for (final entry in <Json, NotificationStyle>{
+      {'androidApi': 35}: NotificationStyle.plain,
+      {'androidApi': 36}: NotificationStyle.live,
+      {'androidApi': 36, 'superIsland': true}: NotificationStyle.xiaomi,
+      {'activity': true}: NotificationStyle.apple,
+      {}: NotificationStyle.plain,
+    }.entries) {
+      final current = NotificationStyle.read(entry.key, config);
+      expect(current, entry.value);
+      final choices = NotificationStyle.choices(entry.key);
+      expect(choices.containsKey(current), isTrue);
+      expect(
+        choices.containsKey(NotificationStyle.xiaomi),
+        entry.key.flag('superIsland'),
+      );
+    }
+  });
+
+  test('only the selected island sends its labels and slots with a repost', () {
+    final model = fixture();
+    addTearDown(model.dispose);
+    ReminderPlan plan(bool active) => ReminderPlan(
+      schedule: model.schedule,
+      now: monday.at(490),
+      widget: const {},
+      settings: {
+        'enabled': true,
+        'superIsland': active,
+        'islandRight': 2,
+        'islandGlow': true,
+        'islandAod': 1,
+      },
+    );
+    final active = plan(true);
+    final config = object(
+      active.build(daysAhead: 3)['settings'],
+    )['superIsland'];
+    expect(config, containsPair('right', 2));
+    expect(config, containsPair('aod', 1));
+    expect(config, containsPair('glow', true));
+    expect(config, containsPair('untilEnd', '距离下课'));
+    expect(active.currentLive()!['superIsland'], config);
+    expect(plan(false).currentLive()!.containsKey('superIsland'), isFalse);
+  });
 
   testWidgets(
     'edit an exact override outside the location scope and restore it',

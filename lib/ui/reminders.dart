@@ -96,17 +96,22 @@ class _RemindersState extends State<RemindersPage>
       return;
     }
     if (!mounted) return;
-    await m.device.call('testReminder', {
-      'title': context.tr('课程提醒测试'),
-      'promote': settings.flag('activity', true),
-      'criticalText': ?LiveAppearance(
-        settings,
-      ).android.criticalText(context.tr('课程提醒测试'), 'A101'),
+    final appearance = LiveAppearance(settings);
+    final title = context.tr('课程提醒测试');
+    final sent = await m.device.call<bool>('testReminder', {
+      'title': title,
+      if (Device.android) ...{
+        'promote': settings.flag('activity', true),
+        'criticalText': ?appearance.android.criticalText(title, 'A101'),
+        'superIsland': ?appearance.xiaomi(context.tr),
+      },
       'body': context.tr(Device.android ? '课中提醒 5 分钟后自动结束' : '本机通知已开启'),
       'alertChannel': context.tr('课程与日程提醒'),
       'liveChannel': context.tr('课中提醒'),
     });
-    if (mounted) context.toast('已发送测试提醒');
+    if (mounted) {
+      context.toast(sent == false ? '课中提醒通知已关闭，请在系统设置中开启' : '已发送测试提醒');
+    }
   });
   @override
   Widget build(BuildContext context) {
@@ -115,7 +120,7 @@ class _RemindersState extends State<RemindersPage>
     final enabled = config.flag('enabled');
     final island = status.containsKey('activity');
     final api = status.integer('androidApi');
-    final supported = island || ReminderAccess.promotion.available(api);
+    final style = NotificationStyle.read(status, config);
     final target = NexioPreferenceFocus.of(context)?.title;
     final extras =
         enabled ||
@@ -160,7 +165,13 @@ class _RemindersState extends State<RemindersPage>
       embedded: widget.embedded,
       floatingBottom: true,
       bottom: NexioButton(
-        context.tr(Device.android ? '测试实时活动' : '测试提醒'),
+        context.tr(
+          style == NotificationStyle.xiaomi
+              ? '测试小米超级岛'
+              : Device.android
+              ? '测试实时活动'
+              : '测试提醒',
+        ),
         onPressed: busy ? null : test,
       ),
       children: [
@@ -218,15 +229,10 @@ class _RemindersState extends State<RemindersPage>
             Builder(
               builder: (entry) => NexioTile(
                 context.tr('通知外观'),
-                detail: context.tr(
-                  config.flag('activity', true) && supported
-                      ? (island ? '灵动岛' : '实况通知')
-                      : '普通通知',
-                ),
+                detail: context.tr(style.title),
                 onTap: () => showReminderAppearance(
                   context,
-                  activity: supported,
-                  island: island,
+                  status: status,
                   anchor: entryAnchor(entry),
                 ),
               ),

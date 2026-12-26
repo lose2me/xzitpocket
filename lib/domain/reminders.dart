@@ -1,7 +1,6 @@
-import 'package:characters/characters.dart';
-
 import 'agenda.dart';
 import 'course_query.dart';
+import 'live_appearance.dart';
 import 'messages.dart';
 import 'reminder_sections.dart';
 import 'countdown.dart';
@@ -12,50 +11,8 @@ import 'teaching_span.dart';
 import 'values.dart';
 import 'widget_days.dart';
 
+export 'live_appearance.dart';
 export 'short_label.dart';
-
-/// Only a short, stable label is passed to Android. Omitting it gives the
-/// platform chronometer priority, even while the app is suspended.
-enum LiveSlot {
-  course,
-  location,
-  countdown;
-
-  static LiveSlot read(
-    Json settings,
-    String key, [
-    LiveSlot fallback = course,
-  ]) {
-    final index = settings.integer(key, fallback.index);
-    return index >= 0 && index < values.length ? values[index] : fallback;
-  }
-
-  String? criticalText(String title, String room) {
-    if (this == countdown) return null;
-    final caption = this == location && room.trim().isNotEmpty ? room : title;
-    return caption.trim().characters.take(7).toString();
-  }
-}
-
-class LiveAppearance {
-  LiveAppearance(Json settings)
-    : android = LiveSlot.read(settings, 'liveRight'),
-      left = LiveSlot.read(
-        settings,
-        'islandLeft',
-        settings.flag('compactRoom') ? LiveSlot.location : LiveSlot.course,
-      ),
-      right = LiveSlot.read(
-        settings,
-        'islandRight',
-        settings.containsKey('compactRoom')
-            ? LiveSlot.countdown
-            : LiveSlot.location,
-      ),
-      inClass = LiveSlot.read(settings, 'islandInClass', LiveSlot.countdown);
-
-  final LiveSlot android, left, right, inClass;
-}
 
 /// Existing installations used 0 for priority, 1 for alarms and 2 for silence
 /// including alarms. A new ring-only mute must never reinterpret a saved rule.
@@ -104,9 +61,11 @@ class ReminderPlan {
         )
         .toList();
     if (active.isEmpty) return null;
+    final options = object(data['settings']);
     return {
       'alarms': active,
-      'promote': object(data['settings']).flag('activity'),
+      'promote': options.flag('activity'),
+      'superIsland': ?options['superIsland'],
       'labels': object(data['widget'])['labels'],
     };
   }
@@ -326,6 +285,7 @@ class ReminderPlan {
         'enabled': enabled,
         'dnd': enabled && settings.flag('dnd'),
         'activity': enabled && settings.flag('activity', true),
+        'superIsland': ?slots.xiaomi(messages.tr),
         'islandLeft': slots.left.index,
         'islandRight': slots.right.index,
         'islandInClass': slots.inClass.index,

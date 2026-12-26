@@ -9,7 +9,17 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 
+internal class LiveStyle(val promote: Boolean, val island: JSONObject? = null) {
+    val ongoing get() = promote || island != null
+}
+
 internal object CourseNotifications {
+    fun style(context: Context, config: JSONObject, activity: Boolean): LiveStyle {
+        if (!activity) return LiveStyle(false)
+        val island = config.optJSONObject("superIsland")?.takeIf { SuperIsland.supported }
+        return LiveStyle(promotionAllowed(context), island)
+    }
+
     private const val ALERT = "schedule.alert"
     private const val LIVE = "schedule.live"
     private const val DEMO = 3011
@@ -54,7 +64,7 @@ internal object CourseNotifications {
         context: Context,
         alarm: JSONObject,
         demo: Boolean = false,
-        promote: Boolean = true,
+        style: LiveStyle = LiveStyle(false),
         preClass: Boolean = false,
         labels: JSONObject = JSONObject(),
     ): Boolean {
@@ -65,8 +75,8 @@ internal object CourseNotifications {
         val end = if (preClass) begins else alarm.optLong("end")
         val key = if (demo) DEMO else alarmKey(alarm)
         val now = System.currentTimeMillis()
-        val ongoing = live || preClass
-        if (ongoing && end <= now) return false
+        val ongoing = (live || preClass) && style.ongoing
+        if ((live || preClass) && end <= now) return false
         val title =
             if (preClass) alarm.optString("courseTitle", alarm.optString("title"))
             else
@@ -98,7 +108,10 @@ internal object CourseNotifications {
         if (ongoing) {
             // SystemUI owns the timer. A static short label, if selected, has
             // priority on the status chip but leaves the card timer running.
-            if (promote) {
+            style.island?.let {
+                builder.addExtras(SuperIsland.extras(context, it, alarm, preClass, now, end))
+            }
+            if (style.promote) {
                 alarm
                     .optString("criticalText")
                     .takeIf { it.isNotBlank() }
@@ -106,7 +119,7 @@ internal object CourseNotifications {
             }
             builder
                 .setOngoing(true)
-                .setRequestPromotedOngoing(promote)
+                .setRequestPromotedOngoing(style.promote)
                 .setWhen(end)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
@@ -114,7 +127,8 @@ internal object CourseNotifications {
                 .setTimeoutAfter(end - now)
         } else {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            if (begins > now) builder.setTimeoutAfter(begins - now)
+            val expires = if (live) end else begins
+            if (expires > now) builder.setTimeoutAfter(expires - now)
         }
         return try {
             manager.notify(key, builder.build())
@@ -128,7 +142,7 @@ internal object CourseNotifications {
     fun repostLive(context: Context, request: JSONObject): Int {
         val alarms = request.optJSONArray("alarms") ?: return 0
         val labels = request.optJSONObject("labels") ?: JSONObject()
-        val promote = request.optBoolean("promote")
+        val style = style(context, request, request.optBoolean("promote"))
         var sent = 0
         val now = System.currentTimeMillis()
         for (alarm in alarms.records()) {
@@ -139,7 +153,7 @@ internal object CourseNotifications {
                     alarm.optLong("end") <= now
             )
                 continue
-            if (!show(context, alarm, promote = promote, labels = labels)) return -1
+            if (!show(context, alarm, style = style, labels = labels)) return -1
             sent++
         }
         return sent
@@ -149,11 +163,12 @@ internal object CourseNotifications {
         ("${alarm.optString("kind")}:${alarm.optLong("time")}:${alarm.optString("identity",alarm.optString("title"))}")
             .hashCode()
 
-    fun test(context: Context, labels: JSONObject) {
+    fun test(context: Context, labels: JSONObject): Boolean {
         val start = System.currentTimeMillis()
-        show(
+        return show(
             context,
             JSONObject()
+                .put("room", "A101")
                 .put("kind", "live")
                 .put("title", labels.optString("title", "课程提醒测试"))
                 .put("time", start)
@@ -161,7 +176,7 @@ internal object CourseNotifications {
                 .put("end", start + 5 * 60 * 1000)
                 .put("body", labels.optString("body", "课中提醒 5 分钟后自动结束")),
             demo = true,
-            promote = labels.optBoolean("promote", true),
+            style = style(context, labels, labels.optBoolean("promote", true)),
             labels = labels,
         )
     }

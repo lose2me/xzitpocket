@@ -18,6 +18,7 @@ class SettingTopic {
     required int androidApi,
     required bool weather,
     String aiProvider = 'free',
+    bool superIsland = false,
   }) => switch (page) {
     SettingsSymbol.schedule => const [
       SettingTopic('开始上课日期', '', '开学日期 学期'),
@@ -36,7 +37,7 @@ class SettingTopic {
       const SettingTopic('下节课提醒', '提醒内容', '提前提醒时间'),
       const SettingTopic('次日课程提醒', '提醒内容'),
       const SettingTopic('课中提醒', '提醒内容', '提醒时机 倒计时 全程 距下课'),
-      const SettingTopic('通知外观'),
+      const SettingTopic('通知外观', '', '通知样式 通知精简 精简范围'),
       const SettingTopic('显示教师', '下课与课间'),
       if (ReminderAccess.dnd.available(androidApi))
         const SettingTopic('自动开启勿扰', '上课勿扰', '勿扰模式档位 静音模式 完全勿扰 优先通知'),
@@ -79,6 +80,8 @@ class SettingTopic {
       if (androidApi >= 31) const SettingTopic('莫奈取色', '', '壁纸'),
       const SettingTopic('应用材质效果', '', '液态玻璃'),
       const SettingTopic('渐进模糊样式', '', 'COUI'),
+      if (androidApi > 0 && superIsland)
+        const SettingTopic('小米超级岛光效', '', '流动光效'),
       const SettingTopic('主界面风格', '应用设置', '沉浸模式'),
       const SettingTopic('默认首页', '应用设置'),
       if (androidApi >= 34) const SettingTopic('预测性返回动画', '应用设置'),
@@ -177,6 +180,7 @@ class SettingsResults extends StatelessWidget {
         androidApi: androidApi,
         weather: weather,
         aiProvider: context.model.prefs.str('aiProvider', 'free'),
+        superIsland: context.model.reminderSettings.flag('superIsland'),
       )) {
         if (matches(item.title)) {
           direct.add(item);
@@ -204,7 +208,7 @@ class SettingsResults extends StatelessWidget {
                   if (item?.title == '通知精简缩略语') {
                     onOpen(
                       SettingsSymbol.reminders,
-                      const SettingTopic('通知外观'),
+                      const SettingTopic('通知外观', '', '通知样式 通知精简 精简范围'),
                     );
                   } else {
                     onOpen(page, item);

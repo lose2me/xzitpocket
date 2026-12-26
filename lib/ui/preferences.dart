@@ -69,6 +69,13 @@ class Preferences extends StatelessWidget {
               solid ? null : (value) => model.put('couiBlur', value),
               subtitle: solid ? '无材质档下不可用' : null,
             ),
+            if (androidApi > 0 && model.reminderSettings.flag('superIsland'))
+              ToggleTile(
+                '小米超级岛光效',
+                model.reminderSettings.flag('islandGlow'),
+                (value) => model.updateReminders({'islandGlow': value}),
+                subtitle: '在小米超级岛展开态显示流动光效',
+              ),
           ],
         ),
         NexioSection(context.tr('应用设置')),

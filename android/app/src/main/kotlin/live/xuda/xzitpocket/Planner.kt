@@ -145,10 +145,8 @@ internal object Planner {
             next = minOf(next, end)
         }
         ClassFocus.apply(c, dnd, focusUntil, settings.optInt("focusMode"))
-        val promote =
-            enabled &&
-                settings.optBoolean("activity", true) &&
-                CourseNotifications.promotionAllowed(c)
+        val style =
+            CourseNotifications.style(c, settings, enabled && settings.optBoolean("activity", true))
         for (alarm in alarms.records()) {
             val at = alarm.getLong("time")
             if (at > now) {
@@ -157,7 +155,7 @@ internal object Planner {
             }
             val kind = alarm.optString("kind")
             val begins = alarm.optLong("begins")
-            val early = preClassActive(promote, kind, at, begins, now)
+            val early = preClassActive(style.ongoing, kind, at, begins, now)
             val end = if (early) begins else alarm.optLong("end")
             if (kind == "live" || early) {
                 if (end <= now) continue
@@ -167,7 +165,7 @@ internal object Planner {
                     CourseNotifications.show(
                         c,
                         alarm,
-                        promote = promote,
+                        style = style,
                         preClass = early,
                         labels = labels,
                     )

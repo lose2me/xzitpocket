@@ -31,6 +31,24 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('only a selected Android Super Island exposes the glow', (
+    t,
+  ) async {
+    setup(t, const Size(390, 850));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, const Preferences(androidApi: 36));
+    expect(find.text('小米超级岛光效'), findsNothing);
+    m.updateReminders({'superIsland': true});
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('小米超级岛光效'));
+    await tap(t, '小米超级岛光效');
+    expect(m.reminderSettings['islandGlow'], true);
+    await show(t, m, const Preferences());
+    expect(find.text('小米超级岛光效'), findsNothing);
+    await close(t);
+  });
+
   testWidgets(
     'theme previews honor system brightness until the alternate is selected',
     (t) async {

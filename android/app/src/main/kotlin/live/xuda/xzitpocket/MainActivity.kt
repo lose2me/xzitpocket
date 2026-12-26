@@ -187,10 +187,9 @@ class MainActivity : FlutterActivity() {
                 "testReminder" ->
                     async(result) {
                         CourseNotifications.test(
-                            this,
+                            applicationContext,
                             JSONObject(call.arguments as? Map<*, *> ?: emptyMap<String, String>()),
                         )
-                        null
                     }
                 "courseAccess" ->
                     async(result) {

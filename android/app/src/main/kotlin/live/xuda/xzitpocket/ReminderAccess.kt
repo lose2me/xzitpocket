@@ -20,6 +20,7 @@ internal object ReminderAccess {
             "battery" to power.isIgnoringBatteryOptimizations(context.packageName),
             "dnd" to manager.isNotificationPolicyAccessGranted,
             "promotion" to CourseNotifications.promotionAllowed(context),
+            "superIsland" to SuperIsland.supported,
         )
     }
 

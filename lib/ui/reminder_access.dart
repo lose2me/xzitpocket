@@ -1,5 +1,40 @@
 import 'kit.dart';
 
+enum NotificationStyle {
+  plain('普通通知'),
+  live('实况通知'),
+  xiaomi('小米超级岛'),
+  apple('灵动岛');
+
+  const NotificationStyle(this.title);
+  final String title;
+
+  static Map<NotificationStyle, String> choices(Json status) => {
+    plain: plain.title,
+    if (ReminderAccess.promotion.available(status.integer('androidApi')))
+      live: live.title,
+    if (status.flag('superIsland')) xiaomi: xiaomi.title,
+    if (status.containsKey('activity')) apple: apple.title,
+  };
+
+  static NotificationStyle read(Json status, Json settings) {
+    if (!settings.flag('activity', true)) return plain;
+    if (status.containsKey('activity')) return apple;
+    if (status.flag('superIsland') && settings.flag('superIsland')) {
+      return xiaomi;
+    }
+    if (ReminderAccess.promotion.available(status.integer('androidApi'))) {
+      return live;
+    }
+    return plain;
+  }
+
+  Json get settings => {
+    'activity': this != plain,
+    'superIsland': this == xiaomi,
+  };
+}
+
 /// The same API gates drive both search and the permission checklist.
 enum ReminderAccess {
   promotion('实况通知权限', 36),
