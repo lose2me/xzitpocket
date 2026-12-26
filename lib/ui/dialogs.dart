@@ -179,6 +179,23 @@ class DialogPanel extends StatelessWidget {
   );
 }
 
+InputDecoration dialogFieldDecoration(BuildContext c, String? hint) =>
+    InputDecoration(
+      counterText: '',
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: c.accent, width: 2),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      labelText: hint == null ? null : c.tr(hint),
+      floatingLabelStyle: TextStyle(color: c.secondary),
+      filled: true,
+      fillColor: c.chip,
+      border: OutlineInputBorder(
+        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(14),
+      ),
+    );
+
 Future<String?> editText(
   BuildContext context,
   String title, {
@@ -219,21 +236,7 @@ Future<String?> editText(
           minLines: 1,
           maxLines: lines,
           textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            counterText: '',
-            focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: c.accent, width: 2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            labelText: hint == null ? null : c.tr(hint),
-            floatingLabelStyle: TextStyle(color: c.secondary),
-            filled: true,
-            fillColor: c.chip,
-            border: OutlineInputBorder(
-              borderSide: BorderSide.none,
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
+          decoration: dialogFieldDecoration(c, hint),
           onFieldSubmitted: (_) => submit(),
         ),
         SheetActions(submit, ok: ok, top: 12),

@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'ai/import.dart';
 import '../data/calendar_export.dart';
-import '../data/share.dart';
+import '../data/schedule_document.dart';
+import 'schedule_import.dart';
 import '../data/transfer.dart';
 import '../domain/schedule.dart';
 import 'kit.dart';
@@ -17,6 +18,9 @@ import 'share_card.dart';
 
 Schedule _parse((String, Schedule) input) =>
     Transfer.decode(input.$1, input.$2);
+
+Schedule _parseWakeUp((String, Schedule) input) =>
+    Transfer.decode(input.$1, input.$2, wakeUpOnly: true);
 
 class TransferPage extends StatefulWidget {
   const TransferPage({
@@ -42,37 +46,32 @@ class _TransferState extends State<TransferPage> with Operation {
 
   Schedule? export;
   int? alarm;
-  void file() => perform(() async {
+  void file({bool wakeUp = false}) => perform(() async {
     final raw = await context.read.device.pickText();
-    if (raw != null && mounted) await parse(raw);
+    if (raw == null || !mounted) return;
+    if (wakeUp) {
+      final data = await compute(_parseWakeUp, (
+        raw,
+        importDefaults(context.read.schedule),
+      ));
+      if (mounted) {
+        await confirmScheduleImport(
+          context,
+          ScheduleDocument(data),
+          source: 'WakeUp 课表文件导入',
+        );
+      }
+    } else {
+      await openScheduleDocument(context, raw);
+    }
   });
-  Future<void> parse(String raw) async {
-    final s = context.read.schedule;
-    final parsed = raw.length > 4096 || raw.contains('TZID=')
-        ? await compute(_parse, (raw, s))
-        : Transfer.decode(raw, s);
-    if (mounted) await reviewImport(context, parsed);
-  }
 
   void paste() => perform(() async {
     final s = await context.push<Schedule>(const PastePage());
     if (s != null && mounted) await reviewImport(context, s);
   });
-  void code({bool star = false}) => perform(() async {
-    final m = context.read;
-    final value = await editText(
-      context,
-      star ? '星链课表分享码导入' : '分享口令导入',
-      limit: 512,
-      lines: 3,
-      hint: star ? '输入星链分享码' : '输入好友分享的口令',
-    );
-    if (value == null || !mounted) return;
-    final s = star
-        ? await Transfer.starLink(value, m.schedule)
-        : await const ShareCodes().read(value, m.schedule);
-    if (mounted) await reviewImport(context, s);
-  });
+  void code({bool star = false}) =>
+      perform(() => importByCode(context, star: star));
   void syncCalendar(Schedule schedule) => perform(() async {
     final device = context.read.device;
     final chosen = alarm;
@@ -166,8 +165,8 @@ class _TransferState extends State<TransferPage> with Operation {
             NexioCard(
               children: [
                 tile('JSON 文件导入', '支持拾光课程表/Nexio课程表', file),
-                tile('ICS 文件导入', '从日历文件导入课程', file),
-                tile('WakeUp 课表文件导入', '选择本地导出的课表文件', file),
+                tile('ICS 文件导入', '从日程文件导入课程', file),
+                tile('WakeUp 课表文件导入', '选择本地导出的课表文件', () => file(wakeUp: true)),
                 tile('粘贴课表数据', '支持 JSON、ICS 和纯文本', paste),
               ],
             ),
@@ -281,7 +280,7 @@ class _PasteState extends State<PastePage> with Operation {
               }
               final parsed = await compute(_parse, (
                 field.text,
-                context.read.schedule,
+                importDefaults(context.read.schedule),
               ));
               if (context.mounted) Navigator.pop(context, parsed);
             }),

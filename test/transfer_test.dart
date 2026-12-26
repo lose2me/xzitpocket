@@ -9,7 +9,9 @@ import 'package:xzitpocket/data/calendar.dart';
 import 'package:xzitpocket/data/network.dart';
 import 'package:xzitpocket/data/plain.dart';
 import 'package:xzitpocket/data/share.dart';
+import 'package:xzitpocket/data/schedule_document.dart';
 import 'package:xzitpocket/data/transfer.dart';
+import 'package:xzitpocket/data/third_party.dart';
 
 class _MemoryNetwork extends Network {
   _MemoryNetwork(this.data);
@@ -265,16 +267,22 @@ void main() {
       expect(created.minutes, 15);
       expect(api.sent, isNot(contains(s.courses.first.id)));
       api.data = Archive.read(api.sent!);
-      expect((await client.read(created.code, s)).courses.length, 2);
+      api.data['schedule_name'] = '新名字';
+      final received = ScheduleDocument.shared(
+        await client.fetch(created.code),
+        s,
+      );
+      expect(received.preview.courses.length, 2);
+      expect(received.preview.name, '新名字');
       expect(api.to!.queryParameters['code'], '123456');
       for (final label in ['口令：', '共有コード：', 'Code: ']) {
-        await client.read('private schedule name\n$label周二晴天\n15 minutes', s);
+        await client.fetch('private schedule name\n$label周二晴天\n15 minutes');
         expect(api.to!.queryParameters, {'code': '周二晴天'});
         expect(api.to.toString(), isNot(contains('private')));
       }
       api.to = null;
       await expectLater(
-        client.read('Unrelated text\nno code', s),
+        client.fetch('Unrelated text\nno code'),
         throwsFormatException,
       );
       expect(api.to, isNull);
@@ -299,14 +307,139 @@ void main() {
           },
         },
       });
-      final s = await Transfer.starLink(
-        '输入：Ab-345（分享课表）',
-        sample(),
+      final raw = await ThirdParty.fetchStarLink(
+        'StarLink 应用名 输入：Ab-345（分享课表）',
         client: api,
       );
+      final s = ThirdParty.starLink(raw, sample());
       expect(s.courses.first.room, 'E3');
       expect(s.courses.first.weeks, {1, 3});
       expect(api.to!.pathSegments.last, 'Ab-345');
+    },
+  );
+
+  test(
+    'StarLink merges adjacent sections first, then matching weeks without merging rooms or teachers',
+    () {
+      Json item(
+        int n,
+        List<int> weeks, {
+        int? end,
+        String teacher = '老师',
+        String room = 'A',
+      }) => {
+        'name': ' 物理 ',
+        'teacher': teacher,
+        'location': '@$room',
+        'weekday': 3,
+        'startSection': n,
+        'endSection': end ?? n,
+        'weeks': weeks,
+      };
+      final raw = jsonEncode({
+        'data': {
+          'courses': [
+            item(2, [3, 1]),
+            item(1, [1, 3, 3]),
+            item(2, [1, 3]),
+            item(1, [2, 4], end: 2),
+            item(4, [1, 3]),
+            item(1, [1], teacher: '助教'),
+            item(1, [1], room: 'B'),
+            item(1, [1], teacher: '无', room: ''),
+          ],
+        },
+      });
+      final s = ThirdParty.starLink(raw, sample());
+      expect(s.courses, hasLength(5));
+      final course = s.courses.first;
+      expect(course.name, '物理');
+      expect((course.first, course.last), (1, 2));
+      expect(course.weeks, {1, 2, 3, 4});
+      expect(s.courses.last.teacher, '未知教师');
+      expect(s.courses.last.room, '未排地点');
+    },
+  );
+
+  test(
+    'bad rows fail the entire third-party import and unlabelled captions stay local',
+    () async {
+      final net = _MemoryNetwork({});
+      for (final input in [
+        'StarLink 私人信息',
+        '打开 StarLink 输入：短',
+        'https://example.org/?secret=123456',
+      ]) {
+        await expectLater(
+          ThirdParty.fetchStarLink(input, client: net),
+          throwsFormatException,
+        );
+      }
+      expect(net.to, isNull);
+      final ok = {
+        'name': '音乐',
+        'weekday': 1,
+        'startSection': 1,
+        'weeks': [1],
+      };
+      for (final invalid in [
+        null,
+        '',
+        {...ok, 'weeks': '1,2'},
+        {
+          ...ok,
+          'weeks': [1.2],
+        },
+        {...ok, 'weeks': []},
+      ]) {
+        final raw = jsonEncode({
+          'data': {
+            'courses': [ok, invalid],
+          },
+        });
+        expect(() => ThirdParty.starLink(raw, sample()), throwsFormatException);
+      }
+      expect(
+        () => Transfer.decode('音乐|||1|1|2|1-2', sample(), wakeUpOnly: true),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'WakeUp keeps independent ownTime ranges even when bell numbers are sparse',
+    () {
+      Json own(String start, String end, int week) => {
+        'id': 5,
+        'startNode': 99,
+        'day': 4,
+        'ownTime': true,
+        'startTime': start,
+        'endTime': end,
+        'startWeek': week,
+        'endWeek': week,
+      };
+      final raw = [
+        {},
+        [
+          {'node': 3, 'startTime': '08:00', 'endTime': '08:45'},
+        ],
+        {'nodes': 3, 'maxWeek': 16, 'tableName': '春季'},
+        [
+          {'courseName': '数学', 'id': 5},
+        ],
+        [
+          own('10:00', '10:45', 1),
+          own('10:00', '10:45', 2),
+          own('11:00', '11:50', 1),
+        ],
+      ].map(jsonEncode).join('\n');
+      final s = Transfer.decode(raw, sample(), wakeUpOnly: true);
+      expect(s.name, '春季');
+      expect(s.courses, hasLength(2));
+      expect(s.courses.first.weeks, {1, 2});
+      expect(s.courses.first.custom!.start, 600);
+      expect(s.courses.last.custom!.start, 660);
     },
   );
 }

@@ -14,6 +14,21 @@ class ScheduleDocument {
   final String? calendar;
   final Json? json;
 
+  factory ScheduleDocument.shared(
+    String source,
+    Schedule current, {
+    String fallbackName = '分享的课表',
+  }) {
+    final response = Archive.read(source);
+    final raw = object(response['schedule_data']);
+    final name = response.str('schedule_name').trim();
+    if (name.isNotEmpty) raw['schedule_name'] = name;
+    if (raw.str('schedule_name').trim().isEmpty) {
+      raw['schedule_name'] = fallbackName;
+    }
+    return ScheduleDocument(ShareFormat.decode(raw, current), json: raw);
+  }
+
   factory ScheduleDocument.parse(String source, Schedule current) {
     final text = source.trim();
     if (text.startsWith('{')) {

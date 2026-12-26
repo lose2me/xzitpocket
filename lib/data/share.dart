@@ -248,7 +248,7 @@ class ShareFormat {
     for (final c in objects(data['courses'])) {
       final a = c.integer('startSection'), b = c.integer('endSection', a);
       if (numbers(c['weeks']).isEmpty) throw const FormatException('拾光课程缺少周次');
-      if (!regular && slots.isNotEmpty) {
+      if (!regular && slots.isNotEmpty && !c.flag('isCustomTime')) {
         if (!slots.containsKey(a) ||
             !slots.containsKey(b) ||
             slots[a]!.start >= slots[b]!.end) {
@@ -326,16 +326,13 @@ class ShareCodes {
     caseSensitive: false,
   );
 
-  Future<Schedule> read(String text, Schedule current) async {
+  Future<String> fetch(String text) async {
     // A pasted share caption also contains the name of the sender's schedule.
     // Send only the code line, never the whole message.
     final code = (_label.firstMatch(text.trim())?.group(1) ?? text).trim();
     if (code.isEmpty || code.length > 128 || code.contains('\n')) {
       throw const FormatException('请输入有效的分享口令');
     }
-    final response = Archive.read(
-      await client.request(endpoint.replace(queryParameters: {'code': code})),
-    );
-    return ShareFormat.decode(object(response['schedule_data']), current);
+    return client.request(endpoint.replace(queryParameters: {'code': code}));
   }
 }
