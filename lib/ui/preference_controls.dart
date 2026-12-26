@@ -88,8 +88,12 @@ class ToggleTile extends StatelessWidget {
     this.detail,
     this.literal = false,
     this.literalSubtitle = false,
+    this.detailFlex = 2,
+    this.height = 56,
   });
   final bool literal, literalSubtitle;
+  final int detailFlex;
+  final double height;
   final String name;
   final String? subtitle, detail;
   final bool value, enabled;
@@ -102,6 +106,8 @@ class ToggleTile extends StatelessWidget {
         ? subtitle
         : context.tr(subtitle!),
     detail: detail,
+    detailFlex: detailFlex,
+    height: height,
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -36,3 +36,20 @@ class ReminderSections {
         course.first >= first && (last == 0 || course.first <= last);
   }
 }
+
+/// Keep the last minute selection while switching to whole-class progress.
+/// Existing installations stored only "period", with zero meaning full time.
+class InClassTiming {
+  const InClassTiming(this.beforeEnd, this.minutes);
+  factory InClassTiming.read(Json settings) {
+    final saved = settings.integer('period').clamp(0, 180);
+    return InClassTiming(
+      settings.flag('beforeEnd', saved > 0),
+      saved == 0 && !settings.containsKey('beforeEnd') ? 10 : saved,
+    );
+  }
+  final bool beforeEnd;
+  final int minutes;
+  bool get atEnd => beforeEnd && minutes == 0;
+  Json get settings => {'beforeEnd': beforeEnd, 'period': minutes};
+}

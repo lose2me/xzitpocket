@@ -65,20 +65,17 @@ class _RemindersState extends State<RemindersPage>
 
   void enable(bool value) => perform(() async {
     if (value && m.persistent && !await m.device.notifications()) {
-      if (mounted) context.toast('需要允许通知才能开启提醒');
+      if (mounted) context.toast('需要通知权限才能使用课程提醒功能');
       return;
     }
     if (mounted) {
-      if (value && !settings.containsKey('enabled')) {
-        m.put('reminders', {
-          'tomorrow': true,
-          'live': false,
-          ...settings,
-          'enabled': true,
-        }, sync: true);
-      } else {
-        put('enabled', value);
-      }
+      m.updateReminders({
+        'enabled': value,
+        'next': value,
+        'tomorrow': value,
+        'live': false,
+        'dnd': false,
+      });
       await check();
     }
   });
@@ -118,16 +115,20 @@ class _RemindersState extends State<RemindersPage>
     final extras =
         enabled ||
         ['显示教师', '连堂课分节倒计时', '下课提醒'].any((name) => context.tr(name) == target);
-    final before = config.integer('before', 20),
-        period = config.integer('period');
+    final before = config.integer('before', 20);
+    final timing = InClassTiming.read(config);
     final summary = config.integer('summary', 1260);
     final sections = ReminderSections(config, model.schedule.routine.count);
-    final lead = before == 0
-        ? context.tr('上课时')
-        : context.fmt('%d分钟', [before]);
-    final range = sections.last == 0
-        ? context.fmt('第%d节起', [sections.first])
-        : context.fmt('第%d-%d节', [sections.first, sections.last]);
+    final range = switch ((sections.first, sections.last)) {
+      (1, 0) => '',
+      (1, final last) => context.fmt('第1-%d节', [last]),
+      (final first, 0) => context.fmt('第%d节起', [first]),
+      (final first, final last) => context.fmt('第%d-%d节', [first, last]),
+    };
+    final lead = [
+      before == 0 ? context.tr('上课时') : context.fmt('%d分钟', [before]),
+      if (range.isNotEmpty) range,
+    ].join(' ');
     Widget option(
       String key,
       String label,
@@ -140,7 +141,8 @@ class _RemindersState extends State<RemindersPage>
       (v) => put(key, v),
       enabled: enabled,
       detail: detail,
-      subtitle: key == 'next' && sections.limited ? range : null,
+      height: 60,
+      detailFlex: 3,
       onTap: change,
     );
     Widget access(String key, String label) => NexioTile(
@@ -173,27 +175,23 @@ class _RemindersState extends State<RemindersPage>
               }
             }),
             option('tomorrow', '次日课程提醒', hm(summary), () async {
-              final v = await pickTime(context, summary, title: '次日课程提醒');
+              final v = await pickTime(context, summary, title: '提醒时间');
               if (v != null && mounted) put('summary', v);
             }, initial: false),
             option(
               'live',
               '课中提醒',
-              period == 0
-                  ? context.tr('全程')
-                  : context.fmt('下课前 %d 分钟', [period]),
+              timing.beforeEnd
+                  ? context.fmt('距下课 %d 分钟', [timing.minutes])
+                  : context.tr('全程'),
               () async {
-                final v = await wheel(
+                final result = await sheet<InClassTiming>(
                   context,
-                  '课中提醒',
-                  period,
-                  0,
-                  180,
-                  format: (v) => v == 0
-                      ? context.tr('从上课开始')
-                      : context.fmt('下课前 %d 分钟', [v]),
+                  InClassTimingSheet(timing),
                 );
-                if (v != null && mounted) put('period', v);
+                if (result != null && mounted) {
+                  m.updateReminders(result.settings);
+                }
               },
             ),
           ],

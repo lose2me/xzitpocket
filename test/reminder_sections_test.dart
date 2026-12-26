@@ -163,6 +163,92 @@ void main() {
   );
 
   testWidgets(
+    'timing remembers the minute wheel, cancel and master off preserve drafts correctly',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const RemindersPage());
+      Future<void> tap(String text) async {
+        await t.tap(find.text(text));
+        await t.pumpAndSettle();
+      }
+
+      NexioNumberPicker picker(int i) =>
+          t.widget(find.byType(NexioNumberPicker).at(i));
+      Future<void> set(int i, int value) async {
+        picker(i).controller.jumpToValue(value);
+        await t.pumpAndSettle();
+      }
+
+      await tap('开启提醒');
+      final previous = m.reminderSettings;
+      await tap('课中提醒');
+      expect(find.text('提醒时机'), findsOneWidget);
+      expect(picker(1).enabled, isFalse);
+      expect(picker(1).controller.value, 10);
+      await set(0, 1);
+      expect(picker(1).enabled, isTrue);
+      await set(1, 8);
+      expect(find.text('距下课 8 分钟开始显示'), findsOneWidget);
+      await tap('取消');
+      expect(m.reminderSettings, previous);
+      await tap('课中提醒');
+      await set(0, 1);
+      await set(1, 8);
+      await tap('确定');
+      expect(find.text('距下课 8 分钟'), findsOneWidget);
+      await tap('课中提醒');
+      await set(0, 0);
+      expect(picker(1).enabled, isFalse);
+      await tap('确定');
+      expect(find.text('全程'), findsOneWidget);
+      await tap('课中提醒');
+      expect(picker(1).controller.value, 8);
+      await set(0, 1);
+      await set(1, 0);
+      expect(find.text('仅在下课时提醒一次'), findsOneWidget);
+      await tap('确定');
+      expect(InClassTiming.read(m.reminderSettings).atEnd, isTrue);
+      m.updateReminders({'live': true, 'dnd': true});
+      await t.pumpAndSettle();
+      await tap('开启提醒');
+      for (final key in ['enabled', 'next', 'tomorrow', 'live', 'dnd']) {
+        expect(m.reminderSettings[key], false, reason: key);
+      }
+      await tap('开启提醒');
+      expect(m.reminderSettings['next'], true);
+      expect(m.reminderSettings['tomorrow'], true);
+      expect(m.reminderSettings['dnd'], false);
+      await close(t);
+    },
+  );
+  testWidgets(
+    'a short landscape window scrolls to confirm while preserving an old 90 minute lead',
+    (t) async {
+      setup(t, const Size(640, 320));
+      final m = fixture();
+      addTearDown(m.dispose);
+      m.prefs['reminders'] = {'enabled': true, 'period': 90};
+      await show(t, m, const RemindersPage(), scale: 1.5);
+      Future<void> tap(String text) async {
+        final button = find.text(text);
+        await t.ensureVisible(button);
+        await t.pumpAndSettle();
+        await t.tap(button);
+        await t.pumpAndSettle();
+      }
+
+      await tap('课中提醒');
+      expect(find.text('距下课 90 分钟开始显示'), findsOneWidget);
+      await tap('确定');
+      expect(m.reminderSettings['period'], 90);
+      expect(t.takeException(), isNull);
+      await close(t);
+    },
+  );
+
+  testWidgets(
     'three dependent wheels commit together, cancellation restores the previous range',
     (t) async {
       setup(t, const Size(360, 780));

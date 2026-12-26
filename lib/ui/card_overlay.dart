@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/physics.dart';
 import 'app_context.dart';
 
@@ -7,6 +8,7 @@ Future<T?> showCardOverlay<T>(
   WidgetBuilder builder, {
   ValueChanged<RawDialogRoute<T>>? onPushed,
   bool nested = false,
+  bool blurBackground = false,
   Offset? anchorPoint,
   Curve fade = Curves.easeOutCubic,
   Duration duration = const Duration(milliseconds: 380),
@@ -15,7 +17,9 @@ Future<T?> showCardOverlay<T>(
     anchorPoint: anchorPoint,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: nested
+    barrierColor: blurBackground
+        ? (context.dark ? const Color(0x992c2c2c) : const Color(0x52000000))
+        : nested
         ? Colors.black.withValues(alpha: .20)
         : context.dark
         ? Colors.black.withValues(alpha: .36)
@@ -23,7 +27,15 @@ Future<T?> showCardOverlay<T>(
     transitionDuration: MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : duration,
-    transitionBuilder: (c, a, _, child) => child,
+    transitionBuilder: (c, a, _, child) {
+      if (!blurBackground || c.glass == GlassMaterial.solid) return child;
+      final sigma = 6 * fade.transform(a.value);
+      return BackdropFilter(
+        enabled: sigma > 0,
+        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: child,
+      );
+    },
     // RawDialogRoute places this below DisplayFeatureSubScreen. Flutter
     // adjusts safe insets there, but MediaQuery.size can still be the entire
     // window. Use the actual constrained size for the dialog and its children.

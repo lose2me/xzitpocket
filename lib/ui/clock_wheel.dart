@@ -40,10 +40,12 @@ class ClockWheel {
     BuildContext context,
     String name, {
     required bool haptics,
+    TextStyle? textStyle,
   }) => [
     Expanded(
       child: NexioNumberPicker(
         haptics: haptics,
+        textStyle: textStyle,
         controller: hour,
         format: digits,
         label: '${context.tr(name)} ${context.tr('小时')}',
@@ -56,6 +58,7 @@ class ClockWheel {
     Expanded(
       child: NexioNumberPicker(
         haptics: haptics,
+        textStyle: textStyle,
         controller: minute,
         format: (i) => digits(minutes[i]),
         label: '${context.tr(name)} ${context.tr('分钟')}',

@@ -16,6 +16,7 @@ Future<void> showReminderAppearance(
   context,
   (c) => _Appearance(activity: activity, island: island, anchor: anchor),
   anchorPoint: anchor?.center,
+  blurBackground: true,
   duration: const Duration(milliseconds: 509),
 );
 

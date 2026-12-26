@@ -235,6 +235,37 @@ void main() {
       start.addDays(1).at(460).millisecondsSinceEpoch,
     );
   });
+  test(
+    'remembered leads do not shorten a full class and zero is a single finish notification',
+    () {
+      List<Json> events(bool beforeEnd, int minutes, {bool finish = false}) =>
+          alarms(
+            plan(
+              settings: {
+                'enabled': true,
+                'next': false,
+                'beforeEnd': beforeEnd,
+                'period': minutes,
+                'finish': finish,
+              },
+            ),
+          );
+      expect(
+        events(false, 10).single['time'],
+        start.at(480).millisecondsSinceEpoch,
+      );
+      expect(
+        events(true, 10).single['time'],
+        start.at(570).millisecondsSinceEpoch,
+      );
+      for (final finish in [false, true]) {
+        final alarm = events(true, 0, finish: finish).single;
+        expect(alarm['kind'], 'finish');
+        expect(alarm['time'], start.at(580).millisecondsSinceEpoch);
+      }
+    },
+  );
+
   test('a countdown cannot start before the lesson', () {
     final list = alarms(
       plan(settings: {'enabled': true, 'period': 180, 'next': false}),

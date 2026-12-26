@@ -109,7 +109,7 @@ class ReminderPlan {
     final sections = ReminderSections(settings, schedule.routine.count);
     final live = settings.flag('live', true);
     final before = settings.integer('before', 20).clamp(0, 180);
-    final period = settings.integer('period').clamp(0, 180);
+    final timing = InClassTiming.read(settings);
     final events = <Json>[], alarms = <Json>[];
     final start = now.date.addDays(-1);
     final days = WidgetDays(settings, widget);
@@ -261,7 +261,7 @@ class ReminderPlan {
             color: e.color,
           );
         }
-        if (live) {
+        if (live && !timing.atEnd) {
           for (final phase in Countdown.intervals(
             e,
             schedule.routine,
@@ -270,9 +270,9 @@ class ReminderPlan {
             final begin = e.date.at(phase.span.start);
             final end = e.date.at(phase.span.end);
             if (!end.isAfter(now)) continue;
-            final at = period == 0 || phase.isBreak
+            final at = !timing.beforeEnd || phase.isBreak
                 ? begin
-                : end.subtract(Duration(minutes: period));
+                : end.subtract(Duration(minutes: timing.minutes));
             final caption = switch (phase.section) {
               null => title,
               0 => messages.fmt('课间休息 %s', [title]),
@@ -292,7 +292,7 @@ class ReminderPlan {
             );
           }
         }
-        if (settings.flag('finish')) {
+        if (settings.flag('finish') || (live && timing.atEnd)) {
           add(
             'finish',
             e.end,

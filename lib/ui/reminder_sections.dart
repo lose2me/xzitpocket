@@ -17,8 +17,8 @@ class ReminderSectionSheet extends StatefulWidget {
 class _ReminderSectionState extends State<ReminderSectionSheet> {
   late final minutes = NexioPickerController(
     initial: widget.before,
-    min: 0,
-    max: 180,
+    min: widget.before == 0 ? 0 : 1,
+    max: widget.before > 60 ? 180 : 60,
     wrap: true,
   );
   late final start = NexioPickerController(
@@ -168,4 +168,85 @@ class _LastSectionState extends State<_LastSection> {
     format: (v) => context.fmt('第%d节', [v]),
     onChanged: widget.onChanged,
   );
+}
+
+class InClassTimingSheet extends StatefulWidget {
+  const InClassTimingSheet(this.timing, {super.key});
+  final InClassTiming timing;
+  @override
+  State<InClassTimingSheet> createState() => _InClassTimingState();
+}
+
+class _InClassTimingState extends State<InClassTimingSheet> {
+  late final mode = NexioPickerController(
+    max: 1,
+    initial: widget.timing.beforeEnd ? 1 : 0,
+  );
+  late final minutes = NexioPickerController(
+    initial: widget.timing.minutes,
+    max: widget.timing.minutes > 60 ? 180 : 60,
+    wrap: true,
+  );
+  @override
+  void dispose() {
+    mode.dispose();
+    minutes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final haptics = context.model.prefs.flag('haptic', true);
+    final beforeEnd = mode.value == 1;
+    void changed(int value) => setState(() {});
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SheetTitle('提醒时机'),
+        Row(
+          children: [
+            Expanded(
+              child: NexioNumberPicker(
+                label: context.tr('提醒时机'),
+                controller: mode,
+                format: (v) => context.tr(v == 0 ? '全程' : '距下课'),
+                haptics: haptics,
+                itemHeight: 48,
+                onChanged: changed,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: NexioNumberPicker(
+                label: context.tr('距下课'),
+                controller: minutes,
+                enabled: beforeEnd,
+                haptics: haptics,
+                itemHeight: 48,
+                onChanged: changed,
+                format: (v) => context.fmt('%d分钟', [v]),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          !beforeEnd
+              ? context.tr('全程显示课中进度')
+              : minutes.value == 0
+              ? context.tr('仅在下课时提醒一次')
+              : context.fmt('距下课 %d 分钟开始显示', [minutes.value]),
+          style: TextStyle(color: context.secondary, fontSize: 14),
+          textAlign: TextAlign.center,
+        ),
+        SheetActions(
+          () => Navigator.pop(
+            context,
+            InClassTiming(mode.value == 1, minutes.value),
+          ),
+          top: 12,
+        ),
+      ],
+    );
+  }
 }

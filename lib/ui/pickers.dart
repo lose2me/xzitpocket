@@ -162,16 +162,21 @@ class _TimeSheetState extends State<_TimeSheet> {
     children: [
       SheetTitle(widget.title),
       ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 210),
+        constraints: const BoxConstraints(maxWidth: 300),
         child: Row(
           children: clock.fields(
             context,
             widget.title,
+            textStyle: TextStyle(
+              fontSize: 27,
+              fontWeight: FontWeight.w600,
+              color: context.ink,
+            ),
             haptics: context.model.prefs.flag('haptic', true),
           ),
         ),
       ),
-      SheetActions(() => Navigator.pop(context, clock.value)),
+      SheetActions(() => Navigator.pop(context, clock.value), top: 12),
     ],
   );
 }
