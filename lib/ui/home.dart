@@ -101,6 +101,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         model.saved.then((_) {
           if (!mounted) return;
           _ready = true;
+          model.resumeCalDav();
           checkPrompts();
         });
       });
@@ -200,6 +201,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read.trace(LogAction.resume);
+      if (_ready) context.read.resumeCalDav();
       checkPrompts();
       tick();
       clock.start();

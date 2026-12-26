@@ -94,17 +94,17 @@ class _DavItem {
         // without data would make a previously imported class disappear.
         if (item.prop('getetag') != null &&
             item.prop('resourcetype')?.child('collection') == null) {
-          throw const FormatException('服务器不支持读取日历事件');
+          throw const DavException('服务器不支持读取日历事件');
         }
         continue;
       }
       if (!calendar.startsWith('BEGIN:VCALENDAR') ||
           !calendar.endsWith('END:VCALENDAR')) {
-        throw const FormatException('服务返回了无效的 DAV 数据');
+        throw const DavException('服务返回了无效的 DAV 数据');
       }
       if (calendar.contains('BEGIN:VEVENT')) records.add(calendar);
     }
-    if (records.isEmpty) throw const FormatException('所选日历在学期范围内没有可导入的日程');
+    if (records.isEmpty) throw const DavException('所选日历在学期范围内没有可导入的日程');
     return records.join('\r\n');
   }
 }

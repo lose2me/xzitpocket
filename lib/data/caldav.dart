@@ -8,7 +8,7 @@ import 'network.dart';
 
 part 'caldav_xml.dart';
 
-class _NotCalDav extends FormatException {
+class _NotCalDav extends DavException {
   const _NotCalDav() : super('该地址不是 CalDAV 服务');
 }
 
@@ -40,7 +40,7 @@ class CalDav {
   Uri _resolve(Uri base, String href) {
     final uri = DavAccount.validate(base.resolve(href).toString());
     if (uri.origin != account.base.origin) {
-      throw const FormatException('日历地址与服务器不同源，已停止连接');
+      throw const DavException('日历地址与服务器不同源，已停止连接');
     }
     return uri;
   }
@@ -76,7 +76,7 @@ class CalDav {
         uri = _resolve(uri, next.trim());
       }
     }
-    throw const FormatException('重定向次数过多');
+    throw const DavException('重定向次数过多');
   }
 
   static const _namespaces =
@@ -121,7 +121,7 @@ class CalDav {
         if (uri == wellKnown) rethrow;
       }
     }
-    throw const FormatException('没有找到可用的日历');
+    throw const DavException('没有找到可用的日历');
   }
 
   Future<List<CalDavCalendar>> _discoverAt(Uri uri) async {
@@ -165,7 +165,7 @@ class CalDav {
 
   Future<String> read(DateTime start, DateTime last, {Uri? calendar}) async {
     if (last.daysFrom(start) < 0 || last.daysFrom(start.monday) >= 700) {
-      throw const FormatException('请选择不超过 100 周的日期范围');
+      throw const DavException('请选择不超过 100 周的日期范围');
     }
     final collection = _collection(
       _resolve(account.base, calendar?.toString() ?? ''),

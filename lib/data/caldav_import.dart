@@ -4,6 +4,7 @@ import '../domain/course.dart';
 import '../domain/schedule.dart';
 import '../domain/values.dart';
 import 'calendar.dart';
+import 'dav.dart';
 
 /// Freeze the target before any network I/O. Renaming or selecting a different
 /// timetable is harmless, a change to course data or the clock is not.
@@ -54,7 +55,7 @@ class CalDavPlan {
   /// then by an unambiguous unchanged slot if a provider regenerated the UID.
   factory CalDavPlan.merge(CalDavTarget target, CalendarImport preview) {
     final incoming = preview.schedule.courses;
-    if (incoming.isEmpty) throw const FormatException('所选日历在学期范围内没有可导入的日程');
+    if (incoming.isEmpty) throw const DavException('所选日历在学期范围内没有可导入的日程');
     final existing = target._courses;
     final merged = <Course>[];
     final previous = <String, Course>{};
@@ -127,7 +128,7 @@ class CalDavPlan {
   }
 
   void apply() {
-    if (!target.unchanged) throw const FormatException('目标课表已更改，请重新导入');
+    if (!target.unchanged) throw const DavException('目标课表已更改，请重新导入');
     final s = target.schedule;
     if (target.fresh) {
       s.start = preview.schedule.start;

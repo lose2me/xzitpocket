@@ -17,6 +17,12 @@ import '../domain/widget_appearance.dart';
 import '../platform/device.dart';
 import '../platform/secrets.dart';
 import 'archive.dart';
+import 'caldav.dart';
+import 'caldav_import.dart';
+import 'caldav_settings.dart';
+import 'dav.dart';
+import 'calendar.dart';
+import 'network.dart';
 import 'local_snapshot.dart';
 import 'services.dart';
 import 'diagnostics.dart';
@@ -28,6 +34,7 @@ import 'translations.dart';
 export 'diagnostics.dart' show LogAction;
 
 part 'agenda_sync.dart';
+part 'caldav_sync.dart';
 
 class AppModel extends ChangeNotifier {
   AppModel({
@@ -46,6 +53,13 @@ class AppModel extends ChangeNotifier {
   final Device device;
   late final secrets = SecretStore(device);
   late final AgendaSync agendaSync;
+  CalDavSync? _calDav;
+  CalDavSync get calDav => _calDav ??= CalDavSync(this);
+
+  void resumeCalDav() {
+    if (prefs.containsKey('caldav')) unawaited(calDav.resume());
+  }
+
   void _calendarStatusChanged() {
     if (!_disposed) notifyListeners();
   }
@@ -112,6 +126,10 @@ class AppModel extends ChangeNotifier {
   }
 
   Future<void> revoke() async {
+    _calDav?.cancel();
+    if (prefs['caldav'] case final Json state) {
+      prefs['caldav'] = {...state, 'hours': 0};
+    }
     _updates?.dispose();
     _updates = null;
     _session?.close();
@@ -468,6 +486,7 @@ class AppModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _calDav?.cancel();
     _log?.dispose();
     _updates?.dispose();
     _session?.close();
