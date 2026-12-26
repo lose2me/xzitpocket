@@ -105,11 +105,18 @@ class _SettingsState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final m = context.model;
     final s = m.schedule;
-    final summary = context.fmt('%s 第%s周 / 共%s周', [
-      s.start.iso.replaceAll('-', '/'),
-      s.weekAt(m.today),
-      s.weeks,
-    ]);
+    final week = s.weekAt(m.today);
+    final period = week < 1
+        ? '未开始'
+        : m.span.onBreak(week)
+        ? '放假中'
+        : null;
+    final summary = context
+        .fmt(period == null ? '%s 第%d周 / 共%d周' : '%s %s / 共%d周', [
+          s.start.iso.replaceAll('-', '/'),
+          period == null ? week : context.tr(period),
+          s.weeks,
+        ]);
     final groups = [
       [
         Destination(
@@ -229,6 +236,8 @@ class _SettingsState extends State<SettingsPage> {
                                   child: NexioTile(
                                     context.tr(d.name),
                                     subtitle: d.subtitle,
+                                    height: d.subtitle == null ? 56 : 52.5,
+                                    verticalPadding: 14,
                                     leading: SettingsIcon(d.icon),
                                     onTap: () => open(all.indexOf(d)),
                                   ),

@@ -8,6 +8,7 @@ import 'countdown.dart';
 import 'schedule.dart';
 import 'schedule_target.dart';
 import 'short_label.dart';
+import 'teaching_span.dart';
 import 'values.dart';
 import 'widget_days.dart';
 
@@ -96,8 +97,10 @@ class ReminderPlan {
   }
 
   Json build({int daysAhead = 180, bool courseQueries = false}) {
+    final span = TeachingSpan(schedule, agenda);
+    final weekTitles = <String, String>{};
     final query = courseQueries
-        ? CourseQuery(schedule, messages, settings)
+        ? CourseQuery(schedule, messages, settings, span)
         : null;
     final labels = ShortLabel(settings, messages);
     final slots = LiveAppearance(settings);
@@ -166,6 +169,12 @@ class ReminderPlan {
           final at = days.tomorrowAt(date, carry.followedBy(list));
           if (at != null) transitions.add(at.millisecondsSinceEpoch);
         }
+        final week = schedule.weekAt(date);
+        weekTitles[date.iso] = week < 1
+            ? messages.tr('未开学')
+            : span.onBreak(week)
+            ? messages.tr('放假中')
+            : messages.fmt('第%d周', [week]);
         query?.add(date, carry.followedBy(classes));
         carry = list.where((e) => e.span.overnight);
       }
@@ -310,6 +319,7 @@ class ReminderPlan {
       'widget': {
         ...widget,
         'tomorrowAt': transitions,
+        'weekTitles': weekTitles,
         'labels': {
           'today': messages.tr('今日'),
           'tomorrow': messages.tr('明日'),

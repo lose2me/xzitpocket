@@ -32,6 +32,7 @@ export interface DisplayOptions {
   faces?: Record<string, FaceAppearance>;
   labels?: DisplayLabels;
   tomorrowAt?: number[];
+  weekTitles?: Record<string, string>;
   theme?: number;
   opacity?: number;
   scale?: number;
@@ -57,4 +58,3 @@ export interface DisplayData {
 export interface Plan extends DisplayData {
   alarms: CalendarEvent[];
 }
-

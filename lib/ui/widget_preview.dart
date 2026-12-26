@@ -370,8 +370,14 @@ class _WidgetDay extends StatelessWidget {
             ),
             if (extra > 0 && !single)
               heading('+$extra')
-            else if (week > 0 && kind != WidgetKind.pair)
-              heading(context.week(week)),
+            else if (kind != WidgetKind.pair)
+              heading(
+                week < 1
+                    ? context.tr('未开学')
+                    : !sample && context.read.span.onBreak(week)
+                    ? context.tr('放假中')
+                    : context.week(week),
+              ),
           ],
         ),
         if (items.isEmpty)

@@ -245,11 +245,10 @@ internal object CourseWidgets {
                 else labels.optString("tomorrow", "明日")
             if (layout.hasHeader) {
                 val heading = RemoteViews(c.packageName, headerLayout)
-                val week = list.firstOrNull()?.optInt("week") ?: 0
+                val week = snapshot.config.optJSONObject("weekTitles")?.optString(date.toString()).orEmpty()
                 val suffix =
                     if (list.size > maxRows) " +${list.size-maxRows}"
-                    else if (!mini && week > 0)
-                        " " + labels.optString("week", "第%d周").replaceFirst("%d", week.toString())
+                    else if (!mini && !layout.pair && week.isNotBlank()) " $week"
                     else ""
                 heading.setTextViewText(
                     R.id.widget_heading,

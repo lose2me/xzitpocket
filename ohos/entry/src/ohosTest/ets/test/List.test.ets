@@ -24,6 +24,19 @@ function alarm(title: string, time: number): CalendarEvent {
 
 export default function testsuite(): void {
   describe('ScheduleCards', () => {
+    it('weekTitlesUseTheDisplayedDayWithoutRequiringLessons', 0, () => {
+      const data: DisplayData = {
+        events: [],
+        widget: {
+          tomorrowAt: [at(31, 21)],
+          weekTitles: { '2026-12-31': '第2周', '2027-01-01': '放假中' }
+        }
+      };
+      expect(projectCard(data, 'ScheduleWidget', new Date(at(31, 20))).content.today.endsWith(' 第2周')).assertTrue();
+      expect(projectCard(data, 'ScheduleWidget', new Date(at(31, 21))).content.today.endsWith(' 放假中')).assertTrue();
+      expect(projectCard(data, 'TodayTomorrowWidget', new Date(at(31, 20))).content.today.endsWith(' 第2周')).assertFalse();
+    });
+
     it('shareUsesAnImageUriAndCaptionWithoutOpeningATarget', 0, async () => {
       const cache = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().cacheDir;
       const records = (await cardData(cache, 'Code 123456', new Uint8Array([1, 2, 3]))).getRecords();

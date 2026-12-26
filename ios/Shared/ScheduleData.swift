@@ -48,6 +48,15 @@ struct Preferences: Codable {
   var scale: Double?
   var opacity: Double?
   var tomorrowAt: [Int64]?
+  var weekTitles: [String: String]?
+
+  func weekTitle(at date: Date) -> String? {
+    guard let weekTitles else { return nil }
+    let current = Calendar(identifier: .gregorian)
+    let key = String(format: "%04d-%02d-%02d", current.component(.year, from: date),
+      current.component(.month, from: date), current.component(.day, from: date))
+    return weekTitles[key]
+  }
   var ink: Int?
   var thumbnail: String?
 

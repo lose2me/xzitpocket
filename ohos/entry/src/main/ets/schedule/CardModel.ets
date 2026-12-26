@@ -96,9 +96,13 @@ export function projectCard(data: DisplayData, name: string, now: Date, dark: bo
   const tomorrow = (options.labels?.tomorrow ?? '明日') + ' ' + dateLabel(next);
   const first = dayCards(events, options, advance ? next : now, nowMs, !advance, nextOnly);
   const second: DayItems = pair ? dayCards(events, options, next, nowMs, false, false) : { rows: [], total: 0 };
+  const target = advance ? next : now;
+  const key = target.getFullYear() + '-' + String(target.getMonth()+1).padStart(2, '0') +
+    '-' + String(target.getDate()).padStart(2, '0');
+  const week = pair ? '' : options.weekTitles?.[key] ?? '';
   const result: CardData = {
     twoDays: pair, compact: nextOnly, advance: advance,
-    today: advance ? tomorrow : (options.labels?.today ?? '今日') + ' ' + dateLabel(now),
+    today: (advance ? tomorrow : (options.labels?.today ?? '今日') + ' ' + dateLabel(now)) + (week ? ' ' + week : ''),
     tomorrow: tomorrow, empty: options.labels?.empty ?? '暂无安排',
     first: first.rows, firstTotal: first.total, second: second.rows, secondTotal: second.total,
     theme: style?.theme ?? options.theme ?? 0,

@@ -10,6 +10,7 @@ import '../domain/course.dart';
 import '../domain/course_groups.dart';
 import '../domain/schedule.dart';
 import '../domain/shift.dart';
+import '../domain/teaching_span.dart';
 import '../domain/values.dart';
 import '../domain/widget_days.dart';
 import '../domain/widget_appearance.dart';
@@ -56,6 +57,8 @@ class AppModel extends ChangeNotifier {
   Json prefs;
   Directory? files;
   Schedule get schedule => library.active;
+  TeachingSpan? _span;
+  TeachingSpan get span => _span ??= TeachingSpan(schedule, library.agenda);
 
   Json get reminderSettings => object(prefs['reminders']);
 
@@ -287,6 +290,7 @@ class AppModel extends ChangeNotifier {
 
   void changed({bool sync = true}) {
     if (_disposed) return;
+    _span = null;
     agendaSync._observe();
     notifyListeners();
     _persist();

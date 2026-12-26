@@ -302,7 +302,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
           ),
         );
-    final title = isWeek ? weekName(week) : context.dayLabel(date);
+    final title = !isWeek
+        ? context.dayLabel(date)
+        : context.read.span.onBreak(week)
+        ? context.tr('放假中')
+        : schedule.weekAt(now.date) < 1
+        ? context.tr('学期未开始')
+        : weekName(week);
     final center = isWeek && !floating && width >= (wide ? 440 : 320);
     final tools = wide && width >= 296 && !context.model.comparing;
     final appearance = tools && width >= 520;

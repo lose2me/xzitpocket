@@ -1,27 +1,21 @@
 import 'course.dart';
 import 'messages.dart';
 import 'schedule.dart';
+import 'teaching_span.dart';
 import 'values.dart';
 import 'widget_days.dart';
 
 /// Extra metadata for Android's local, read-only course queries. The titles,
 /// rooms and teachers come from the display snapshot, never from a backup.
 class CourseQuery {
-  CourseQuery(this.schedule, this.messages, Json reminders)
-    : policy = WidgetDays(reminders, const {'agenda': false}) {
-    for (final c in schedule.courses) {
-      for (final week in c.weeks) {
-        if (week < first) first = week;
-        if (week > last) last = week;
-      }
-    }
-  }
+  CourseQuery(this.schedule, this.messages, Json reminders, this.span)
+    : policy = WidgetDays(reminders, const {'agenda': false});
 
   final Schedule schedule;
   final Messages messages;
   final WidgetDays policy;
   final Json dates = {};
-  int first = 101, last = 0;
+  final TeachingSpan span;
 
   Json describe(Course course) => {
     'id': limited(course.id, 128),
@@ -40,11 +34,7 @@ class CourseQuery {
     final target = holiday?.follow ?? date;
     final week = schedule.weekAt(target);
     final before = week < 1;
-    final vacation =
-        schedule.isPause(target) ||
-        !before &&
-            last > 0 &&
-            (week < first || week > last || week > schedule.weeks);
+    final vacation = schedule.isPause(target) || span.onBreak(week);
     final change = policy.tomorrowAt(date, classes);
     dates[date.iso] = {
       'week': before

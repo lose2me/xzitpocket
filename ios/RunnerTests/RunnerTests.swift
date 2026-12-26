@@ -304,6 +304,17 @@ final class RunnerTests: XCTestCase {
     }
   }
 
+  func testWidgetWeekTitleIsKeyedByLocalCivilDate() throws {
+    let cal = Calendar(identifier: .gregorian)
+    let before = try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23)))
+    let after = try XCTUnwrap(cal.date(byAdding: .hour, value: 1, to: before))
+    let config = Preferences(weekTitles: ["2026-12-31": "第2周", "2027-01-01": "放假中"])
+    let restored = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(config))
+    XCTAssertEqual(restored.weekTitle(at: before), "第2周")
+    XCTAssertEqual(restored.weekTitle(at: after), "放假中")
+    XCTAssertNil(Preferences().weekTitle(at: before))
+  }
+
   func testWidgetDayRolloverAndReset() throws {
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(secondsFromGMT: 0)!

@@ -61,6 +61,7 @@ struct DayColumn: View {
   let limit: Int
   let prefs: Preferences
   var nextOnly = false
+  var paired = false
 
   var body: some View {
     let target = Calendar.current.date(byAdding: .day, value: offset, to: entry.date) ?? entry.date
@@ -77,7 +78,11 @@ struct DayColumn: View {
         )
         .bold().lineLimit(1).minimumScaleFactor(0.7)
         Text(target, format: .dateTime.month(.twoDigits).day(.twoDigits)).foregroundColor(muted)
-        if events.count > limit { Text("+\(events.count-limit)").foregroundColor(ink ?? .blue) }
+        if events.count > limit {
+          Text("+\(events.count-limit)").foregroundColor(ink ?? .blue)
+        } else if !paired, let title = prefs.weekTitle(at: target) {
+          Text(title).foregroundColor(muted)
+        }
       }.font(.caption).lineLimit(1).minimumScaleFactor(0.7)
       if events.isEmpty {
         Text(prefs.labels?["empty"] ?? String(localized: "暂无安排")).font(.callout).foregroundColor(
@@ -160,10 +165,10 @@ struct ScheduleView: View {
     let main = HStack(alignment: .top, spacing: 9) {
       DayColumn(
         entry: entry, offset: offset, limit: face == .upcoming ? 1 : (isLarge ? 5 : 2),
-        prefs: prefs, nextOnly: face == .upcoming)
+        prefs: prefs, nextOnly: face == .upcoming, paired: wide)
       if wide, let destination = URL(string: "nexio-schedule://tomorrow") {
         Link(destination: destination) {
-          DayColumn(entry: entry, offset: 1, limit: isLarge ? 5 : 2, prefs: prefs)
+          DayColumn(entry: entry, offset: 1, limit: isLarge ? 5 : 2, prefs: prefs, paired: true)
         }.buttonStyle(.plain)
       }
     }.environment(\.colorScheme, palette)
