@@ -5,7 +5,6 @@ import 'package:xzitpocket/domain/widget_appearance.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/widget_editor.dart';
 import 'package:xzitpocket/ui/widget_preview.dart';
-import 'package:xzitpocket/ui/widget_preview_data.dart';
 import 'package:xzitpocket/ui/widget_wallpaper.dart';
 import 'package:xzitpocket/ui/widgets.dart';
 import 'support.dart';
@@ -106,15 +105,8 @@ void main() {
       'ink': 0x80112233,
       'hideDarkPhoto': true,
     };
-    await show(
-      t,
-      m,
-      Builder(
-        builder: (c) =>
-            WidgetPreview(WidgetKind.pair, style, WidgetPreviewData(c)),
-      ),
-    );
-    Color? titleInk() => t.widget<Text>(find.text('早读')).style?.color;
+    await show(t, m, const WidgetPreview(WidgetKind.pair, style));
+    Color? titleInk() => t.widget<Text>(find.text('高等数学')).style?.color;
     expect(find.byType(WidgetWallpaper), findsOneWidget);
     expect(titleInk(), const Color(0x80112233));
     t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
@@ -138,9 +130,6 @@ void main() {
       );
       addTearDown(model.dispose);
       await show(t, model, const WidgetsPage());
-      WidgetPreview face() =>
-          t.widget<WidgetPreview>(find.byType(WidgetPreview));
-      final preview = face().data;
       expect(find.text('今天 / 周五'), findsOneWidget);
       expect(find.text('25分钟结束'), findsOneWidget);
       for (final (title, example) in [
@@ -151,15 +140,15 @@ void main() {
         await t.tap(find.byTooltip(title));
         await t.pumpAndSettle();
         expect(find.text(example), findsOneWidget);
-        expect(face().data, same(preview));
+
         if (title == '今明课程') {
           expect(find.text('14:00-15:35'), findsOneWidget);
-          expect(find.text('B205 李老师'), findsOneWidget);
+          expect(find.text('B205｜李老师'), findsOneWidget);
         }
       }
       await t.tap(find.text('自定义'));
       await t.pumpAndSettle();
-      expect(face().data, same(preview));
+
       expect(model.schedule.courses, isEmpty);
       expect(model.library.agenda, isEmpty);
       await close(t);

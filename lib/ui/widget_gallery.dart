@@ -6,7 +6,6 @@ import '../domain/widget_appearance.dart';
 import 'kit.dart';
 import 'widget_editor.dart';
 import 'widget_preview.dart';
-import 'widget_preview_data.dart';
 
 class WidgetGallery extends StatefulWidget {
   const WidgetGallery({
@@ -14,12 +13,10 @@ class WidgetGallery extends StatefulWidget {
     required this.kind,
     required this.onChanged,
     required this.settings,
-    required this.preview,
   });
   final WidgetKind kind;
   final ValueChanged<WidgetKind> onChanged;
   final Json settings;
-  final WidgetPreviewData preview;
 
   @override
   State<WidgetGallery> createState() => _WidgetGalleryState();
@@ -61,11 +58,7 @@ class _WidgetGalleryState extends State<WidgetGallery> {
       child: Center(
         child: Hero(
           tag: kind,
-          child: WidgetPreview(
-            kind,
-            kind.appearance(widget.settings),
-            widget.preview,
-          ),
+          child: WidgetPreview(kind, kind.appearance(widget.settings)),
         ),
       ),
       builder: (context, child) {
@@ -130,7 +123,7 @@ class _WidgetGalleryState extends State<WidgetGallery> {
         context,
         context.tr('自定义'),
         NexioPress(
-          onTap: () => WidgetEditor.open(context, widget.kind, widget.preview),
+          onTap: () => WidgetEditor.open(context, widget.kind),
           child: DecoratedBox(
             decoration: ShapeDecoration(
               color: context.ink.withValues(alpha: .052),

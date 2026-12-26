@@ -3,9 +3,7 @@ import '../platform/device.dart';
 import 'course_access.dart';
 import 'kit.dart';
 import 'widget_gallery.dart';
-import 'minute_timer.dart';
 import 'operation.dart';
-import 'widget_preview_data.dart';
 
 class WidgetsPage extends StatefulWidget {
   const WidgetsPage({super.key, this.embedded = false});
@@ -15,44 +13,6 @@ class WidgetsPage extends StatefulWidget {
 }
 
 class _WidgetsState extends State<WidgetsPage> with Operation {
-  late final _clock = MinuteTimer(() => context.read.clock(), _refresh);
-  late final AppLifecycleListener _lifecycle;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(
-      onResume: () {
-        if (!preview.sample) {
-          _clock.start();
-          _refresh();
-        }
-      },
-      onPause: _clock.stop,
-    );
-  }
-
-  late WidgetPreviewData preview;
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    preview = WidgetPreviewData(context);
-    if (preview.sample) {
-      _clock.stop();
-    } else {
-      _clock.start();
-    }
-  }
-
-  void _refresh() => setState(() => preview = WidgetPreviewData(context));
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    _clock.stop();
-    super.dispose();
-  }
-
   WidgetKind kind = WidgetKind.schedule;
   final Json draft = {};
   void put(String key, dynamic v) {
@@ -82,14 +42,20 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.tr(title), style: heading),
+                Text(
+                  context.tr(title),
+                  style: heading.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   context.tr(description),
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.3,
-                    color: context.secondary,
+                    color: context.actionColor,
                   ),
                 ),
               ],
@@ -157,7 +123,6 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
           : null,
       children: [
         WidgetGallery(
-          preview: preview,
           kind: kind,
           settings: data,
           onChanged: (value) => setState(() => kind = value),

@@ -12,24 +12,18 @@ import 'kit.dart';
 import 'wallpaper.dart';
 import 'widget_preview.dart';
 import 'widget_wallpaper.dart';
-import 'widget_preview_data.dart';
 
 class WidgetEditor extends StatefulWidget {
-  const WidgetEditor(this.kind, this.preview, {super.key});
+  const WidgetEditor(this.kind, {super.key});
   final WidgetKind kind;
-  final WidgetPreviewData preview;
 
-  static Future<void> open(
-    BuildContext context,
-    WidgetKind kind,
-    WidgetPreviewData preview,
-  ) {
+  static Future<void> open(BuildContext context, WidgetKind kind) {
     final reduce = MediaQuery.disableAnimationsOf(context);
     return Navigator.of(context).push(
       PageRouteBuilder<void>(
         transitionDuration: Duration(milliseconds: reduce ? 0 : 460),
         reverseTransitionDuration: Duration(milliseconds: reduce ? 0 : 360),
-        pageBuilder: (_, _, _) => WidgetEditor(kind, preview),
+        pageBuilder: (_, _, _) => WidgetEditor(kind),
         transitionsBuilder: (_, animation, _, child) => FadeTransition(
           opacity: animation.drive(
             CurveTween(curve: const Interval(0, .7, curve: Curves.easeOut)),
@@ -355,12 +349,7 @@ class _EditorState extends State<WidgetEditor> {
             enabled: !panel,
             child: Hero(
               tag: widget.kind,
-              child: WidgetPreview(
-                widget.kind,
-                draft,
-                widget.preview,
-                editing: true,
-              ),
+              child: WidgetPreview(widget.kind, draft, editing: true),
             ),
           ),
         ),

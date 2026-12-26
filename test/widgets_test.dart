@@ -217,62 +217,33 @@ void main() {
     },
   );
   testWidgets(
-    'preview follows the last event while the pair keeps both dates',
+    'intro samples never disclose the active timetable or roll over with real reminders',
     (t) async {
       setup(t, const Size(390, 844));
       final app = fixture();
-      final model = AppModel(
-        clock: () => monday.at(1110),
-        data: app.library,
-        persistent: false,
-        preferences: {
-          ...app.prefs,
-          'reminders': {'enabled': true, 'tomorrow': true, 'summary': 960},
-        },
-      );
-      addTearDown(model.dispose);
       addTearDown(app.dispose);
-      await show(t, model, const WidgetsPage());
-      expect(find.text('明日 12/22'), findsOneWidget);
-      expect(find.text('早读'), findsOneWidget);
+      app.prefs['reminders'] = {
+        'enabled': true,
+        'tomorrow': true,
+        'summary': 480,
+      };
+      await show(t, app, const WidgetsPage());
+      expect(find.text('今天 / 周五'), findsOneWidget);
+      expect(find.text('第1-2节｜A301｜张老师'), findsOneWidget);
+      expect(find.text('25分钟结束'), findsOneWidget);
       await t.tap(find.byTooltip('今明课程'));
       await t.pumpAndSettle();
-      expect(find.text('今日 12/21'), findsOneWidget);
-      expect(find.text('明日 12/22'), findsOneWidget);
-      await close(t);
-    },
-  );
-
-  testWidgets(
-    'upcoming widget counts later items and changes the active label at exact boundaries',
-    (t) async {
-      setup(t, const Size(345, 720));
-      final app = fixture();
-      var time = monday.at(479);
-      final model = AppModel(
-        clock: () => time,
-        data: app.library,
-        persistent: false,
-        preferences: {
-          ...app.prefs,
-          'widget': {'hideFinished': false},
-        },
-      );
-      addTearDown(model.dispose);
-      addTearDown(app.dispose);
-      await show(t, model, const WidgetsPage());
-      await t.tap(find.byTooltip('今日课程'));
+      expect(find.text('明天 / 周六'), findsOneWidget);
+      expect(find.text('早读'), findsNothing);
+      expect(find.text('10:00-11:35'), findsOneWidget);
+      await t.tap(find.byTooltip('小尺寸'));
       await t.pumpAndSettle();
-      expect(find.text('+2'), findsOneWidget);
-      expect(find.text('正在上课'), findsNothing);
-      time = monday.at(480);
+      expect(find.text('09:55-11:30'), findsOneWidget);
+      expect(find.text('大学物理'), findsOneWidget);
       await t.pump(const Duration(minutes: 1));
-      expect(find.text('正在上课'), findsOneWidget);
-      time = monday.at(600);
-      await t.pump(const Duration(minutes: 1));
-      expect(find.text('正在上课'), findsNothing);
-      expect(find.text('期中考试'), findsOneWidget);
-      expect(find.text('+2'), findsNothing);
+      expect(find.text('高等数学'), findsOneWidget);
+      expect(find.text('期中考试'), findsNothing);
+      expect(app.schedule.courses, hasLength(3));
       await close(t);
     },
   );
