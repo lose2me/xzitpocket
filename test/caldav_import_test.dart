@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/archive.dart';
 import 'package:xzitpocket/data/caldav_import.dart';
 import 'package:xzitpocket/data/calendar.dart';
+import 'package:xzitpocket/data/import_target.dart';
 import 'package:xzitpocket/data/local_snapshot.dart';
 import 'package:xzitpocket/data/share.dart';
 import 'package:xzitpocket/domain/course.dart';
@@ -29,7 +30,7 @@ END:VCALENDAR''',
     Schedule(start: start),
     from: start,
     through: start.addDays(69),
-    calDav: true,
+    source: CalendarSource.calDav,
     deriveTerm: fresh,
   );
   final single = read().schedule.courses.single;
@@ -37,14 +38,14 @@ END:VCALENDAR''',
     'a fresh term uses the query window only for filtering, not for its start date',
     () {
       final s = Schedule(start: start.addDays(-30), weeks: 20);
-      final target = CalDavTarget(s);
+      final target = ImportTarget(s);
       expect(target.window(start), (start.addDays(-120), start.addDays(240)));
       final plan = CalDavPlan.merge(target, read(fresh: true));
       expect(s.courses, isEmpty);
       expect((plan.added, plan.updated, plan.removed), (1, 0, 0));
       plan.apply();
       expect((s.start, s.weeks), (start, 3));
-      expect(CalDavTarget(s).window(start), (start, start.addDays(20)));
+      expect(ImportTarget(s).window(start), (start, start.addDays(20)));
     },
   );
   test(
@@ -69,7 +70,7 @@ END:VCALENDAR''',
         drafts: [draft],
         holidays: [holiday],
       );
-      final target = CalDavTarget(s);
+      final target = ImportTarget(s);
       expect(target.window(start), (start, start.addDays(83)));
       final plan = CalDavPlan.merge(target, read(count: 4));
       expect((plan.added, plan.updated, plan.removed), (0, 1, 1));
@@ -83,7 +84,7 @@ END:VCALENDAR''',
       expect(saved.weekNotes, {2: '小测'});
       expect((saved.note, saved.color), ('自定义备注', 0xffaabbcc));
       expect(saved.weeks, {1, 2, 3, 4});
-      final again = CalDavPlan.merge(CalDavTarget(s), read(count: 4));
+      final again = CalDavPlan.merge(ImportTarget(s), read(count: 4));
       expect((again.added, again.updated, again.removed), (0, 0, 0));
       again.apply();
       expect(s.courses.last, same(saved));
@@ -95,7 +96,7 @@ END:VCALENDAR''',
       final previous = single.copy(note: '私人');
       final s = Schedule(start: start, courses: [previous]);
       CalDavPlan plan(List<String> ids) =>
-          CalDavPlan.merge(CalDavTarget(s), read(ids: ids));
+          CalDavPlan.merge(ImportTarget(s), read(ids: ids));
       final replaced = plan(['new']);
       expect(replaced.courses.single.id, isNot(single.id));
       expect(replaced.courses.single.note, '私人');
@@ -126,7 +127,7 @@ END:VCALENDAR''',
         (s) => s.start = s.start.addDays(7),
       ]) {
         final s = Schedule(start: start, courses: [single]);
-        final plan = CalDavPlan.merge(CalDavTarget(s), read(count: 4));
+        final plan = CalDavPlan.merge(ImportTarget(s), read(count: 4));
         change(s);
         expect(plan.apply, throwsFormatException);
         expect(s.courses.firstOrNull?.weeks, isNot(contains(4)));

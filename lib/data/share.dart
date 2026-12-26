@@ -126,7 +126,11 @@ class ShareFormat {
     }
     final records = <Json>[];
     for (final entry in courses) {
-      final c = object(entry);
+      // A shared file cannot claim a local identity or acquire CalDAV
+      // ownership. Private backup restoration uses a separate codec.
+      final c = object(entry)
+        ..remove('id')
+        ..remove('lastModified');
       final name = c.str('name').trim();
       if (name.isEmpty) throw const FormatException('缺少课程名称');
       if (CourseDraft.matches(c)) {

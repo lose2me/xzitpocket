@@ -1,39 +1,14 @@
-import 'dart:convert';
-import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
+import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import '../domain/course.dart';
-import '../domain/schedule.dart';
 import '../domain/values.dart';
 import 'calendar.dart';
 import 'dav.dart';
+import 'import_target.dart';
 
-/// Freeze the target before any network I/O. Renaming or selecting a different
-/// timetable is harmless, a change to course data or the clock is not.
-class CalDavTarget {
-  CalDavTarget(this.schedule)
-    : _courses = List.of(schedule.courses),
-      _drafts = List.of(schedule.drafts),
-      _start = schedule.start,
-      _weeks = schedule.weeks,
-      _clock = jsonEncode(schedule.routine.data);
-
-  final Schedule schedule;
-  final List<Course> _courses;
-  final List<CourseDraft> _drafts;
-  final DateTime _start;
-  final int _weeks;
-  final String _clock;
-
-  bool get fresh => _courses.isEmpty && _drafts.isEmpty;
+extension CalDavRange on ImportTarget {
   (DateTime, DateTime) window(DateTime today) => fresh
       ? (today.addDays(-120), today.addDays(240))
-      : (_start.monday, _start.monday.addDays(_weeks * 7 - 1));
-
-  bool get unchanged =>
-      schedule.start == _start &&
-      schedule.weeks == _weeks &&
-      listEquals(_courses, schedule.courses) &&
-      listEquals(_drafts, schedule.drafts) &&
-      jsonEncode(schedule.routine.data) == _clock;
+      : (start.monday, start.monday.addDays(weeks * 7 - 1));
 }
 
 class CalDavPlan {
@@ -45,7 +20,7 @@ class CalDavPlan {
     this.updated,
     this.removed,
   );
-  final CalDavTarget target;
+  final ImportTarget target;
   final CalendarImport preview;
   final List<Course> courses;
   final int added, updated, removed;
@@ -53,10 +28,10 @@ class CalDavPlan {
 
   /// Server time and attendance win. Preserve local annotations first by ID,
   /// then by an unambiguous unchanged slot if a provider regenerated the UID.
-  factory CalDavPlan.merge(CalDavTarget target, CalendarImport preview) {
+  factory CalDavPlan.merge(ImportTarget target, CalendarImport preview) {
     final incoming = preview.schedule.courses;
     if (incoming.isEmpty) throw const DavException('所选日历在学期范围内没有可导入的日程');
-    final existing = target._courses;
+    final existing = target.courses;
     final merged = <Course>[];
     final previous = <String, Course>{};
     for (final c in existing) {

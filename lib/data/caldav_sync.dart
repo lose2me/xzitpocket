@@ -101,7 +101,7 @@ class CalDavSync {
     final schedule = target;
     if (schedule == null) throw const DavException('请选择目标课表');
     final state = _app.prefs[_store];
-    final selected = CalDavTarget(schedule);
+    final selected = ImportTarget(schedule);
     final (first, last) = selected.window(_app.today);
     final result = await _run((net) async {
       final source = await restore();

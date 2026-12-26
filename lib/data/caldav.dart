@@ -208,7 +208,7 @@ class CalDav {
       base,
       from: start,
       through: last,
-      calDav: true,
+      source: CalendarSource.calDav,
       deriveTerm: deriveTerm,
     );
   }

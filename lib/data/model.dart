@@ -23,6 +23,7 @@ import 'caldav_settings.dart';
 import 'dav.dart';
 import 'calendar.dart';
 import 'network.dart';
+import 'import_target.dart';
 import 'local_snapshot.dart';
 import 'services.dart';
 import 'diagnostics.dart';

@@ -25,14 +25,18 @@ class CalendarImport {
     required DateTime? from,
     required DateTime? through,
     required bool includeAllDay,
-    required bool calDav,
+    required CalendarSource source,
     required bool deriveTerm,
   }) {
+    final calDav = source == CalendarSource.calDav;
+    final exchange = source == CalendarSource.exchange;
     final meetings = <_Meeting>[];
     var allDay = 0, cancelled = 0, unsupported = 0, invalid = 0;
-    final weeks = calDav
-        ? current.weeks
-        : meta.integer('X-NEXIO-WEEKS', current.weeks).clamp(1, 100);
+    final weeks = exchange
+        ? meta.integer('X-NEXIO-WEEKS', current.weeks).clamp(1, 100)
+        : deriveTerm
+        ? 100
+        : current.weeks;
     for (final event in events) {
       final fields = event.fields;
       if (fields.str('STATUS').trim().toUpperCase() == 'CANCELLED') {
@@ -59,7 +63,7 @@ class CalendarImport {
           if (meetings.length > 30000) break;
         }
       } on FormatException catch (error) {
-        if (!calDav) rethrow;
+        if (exchange) rethrow;
         meetings.length = previous;
         if (error is _UnsupportedRecurrence) {
           unsupported++;
@@ -95,7 +99,10 @@ class CalendarImport {
           : weeks,
       routine: Routine(current.routine.data),
     );
-    if (calDav) meetings.sort((a, b) => a.day.compareTo(b.day));
+    if (!exchange) {
+      meetings.removeWhere((m) => m.day.daysFrom(start.monday) >= 700);
+      meetings.sort((a, b) => a.day.compareTo(b.day));
+    }
     final lessons = <DateTime, List<Lesson>>{};
     final groups = <_CourseKey, _WeekBucket>{};
     final ids = <String>{};
@@ -104,7 +111,7 @@ class CalendarImport {
       if (week < 1 || week > 100) throw const FormatException('日历课程超出学期范围');
       if (week > result.weeks) result.weeks = week;
       final fields = event.fields;
-      final (room, teacher) = CalendarFormat._place(event, calDav: calDav);
+      final (room, teacher) = CalendarFormat._place(event, legacy: exchange);
       // A time can represent a different section in another season. Match
       // against the day's actual routine before grouping by section.
       final exact =

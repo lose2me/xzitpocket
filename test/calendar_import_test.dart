@@ -23,7 +23,7 @@ void main() {
     Schedule(start: monday, routine: routine),
     from: monday,
     through: monday.addDays(55),
-    calDav: true,
+    source: CalendarSource.calDav,
     deriveTerm: derive,
   );
   const first = '''UID:class

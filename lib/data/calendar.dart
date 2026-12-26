@@ -13,6 +13,8 @@ part 'calendar_dates.dart';
 part 'calendar_import.dart';
 part 'calendar_zone.dart';
 
+enum CalendarSource { exchange, file, calDav }
+
 /// Calendar exchange uses civil dates. Write actual occurrences (including
 /// timetable changes and holidays), not an optimistic weekly recurrence.
 class CalendarFormat {
@@ -23,7 +25,7 @@ class CalendarFormat {
   // Previous releases also carried the fields separately.
   static (String, String) _place(
     _CalendarSeries series, {
-    required bool calDav,
+    required bool legacy,
   }) {
     final event = series.fields;
     final raw = event.str('LOCATION');
@@ -31,7 +33,7 @@ class CalendarFormat {
     if (bar >= 0) {
       return (raw.substring(0, bar).trim(), raw.substring(bar + 1).trim());
     }
-    if (calDav) return ('', '');
+    if (!legacy) return ('', '');
     if (event.containsKey('X-NEXIO-CLASSROOM') ||
         event.containsKey('X-NEXIO-TEACHER')) {
       return (
@@ -150,6 +152,7 @@ class CalendarFormat {
     from: from,
     through: through,
     includeAllDay: includeAllDay,
+    source: CalendarSource.exchange,
   ).schedule;
 
   static CalendarImport plan(
@@ -158,8 +161,8 @@ class CalendarFormat {
     DateTime? from,
     DateTime? through,
     bool includeAllDay = false,
-    bool calDav = false,
-    bool deriveTerm = false,
+    CalendarSource source = CalendarSource.file,
+    bool? deriveTerm,
   }) {
     if (from != null &&
         through != null &&
@@ -232,7 +235,7 @@ class CalendarFormat {
             if (item.trim().isNotEmpty) target.add((value: item, zone: zone));
           }
         } else {
-          if (!calDav || !key.startsWith('X-')) {
+          if (source == CalendarSource.exchange || !key.startsWith('X-')) {
             event.fields[key] = _unescape(value);
           }
         }
@@ -249,8 +252,8 @@ class CalendarFormat {
       from: from,
       through: through,
       includeAllDay: includeAllDay,
-      calDav: calDav,
-      deriveTerm: deriveTerm,
+      source: source,
+      deriveTerm: deriveTerm ?? (source == CalendarSource.file && from == null),
     );
   }
 
