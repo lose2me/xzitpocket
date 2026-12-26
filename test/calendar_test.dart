@@ -60,10 +60,18 @@ void main() {
     () async {
       final server = _Server(
         response('''BEGIN:VEVENT
+UID:allday
+DTSTART;VALUE=DATE:20261228
+DTEND;VALUE=DATE:20261229
+SUMMARY:全天活动
+END:VEVENT
+BEGIN:VEVENT
 UID:series
 DTSTART:20261207T080000
 DTEND:20261207T084500
 SUMMARY:早课
+LOCATION:A 101｜陈老师
+DESCRIPTION:请带教材
 RRULE:FREQ=WEEKLY;COUNT=6
 END:VEVENT
 BEGIN:VEVENT
@@ -96,6 +104,9 @@ END:VEVENT'''),
       expect(schedule.weeks, 4);
       expect(schedule.courses.map((e) => e.title), ['早课', '补课']);
       expect(schedule.courses.first.weeks, {1, 4});
+      expect(schedule.courses.first.room, 'A 101');
+      expect(schedule.courses.first.teacher, '陈老师');
+      expect(schedule.courses.first.note, '请带教材');
       expect(schedule.courses.last.day, 2);
       expect(schedule.courses.last.weeks, {2});
       await expectLater(dav.read(last, start), throwsFormatException);

@@ -16,6 +16,69 @@ void main() {
     through: through,
   );
 
+  test(
+    'current and legacy calendars preserve locations, teachers and raw notes',
+    () {
+      const places = [
+        ('A 101｜张 老师', 'A 101', '张 老师'),
+        ('楼 A 101 | 吴老师', '楼 A 101', '吴老师'),
+        ('｜张三', '', '张三'),
+        ('东区 4 号楼｜', '东区 4 号楼', ''),
+        ('Lecture Hall A', 'Lecture Hall A', ''),
+      ];
+      for (final (place, room, teacher) in places) {
+        final s = parse(
+          'DTSTART:20260302T080000\n'
+          'LOCATION;ALTREP="https://example.org/venue?id=1":$place\n'
+          r'DESCRIPTION:教师：李四\n带教材\,计算器',
+        );
+        final c = s.courses.single;
+        expect((c.room, c.teacher), (room, teacher));
+        expect(c.note, '教师：李四\n带教材,计算器');
+        final output = CalendarFormat.encode(s, alarm: 5);
+        expect(output, contains('LOCATION:$room｜$teacher\r\n'));
+        final copy = CalendarFormat.decode(output, s).courses.single;
+        expect((copy.room, copy.teacher, copy.note), (room, teacher, c.note));
+      }
+      final legacy = parse(
+        'DTSTART:20260302T080000\nLOCATION:A 101 张三\n'
+        'X-NEXIO-CLASSROOM:A 101\nX-NEXIO-TEACHER:张三',
+      ).courses.single;
+      expect((legacy.room, legacy.teacher), ('A 101', '张三'));
+      final updated = parse(
+        'DTSTART:20260302T080000\nLOCATION:实验楼｜周老师\n'
+        'X-NEXIO-CLASSROOM:A 101\nX-NEXIO-TEACHER:张三',
+      ).courses.single;
+      expect((updated.room, updated.teacher), ('实验楼', '周老师'));
+    },
+  );
+
+  test('Exchange and prefixed zone names preserve local clocks across DST', () {
+    for (final zone in [
+      '"China Standard Time"',
+      '/freeassociation.sourceforge.net/Tzfile/Asia/Shanghai',
+      '/Asia/Shanghai',
+    ]) {
+      final schedule = parse(
+        'DTSTART;TZID=$zone:20260302T080000\nDURATION:PT40M',
+      );
+      expect(
+        schedule.on(monday).single.start.toUtc(),
+        DateTime.utc(2026, 3, 2),
+      );
+    }
+    final schedule = parse(
+      'DTSTART;TZID="Eastern Standard Time":20260302T100000\n'
+      'RRULE:FREQ=WEEKLY;COUNT=2',
+    );
+    for (final time in [
+      DateTime.utc(2026, 3, 2, 15),
+      DateTime.utc(2026, 3, 9, 14),
+    ]) {
+      expect(schedule.on(time.toLocal().date).single.start.toUtc(), time);
+    }
+  });
+
   test('zoned weekdays are evaluated in the source zone across DST', () {
     const body = '''DTSTART;TZID=America/New_York:20260302T230000
 DTEND;TZID=America/New_York:20260303T003000

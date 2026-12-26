@@ -14,6 +14,45 @@ part 'calendar_dates.dart';
 /// Calendar exchange uses civil dates. Write actual occurrences (including
 /// timetable changes and holidays), not an optimistic weekly recurrence.
 class CalendarFormat {
+  static const _product = '-//Nexio Schedule//Course Schedule//CN';
+  static final _bar = RegExp('[｜|]');
+
+  // Current Nexio files use a divider, even when only one half is present.
+  // Previous releases also carried the fields separately.
+  static (String, String) _place(_CalendarSeries series) {
+    final event = series.fields;
+    final raw = event.str('LOCATION');
+    final bar = raw.indexOf(_bar);
+    if (bar >= 0) {
+      return (raw.substring(0, bar).trim(), raw.substring(bar + 1).trim());
+    }
+    if (event.containsKey('X-NEXIO-CLASSROOM') ||
+        event.containsKey('X-NEXIO-TEACHER')) {
+      return (
+        event.str('X-NEXIO-CLASSROOM').trim(),
+        event.str('X-NEXIO-TEACHER').trim(),
+      );
+    }
+    // The legacy exporter wrote a leading space for teacher-only classes.
+    if (raw.startsWith(' ')) return ('', raw.trim());
+    final split = raw.indexOf(' ');
+    if (series.legacy && split > 0 && !raw.endsWith(' ')) {
+      return (raw.substring(0, split), raw.substring(split + 1).trim());
+    }
+    return (raw.trim(), '');
+  }
+
+  // Parameters such as ALTREP="https://..." can contain the delimiter.
+  static int _valueSeparator(String line) {
+    bool quoted = false;
+    for (var i = 0; i < line.length; i++) {
+      final c = line.codeUnitAt(i);
+      if (c == 34) quoted = !quoted;
+      if (!quoted && c == 58) return i;
+    }
+    return -1;
+  }
+
   static String _stamp(DateTime d) =>
       '${d.iso.replaceAll('-', '')}T${digits(d.hour)}${digits(d.minute)}${digits(d.second)}';
   static String _escape(String s) => s
@@ -52,7 +91,7 @@ class CalendarFormat {
     void add(String line) => out.write('${_fold(line)}\r\n');
     add('BEGIN:VCALENDAR');
     add('VERSION:2.0');
-    add('PRODID:-//Nexio Schedule//Course Schedule//CN');
+    add('PRODID:$_product');
     add('CALSCALE:GREGORIAN');
     add('X-WR-CALNAME:${_escape(s.name)}');
     add('X-NEXIO-START:${s.start.iso}');
@@ -69,7 +108,7 @@ class CalendarFormat {
       add('DTEND:${_stamp(o.end)}');
       add('SUMMARY:${_escape(o.title)}');
       if (o.room.isNotEmpty || o.teacher.isNotEmpty) {
-        add('LOCATION:${_escape('${o.room} ${o.teacher}')}');
+        add('LOCATION:${_escape('${o.room.trim()}｜${o.teacher.trim()}')}');
         add('X-NEXIO-CLASSROOM:${_escape(o.room)}');
         add('X-NEXIO-TEACHER:${_escape(o.teacher)}');
       }
@@ -98,22 +137,23 @@ class CalendarFormat {
     Schedule current, {
     DateTime? from,
     DateTime? through,
+    bool includeAllDay = true,
   }) {
     final exceptions = <String, Set<int>>{};
     final meta = <String, dynamic>{};
     final events = <_CalendarSeries>[];
     _CalendarSeries? event;
-    bool skip = false;
+    bool skip = false, legacy = false;
     for (final raw in const LineSplitter().convert(
       text.replaceAll(RegExp(r'\r?\n[ \t]'), ''),
     )) {
-      final i = raw.indexOf(':');
+      final i = _valueSeparator(raw);
       if (i < 1) continue;
       final parts = raw.substring(0, i).split(';');
       final key = parts.first.toUpperCase();
       final value = raw.substring(i + 1);
       if (key == 'BEGIN' && value.toUpperCase() == 'VEVENT') {
-        event = _CalendarSeries({});
+        event = _CalendarSeries(legacy: legacy);
         skip = false;
         continue;
       }
@@ -132,7 +172,8 @@ class CalendarFormat {
         }
         if (fields.str('STATUS').toUpperCase() != 'CANCELLED' &&
             fields.containsKey('DTSTART') &&
-            fields.str('SUMMARY').trim().isNotEmpty) {
+            fields.str('SUMMARY').trim().isNotEmpty &&
+            (includeAllDay || !event.start.allDay)) {
           events.add(event);
         }
         event = null;
@@ -145,6 +186,10 @@ class CalendarFormat {
       }
       if (skip) continue;
       if (event == null) {
+        if (key == 'BEGIN' && value.toUpperCase() == 'VCALENDAR') {
+          legacy = false;
+        }
+        if (key == 'PRODID') legacy = value == _product;
         if (key.startsWith('X-')) meta[key] = _unescape(value);
       } else {
         final zone = parts
@@ -191,21 +236,7 @@ class CalendarFormat {
     for (final series in events) {
       final e = series.fields;
       final name = e.str('SUMMARY').trim();
-      final loc = e.str('LOCATION');
-      final explicit =
-          e.containsKey('X-NEXIO-CLASSROOM') ||
-          e.containsKey('X-NEXIO-TEACHER');
-      final split = loc.endsWith(' ') ? -1 : loc.indexOf(' ');
-      final room = explicit
-          ? e.str('X-NEXIO-CLASSROOM')
-          : split < 0
-          ? loc.trim()
-          : loc.substring(0, split);
-      final teacher = explicit
-          ? e.str('X-NEXIO-TEACHER')
-          : split < 0
-          ? ''
-          : loc.substring(split + 1).trim();
+      final (room, teacher) = _place(series);
       final note = limited(e.str('DESCRIPTION'));
       for (final day in series.occurrences(
         s.weeks,

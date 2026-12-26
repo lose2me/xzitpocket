@@ -17,6 +17,38 @@ class _CalendarTime {
     caseSensitive: false,
   );
 
+  // Outlook/Exchange zone names and prefixed tzfiles in Android exports.
+  static const _windows = {
+    'China Standard Time': 'Asia/Shanghai',
+    'Taipei Standard Time': 'Asia/Taipei',
+    'Tokyo Standard Time': 'Asia/Tokyo',
+    'Korea Standard Time': 'Asia/Seoul',
+    'Singapore Standard Time': 'Asia/Singapore',
+    'India Standard Time': 'Asia/Kolkata',
+    'GMT Standard Time': 'Europe/London',
+    'W. Europe Standard Time': 'Europe/Berlin',
+    'Central Europe Standard Time': 'Europe/Budapest',
+    'Romance Standard Time': 'Europe/Paris',
+    'Russian Standard Time': 'Europe/Moscow',
+    'Eastern Standard Time': 'America/New_York',
+    'Central Standard Time': 'America/Chicago',
+    'Mountain Standard Time': 'America/Denver',
+    'Pacific Standard Time': 'America/Los_Angeles',
+    'AUS Eastern Standard Time': 'Australia/Sydney',
+  };
+
+  static tz.Location? _zone(String value) {
+    final name = value.replaceAll('"', '').trim();
+    if (!name.startsWith('/')) return TimeZones.find(_windows[name] ?? name);
+    final parts = name.split('/');
+    for (final n in [3, 2, 1]) {
+      if (parts.length <= n) continue;
+      final zone = TimeZones.find(parts.skip(parts.length - n).join('/'));
+      if (zone != null) return zone;
+    }
+    return null;
+  }
+
   factory _CalendarTime.parse(String raw, [String? zone]) {
     final m = _stamp.firstMatch(raw.trim());
     if (m == null) throw const FormatException('日历日期格式有误');
@@ -35,7 +67,7 @@ class _CalendarTime {
     if (m[4] == null) return _CalendarTime(wall, null, true);
     if (m[7] != null) return _CalendarTime(wall, tz.UTC, false);
     if (zone == null) return _CalendarTime(wall, null, false);
-    final location = TimeZones.find(zone.replaceAll('"', '').trim());
+    final location = _zone(zone);
     if (location == null) throw const FormatException('无法识别日历时区');
     return _CalendarTime(wall, location, false);
   }
@@ -68,8 +100,9 @@ class _CalendarTime {
 typedef _DatedValue = ({String value, String? zone});
 
 class _CalendarSeries {
-  _CalendarSeries(this.fields);
-  final Json fields;
+  _CalendarSeries({required this.legacy});
+  final bool legacy;
+  final Json fields = {};
   final extra = <_DatedValue>[];
   final excluded = <_DatedValue>[];
   String? zone, endZone, originalZone;

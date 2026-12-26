@@ -82,6 +82,8 @@ class CalDav {
       base,
       from: start,
       through: last,
+      // A holiday or birthday in a mixed calendar is not an 08:00 lesson.
+      includeAllDay: false,
     )..name = 'CalDAV 导入课表';
   }
 }
