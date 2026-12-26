@@ -5567,6 +5567,12 @@
     "ライト ダーク システムに合わせた配色の外観に対応",
     "Supports light, dark and system-tinted appearances"
   ],
+  "收到课表文件，返回首页后可确认导入": [
+    "收到課表檔案，返回首頁後可確認匯入",
+    "收到課表檔案，返回首頁後可確認導入",
+    "時間割ファイルを受け取りました。ホームに戻ってインポートを確認してください",
+    "Schedule file received. Return to Home to confirm the import."
+  ],
   "收起": [
     "收起",
     "收起",

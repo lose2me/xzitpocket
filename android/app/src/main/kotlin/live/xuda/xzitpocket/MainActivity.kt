@@ -27,10 +27,12 @@ class MainActivity : FlutterActivity() {
     private val weather = WeatherLocation(this)
     private val calendar by lazy { SystemCalendar(applicationContext) }
     private val worker = Executors.newSingleThreadExecutor()
+    private val incoming by lazy { IncomingSchedule(packageName) }
+    private var pageReady = false
     private val backupFolder by lazy { BackupFolder(applicationContext) }
     private val store by lazy { LocalStore(applicationContext) }
     private var picker: MethodChannel.Result? = null
-    private var afterPickerFocus: (() -> Unit)? = null
+    private var afterDocumentFocus: (() -> Unit)? = null
     private var permission: MethodChannel.Result? = null
     private var exportData: ByteArray? = null
     private lateinit var channel: MethodChannel
@@ -149,8 +151,19 @@ class MainActivity : FlutterActivity() {
                         null
                     }
                 "initialPage" -> {
-                    result.success(intent.getStringExtra("target"))
-                    intent.removeExtra("target")
+                    pageReady = true
+                    result.success(launchTarget(intent))
+                }
+                "takeScheduleDocument" -> {
+                    val uri = incoming.take() ?: return result.success(null)
+                    lifecycleScope.launch {
+                        try {
+                            val text = withContext(Dispatchers.IO) { readIncomingSchedule(uri) }
+                            deliverDocument(result, text)
+                        } catch (_: Exception) {
+                            result.error("IO", "Cannot read shared schedule", null)
+                        }
+                    }
                 }
                 "refresh" ->
                     async(result) {
@@ -280,13 +293,19 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun launchTarget(intent: Intent): String? {
+        if (incoming.offer(intent)) {
+            setIntent(Intent(this, MainActivity::class.java))
+            return "scheduleDocument"
+        }
+        return intent.getStringExtra("target")?.takeUnless { it == "scheduleDocument" }
+            .also { intent.removeExtra("target") }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.getStringExtra("target")?.let {
-            channel.invokeMethod("openPage", it)
-            intent.removeExtra("target")
-        }
+        if (pageReady) launchTarget(intent)?.let { channel.invokeMethod("openPage", it) }
     }
 
     override fun onRequestPermissionsResult(
@@ -307,11 +326,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // A cold open and a system picker can both finish reading before the
+    // window has a working input connection. Reuse the real focus signal.
+    private fun deliverDocument(reply: MethodChannel.Result, value: Any) {
+        if (hasWindowFocus()) reply.success(value)
+        else afterDocumentFocus = { reply.success(value) }
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) return
-        val deliver = afterPickerFocus ?: return
-        afterPickerFocus = null
+        val deliver = afterDocumentFocus ?: return
+        afterDocumentFocus = null
         window.decorView.post { deliver() }
     }
 
@@ -327,11 +353,8 @@ class MainActivity : FlutterActivity() {
             reply.success(null)
             return
         }
-        // ACTION_OPEN_DOCUMENT may finish before Android serves our input
-        // connection again. Let the import dialog request focus after that.
         async<Any>(reply, deliver = { value ->
-            if (code == 43 && !hasWindowFocus()) afterPickerFocus = { reply.success(value) }
-            else reply.success(value)
+            if (code == 43) deliverDocument(reply, value) else reply.success(value)
         }) {
             when (code) {
                 41 -> {
@@ -341,13 +364,13 @@ class MainActivity : FlutterActivity() {
                 }
                 44 -> backupFolder.select(uri, data.flags)
                 42 -> contentResolver.boundedRead(uri, 24 * 1024 * 1024)
-                else -> contentResolver.boundedRead(uri, 8 * 1024 * 1024).decodeToString(throwOnInvalidSequence = true)
+                else -> contentResolver.readScheduleText(uri)
             }
         }
     }
 
     override fun onDestroy() {
-        afterPickerFocus = null
+        afterDocumentFocus = null
         weather.cancel()
         watch.cancel()
         worker.execute { store.close() }

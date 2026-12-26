@@ -26,12 +26,63 @@ Schedule importDefaults(Schedule current) => Schedule(
   routine: current.routine,
 );
 
+Future<ScheduleDocument> _readDocument(BuildContext context, String text) =>
+    compute(_parse, (
+      text,
+      importDefaults(context.read.schedule),
+    ), debugLabel: 'Parse timetable');
+
 Future<void> openScheduleDocument(BuildContext context, String text) async {
-  final document = await compute(_parse, (
-    text,
-    importDefaults(context.read.schedule),
-  ), debugLabel: 'Parse timetable');
+  final document = await _readDocument(context, text);
   if (context.mounted) await confirmScheduleImport(context, document);
+}
+
+bool canShowHomePrompt(BuildContext context) {
+  final model = context.read;
+  final state = WidgetsBinding.instance.lifecycleState;
+  return (state == null || state == AppLifecycleState.resumed) &&
+      ModalRoute.isCurrentOf(context) != false &&
+      model.onboarded &&
+      model.session.active &&
+      model.saveError == null;
+}
+
+/// The OS retains the file grant until Home is ready to consume it. If a
+/// page opens during parsing, hold the preview until it is safe to ask.
+class IncomingSchedulePrompt {
+  ScheduleDocument? _preview;
+  bool _requested = false;
+  bool _busy = false;
+  bool get pending => _requested || _preview != null;
+  bool get busy => _busy;
+  void request() {
+    _preview = null;
+    _requested = true;
+  }
+
+  Future<void> present(BuildContext context) async {
+    if (!pending || _busy || !canShowHomePrompt(context)) return;
+    _busy = true;
+    try {
+      if (_requested) {
+        _requested = false;
+        final raw = await context.read.device.takeScheduleDocument();
+        if (raw == null || !context.mounted) return;
+        final document = await _readDocument(context, raw);
+        // A more recent selection supersedes this preview.
+        if (_requested) return;
+        _preview = document;
+      }
+      if (!context.mounted || !canShowHomePrompt(context)) return;
+      final document = _preview!;
+      _preview = null;
+      await confirmScheduleImport(context, document);
+    } on Exception catch (error) {
+      if (context.mounted) context.toast(messageFor(error));
+    } finally {
+      _busy = false;
+    }
+  }
 }
 
 typedef _Destination = ({String name, ImportTarget? overwrite});
@@ -49,6 +100,7 @@ Future<void> confirmScheduleImport(
       ? context.tr(document.preview.name)
       : document.preview.name;
   var name = initial;
+  late final RawDialogRoute<_Destination> route;
   final choice = await showCardOverlay<_Destination>(
     context,
     (c) => StatefulBuilder(
@@ -94,7 +146,9 @@ Future<void> confirmScheduleImport(
         );
       },
     ),
+    onPushed: (r) => route = r,
   );
+  await route.completed;
   if (choice == null || !context.mounted) return;
   final previous = choice.overwrite;
   final result = previous == null

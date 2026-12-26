@@ -32,6 +32,8 @@ class Device {
   }
 
   Future<String?> pickText() => call<String>('readText');
+  Future<String?> takeScheduleDocument() =>
+      call<String>('takeScheduleDocument');
   Future<bool> exportText(String file, String text) =>
       exportFile(file, utf8.encode(text));
   Future<bool> exportFile(String file, Uint8List bytes) async {

@@ -26,6 +26,7 @@ import 'weather.dart';
 import 'minute_timer.dart';
 import 'updates/reminder.dart';
 import 'notice_prompt.dart';
+import 'schedule_import.dart';
 import '../platform/device.dart';
 
 class Home extends StatefulWidget {
@@ -61,15 +62,19 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   bool deviceActive = false;
   final _updateReminder = UpdateReminder();
   final _notice = NoticePrompt();
+  final _incoming = IncomingSchedulePrompt();
   bool _ready = false;
   void checkPrompts() {
-    if (!_ready || !routeVisible) return;
-    final state = WidgetsBinding.instance.lifecycleState;
-    if (state != null && state != AppLifecycleState.resumed) return;
-    final model = context.read;
-    if (!model.onboarded || !model.session.active || model.saveError != null) {
+    if (!_ready || _incoming.busy || !canShowHomePrompt(context)) return;
+    if (_incoming.pending) {
+      _notice.pause();
+      _updateReminder.pause();
+      _incoming.present(context).then((_) {
+        if (mounted) checkPrompts();
+      });
       return;
     }
+    final model = context.read;
     final notice = _notice.resume(context, model.session);
     if (Device.android || Device.harmony) {
       _updateReminder.resume(context, model.updates, after: notice);
@@ -109,6 +114,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         });
       });
       void openPage(Object? page) {
+        if (mounted && page == 'scheduleDocument') {
+          _incoming.request();
+          if (_ready && !routeVisible) {
+            context.toast('收到课表文件，返回首页后可确认导入');
+          }
+          checkPrompts();
+          return;
+        }
         final target = ScheduleTarget.parse(page, model.today);
         if (!mounted || target == null) return;
         Navigator.of(context).popUntil((r) => r.isFirst);
@@ -184,7 +197,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final returning = !routeVisible;
     routeVisible = ModalRoute.isCurrentOf(context) != false;
     if (followDay(now) || firstVisible || returning) refreshVisibleWeather();
-    if (returning && routeVisible && _ready && _notice.pending) {
+    if (returning &&
+        routeVisible &&
+        _ready &&
+        (_notice.pending || _incoming.pending)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) checkPrompts();
       });
