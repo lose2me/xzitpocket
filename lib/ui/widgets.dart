@@ -21,11 +21,12 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
   @override
   void initState() {
     super.initState();
-    _clock.start();
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        _clock.start();
-        _refresh();
+        if (!preview.sample) {
+          _clock.start();
+          _refresh();
+        }
       },
       onPause: _clock.stop,
     );
@@ -36,6 +37,11 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
   void didChangeDependencies() {
     super.didChangeDependencies();
     preview = WidgetPreviewData(context);
+    if (preview.sample) {
+      _clock.stop();
+    } else {
+      _clock.start();
+    }
   }
 
   void _refresh() => setState(() => preview = WidgetPreviewData(context));

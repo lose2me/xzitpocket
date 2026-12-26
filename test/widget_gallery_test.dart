@@ -132,7 +132,10 @@ void main() {
     'empty library previews all four examples without adding classes',
     (t) async {
       setup(t, const Size(390, 830));
-      final model = AppModel(persistent: false);
+      final model = AppModel(
+        persistent: false,
+        clock: () => DateTime(2026, 12, 21, 8, 59, 59, 950),
+      );
       addTearDown(model.dispose);
       await show(t, model, const WidgetsPage());
       WidgetPreview face() =>
