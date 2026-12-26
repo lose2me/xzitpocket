@@ -15,11 +15,18 @@ class LocalSnapshot {
   factory LocalSnapshot.decode(String raw) {
     final value = jsonDecode(raw) as Json;
     final oldImage = value.str('previousImage');
-    return LocalSnapshot(
-      Library.fromJson(object(value['data']), local: true),
-      object(value['prefs']),
-      {if (oldImage.isNotEmpty) oldImage, ...strings(value['previousImages'])},
-    );
+    final library = Library.fromJson(object(value['data']), local: true);
+    final ids = value['scheduleIds'];
+    if (ids is Json) {
+      for (final (index, term) in library.schedules.indexed) {
+        final id = ids.str('$index');
+        if (id.isNotEmpty) term.localId = id;
+      }
+    }
+    return LocalSnapshot(library, object(value['prefs']), {
+      if (oldImage.isNotEmpty) oldImage,
+      ...strings(value['previousImages']),
+    });
   }
 
   Future<String> encode() async {
@@ -36,6 +43,11 @@ class LocalSnapshot {
   String _encode() => jsonEncode({
     'data': library.toJson(),
     'prefs': prefs,
+    if (library.schedules.any((s) => s.localId != null))
+      'scheduleIds': {
+        for (final (index, term) in library.schedules.indexed)
+          if (term.localId != null) '$index': term.localId,
+      },
     if (previousImages.isNotEmpty) 'previousImages': previousImages.toList(),
   });
 }

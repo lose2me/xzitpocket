@@ -150,6 +150,9 @@ class Schedule {
        rules = rules ?? [],
        options = options ?? {};
   String name, folder;
+  // Managed by LocalSnapshot only. Copies, shares and restores must never
+  // inherit a device's sync subscriptions.
+  String? localId;
   DateTime start;
   int weeks;
   bool smartWeekend, showInactive;
