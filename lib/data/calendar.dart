@@ -231,7 +231,6 @@ class CalendarFormat {
       routine: Routine(current.routine.toJson()),
     );
     final groups = <String, Course>{};
-    final colors = <String, int>{};
     int count = 0;
     for (final series in events) {
       final e = series.fields;
@@ -274,13 +273,7 @@ class CalendarFormat {
             'teacher': teacher,
             'dayOfWeek': day.weekday,
             'selectedWeeks': [week],
-            'colorRes': e.integer(
-              'X-NEXIO-COLOR',
-              colors.putIfAbsent(
-                name,
-                () => palette[colors.length % palette.length],
-              ),
-            ),
+            'colorRes': e['X-NEXIO-COLOR'],
             'note': note,
             ...ShareFormat.slotFields(
               span,

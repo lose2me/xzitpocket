@@ -1,5 +1,18 @@
+import 'dart:convert';
 import 'routine.dart';
 import 'values.dart';
+
+/// Same UTF-8 FNV-1a and unsigned shift as the Android palette. Only used
+/// when a course has no explicit color, independent of import order or day.
+int courseColor(String name) {
+  final key = name.trim();
+  if (key.isEmpty) return palette.first;
+  var hash = 0xcbf29ce484222325;
+  for (final byte in utf8.encode(key)) {
+    hash = (hash ^ byte) * 0x100000001b3;
+  }
+  return palette[(hash >>> 1) % palette.length];
+}
 
 /// All course records belong in backups and in the course manager. Only a
 /// scheduled [Course] can appear on a timeline or produce a reminder.
@@ -9,23 +22,22 @@ sealed class CourseRecord {
     required this.name,
     this.room = '',
     this.teacher = '',
-    this.color = 0xff4caf50,
+    int? color,
     this.note = '',
     Map<int, String> weekNotes = const {},
     int? modified,
-  }) : id = id == null || id.isEmpty ? newId() : id,
+  }) : color = color ?? courseColor(name),
+       id = id == null || id.isEmpty ? newId() : id,
        weekNotes = Map.unmodifiable(weekNotes),
        modified = modified ?? DateTime.now().millisecondsSinceEpoch;
 
-  CourseRecord._read(Json j, int fallback)
+  CourseRecord._read(Json j)
     : this(
         id: j.str('id'),
         name: limited(j.str('name'), 200),
         teacher: limited(j.str('teacher'), 150),
         room: limited(j.str('classroom', j.str('position')), 200),
-        color: j
-            .integer('colorRes', j.integer('color', fallback))
-            .toUnsigned(32),
+        color: _savedColor(j['colorRes']) ?? _savedColor(j['color']),
         note: limited(j.str('note')),
         weekNotes: _notes(j),
         modified: j.integer(
@@ -33,6 +45,12 @@ sealed class CourseRecord {
           DateTime.now().millisecondsSinceEpoch,
         ),
       );
+
+  static int? _savedColor(Object? value) => switch (value) {
+    int v => v.toUnsigned(32),
+    String v => int.tryParse(v)?.toUnsigned(32),
+    _ => null,
+  };
 
   final String id, name, room, teacher, note;
   final int color, modified;
@@ -92,7 +110,7 @@ final class CourseDraft extends CourseRecord {
     super.weekNotes,
     super.modified,
   });
-  CourseDraft._read(Json j) : super._read(j, palette.first);
+  CourseDraft._read(super.j) : super._read();
 
   static const _unset = {
     'dayOfWeek': 0,
@@ -152,14 +170,14 @@ final class Course extends CourseRecord {
   }) : weeks = Set.unmodifiable(weeks);
 
   Course._read(
-    Json j,
+    super.j,
     this.day,
     this.first,
     this.last,
     Set<int> weeks,
     this.custom,
   ) : weeks = Set.unmodifiable(weeks),
-      super._read(j, palette[day - 1]);
+      super._read();
   final int day, first, last;
   final Set<int> weeks;
   final Span? custom;

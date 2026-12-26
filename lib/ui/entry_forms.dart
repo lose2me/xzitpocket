@@ -13,14 +13,16 @@ sealed class EntryForm {
     String? location,
     String? notes,
     this.span,
-    this.color,
+    this._color,
   ) : name = TextEditingController(text: title),
       room = TextEditingController(text: location),
       note = TextEditingController(text: notes);
 
   final TextEditingController name, room, note;
   Span span;
-  int color;
+  int? _color;
+  int get color => _color ?? courseColor(name.text);
+  set color(int value) => _color = value;
 
   int get start => span.start;
   int get end => span.end % 1440;
@@ -47,7 +49,7 @@ class LessonForm extends EntryForm {
                 : null) ??
             slot.range ??
             const Span(480, 540),
-        source?.color ?? palette.first,
+        source?.color,
       ) {
     first = switch (source) {
       Course c => c.first,

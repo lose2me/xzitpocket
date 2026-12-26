@@ -434,15 +434,10 @@ class Schedule {
         parseDate(prefs['class_start_time']) == null) {
       throw const FormatException('开课日期无效');
     }
-    final colors = <String, int>{};
     schedule.addAll(
-      records(j['courses']).map((value) {
-        final color = colors.putIfAbsent(
-          value.str('name'),
-          () => palette[colors.length % palette.length],
-        );
-        return CourseRecord.fromJson({'color': color, ...value}, total: total);
-      }),
+      records(
+        j['courses'],
+      ).map((value) => CourseRecord.fromJson(value, total: total)),
     );
     return schedule;
   }

@@ -111,7 +111,6 @@ class PlainSchedule {
       r.data['sectionTimes'] = times;
       r.validate();
     }
-    final colors = <String, int>{};
     final result = <String, Course>{};
     for (final row in rows.entries) {
       final v = row.value;
@@ -137,10 +136,6 @@ class PlainSchedule {
                 first: first,
                 last: last,
                 weeks: list,
-                color: colors.putIfAbsent(
-                  v[0],
-                  () => palette[colors.length % palette.length],
-                ),
               )
             : before.copy(weeks: {...before.weeks, ...list});
       } on FormatException catch (e) {

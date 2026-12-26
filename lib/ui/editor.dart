@@ -333,9 +333,12 @@ class _EditorState extends State<EntryEditor>
       _card([
         Text(context.tr(kind.color), style: heading),
         gap,
-        CoursePalette(
-          draft.color,
-          onChanged: (value) => setState(() => draft.color = value),
+        ValueListenableBuilder(
+          valueListenable: draft.name,
+          builder: (context, _, _) => CoursePalette(
+            draft.color,
+            onChanged: (value) => setState(() => draft.color = value),
+          ),
         ),
       ], padded: true),
     if (agenda && canSwitch)

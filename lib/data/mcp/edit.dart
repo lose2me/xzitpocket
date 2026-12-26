@@ -100,7 +100,7 @@ class ScheduleEdit {
       teacher: limited(args.str('teacher', old?.teacher ?? ''), 150),
       note: limited(args.str('note', old?.note ?? '')),
       weekNotes: old?.weekNotes ?? {},
-      color: old?.color ?? palette[s.courses.length % palette.length],
+      color: old?.color,
     );
   }
 

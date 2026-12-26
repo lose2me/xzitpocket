@@ -246,7 +246,8 @@ class _GroupDialog extends StatefulWidget {
 
 class _GroupDialogState extends State<_GroupDialog> {
   late String name = widget.group?.name ?? '';
-  late int color = widget.group?.first.color ?? palette.first;
+  late int? pickedColor = widget.group?.first.color;
+  int get color => pickedColor ?? courseColor(name);
   @override
   Widget build(BuildContext context) {
     final duplicate =
@@ -294,7 +295,7 @@ class _GroupDialogState extends State<_GroupDialog> {
             CoursePalette(
               color,
               compact: true,
-              onChanged: (v) => setState(() => color = v),
+              onChanged: (v) => setState(() => pickedColor = v),
             ),
             SheetActions(duplicate || name.isEmpty ? null : submit, top: 18),
           ],

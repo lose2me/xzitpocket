@@ -125,7 +125,6 @@ class ShareFormat {
       throw const FormatException('请提供有效的课程列表');
     }
     final records = <Json>[];
-    final colors = <String, int>{};
     for (final entry in courses) {
       final c = object(entry);
       final name = c.str('name').trim();
@@ -169,10 +168,6 @@ class ShareFormat {
           _exact(c['endSection'], first, r.count, '结束节次');
         }
       }
-      c['colorRes'] ??= colors.putIfAbsent(
-        name,
-        () => palette[colors.length % palette.length],
-      );
       c['weekNotes'] = {
         for (final e in object(c['weekNotes']).entries)
           if ((int.tryParse(e.key) ?? 0) <= total) e.key: e.value,
