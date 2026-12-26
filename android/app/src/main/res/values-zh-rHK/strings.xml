@@ -14,4 +14,7 @@
     <string name="preview_programming">程式設計</string>
     <string name="permission_course">讀取課表</string>
     <string name="permission_course_detail">讀取今明兩天的課程名稱、時間、地點及可見的教師姓名</string>
+    <string name="mcp_notification_channel">MCP 服務</string>
+    <string name="mcp_notification_title">MCP 服務運行中</string>
+    <string name="mcp_notification_text">讓 AI 助理讀取時間表</string>
 </resources>

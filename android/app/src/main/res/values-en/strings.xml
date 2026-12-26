@@ -14,4 +14,7 @@
     <string name="preview_programming">Programming</string>
     <string name="permission_course">Read the course schedule</string>
     <string name="permission_course_detail">read course names, times, rooms and visible teacher names for today and tomorrow</string>
+    <string name="mcp_notification_channel">MCP Service</string>
+    <string name="mcp_notification_title">MCP service running</string>
+    <string name="mcp_notification_text">Lets your AI assistant read the timetable</string>
 </resources>

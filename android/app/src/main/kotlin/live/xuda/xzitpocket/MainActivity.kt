@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
     private val calendar by lazy { SystemCalendar(applicationContext) }
     private val worker = Executors.newSingleThreadExecutor()
     private val incoming by lazy { IncomingSchedule(packageName) }
+    private var mcpActive = false
     private var pageReady = false
     private val backupFolder by lazy { BackupFolder(applicationContext) }
     private val store by lazy { LocalStore(applicationContext) }
@@ -102,6 +103,12 @@ class MainActivity : FlutterActivity() {
                     )
                 "watchCancel" -> {
                     wearable(call).cancel()
+                    result.success(null)
+                }
+                "mcpForeground" -> {
+                    val enabled = call.arguments == true
+                    McpForeground.set(this, enabled)
+                    mcpActive = enabled
                     result.success(null)
                 }
                 "readSecret" -> async(result) { secrets.read(call.arguments as String) }
@@ -371,6 +378,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         afterDocumentFocus = null
+        if (mcpActive) McpForeground.set(this, false)
         weather.cancel()
         watch.cancel()
         worker.execute { store.close() }

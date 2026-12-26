@@ -23,6 +23,7 @@ import 'caldav_settings.dart';
 import 'dav.dart';
 import 'calendar.dart';
 import 'network.dart';
+import 'mcp/host.dart';
 import 'import_target.dart';
 import 'local_snapshot.dart';
 import 'services.dart';
@@ -54,6 +55,9 @@ class AppModel extends ChangeNotifier {
   final Device device;
   late final secrets = SecretStore(device);
   late final AgendaSync agendaSync;
+  McpHost? _mcp;
+  McpHost get mcp => _mcp ??= McpHost(this);
+
   CalDavSync? _calDav;
   CalDavSync get calDav => _calDav ??= CalDavSync(this);
 
@@ -127,6 +131,8 @@ class AppModel extends ChangeNotifier {
   }
 
   Future<void> revoke() async {
+    final closingMcp = _mcp?.close();
+    prefs.remove('mcpEnabled');
     _calDav?.cancel();
     if (prefs['caldav'] case final Json state) {
       prefs['caldav'] = {...state, 'hours': 0};
@@ -141,6 +147,7 @@ class AppModel extends ChangeNotifier {
     weather.dispose();
     prefs.remove('consentVersion');
     put('onboarded', false);
+    await closingMcp;
     await finishing;
     await saved;
   }
@@ -149,6 +156,7 @@ class AppModel extends ChangeNotifier {
     if (!persistent || !onboarded || !NexioSession.accepted(prefs)) return;
     await saved;
     if (!_disposed && onboarded && saveError == null) {
+      if (prefs.flag('mcpEnabled')) unawaited(mcp.restore());
       await session.start(clock);
     }
   }
@@ -487,6 +495,7 @@ class AppModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_mcp?.close());
     _calDav?.cancel();
     _log?.dispose();
     _updates?.dispose();

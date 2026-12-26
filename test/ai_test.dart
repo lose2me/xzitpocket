@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:xzitpocket/data/ai_providers.dart';
 import 'package:xzitpocket/ui/ai/shorten.dart';
-import 'package:xzitpocket/platform/device.dart';
 import 'package:xzitpocket/platform/secrets.dart';
 import 'package:xzitpocket/ui/reminders.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,22 +11,7 @@ import 'package:xzitpocket/ui/ai.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'support.dart';
 import 'support_ai.dart';
-
-class VaultDevice extends Device {
-  final data = <String, String>{};
-  @override
-  Future<T?> call<T>(String method, [Object? args]) async {
-    if (method == 'readSecret') return data[args] as T?;
-    expectSync(method, 'writeSecret');
-    final item = object(args);
-    if (item['value'] == null) {
-      data.remove(item.str('name'));
-    } else {
-      data[item.str('name')] = item.str('value');
-    }
-    return null;
-  }
-}
+import 'support_vault.dart';
 
 class FakeChat extends Network {
   String reply = '无需精简';

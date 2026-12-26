@@ -9,6 +9,7 @@ import '../data/nexio_ai.dart';
 import '../platform/ai_envelope.dart';
 import '../platform/secrets.dart';
 import 'kit.dart';
+import 'connection_card.dart';
 import 'mcp.dart';
 import 'operation.dart';
 import 'reminders.dart';
@@ -355,7 +356,7 @@ class _AiState extends State<AiPage> {
         NexioPreferenceFocus.mark(
           context,
           context.tr('测试'),
-          _ConnectionCard(
+          ConnectionCard(
             result: result,
             testing: testing,
             onTap: active && !(isFree && loading) ? test : null,

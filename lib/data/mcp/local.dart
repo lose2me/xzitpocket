@@ -4,24 +4,33 @@ import 'dart:io';
 import '../../domain/values.dart';
 import 'session.dart';
 
-/// Stateless Streamable HTTP. No public interface, browser origin, discovery,
-/// or persisted token. Each start has its own token and undo history.
+/// A loopback-only Streamable HTTP listener. Each start has its own undo history.
 class LocalMcp {
-  LocalMcp._(this._server, this.session);
+  LocalMcp._(this._server, this.session, this.token);
+  static const defaultPort = 26611;
+  static const address = 'http://127.0.0.1:$defaultPort/mcp';
   final HttpServer _server;
   final McpSession session;
-  final String token = newId();
+  final String token;
   Uri get endpoint => Uri.parse('http://127.0.0.1:${_server.port}/mcp');
   bool _active = true;
 
-  static Future<LocalMcp> start(McpSession session, {int port = 26611}) async {
+  static Future<LocalMcp> start(
+    McpSession session, {
+    int port = defaultPort,
+    String? token,
+  }) async {
+    final secret = token ?? newId();
+    if (!RegExp(r'^[\x21-\x7e]{1,256}$').hasMatch(secret)) {
+      throw const FormatException('Token 格式不正确');
+    }
     final server = await HttpServer.bind(
       InternetAddress.loopbackIPv4,
       port,
       shared: false,
     );
     server.idleTimeout = const Duration(seconds: 12);
-    final instance = LocalMcp._(server, session);
+    final instance = LocalMcp._(server, session, secret);
     server.listen(instance._receive, onError: (Object _) => instance.stop());
     return instance;
   }
@@ -68,8 +77,8 @@ class LocalMcp {
       out.statusCode = 404;
       return;
     }
-    if (headers[HttpHeaders.authorizationHeader]?.singleOrNull !=
-        'Bearer $token') {
+    final auth = headers[HttpHeaders.authorizationHeader]?.singleOrNull;
+    if (auth != 'Bearer $token' && auth != token) {
       out.headers.set('WWW-Authenticate', 'Bearer');
       out.statusCode = 401;
       return;

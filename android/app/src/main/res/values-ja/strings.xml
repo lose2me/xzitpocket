@@ -14,4 +14,7 @@
     <string name="preview_programming">プログラミング</string>
     <string name="permission_course">時間割の読み取り</string>
     <string name="permission_course_detail">今日と明日の授業名、時間、教室、表示中の教員名の読み取り</string>
+    <string name="mcp_notification_channel">MCP サービス</string>
+    <string name="mcp_notification_title">MCP サービスが稼働中</string>
+    <string name="mcp_notification_text">AI アシスタントが時間割を読み取れます</string>
 </resources>

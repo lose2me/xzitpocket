@@ -503,6 +503,18 @@
     "Nexio 時間割",
     "Nexio Schedule"
   ],
+  "Token": [
+    "Token",
+    "Token",
+    "トークン",
+    "Token"
+  ],
+  "Token 格式不正确": [
+    "Token 格式不正確",
+    "Token 格式不正確",
+    "トークンの形式が正しくありません",
+    "Invalid token format"
+  ],
   "WakeUp 课表文件导入": [
     "WakeUp 課表檔案匯入",
     "WakeUp 課表文件導入",
@@ -701,6 +713,24 @@
     "前の月",
     "Previous month"
   ],
+  "上传": [
+    "上傳",
+    "上傳",
+    "アップロード",
+    "Upload"
+  ],
+  "上传当前课表": [
+    "上傳目前課表",
+    "上傳目前課表",
+    "現在の時間割をアップロード",
+    "Upload current schedule"
+  ],
+  "上传当前课表到云端服务器，预览确认后替换云端文件": [
+    "上傳目前課表到雲端伺服器，預覽確認後取代雲端檔案",
+    "上傳目前課表到雲端伺服器，預覽確認後取代雲端檔案",
+    "現在の時間割をクラウドサーバーにアップロードし、プレビュー確認後にクラウド上のファイルを置き換えます",
+    "Uploads the current schedule to your cloud server; confirmation replaces the cloud file"
+  ],
   "上传所选课表并生成限时口令": [
     "上傳所選課表並生成限時口令",
     "上傳所選課表並生成限時口令",
@@ -880,6 +910,12 @@
     "上課節次",
     "授業の時限",
     "Periods"
+  ],
+  "下一节要上的课，含特殊课程。": [
+    "查詢接下來七天的下一節課。",
+    "查詢接下來七天的下一節課。",
+    "7日以内の次の授業を探します。",
+    "The next upcoming class, special blocks included."
   ],
   "下一节课": [
     "下一節課",
@@ -1199,6 +1235,12 @@
     "臨時連絡、持っていくもの…",
     "Notice, things to bring…"
   ],
+  "为保护 Token，拒绝服务器重定向，请填写最终 HTTPS 地址": [
+    "為保護 Token 已拒絕重新導向，請填寫最終 HTTPS 位址",
+    "為保護 Token 已拒絕重新導向，請填寫最終 HTTPS 地址",
+    "トークンを保護するため転送を拒否しました。最終 HTTPS アドレスを入力してください",
+    "Redirect blocked to protect your token. Enter the final HTTPS address."
+  ],
   "主界面风格": [
     "主介面風格",
     "主介面風格",
@@ -1247,11 +1289,41 @@
     "クラウド",
     "Cloud"
   ],
+  "云端 MCP": [
+    "雲端 MCP",
+    "雲端 MCP",
+    "クラウド MCP",
+    "Cloud MCP"
+  ],
+  "云端 Token": [
+    "雲端 Token",
+    "雲端 Token",
+    "クラウドトークン",
+    "Cloud token"
+  ],
+  "云端为空": [
+    "雲端為空",
+    "雲端為空",
+    "クラウドは空です",
+    "Cloud is empty"
+  ],
   "云端仅支持全部备份": [
     "雲端僅支持全部備份",
     "雲端僅支持全部備份",
     "クラウドにはすべての時間割を保存します",
     "Cloud backups include all timetables"
+  ],
+  "云端地址": [
+    "雲端位址",
+    "雲端位址",
+    "クラウド URL",
+    "Cloud URL"
+  ],
+  "云端地址和令牌在本机加密保存。点「测试」只查询服务状态。点「上传」会将当前课表（含教师、地点和备注）发送给你配置的服务器生成预览，确认后才会保存到云端。": [
+    "雲端位址和權杖在本機加密儲存。點「測試」只查詢服務狀態。點「上傳」會將目前課表（含教師、地點和備註）傳給你設定的伺服器產生預覽，確認後才會儲存到雲端。",
+    "雲端地址和令牌在本機加密儲存。點「測試」只查詢服務狀態。點「上傳」會將目前課表（含教師、地點和備註）傳給你設定的伺服器產生預覽，確認後才會儲存到雲端。",
+    "クラウドのアドレスとトークンは端末内に暗号化して保存します。「テスト」は状態のみを確認します。「アップロード」は教師、場所、メモを含む現在の時間割を指定したサーバーに送信してプレビューを作成します。確認後にクラウドに保存されます。",
+    "The cloud URL and token are encrypted on this device. Test checks service status only. Upload sends the current schedule, including teachers, locations and notes, to your configured server for preview. Confirm to save it to the cloud."
   ],
   "云端备份固定为全部课表": [
     "雲端備份固定為全部課表",
@@ -1265,11 +1337,41 @@
     "クラウドに保存しました。端末へのバックアップに失敗しました。",
     "Saved to the cloud. Device backup failed."
   ],
+  "云端拒绝操作，请检查课表格式或重新预览": [
+    "雲端拒絕操作，請檢查課表格式或重新預覽",
+    "雲端拒絕操作，請檢查課表格式或重新預覽",
+    "サーバーが拒否しました。時間割の形式を確認するか再度プレビューしてください",
+    "The server declined the request. Check the format or preview again."
+  ],
   "云端没有备份文件": [
     "雲端沒有備份檔案",
     "雲端沒有備份檔案",
     "クラウドにバックアップファイルがありません",
     "No backups in the cloud"
+  ],
+  "云端没有确认保存结果，请刷新状态后再试": [
+    "雲端未確認儲存結果，請更新狀態後重試",
+    "雲端未確認儲存結果，請更新狀態後重試",
+    "保存を確認できません。状態を更新してやり直してください",
+    "The server did not confirm the save. Refresh the status before trying again."
+  ],
+  "云端连接已关闭": [
+    "雲端連線已關閉",
+    "雲端連接已關閉",
+    "クラウド接続はオフです",
+    "Cloud connection is off"
+  ],
+  "云端鉴权失败，请检查地址、Token 和服务器配置": [
+    "雲端驗證失敗，請檢查位址、Token 和伺服器設定",
+    "雲端驗證失敗，請檢查地址、Token 和伺服器設定",
+    "認証に失敗しました。アドレス、トークン、サーバー設定を確認してください",
+    "Authentication failed. Check the URL, token and server settings."
+  ],
+  "云端预览无效或版本已变化，请重新生成预览": [
+    "雲端預覽無效或版本已變更，請重新產生預覽",
+    "雲端預覽無效或版本已變更，請重新產生預覽",
+    "プレビューが無効かバージョンが変わりました。もう一度プレビューしてください",
+    "The preview is invalid or the revision changed. Create a new preview."
   ],
   "五教": [
     "五教",
@@ -1277,11 +1379,11 @@
     "5号館",
     "Bldg 5"
   ],
-  "仅允许本机持有访问令牌的客户端连接。退出此页即关闭，重新启动会更换令牌。": [
-    "僅允許本機持有訪問權杖的用戶端連線。退出此頁即關閉，重新啓動會更換權杖。",
-    "僅允許本機持有訪問令牌的客戶端連接。退出此頁即關閉，重新啓動會更換令牌。",
-    "この端末上でトークンを持つクライアントだけが接続できます。この画面を離れると停止し、起動するたびにトークンが変わります。",
-    "Only clients on this device with the token can connect. Leaving this page stops the service. A new token is issued each time you start it."
+  "仅供本机助手连接": [
+    "僅供本機助理連線",
+    "僅供本機助理連接",
+    "この端末のアシスタント専用です",
+    "Only assistants on this device can connect"
   ],
   "仅删除第%d周": [
     "僅刪除第%d週",
@@ -1294,12 +1396,6 @@
     "僅包含節次時間和課程基本資訊",
     "時限と授業の基本情報のみ",
     "Period times and basic class details only"
-  ],
-  "仅取消指定日期的课程": [
-    "僅取消指定日期的課程",
-    "僅取消指定日期的課程",
-    "指定日の授業だけを休講にします。",
-    "Cancel a class on one date only."
   ],
   "仅向 %s 发送勾选的名称和用于计算免费额度的设备标识。每次最多 150 条。": [
     "僅向 %s 傳送勾選的名稱與用於計算免費額度的裝置識別碼。每次最多 150 筆。",
@@ -1330,12 +1426,6 @@
     "僅應用勾選的簡稱，課表保留原文。可在課程提醒中編輯或刪除簡稱。",
     "選択した略称だけを通知に反映し、時間割は元のままにします。授業の通知設定で編集、削除できます。",
     "Only selected names change in reminders. The schedule keeps the originals. Edit or delete abbreviations in class reminders."
-  ],
-  "仅移动一天的课程，日期为 YYYY-MM-DD": [
-    "僅移動一天的課程，日期為 YYYY-MM-DD",
-    "僅移動一天的課程，日期為 YYYY-MM-DD",
-    "YYYY-MM-DD で指定した日の授業だけを移動します。",
-    "Move one class occurrence using YYYY-MM-DD dates."
   ],
   "仅移动当天的课程。其他周、日程和特殊时段不变。": [
     "僅移動當天的課程。其他週、日程和特殊時段不變。",
@@ -1841,6 +1931,12 @@
     "画像として保存",
     "Save as Image"
   ],
+  "保存后对「专家」小爱提问需求即可": [
+    "儲存後對「專家」小愛提問需求即可",
+    "保存後對「專家」小愛提問需求即可",
+    "保存後、「エキスパート」モードの小愛にやりたいことを聞くだけです",
+    "After saving, simply ask Xiao Ai in Expert Mode for your request"
+  ],
   "保留已写入的日程与考试": [
     "保留已寫入的日程與考試",
     "保留已寫入的日程與考試",
@@ -1865,23 +1961,17 @@
     "修正中",
     "Fixing"
   ],
-  "修改开学日期、总周数或当前周": [
-    "修改開學日期、總週數或當前週",
-    "修改開學日期、總週數或當前週",
-    "学期の開始日、総週数、現在の週を変更します。",
-    "Change the start date, term length or current week."
-  ],
   "修改或删除日程时会同步更新。提醒由本应用发送。": [
     "修改或刪除日程時會同步更新。提醒由本應用傳送。",
     "修改或刪除日程時會同步更新。提醒由本應用傳送。",
     "編集と削除は自動的に反映されます。通知はこのアプリから届きます。",
     "Changes and deletions will sync automatically. This app will send reminders."
   ],
-  "修改特殊时段及星期安排": [
-    "修改特殊時段及星期安排",
-    "修改特殊時段及星期安排",
-    "特別時間帯と曜日を編集します。",
-    "Edit a time block and its weekdays."
+  "修改课程，含星期、节次与周次；先预览后确认。": [
+    "按編號或名稱修改課程",
+    "按編號或名稱修改課程",
+    "ID または名前で授業を更新します。",
+    "Edit a course, including weekday, sections and weeks."
   ],
   "倒计时": [
     "倒數計時",
@@ -1961,6 +2051,12 @@
     "やや暑い",
     "Warm"
   ],
+  "停掉某天的课；先预览后确认。": [
+    "僅取消指定日期的課程",
+    "僅取消指定日期的課程",
+    "指定日の授業だけを休講にします。",
+    "Cancel classes on a date; preview then confirm."
+  ],
   "停止使用此文件夹": [
     "停止使用此資料夾",
     "停止使用此文件夾",
@@ -2002,6 +2098,12 @@
     "允許其他應用讀取課程？",
     "他のアプリによる授業の読み取りを許可しますか？",
     "Allow other apps to read classes?"
+  ],
+  "允许本机访问已配置的服务器": [
+    "允許本機存取已設定的伺服器",
+    "允許本機存取已設定的伺服器",
+    "この端末から設定済みサーバーへのアクセスを許可します",
+    "Allows this device to access your configured server"
   ],
   "元宵节": [
     "元宵節",
@@ -2146,6 +2248,12 @@
     "關閉則清空現有課表後導入",
     "オフにすると、既存の時間割を消去してからインポートします",
     "When off, the current schedule is cleared before importing"
+  ],
+  "关闭时不会启动服务与常驻通知": [
+    "關閉時不會啟動服務與常駐通知",
+    "關閉時不會啟動服務與常駐通知",
+    "オフの場合、サービスと常駐通知は起動しません",
+    "When off, neither the service nor its persistent notification runs"
   ],
   "其他": [
     "其他",
@@ -2363,17 +2471,17 @@
     "「%s」を削除してもよろしいですか？この操作は取り消せません。",
     "Delete \"%s\"? This cannot be undone."
   ],
-  "删除一个特殊时段或其中一天": [
-    "刪除一個特殊時段或其中一天",
-    "刪除一個特殊時段或其中一天",
-    "特別時間帯全体または1曜日分を削除します。",
-    "Remove a time block or one of its weekdays."
-  ],
   "删除作息": [
     "刪除作息",
     "刪除作息",
     "時間設定を削除",
     "Delete Routine"
+  ],
+  "删除假期；先预览后确认。": [
+    "按日期或名稱移除假期",
+    "按日期或名稱移除假期",
+    "日付または名前で休日を削除します。",
+    "Remove a holiday; preview then confirm."
   ],
   "删除全部周": [
     "刪除全部週",
@@ -2435,6 +2543,12 @@
     "特別授業を削除",
     "Delete Special Block"
   ],
+  "删除特殊课程，可按某一天取消；先预览后确认。": [
+    "刪除一個特殊時段或其中一天",
+    "刪除一個特殊時段或其中一天",
+    "特別時間帯全体または1曜日分を削除します。",
+    "Delete a special block, optionally only on one day; preview then confirm."
+  ],
   "删除考试": [
     "刪除考試",
     "刪除考試",
@@ -2464,6 +2578,12 @@
     "刪除課程",
     "授業を削除",
     "Delete Course"
+  ],
+  "删除课程；先预览后确认。": [
+    "按編號或名稱刪除課程",
+    "按編號或名稱刪除課程",
+    "ID または名前で授業を削除します。",
+    "Delete a course; preview then confirm."
   ],
   "删除课表": [
     "刪除課表",
@@ -2927,6 +3047,12 @@
     "ファイルに保存",
     "Save as file"
   ],
+  "只把某一天的课移到另一天；先预览后确认。": [
+    "僅移動一天的課程，日期為 YYYY-MM-DD",
+    "僅移動一天的課程，日期為 YYYY-MM-DD",
+    "YYYY-MM-DD で指定した日の授業だけを移動します。",
+    "Move one occurrence to another date; preview then confirm."
+  ],
   "只获取一次位置，经纬度取到小数点后一位，用于向 Open-Meteo 查询天气和空气质量。刷新时复用这个区域，不会重新定位。": [
     "只獲取一次位置，經緯度取到小數點後一位，用於向 Open-Meteo 查詢天氣和空氣質量。刷新時復用這個區域，不會重新定位。",
     "只獲取一次位置，經緯度取到小數點後一位，用於向 Open-Meteo 查詢天氣和空氣質量。刷新時復用這個區域，不會重新定位。",
@@ -3076,6 +3202,12 @@
     "啟動時自動檢查是否有新版本",
     "起動時に新しいバージョンがないか確認する",
     "Check for new versions on launch"
+  ],
+  "启用云端连接": [
+    "啟用雲端連線",
+    "啟用雲端連接",
+    "クラウド接続を有効にする",
+    "Enable cloud connection"
   ],
   "启用自动检查后，应用每天向所选发布仓库查询一次公开版本，失败后可重试。检查更新不发送设备标识或课表。下载和安装均需你主动操作。": [
     "啟用自動檢查後，應用程式每天向所選發佈平台查詢一次公開版本，失敗後可重試。檢查更新不會傳送裝置識別碼或課表。下載與安裝皆須由你主動操作。",
@@ -3227,12 +3359,6 @@
     "アプリ内でバグ報告や機能提案を送信できます",
     "Report a bug or suggest a feature in the app"
   ],
-  "在当前作息下添加特殊时段，days 为星期数组": [
-    "在當前作息下新增特殊時段，days 為星期數組",
-    "在當前作息下添加特殊時段，days 為星期數組",
-    "現在の設定に特別時間帯を追加します。days は曜日の配列です。",
-    "Add a special time block for the weekdays in days."
-  ],
   "在所选日期内没有找到日历课程": [
     "在所選日期內沒有找到行事曆課程",
     "在所選日期內沒有找到日曆課程",
@@ -3244,6 +3370,12 @@
     "在手錶上打開支持 Nexio 藍牙傳輸的課程表，停留在首頁。Android 11 及以下需先在系統中配對。",
     "時計で Nexio の Bluetooth 転送に対応した時間割を開き、ホーム画面のままにしてください。Android 11 以前では先にシステム設定でペアリングが必要です。",
     "Open a schedule app that supports Nexio Bluetooth transfers on the watch and stay on its home screen. On Android 11 or earlier, pair the watch in system settings first."
+  ],
+  "在超级小爱中接入": [
+    "在超級小愛中接入",
+    "在超級小愛中接入",
+    "スーパー小愛に連携",
+    "Add to Super Xiao AI"
   ],
   "在这里查看回复和处理进度": [
     "在這裡查看回覆和處理進度",
@@ -3713,6 +3845,12 @@
     "文字サイズ",
     "Text size"
   ],
+  "学期信息：当前周、总周数、开学日期。": [
+    "查看當前學期、起始日期、總週數和當前週。",
+    "查看當前學期、起始日期、總週數和當前週。",
+    "今学期の開始日、総週数、現在の週を取得します。",
+    "Semester info: week, total weeks, start date."
+  ],
   "学期未开始": [
     "學期未開始",
     "學期未開始",
@@ -4030,6 +4168,12 @@
     "將「%s」的課程、時間、地點和教師寫入系統日曆，%s。同步會替換本應用上次寫入的課程，個人日程不受影響。系統可能按你的帳號設定同步日曆。",
     "「%s」の授業、時間、場所、教員をカレンダーに追加します。%s。このアプリが前回登録した授業を置き換えます。個人の予定は保持します。アカウント設定によってはカレンダーが同期されます。",
     "Add classes, times, locations and teachers from “%s” to your calendar %s. This replaces classes previously added by this app. Personal events are kept. Your account settings may sync this calendar to other devices."
+  ],
+  "将上传 %d 条排课记录%s，基于云端版本 %d。确认后才会保存。": [
+    "將上傳 %d 筆排課記錄%s，基於雲端版本 %d。確認後才會儲存。",
+    "將上傳 %d 筆排課記錄%s，基於雲端版本 %d。確認後才會保存。",
+    "%d 件の授業をアップロードします%s（クラウド版 %d に基づく）。確認するまで保存されません。",
+    "Upload %d course records%s based on cloud revision %d. Nothing is saved until confirmed."
   ],
   "将上传到 WebDAV": [
     "將上傳到 WebDAV",
@@ -4433,6 +4577,12 @@
     "指定した期間が既存の設定と重複します。",
     "These dates overlap a custom entry."
   ],
+  "已有课表": [
+    "已有課表",
+    "已有課表",
+    "時間割あり",
+    "Schedule available"
+  ],
   "已移动 %d 门课程": [
     "已移動 %d 門課程",
     "已移動 %d 門課程",
@@ -4559,6 +4709,12 @@
     "若さは資本、今日も一歩踏み出そう",
     "Youth is your capital — go make a move today"
   ],
+  "并替换当前云端课表": [
+    "並取代目前雲端課表",
+    "並取代目前雲端課表",
+    "（現在のクラウド時間割を置き換え）",
+    " and replace the current cloud schedule"
+  ],
   "应用": [
     "應用",
     "應用",
@@ -4679,11 +4835,17 @@
     "開発進捗",
     "Development Progress"
   ],
-  "开启 MCP 服务后，持有令牌的本机客户端可以按授权访问当前课表。每次修改都需要确认，离开服务页后关闭连接。": [
-    "開啓 MCP 服務後，持有權杖的本機用戶端可以按授權訪問當前課表。每次修改都需要確認，離開服務頁後關閉連線。",
-    "開啓 MCP 服務後，持有令牌的本機客戶端可以按授權訪問當前課表。每次修改都需要確認，離開服務頁後關閉連接。",
-    "MCP がオンの間は、トークンを持つ端末内のクライアントが許可された範囲で現在の時間割にアクセスできます。変更のたびに確認が必要です。サービス画面を離れると接続が終了します。",
-    "When MCP is on, local clients with your token can access this schedule within the permissions you grant. Each change requires confirmation. Leaving the service page closes the connection."
+  "开启 MCP 服务": [
+    "開啟 MCP 服務",
+    "開啟 MCP 服務",
+    "MCP サービスを有効にする",
+    "Enable MCP service"
+  ],
+  "开启 MCP 服务后，持有令牌的本机客户端可以按授权访问当前课表。离开设置页后仍可查询，修改需回到服务页确认。关闭服务或撤回同意可停止连接。": [
+    "開啟 MCP 服務後，持有權杖的本機用戶端可依授權存取目前課表。離開設定頁後仍可查詢，修改須回到服務頁確認。關閉服務或撤回同意可停止連線。",
+    "開啟 MCP 服務後，持有令牌的本機客戶端可按授權存取目前課表。離開設定頁後仍可查詢，修改須回到服務頁確認。關閉服務或撤回同意可停止連接。",
+    "MCP を有効にすると、トークンを持つ端末内のクライアントは許可された範囲で時間割を参照できます。設定画面を離れても参照できますが、変更にはサービス画面での確認が必要です。サービスをオフにするか同意を撤回すると接続が終了します。",
+    "When MCP is enabled, local clients with your token can query the current schedule within the permissions you grant, even after you leave Settings. Edits require confirmation on the service page. Disable the service or withdraw consent to disconnect."
   ],
   "开启同步": [
     "開啓同步",
@@ -5255,6 +5417,12 @@
     "JSON にまとめてウォッチ／バンドに送信",
     "Package as JSON and push to a watch or band"
   ],
+  "打开设置 → 小米澎湃 AI → 超级小爱 → MCP 服务 → 开启MCP 服务": [
+    "開啟設定 → 小米澎湃 AI → 超級小愛 → MCP 服務 → 開啟MCP 服務",
+    "打開設定 → 小米澎湃 AI → 超級小愛 → MCP 服務 → 開啟MCP 服務",
+    "設定 → Xiaomi HyperOS AI → スーパー小愛 → MCP サービス → MCP サービスをオンにする",
+    "Open Settings → HyperOS AI → Xiao AI → MCP services → Open MCP services"
+  ],
   "找到 %s 段假期和 %s 个调休工作日。将替换本年度之前导入的安排，并保留手动修改的内容。": [
     "找到 %s 段假期和 %s 個調休工作日。將替換本年度之前匯入的安排，並保留手動修改的內容。",
     "找到 %s 段假期和 %s 個調休工作日。將替換本年度之前導入的安排，並保留手動修改的內容。",
@@ -5303,12 +5471,6 @@
     "継続的に更新",
     "Updated regularly"
   ],
-  "按 YYYY-MM-DD 查询当日课程及特殊时段，默认今天。": [
-    "按 YYYY-MM-DD 查詢當日課程及特殊時段，預設今天。",
-    "按 YYYY-MM-DD 查詢當日課程及特殊時段，默認今天。",
-    "YYYY-MM-DD の授業と時間帯を取得します。初期値は今日です。",
-    "Get classes and time blocks for YYYY-MM-DD. Defaults to today."
-  ],
   "按「%s」的周次和作息追加，原有课程保持不变。": [
     "按「%s」的週次和作息追加，原有課程保持不變。",
     "按「%s」的週次和作息追加，原有課程保持不變。",
@@ -5321,23 +5483,11 @@
     "実際の授業日からカレンダーファイルを作成",
     "Create a calendar file with actual class dates"
   ],
-  "按日期或名称移除假期": [
-    "按日期或名稱移除假期",
-    "按日期或名稱移除假期",
-    "日付または名前で休日を削除します。",
-    "Remove a holiday by date or name."
-  ],
   "按日期结束": [
     "按日期結束",
     "按日期結束",
     "日付で終了",
     "On a date"
-  ],
-  "按星期查询当前作息的特殊时段，周一为 1。": [
-    "按星期查詢當前作息的特殊時段，週一為 1。",
-    "按星期查詢當前作息的特殊時段，週一為 1。",
-    "曜日ごとの特別時間帯を取得します。月曜日を 1 とします。",
-    "Get blocks by weekday. Monday is 1."
   ],
   "按星期调整": [
     "按星期調整",
@@ -5357,23 +5507,17 @@
     "どの日の時間割を使うか",
     "Use the schedule from"
   ],
-  "按编号或名称修改课程": [
-    "按編號或名稱修改課程",
-    "按編號或名稱修改課程",
-    "ID または名前で授業を更新します。",
-    "Update a class by ID or name."
-  ],
-  "按编号或名称删除课程": [
-    "按編號或名稱刪除課程",
-    "按編號或名稱刪除課程",
-    "ID または名前で授業を削除します。",
-    "Delete a class by ID or name."
-  ],
   "按自己的节奏来": [
     "按自己的節奏來",
     "跟自己節奏嚟",
     "自分のペースで",
     "Go at your own pace"
+  ],
+  "按课程名、教师、地点或备注搜索，含特殊课程。": [
+    "搜索課程和特殊時段。",
+    "搜索課程和特殊時段。",
+    "授業と特別時間帯を検索します。",
+    "Search courses and special blocks by name, teacher, location or note."
   ],
   "振动": [
     "振動",
@@ -5434,6 +5578,12 @@
     "提交失敗，請重試",
     "送信できませんでした。もう一度お試しください",
     "Submission failed. Please try again."
+  ],
+  "提供的能力": [
+    "提供的能力",
+    "提供的能力",
+    "提供する機能",
+    "Available tools"
   ],
   "提前": [
     "提前",
@@ -5537,12 +5687,6 @@
     "授業を検索",
     "Search classes"
   ],
-  "搜索课程和特殊时段。": [
-    "搜索課程和特殊時段。",
-    "搜索課程和特殊時段。",
-    "授業と特別時間帯を検索します。",
-    "Search classes and special time blocks."
-  ],
   "撤回同意": [
     "撤回同意",
     "撤回同意",
@@ -5567,12 +5711,6 @@
     "取り消して終了",
     "Revoke & Exit"
   ],
-  "撤回本次连接的上一次变更": [
-    "撤回本次連線的上一次變更",
-    "撤回本次連接的上一次變更",
-    "今回の接続中の最後の変更を元に戻します。",
-    "Undo the last change in this session."
-  ],
   "撤回隐私政策同意": [
     "撤回隱私政策同意",
     "撤回隱私政策同意",
@@ -5585,11 +5723,23 @@
     "元に戻す",
     "Undo"
   ],
+  "撤销上一次修改。": [
+    "撤回本次連線的上一次變更",
+    "撤回本次連接的上一次變更",
+    "今回の接続中の最後の変更を元に戻します。",
+    "Undo the last change."
+  ],
   "操作失败，请检查数据后重试": [
     "操作失敗，請檢查資料後重試",
     "操作失敗，請檢查數據後重試",
     "データを確認してからやり直してください。",
     "Check the data and try again."
+  ],
+  "操作失败，请检查连接、Token 或云端版本后重试": [
+    "操作失敗，請檢查連線、Token 或雲端版本後重試",
+    "操作失敗，請檢查連接、Token 或雲端版本後重試",
+    "操作に失敗しました。接続 トークン クラウド版を確認して再試行してください",
+    "Operation failed. Check the connection, token or cloud revision"
   ],
   "操作失败，请重试": [
     "操作失敗，請重試",
@@ -5638,6 +5788,18 @@
     "收起側欄",
     "サイドバーを閉じる",
     "Collapse sidebar"
+  ],
+  "改开学日期、总周数或当前周。": [
+    "修改開學日期、總週數或當前週",
+    "修改開學日期、總週數或當前週",
+    "学期の開始日、総週数、現在の週を変更します。",
+    "Update start date, total weeks or current week."
+  ],
+  "改特殊课程的时间、名称或星期安排；先预览后确认。": [
+    "修改特殊時段及星期安排",
+    "修改特殊時段及星期安排",
+    "特別時間帯と曜日を編集します。",
+    "Edit a special block's time, name or day arrangements; preview then confirm."
   ],
   "放假中": [
     "放假中",
@@ -5837,17 +5999,23 @@
     "時間割の追加 %s 件、上書き %s 件、削除 %s 件。",
     "Timetables to add %s, replace %s, remove %s."
   ],
-  "新增放假区间，日期为 YYYY-MM-DD": [
+  "新增放假区间；先预览后确认。": [
     "新增放假區間，日期為 YYYY-MM-DD",
     "新增放假區間，日期為 YYYY-MM-DD",
     "YYYY-MM-DD で休日の期間を追加します。",
-    "Add a holiday range using YYYY-MM-DD dates."
+    "Add a holiday range; preview then confirm."
   ],
-  "新增课程，星期和节次从 1 开始，也可使用 HH:mm 时间": [
+  "新增特殊课程（自定时间与星期）；先预览后确认。": [
+    "在當前作息下新增特殊時段，days 為星期數組",
+    "在當前作息下添加特殊時段，days 為星期數組",
+    "現在の設定に特別時間帯を追加します。days は曜日の配列です。",
+    "Add a special block with times and days; preview then confirm."
+  ],
+  "新增课程；先预览后确认。": [
     "新增課程，星期和節次從 1 開始，也可使用 HH:mm 時間",
     "新增課程，星期和節次從 1 開始，也可使用 HH:mm 時間",
     "授業を追加します。曜日と時限は 1 から、時刻の指定は HH:mm です。",
-    "Add a class by weekday and period starting at 1, or enter HH:mm times."
+    "Add a course; preview then confirm."
   ],
   "新年快乐，新一年继续加油": [
     "新年快樂，新一年繼續加油",
@@ -5945,11 +6113,23 @@
     "通知とウィジェットを更新できません。",
     "Couldn’t refresh reminders and widgets."
   ],
+  "无法启动本地 MCP 服务": [
+    "無法啟動本機 MCP 服務",
+    "無法啟動本地 MCP 服務",
+    "ローカル MCP サービスを起動できません",
+    "Could not start the local MCP service"
+  ],
   "无法启动系统安装程序": [
     "無法啟動系統安裝程式",
     "無法啟動系統安裝程式",
     "システムのインストーラーを開けません",
     "Unable to open the system installer"
+  ],
+  "无法安全保存连接配置，请解锁设备后重试": [
+    "無法安全儲存連線設定，請解鎖裝置後重試",
+    "無法安全儲存連接設定，請解鎖裝置後重試",
+    "接続設定を安全に保存できません。端末のロックを解除してやり直してください",
+    "Unable to save the connection securely. Unlock your device and try again."
   ],
   "无法安全读写模型配置，请检查设备解锁状态后重试": [
     "無法安全讀寫模型設定，請解鎖裝置後重試",
@@ -6017,6 +6197,12 @@
     "ファイルの権限と空き容量を確認してください。",
     "Check file permissions and available storage."
   ],
+  "无法读取加密配置，请重新填写后保存": [
+    "無法讀取加密設定，請重新填寫後儲存",
+    "無法讀取加密設定，請重新填寫後保存",
+    "暗号化された設定を読み取れません。入力し直して保存してください",
+    "Could not read encrypted configuration. Enter it again and save"
+  ],
   "无法读取已保存的连接，请重新测试": [
     "無法讀取已儲存的連線，請重新測試",
     "無法讀取已儲存的連接，請重新測試",
@@ -6028,6 +6214,12 @@
     "無法載入圖片，請選擇 24 MB 以內的圖片",
     "画像を読み込めません。24 MB 以下の画像を選んでください。",
     "Can’t load this image. Choose one under 24 MB."
+  ],
+  "无法连接云端 MCP，请检查网络与 HTTPS 证书": [
+    "無法連線至雲端 MCP，請檢查網路與 HTTPS 憑證",
+    "無法連接雲端 MCP，請檢查網絡與 HTTPS 證書",
+    "クラウド MCP に接続できません。ネットワークと HTTPS 証明書を確認してください",
+    "Cannot reach cloud MCP. Check the network and HTTPS certificate."
   ],
   "无法连接，请检查网络和服务地址": [
     "無法連線，請檢查網路和服務地址",
@@ -6809,6 +7001,12 @@
     "サーバーアドレス",
     "Server address"
   ],
+  "服务器地址填写上方地址，Token 请填入本机设置或生成的令牌": [
+    "填入上方的伺服器位址和在本機設定或產生的權杖",
+    "填入上方的伺服器地址和在本機設定或產生的令牌",
+    "上記のサーバーアドレスと端末で設定または生成したトークンを入力",
+    "Enter the server URL above and the token you set or generated on this device"
+  ],
   "服务器地址无效": [
     "伺服器地址無效",
     "服務器地址無效",
@@ -6833,11 +7031,23 @@
     "サーバーを利用できません。後でもう一度お試しください",
     "Server unavailable. Try again later."
   ],
+  "服务器没有返回有效的 MCP 响应": [
+    "伺服器未傳回有效的 MCP 回應",
+    "伺服器沒有傳回有效的 MCP 回應",
+    "有効な MCP 応答がありません",
+    "Invalid MCP response"
+  ],
   "服务器要求 Digest 认证，暂不支持，请改用 Basic 认证或应用专用密码": [
     "伺服器要求 Digest 認證，暫不支援，請改用 Basic 認證或應用專用密碼",
     "服務器要求 Digest 認證，暫不支持，請改用 Basic 認證或應用專用密碼",
     "サーバーが Digest 認証を要求していますが未対応です。Basic 認証またはアプリ用パスワードを使用してください",
     "The server requires Digest authentication, which is not supported yet; use Basic auth or an app password"
+  ],
+  "服务器返回不支持的协议版本": [
+    "伺服器傳回不支援的通訊協定版本",
+    "伺服器傳回不支援的協議版本",
+    "サーバーのプロトコルバージョンには対応していません",
+    "Unsupported protocol version"
   ],
   "服务器返回的数据过大": [
     "伺服器返回的資料過大",
@@ -7079,11 +7289,11 @@
     "今週",
     "This week"
   ],
-  "本地 MCP 服务": [
-    "本機 MCP 服務",
-    "本地 MCP 服務",
-    "ローカル MCP サービス",
-    "Local MCP service"
+  "本地 MCP": [
+    "本機 MCP",
+    "本機 MCP",
+    "ローカル MCP",
+    "Local MCP"
   ],
   "本地备份": [
     "本機備份",
@@ -7211,6 +7421,18 @@
     "時計を検索",
     "Find watch"
   ],
+  "查某天课程与特殊课程，不传 date 为今天。": [
+    "按 YYYY-MM-DD 查詢當日課程及特殊時段，預設今天。",
+    "按 YYYY-MM-DD 查詢當日課程及特殊時段，默認今天。",
+    "YYYY-MM-DD の授業と時間帯を取得します。初期値は今日です。",
+    "List courses and special blocks on a date; today when omitted."
+  ],
+  "查某教学周课表与特殊课程，不传 week 为当前周。": [
+    "查詢教學週的實際課程和特殊時段，預設當前週。",
+    "查詢教學週的實際課程和特殊時段，默認當前週。",
+    "指定した週の授業と時間帯を取得します。初期値は今週です。",
+    "List a teaching week with special blocks; current week when omitted."
+  ],
   "查看全部 %d 份记录": [
     "檢視全部 %d 份記錄",
     "查看全部 %d 份記錄",
@@ -7222,12 +7444,6 @@
     "查看開發進度",
     "開発進捗を見る",
     "View Progress"
-  ],
-  "查看当前学期、起始日期、总周数和当前周。": [
-    "查看當前學期、起始日期、總週數和當前週。",
-    "查看當前學期、起始日期、總週數和當前週。",
-    "今学期の開始日、総週数、現在の週を取得します。",
-    "Read the current term, start date, length and current week."
   ],
   "查看我的反馈": [
     "檢視我的反饋",
@@ -7253,17 +7469,11 @@
     "指定日に適用される特別時間帯をすべて取得します。",
     "Get all time blocks that apply on a date."
   ],
-  "查询接下来七天的下一节课。": [
-    "查詢接下來七天的下一節課。",
-    "查詢接下來七天的下一節課。",
-    "7日以内の次の授業を探します。",
-    "Find the next class in the next seven days."
-  ],
-  "查询教学周的实际课程和特殊时段，默认当前周。": [
-    "查詢教學週的實際課程和特殊時段，預設當前週。",
-    "查詢教學週的實際課程和特殊時段，默認當前週。",
-    "指定した週の授業と時間帯を取得します。初期値は今週です。",
-    "Get classes and time blocks for a teaching week. Defaults to this week."
+  "查询直接返回；新增、修改、删除、调课、停课、放假等写操作会先给出摘要，确认后才生效，且可撤销": [
+    "查詢直接回傳；新增、修改、刪除、調課、停課、放假等寫入操作會先給出摘要，確認後才生效，且可復原",
+    "查詢直接回傳；新增、修改、刪除、調課、停課、放假等寫入操作會先給出摘要，確認後才生效，且可復原",
+    "読み取りは即時返却します。追加 編集 削除 授業変更 休講 休日などの書き込み操作は、まず概要を表示し、確認後に反映され、取り消しも可能です。",
+    "Reads return instantly. Writes (add, edit, delete, move, cancel, holidays) show a summary first and can be undone."
   ],
   "标准": [
     "標準",
@@ -8033,6 +8243,12 @@
     "タップして時刻を設定",
     "Tap to set time"
   ],
+  "点右上角「+」，名称随意填写": [
+    "點右上角「+」，名稱隨意填寫",
+    "點右上角「+」，名稱隨意填寫",
+    "右上の「+」をタップし、名前は自由に入力してください",
+    "Tap + in the top-right corner and name it anything"
+  ],
   "点右侧文本可手动改写": [
     "點右側文字可手動改寫",
     "點擊右側文字可手動改寫",
@@ -8086,6 +8302,12 @@
     "特殊課程",
     "特別授業",
     "Special block"
+  ],
+  "特殊课程（早读/大课间等无编号时段）及其按星期的安排。": [
+    "按星期查詢當前作息的特殊時段，週一為 1。",
+    "按星期查詢當前作息的特殊時段，週一為 1。",
+    "曜日ごとの特別時間帯を取得します。月曜日を 1 とします。",
+    "Special blocks (morning reading, long breaks) and their weekly arrangements."
   ],
   "王老师": [
     "王老師",
@@ -8188,6 +8410,18 @@
     "留空=根目錄",
     "空欄＝ルートディレクトリ",
     "Leave empty for root"
+  ],
+  "留空则不校验": [
+    "留空則不校驗",
+    "留空則不校驗",
+    "空欄の場合は検証しません",
+    "Leave empty to skip"
+  ],
+  "留空自动生成": [
+    "留空自動產生",
+    "留空自動產生",
+    "空欄で自動生成",
+    "Leave blank to generate"
   ],
   "登高望远，记得给家里打个电话": [
     "登高望遠，記得給家裡打個電話",
@@ -8398,6 +8632,12 @@
     "確定要移除這個時段嗎？",
     "この時間帯を削除しますか？",
     "Remove this time block?"
+  ],
+  "确认上传": [
+    "確認上傳",
+    "確認上傳",
+    "アップロードを確定",
+    "Confirm upload"
   ],
   "确认删除": [
     "確認刪除",
@@ -9527,6 +9767,12 @@
     "指定した年の祝日情報がありません。",
     "No holiday data available for this year."
   ],
+  "该服务器不提供个人课表云状态工具": [
+    "此伺服器不提供個人課表雲端狀態工具",
+    "此伺服器不提供個人課表雲端狀態工具",
+    "このサーバーでは時間割の同期状態を取得できません",
+    "This server does not offer a schedule sync status tool"
+  ],
   "该课表名称已存在": [
     "該課表名稱已存在",
     "該課表名稱已存在",
@@ -9617,12 +9863,6 @@
     "先にサーバー情報を設定してください",
     "Configure the server info first"
   ],
-  "请只将令牌粘贴到可信任的本机客户端。连接方式为 Streamable HTTP。": [
-    "請只將權杖粘貼到可信任的本機用戶端。連線方式為 Streamable HTTP。",
-    "請只將令牌粘貼到可信任的本機客戶端。連接方式為 Streamable HTTP。",
-    "トークンは信頼できる端末内のクライアントにのみ貼り付け、Streamable HTTP で接続してください。",
-    "Only paste this token into a trusted client on this device. Use Streamable HTTP to connect."
-  ],
   "请在小米运动健康中允许管理手环": [
     "請在小米運動健康中允許管理手環",
     "請在小米運動健康中允許管理手環",
@@ -9652,6 +9892,12 @@
     "請填寫名稱和有效時間",
     "名前と有効な時間帯を入力してください。",
     "Enter a name and a valid time range."
+  ],
+  "请填写完整的 HTTPS MCP 地址，路径应为 /mcp": [
+    "請填寫完整的 HTTPS MCP 位址，路徑應為 /mcp",
+    "請填寫完整的 HTTPS MCP 地址，路徑應為 /mcp",
+    "パスが /mcp の完全な HTTPS アドレスを入力してください",
+    "Enter the full HTTPS address ending in /mcp"
   ],
   "请填写模型名称": [
     "請填寫模型名稱",
@@ -9850,6 +10096,12 @@
     "請選擇補課日期",
     "振替の対象日を選択してください",
     "Select the date whose classes will be made up"
+  ],
+  "请重新生成上传预览": [
+    "請重新產生上傳預覽",
+    "請重新產生上傳預覽",
+    "もう一度アップロードをプレビューしてください",
+    "Create a new upload preview"
   ],
   "请重新选择备份文件夹": [
     "請重新選擇備份資料夾",
@@ -10073,6 +10325,12 @@
     "時間割が変更されたため元に戻せません。",
     "The schedule has changed. Undo is unavailable."
   ],
+  "课表已变化，请重新生成预览": [
+    "課表已變更，請重新產生預覽",
+    "課表已變更，請重新產生預覽",
+    "時間割が変更されました。もう一度プレビューしてください",
+    "Your schedule changed. Create a new preview."
+  ],
   "课表数据": [
     "課表資料",
     "課表數據",
@@ -10144,6 +10402,12 @@
     "課表詳情",
     "時間割の詳細",
     "Schedule Details"
+  ],
+  "课表超过 2 MiB": [
+    "課表超過 2 MiB",
+    "課表超過 2 MiB",
+    "時間割が 2 MiB を超えています",
+    "Schedule exceeds 2 MiB"
   ],
   "课表里还没有课程或地点": [
     "課表裡還沒有課程或地點",
@@ -10445,6 +10709,12 @@
     "エッジの厚み",
     "Edge thickness"
   ],
+  "运行中，可在 AI 助手中添加": [
+    "執行中，可在 AI 助手中新增",
+    "運行中，可在 AI 助手中添加",
+    "動作中。AI アシスタントから追加できます",
+    "Running — ready to add in your AI assistant"
+  ],
   "返回": [
     "返回",
     "返回",
@@ -10606,6 +10876,12 @@
     "連接成功，發現 %d 個日曆",
     "接続成功：カレンダー %d 件",
     "Connected. %d calendar(s) found"
+  ],
+  "连接正常 云端版本 %d %s": [
+    "連線正常 雲端版本 %d %s",
+    "連接正常 雲端版本 %d %s",
+    "接続正常 クラウド版 %d %s",
+    "Connected cloud revision %d %s"
   ],
   "连接正常，耗时 %d ms": [
     "連線正常，耗時 %d ms",
