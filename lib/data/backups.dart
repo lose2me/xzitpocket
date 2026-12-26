@@ -177,17 +177,18 @@ class LocalBackups implements Backups {
   }
 }
 
-/// Credentials live only in this connection. Only file names are accepted
-/// from DAV responses. Every authenticated request uses the configured origin.
+/// Only file names are accepted from DAV responses. Every authenticated
+/// request uses the origin bound to this account.
 class WebDavBackups implements Backups {
   WebDavBackups(
     String address,
     String user,
     String password, {
-    String path = 'NexioSchedule/backups',
+    String path = defaultPath,
     this.client = const Network(),
   }) : account = DavAccount(address, user, password),
        _parts = _segments(path);
+  static const defaultPath = 'NexioSchedule/backups';
   final Network client;
   final DavAccount account;
   final List<String> _parts;
@@ -224,9 +225,34 @@ class WebDavBackups implements Backups {
     },
     limit: 1024 * 1024,
   );
-  Future<void> connect() async {
-    final doc = await _inspect(_url([]), '0');
-    _responses(doc);
+
+  /// Tests the actual destination, including its access policy. A missing
+  /// subdirectory is created only by an explicit backup.
+  Future<bool> connect() async {
+    try {
+      await _probe(_url(_parts));
+      return true;
+    } on NetworkStatus catch (e) {
+      if (e.code != 404 || _parts.isEmpty) rethrow;
+      await _probe(_url([]));
+      return false;
+    }
+  }
+
+  Future<void> _probe(Uri url) async {
+    final responses = DavAccount.responses(await _inspect(url, '0'));
+    final entry = responses.firstOrNull;
+    if (entry == null) throw const DavException('服务未返回 DAV 目录');
+    final status = entry.childElements
+        .where((e) => e.name.local == 'status')
+        .firstOrNull
+        ?.innerText
+        .trim()
+        .split(RegExp(r'\s+'));
+    final code = status != null && status.length > 1
+        ? int.tryParse(status[1])
+        : null;
+    if (code != null && code >= 400) throw NetworkStatus(code);
   }
 
   Iterable<String> _responses(String source) {
@@ -274,7 +300,7 @@ class WebDavBackups implements Backups {
     for (int i = 1; i <= _parts.length; i++) {
       final url = _url(_parts.sublist(0, i));
       try {
-        await _inspect(url, '0');
+        await _probe(url);
       } on NetworkStatus catch (e) {
         if (e.code != 404) rethrow;
         await client.request(url, method: 'MKCOL', headers: _headers);

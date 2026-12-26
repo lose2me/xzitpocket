@@ -13,7 +13,7 @@ const name = 'backup_20261201_150000.json';
 class _Dav extends Network {
   final requests = <String>[];
   final contents = <String, String>{};
-  bool first = true;
+  bool created = false;
   @override
   Future<String> request(
     Uri url, {
@@ -27,8 +27,7 @@ class _Dav extends Network {
     expect(headers['Authorization'], startsWith('Basic '));
     requests.add(method);
     if (method == 'PROPFIND') {
-      if (url.path == folder && headers['Depth'] == '0' && first) {
-        first = false;
+      if (url.path == folder && headers['Depth'] == '0' && !created) {
         throw NetworkStatus(404);
       }
       return '''<d:multistatus xmlns:d="DAV:">
@@ -39,6 +38,7 @@ class _Dav extends Network {
       <d:response><d:href>$folder$name</d:href></d:response>
       </d:multistatus>''';
     }
+    if (method == 'MKCOL') created = true;
     if (method == 'PUT') {
       expect(headers['If-None-Match'], '*');
       contents[url.path] = body!;
@@ -85,7 +85,8 @@ void main() {
         'application-password',
         client: client,
       );
-      await dav.connect();
+      expect(await dav.connect(), isFalse);
+      expect(client.requests, ['PROPFIND', 'PROPFIND']);
       expect(await dav.list(), [name, 'backup_20261001_120000.json']);
       expect(backupLabel(name), '2026/12/01 15:00:00');
       final file = await dav.create(Archive(Library()));
