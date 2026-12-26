@@ -5,6 +5,7 @@ import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/settings.dart';
 import 'package:xzitpocket/ui/today.dart';
 import 'support.dart';
+import 'support_ai.dart';
 
 void main() {
   setUpAll(() async {
@@ -25,14 +26,7 @@ void main() {
         setup(t, start);
         final m = fixture();
         await show(t, m, const SettingsPage());
-        await t.tap(find.text('AI 功能'));
-        await t.pumpAndSettle();
-        final field = find.descendant(
-          of: find.byWidgetPredicate(
-            (w) => w is EntryField && w.label == '模型名称',
-          ),
-          matching: find.byType(TextField),
-        );
+        final field = await openCustomModel(t);
         await t.enterText(field, 'local-draft');
         await t.pumpAndSettle();
         final controller = t.widget<TextField>(field).controller;

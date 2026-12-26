@@ -11,6 +11,7 @@ import 'package:xzitpocket/domain/reminders.dart';
 import 'package:xzitpocket/ui/ai.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'support.dart';
+import 'support_ai.dart';
 
 class VaultDevice extends Device {
   final data = <String, String>{};
@@ -26,16 +27,6 @@ class VaultDevice extends Device {
     }
     return null;
   }
-}
-
-Future<void> selectProvider(WidgetTester t, String label) async {
-  await t.ensureVisible(find.text('服务商'));
-  await t.tap(find.text('服务商'));
-  await t.pumpAndSettle();
-  await t.ensureVisible(find.text(label).last);
-  await t.pumpAndSettle();
-  await t.tap(find.text(label).last);
-  await t.pumpAndSettle();
 }
 
 class FakeChat extends Network {
