@@ -17,6 +17,7 @@ class SettingTopic {
     SettingsSymbol page, {
     required int androidApi,
     required bool weather,
+    String aiProvider = 'free',
   }) => switch (page) {
     SettingsSymbol.schedule => const [
       SettingTopic('开始上课日期', '', '开学日期 学期'),
@@ -58,13 +59,18 @@ class SettingTopic {
       const SettingTopic('字体大小', '外观'),
       const SettingTopic('背景不透明度', '外观'),
     ],
-    SettingsSymbol.assistant => const [
-      SettingTopic('服务商', '模型服务商', '模型服务商'),
-      SettingTopic('模型名称', '模型服务商'),
-      SettingTopic('API Key', '模型服务商', '密钥'),
-      SettingTopic('AI 文本导入', '功能入口'),
-      SettingTopic('通知精简缩略语', '功能入口', 'AI 简称'),
-      SettingTopic('MCP 服务', '', 'AI'),
+    SettingsSymbol.assistant => [
+      const SettingTopic('免费额度'),
+      const SettingTopic('服务商', '模型服务商', '模型服务商'),
+      if (aiProvider == 'custom') const SettingTopic('接口地址', '模型服务商', '服务地址'),
+      if (aiProvider != 'free') ...const [
+        SettingTopic('模型名', '模型服务商', '模型名称'),
+        SettingTopic('API key', '模型服务商', '密钥'),
+        SettingTopic('测试', '模型服务商', '测试连接'),
+      ],
+      const SettingTopic('AI 文本导入', '功能入口'),
+      const SettingTopic('通知精简缩略语', '功能入口', 'AI 简称'),
+      const SettingTopic('MCP 服务', '', 'AI'),
     ],
     SettingsSymbol.personalization => [
       const SettingTopic('浅色模式', '', '主题'),
@@ -170,6 +176,7 @@ class SettingsResults extends StatelessWidget {
         page,
         androidApi: androidApi,
         weather: weather,
+        aiProvider: context.model.prefs.str('aiProvider', 'free'),
       )) {
         if (matches(item.title)) {
           direct.add(item);
@@ -193,7 +200,16 @@ class SettingsResults extends StatelessWidget {
                   context.tr(item?.title ?? title),
                 ].join('/'),
                 term: term,
-                open: () => onOpen(page, item),
+                open: () {
+                  if (item?.title == '通知精简缩略语') {
+                    onOpen(
+                      SettingsSymbol.reminders,
+                      const SettingTopic('通知外观'),
+                    );
+                  } else {
+                    onOpen(page, item);
+                  }
+                },
               ),
           ],
         ),

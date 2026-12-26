@@ -21,7 +21,7 @@ class NexioSession {
     _network = transport ?? Network(scope: _scope);
   }
 
-  static const policyVersion = 4;
+  static const policyVersion = 5;
   static bool accepted(Json prefs) =>
       prefs.integer('consentVersion') >= policyVersion;
   final Json _prefs;

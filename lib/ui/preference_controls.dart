@@ -9,12 +9,14 @@ class OptionTile<T extends Object> extends StatelessWidget {
     super.key,
     this.subtitle,
     this.literalOptions = false,
+    this.maxHeight,
   });
   final String title;
   final T value;
   final String? subtitle;
   final Map<T, String> choices;
   final bool literalOptions;
+  final double? maxHeight;
   final ValueChanged<T>? onChanged;
 
   @override
@@ -26,6 +28,7 @@ class OptionTile<T extends Object> extends StatelessWidget {
         ? choices
         : choices.map((key, label) => MapEntry(key, context.tr(label))),
     onChanged: onChanged,
+    maxHeight: maxHeight,
     width: Strings.of(context) == 4 ? 260 : 200,
     haptics: context.model.prefs.flag('haptic', true),
     surfaceBuilder: glassMenuSurface,

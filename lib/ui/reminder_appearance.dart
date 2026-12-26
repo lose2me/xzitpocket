@@ -1,6 +1,6 @@
 import '../data/translations.dart';
 import '../domain/reminders.dart';
-import 'ai.dart';
+import 'ai/shorten.dart';
 import 'kit.dart';
 import 'operation.dart';
 import 'card_overlay.dart';
@@ -134,12 +134,10 @@ class _Appearance extends StatelessWidget {
                         (value) =>
                             model.updateReminders({'useAiAliases': value}),
                       ),
-                      if (ai)
-                        NexioTile(
-                          context.tr('一键精简'),
-                          subtitle: context.tr('选择课程名和地点，预览简称后应用'),
-                          onTap: () => context.push(const AiPage()),
-                        ),
+                      NexioCardExpand(
+                        visible: ai,
+                        builder: (_) => const ShortenLabels(),
+                      ),
                       NexioTile(
                         context.tr('查看精简预览'),
                         subtitle: context.tr('预览精简后的课程地点'),

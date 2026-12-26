@@ -347,11 +347,35 @@
     "AI テキストインポート",
     "AI Text Import"
   ],
+  "AI 文本导入在本机解析。打开 AI 功能页时，会向 %s 发送设备标识以查询免费额度。精简通知时只发送你勾选的名称，使用免费服务时还会发送设备标识。自填密钥由系统在本机加密保存，仅在你确认测试或精简时发给所选服务商，不写入课表备份。": [
+    "AI 文字匯入在本機解析。開啟 AI 功能頁時，會向 %s 傳送裝置識別碼以查詢免費額度。精簡通知時只會傳送你勾選的名稱，使用免費服務時還會傳送裝置識別碼。自訂金鑰由系統在本機加密儲存，僅在你確認測試或精簡時傳送給所選服務商，不會寫入課表備份。",
+    "AI 文字導入在本機解析。開啟 AI 功能頁時，會向 %s 傳送裝置識別碼以查詢免費額度。精簡通知時只會傳送你勾選的名稱，使用免費服務時還會傳送裝置識別碼。自訂密鑰由系統在本機加密儲存，僅在你確認測試或精簡時傳送給所選服務商，不會寫入課表備份。",
+    "AI テキストは端末内で解析します。AI 機能を開くと、無料枠の確認のため %s に端末 ID を送信します。通知の短縮では選択した名前のみを送信し、無料サービスでは端末 ID も送信します。自分の API キーは端末内で暗号化して保存し、接続テストまたは短縮を承認した時だけ選択したプロバイダーに送信します。時間割のバックアップには含めません。",
+    "AI text imports are parsed locally. Opening AI features sends a device ID to %s to check your free quota. Shortening sends only the names you select, plus a device ID if using the free service. Your API key is encrypted on this device, sent only to the chosen provider when you confirm a test or shortening request, and excluded from timetable backups."
+  ],
   "AI 精简": [
     "AI 精簡",
     "AI 精簡",
     "AI 短縮",
     "AI"
+  ],
+  "AI 自动压缩课程名与上课地点": [
+    "AI 自動壓縮課程名與上課地點",
+    "AI 自動壓縮課程名與上課地點",
+    "授業名と教室をAIで自動的に短縮",
+    "Let AI shorten course names and locations"
+  ],
+  "API key": [
+    "API key",
+    "API key",
+    "API キー",
+    "API key"
+  ],
+  "API key 仅保存在本机，只发送给所选服务商": [
+    "API 金鑰僅儲存在本機，只傳送給所選服務商",
+    "API 密鑰僅儲存在本機，只傳送給所選服務商",
+    "API キーは端末内にのみ保存し、選択したプロバイダーにのみ送信します",
+    "Your API key is stored locally and sent only to the selected provider."
   ],
   "Android 在本机对应用范围内的 Android ID 做哈希处理，iOS 在钥匙串保存随机标识，鸿蒙在应用目录保存随机标识。可在关于应用中撤回同意，停止后续收集。": [
     "Android 在本機將應用程式範圍的 Android ID 雜湊，iOS 在鑰匙圈儲存隨機識別碼，鴻蒙在應用程式目錄儲存隨機識別碼。可在關於應用程式中撤回同意，停止後續收集。",
@@ -437,6 +461,18 @@
     "MCP サービス",
     "MCP Service"
   ],
+  "Nexio 免费 AI 可用": [
+    "Nexio 免費 AI 可用",
+    "Nexio 免費 AI 可用",
+    "Nexio の無料AIを利用できます",
+    "Nexio free AI is available"
+  ],
+  "Nexio 免费 AI 暂未启用": [
+    "Nexio 免費 AI 暫未啟用",
+    "Nexio 免費 AI 暫未啟用",
+    "Nexio 無料 AI はまだ有効化されていません",
+    "Nexio free AI is not enabled"
+  ],
   "Nexio 课程表「%s」分享口令 %s（%s 分钟内有效）": [
     "Nexio 課程表「%s」分享口令 %s（%s 分鐘內有效）",
     "Nexio 課程表「%s」分享口令 %s（%s 分鐘內有效）",
@@ -466,6 +502,18 @@
     "WebDAV 雲端",
     "WebDAV クラウド",
     "WebDAV cloud"
+  ],
+  "https://…/v1": [
+    "https://…/v1",
+    "https://…/v1",
+    "https://…/v1",
+    "https://…/v1"
+  ],
+  "sk-...": [
+    "sk-...",
+    "sk-...",
+    "sk-...",
+    "sk-..."
   ],
   "© 2026 Nexio课程表 ": [
     "© 2026 Nexio課程表 ",
@@ -1169,6 +1217,12 @@
     "指定日の授業だけを休講にします。",
     "Cancel a class on one date only."
   ],
+  "仅向 %s 发送勾选的名称和用于计算免费额度的设备标识。每次最多 150 条。": [
+    "僅向 %s 傳送勾選的名稱與用於計算免費額度的裝置識別碼。每次最多 150 筆。",
+    "只向 %s 傳送勾選的名稱及用於計算免費額度的裝置識別碼。每次最多 150 項。",
+    "選択した名前と無料枠の計算用の端末 ID のみを %s に送信します。1 回につき 150 件まで。",
+    "Only the selected names and a device ID for free quota accounting are sent to %s. Up to 150 names per request."
+  ],
   "仅在上课期间启用独立的勿扰规则": [
     "僅在上課期間啓用獨立的勿擾規則",
     "僅在上課期間啓用獨立的勿擾規則",
@@ -1288,6 +1342,12 @@
     "今天已備份",
     "今日バックアップ済み",
     "Backed up today"
+  ],
+  "今天已用 %d / %d 次": [
+    "今天已用 %d / %d 次",
+    "今天已用 %d / %d 次",
+    "本日は %d / %d 回使用済み",
+    "%d of %d used today"
   ],
   "今天排了 %d 节课": [
     "今天排了 %d 節課",
@@ -1661,12 +1721,6 @@
     "同じ適用日は指定できません。",
     "Each timetable needs a different start date."
   ],
-  "使用兼容 Chat Completions 的 HTTPS 服务。密钥仅在本页使用，离开页面后清除。": [
-    "使用兼容 Chat Completions 的 HTTPS 服務。金鑰僅在本頁使用，離開頁面後清除。",
-    "使用兼容 Chat Completions 的 HTTPS 服務。密鑰僅在本頁使用，離開頁面後清除。",
-    "Chat Completions 対応の HTTPS サービスを使います。キーはこの画面でのみ使用し、画面を閉じると消去されます。",
-    "Use an HTTPS service that supports Chat Completions. Your key is used only on this page and cleared when you leave."
-  ],
   "使用大致位置": [
     "使用大致位置",
     "使用大致位置",
@@ -1864,6 +1918,12 @@
     "元旦",
     "元日",
     "New Year's Day"
+  ],
+  "免费额度": [
+    "免費額度",
+    "免費額度",
+    "無料枠",
+    "Free Quota"
   ],
   "全程": [
     "全程",
@@ -2350,6 +2410,12 @@
     "前往檢查",
     "確認へ",
     "Check"
+  ],
+  "剩余 %d 次": [
+    "剩餘 %d 次",
+    "剩餘 %d 次",
+    "残り %d 回",
+    "%d left"
   ],
   "办": [
     "辦",
@@ -3407,11 +3473,11 @@
     "天気を取得できません。前回の予報を表示します。",
     "Weather is unavailable. Showing the last forecast."
   ],
-  "天气查询会向 Open-Meteo 发送所选城市或经你同意获取的大致位置。使用分享口令时会向对应服务发送口令或你选择的课表。WebDAV 和 CalDAV 只连接你配置的地址。AI 文本导入在本机解析。仅在你确认测试或精简名称时联系你选择的模型服务商，密钥不写入备份。": [
-    "天氣查詢會向 Open-Meteo 傳送所選城市或經你同意獲取的大致位置。使用分享口令時會向對應服務傳送口令或你選擇的課表。WebDAV 和 CalDAV 只連線你配置的地址。AI 文字匯入在本機解析。僅在你確認測試或精簡名稱時聯繫你選擇的模型服務商，金鑰不寫入備份。",
-    "天氣查詢會向 Open-Meteo 傳送所選城市或經你同意獲取的大致位置。使用分享口令時會向對應服務傳送口令或你選擇的課表。WebDAV 和 CalDAV 只連接你配置的地址。AI 文本導入在本機解析。僅在你確認測試或精簡名稱時聯繫你選擇的模型服務商，密鑰不寫入備份。",
-    "天気の取得時に選択した都市、または許可したおおよその位置を Open-Meteo に送信します。共有コードの利用時には対象のサービスにコードまたは選択した時間割を送信します。WebDAV と CalDAV は設定したアドレスにのみ接続します。AI テキストは端末で解析します。テストや名称短縮を確認した場合のみ、指定したモデル提供元に接続します。キーはバックアップに含まれません。",
-    "Weather queries send the selected city or, with your consent, your approximate location to Open-Meteo. Sharing codes send the code or the selected timetable to the corresponding service. WebDAV and CalDAV connect only to the addresses you configure. AI text imports are parsed locally. Your model provider is contacted only when you confirm a test or shorten names. Keys are excluded from backups."
+  "天气查询会向 Open-Meteo 发送所选城市或经你同意获取的大致位置。使用分享口令时会向对应服务发送口令或你选择的课表。WebDAV 和 CalDAV 只连接你配置的地址。查询公告时不发送设备标识或课表。": [
+    "查詢天氣時會向 Open-Meteo 傳送所選城市或經你同意取得的大致位置。使用分享口令時會向對應服務傳送口令或你選擇的課表。WebDAV 和 CalDAV 只連線至你設定的位址。查詢公告時不會傳送裝置識別碼或課表。",
+    "查詢天氣時會向 Open-Meteo 傳送所選城市或經你同意取得的大致位置。使用分享口令時會向相應服務傳送口令或你選擇的課表。WebDAV 和 CalDAV 只會連接你設定的地址。查詢公告時不會傳送裝置識別碼或課表。",
+    "天気の取得時には、選択した都市または許可したおおよその位置を Open-Meteo に送信します。共有機能はコードまたは選んだ時間割を該当サービスに送信します。WebDAV と CalDAV は設定したアドレスにのみ接続します。お知らせの取得時には端末 ID や時間割を送信しません。",
+    "Weather sends the selected city or your approximate location with permission to Open-Meteo. Sharing sends the code or selected timetable to the relevant service. WebDAV and CalDAV only connect to the addresses you configure. Announcement requests contain no device ID or timetable."
   ],
   "天气正好，出门走走": [
     "天氣正好，出門走走",
@@ -4103,6 +4169,18 @@
     "%d 件の授業を移動しました",
     "Classes moved %d"
   ],
+  "已精简 %d 条": [
+    "已精簡 %d 條",
+    "已精簡 %d 條",
+    "%d 件を短縮しました",
+    "Abbreviated %d entries"
+  ],
+  "已精简 %d 条，今天还能用 %d 次": [
+    "已精簡 %d 條，今天還能用 %d 次",
+    "已精簡 %d 條，今天還能用 %d 次",
+    "%d 件を短縮しました。本日はあと %d 回使用できます",
+    "Abbreviated %d entries, %d uses left today"
+  ],
   "已结束": [
     "已結束",
     "已結束",
@@ -4444,6 +4522,12 @@
     "張老師",
     "張先生",
     "Mr. Zhang"
+  ],
+  "当前使用 Nexio 免费额度，模型：%s": [
+    "目前使用 Nexio 免費額度，模型：%s",
+    "現時使用 Nexio 免費額度，模型：%s",
+    "Nexio の無料枠を使用中 モデル：%s",
+    "Nexio's free quota is in use Model: %s"
   ],
   "当前周": [
     "當前週",
@@ -4967,6 +5051,12 @@
     "シフト時間割",
     "Shift Schedule"
   ],
+  "接口地址": [
+    "接口地址",
+    "接口地址",
+    "接続先アドレス",
+    "Base URL"
+  ],
   "提交": [
     "提交",
     "提交",
@@ -5483,6 +5573,12 @@
     "システムのインストーラーを開けません",
     "Unable to open the system installer"
   ],
+  "无法安全读写模型配置，请检查设备解锁状态后重试": [
+    "無法安全讀寫模型設定，請解鎖裝置後重試",
+    "無法安全讀寫模型設定，請解鎖裝置後重試",
+    "モデル設定に安全にアクセスできません。端末のロックを解除して再試行してください",
+    "Cannot access protected model settings. Unlock the device and retry."
+  ],
   "无法开启日程提醒": [
     "無法開啓日程提醒",
     "無法開啓日程提醒",
@@ -5554,6 +5650,12 @@
     "無法連接，請檢查網絡和服務地址",
     "ネットワークと接続先のアドレスを確認してください。",
     "Can’t connect. Check your network and the service address."
+  ],
+  "无法验证 AI 响应": [
+    "無法驗證 AI 回應",
+    "無法驗證 AI 回應",
+    "AI の応答を検証できません",
+    "Could not verify the AI response"
   ],
   "无法验证服务证书": [
     "無法驗證服務證書",
@@ -6119,6 +6221,12 @@
     "授業はまだありません",
     "No courses"
   ],
+  "暂时拿不到额度信息": [
+    "暫時拿不到額度資訊",
+    "暫時拿不到額度資訊",
+    "現在、無料枠の情報を取得できません",
+    "Quota is unavailable right now"
+  ],
   "暂时无法读取课表": [
     "暫時無法讀取課表",
     "暫時無法讀取課表",
@@ -6286,6 +6394,12 @@
     "服務未返回 DAV 目錄",
     "DAV のフォルダが返されませんでした。",
     "No DAV folder returned"
+  ],
+  "服务端未返回精简结果": [
+    "伺服器未回傳精簡結果",
+    "伺服器未傳回精簡結果",
+    "サーバーから短縮結果が返されませんでした",
+    "The server did not return shortened labels"
   ],
   "服务返回了无效的 DAV 数据": [
     "服務返回了無效的 DAV 資料",
@@ -6725,6 +6839,12 @@
     "モデル ID",
     "Model ID"
   ],
+  "模型名": [
+    "模型名",
+    "模型名",
+    "モデル名",
+    "Model"
+  ],
   "模型名称": [
     "模型名稱",
     "模型名稱",
@@ -6851,6 +6971,12 @@
     "読み込み中…",
     "Reading…"
   ],
+  "正在读取额度…": [
+    "正在讀取額度…",
+    "正在讀取額度…",
+    "無料枠を読み込み中…",
+    "Loading quota…"
+  ],
   "正在进行": [
     "正在進行",
     "正在進行",
@@ -6893,6 +7019,12 @@
     "毎日",
     "Every day"
   ],
+  "每天 0 点重置；使用其它服务商不用免费额度": [
+    "每天 0 點重置；使用其他服務商不用免費額度",
+    "每天 0 點重置；使用其他服務商不用免費額度",
+    "毎日 0 時にリセットされます。他のプロバイダーを使用する場合は無料枠を消費しません。",
+    "Resets at midnight. Using your own provider does not consume free quota."
+  ],
   "每小时高度": [
     "每小時高度",
     "每小時高度",
@@ -6916,6 +7048,12 @@
     "每年生效日期",
     "毎年の適用日",
     "Annual start date"
+  ],
+  "每日免费 AI": [
+    "每日免費 AI",
+    "每日免費 AI",
+    "毎日無料の AI",
+    "Free daily AI"
   ],
   "每日详情": [
     "每日詳情",
@@ -7054,6 +7192,12 @@
     "測試",
     "テスト",
     "Test"
+  ],
+  "测试中…": [
+    "測試中…",
+    "測試中…",
+    "テスト中…",
+    "Testing…"
   ],
   "测试实时活动": [
     "測試即時活動",
@@ -7474,6 +7618,12 @@
     "用戶名",
     "ユーザー名",
     "Username"
+  ],
+  "用提示词把课表文本整理成导入格式": [
+    "用提示詞把課表文字整理成匯入格式",
+    "用提示詞把課表文字整理成導入格式",
+    "プロンプトを使って時間割のテキストをインポート形式に整形",
+    "Turn schedule text into the import format with a prompt"
   ],
   "用火用电多留个心": [
     "用火用電多留個心",
@@ -8405,6 +8555,12 @@
     "カスタム時刻",
     "Custom time"
   ],
+  "自定义模型": [
+    "自訂模型",
+    "自訂模型",
+    "カスタムモデル",
+    "Custom model"
+  ],
   "自定义简称": [
     "自定義簡稱",
     "自定義簡稱",
@@ -8615,11 +8771,11 @@
     "触覚",
     "Haptics"
   ],
-  "让本机 AI 助手查询或修改课表": [
-    "讓本機 AI 助手查詢或修改課表",
-    "讓本機 AI 助手查詢或修改課表",
-    "端末内の AI アシスタントに時間割の参照や編集を許可",
-    "Let a local AI assistant read or edit this schedule"
+  "让 AI 助手直接查询或修改Nexio课程表": [
+    "讓 AI 助理直接查詢或修改 Nexio 課程表",
+    "讓 AI 助理直接查詢或修改 Nexio 課程表",
+    "AI アシスタントが Nexio の時間割を直接参照 編集できるようにします",
+    "Let AI assistants read or edit NexioSchedule"
   ],
   "记得给妈妈打个电话": [
     "記得給媽媽打個電話",
@@ -9617,11 +9773,23 @@
     "接続情報",
     "Connection details"
   ],
+  "连接失败：%s": [
+    "連線失敗：%s",
+    "連接失敗：%s",
+    "接続に失敗しました：%s",
+    "Connection failed: %s"
+  ],
   "连接成功": [
     "連線成功",
     "連接成功",
     "接続しました",
     "Connected"
+  ],
+  "连接正常，耗时 %d ms": [
+    "連線正常，耗時 %d ms",
+    "連接正常，耗時 %d ms",
+    "接続正常、所要時間 %d ms",
+    "Connected in %d ms"
   ],
   "连续范围": [
     "連續範圍",

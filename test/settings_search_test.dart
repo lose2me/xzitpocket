@@ -14,6 +14,22 @@ void main() {
   });
 
   test(
+    'model search only lists fields available for the selected provider',
+    () {
+      List<String> fields(String provider) => SettingTopic.forPage(
+        SettingsSymbol.assistant,
+        androidApi: 36,
+        weather: false,
+        aiProvider: provider,
+      ).map((t) => t.title).toList();
+      expect(fields('free'), contains('免费额度'));
+      expect(fields('free'), isNot(contains('API key')));
+      expect(fields('glm'), containsAll(['模型名', 'API key', '测试']));
+      expect(fields('glm'), isNot(contains('接口地址')));
+      expect(fields('custom'), contains('接口地址'));
+    },
+  );
+  test(
     'scope omits platform features, disabled data sources and removed destinations',
     () {
       Set<String> index(int androidApi, bool weather) => {

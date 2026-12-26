@@ -22,7 +22,7 @@ void main() {
   test(
     'missing or stale policy never touches the platform or network',
     () async {
-      for (final v in [null, 0, 3]) {
+      for (final v in [null, 0, 3, 4]) {
         service.prefs['consentVersion'] = v;
         await session.start(now);
         await expectLater(session.profile(), throwsFormatException);
