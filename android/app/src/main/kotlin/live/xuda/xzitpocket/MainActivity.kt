@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private var exportData: ByteArray? = null
     private lateinit var channel: MethodChannel
 
+    private val secrets by lazy { SecretStore(applicationContext) }
     private val updates by lazy { AppUpdates(applicationContext) }
     private val recents by lazy { TaskVisibility(this) }
 
@@ -99,6 +100,19 @@ class MainActivity : FlutterActivity() {
                 "watchCancel" -> {
                     wearable(call).cancel()
                     result.success(null)
+                }
+                "readSecret" -> async(result) { secrets.read(call.arguments as String) }
+                "writeSecret" -> async(result) {
+                    secrets.write(requireNotNull(call.argument("name")), call.argument("value"))
+                    null
+                }
+                "sealAi", "openAi" -> async(result) {
+                    val key = requireNotNull(call.argument<ByteArray>("key"))
+                    val iv = requireNotNull(call.argument<ByteArray>("iv"))
+                    val data = requireNotNull(call.argument<ByteArray>("data"))
+                    if (call.method == "sealAi") {
+                        AiEnvelope.seal(requireNotNull(call.argument("publicKey")), key, iv, data)
+                    } else AiEnvelope.open(key, iv, data)
                 }
                 "profile" -> async(result) { AppProfile.read(applicationContext) }
                 "updateInfo" -> async(result) { updates.info() }

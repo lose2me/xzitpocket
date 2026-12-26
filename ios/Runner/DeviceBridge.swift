@@ -1,6 +1,5 @@
 import Flutter
 import PhotosUI
-import Security
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
@@ -39,28 +38,6 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
     }
   }
 
-  // Unlike an advertising identifier, this random ID belongs only to the app.
-  private static func identifier() -> String {
-    let query: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: Bundle.main.bundleIdentifier ?? "live.xuda.xzitpocket",
-      kSecAttrAccount as String: "nexio.device",
-    ]
-    var found: CFTypeRef?
-    var lookup = query
-    lookup[kSecReturnData as String] = true
-    let status = SecItemCopyMatching(lookup as CFDictionary, &found)
-    if status == errSecSuccess, let data = found as? Data {
-      return String(data: data, encoding: .utf8) ?? ""
-    }
-    if status != errSecItemNotFound { return "" }
-    let value = UUID().uuidString.lowercased()
-    var add = query
-    add[kSecValueData as String] = Data(value.utf8)
-    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-    return SecItemAdd(add as CFDictionary, nil) == errSecSuccess ? value : ""
-  }
-
   static func shareSheet(text: String, png: Data, in root: UIViewController)
     -> UIActivityViewController?
   {
@@ -87,6 +64,18 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
 
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    case "readSecret":
+      guard let name = call.arguments as? String else { result(nil); return }
+      perform(result) { try SecretStore.read("secret." + name) }
+    case "writeSecret":
+      guard let args = call.arguments as? [String: Any], let name = args["name"] as? String
+      else { result(nil); return }
+      perform(result) {
+        try SecretStore.write("secret." + name, args["value"] as? String)
+        return nil
+      }
+    case "sealAi", "openAi":
+      perform(result) { try AiEnvelope.process(call) }
     case "profile":
       let device = UIDevice.current
       let profile: [String: Any] = [
@@ -96,7 +85,7 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
         "build": Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 0,
       ]
       perform(result) {
-        profile.merging(["device_id": Self.identifier()]) { original, _ in original }
+        profile.merging(["device_id": try SecretStore.identifier()]) { original, _ in original }
       }
     case "openLink":
       guard let text = call.arguments as? String, let url = URL(string: text),

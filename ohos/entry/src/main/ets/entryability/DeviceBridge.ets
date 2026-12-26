@@ -9,6 +9,7 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { relationalStore } from '@kit.ArkData';
 import { shareCard } from './ShareCard';
+import { aiEnvelope, readSecret, writeSecret } from './ServiceSecurity';
 
 import { SystemCalendar } from '../schedule/SystemCalendar';
 import { WeatherLocation } from './WeatherLocation';
@@ -126,6 +127,13 @@ export class DeviceBridge implements MethodCallHandler {
   async onMethodCall(call: MethodCall, result: MethodResult): Promise<void> {
     try {
       switch (call.method) {
+        case 'readSecret': result.success(await readSecret(call.args as string)); break;
+        case 'writeSecret':
+          await writeSecret(call.argument('name') as string, call.argument('value') as string|null);
+          result.success(null);
+          break;
+        case 'sealAi':
+        case 'openAi': result.success(await aiEnvelope(call)); break;
         case 'updateInfo': {
           const info = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
           const release: Record<string, string | boolean> = { 'version': info.versionName, 'store': true };

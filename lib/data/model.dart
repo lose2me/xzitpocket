@@ -15,6 +15,7 @@ import '../domain/values.dart';
 import '../domain/widget_days.dart';
 import '../domain/widget_appearance.dart';
 import '../platform/device.dart';
+import '../platform/secrets.dart';
 import 'archive.dart';
 import 'local_snapshot.dart';
 import 'services.dart';
@@ -43,6 +44,7 @@ class AppModel extends ChangeNotifier {
     agendaSync = AgendaSync(this);
   }
   final Device device;
+  late final secrets = SecretStore(device);
   late final AgendaSync agendaSync;
   void _calendarStatusChanged() {
     if (!_disposed) notifyListeners();
