@@ -75,6 +75,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     if (model.persistent) {
       deviceActive = true;
+      WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
+        if (mounted) unawaited(model.startServices());
+      });
       void openPage(Object? page) {
         final target = ScheduleTarget.parse(page, model.today);
         if (!mounted || target == null) return;

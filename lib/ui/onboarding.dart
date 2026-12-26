@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
+import '../data/services.dart';
 import 'adaptive.dart';
 import 'kit.dart';
 import 'page_morph.dart';
@@ -60,7 +61,7 @@ class _WelcomeState extends State<Welcome> {
       lib.active.routine.data.putIfAbsent('name', () => context.tr('默认作息'));
     }
     model.prefs['language'] = Strings.of(context);
-    model.put('onboarded', true, sync: true);
+    model.agree();
   }
 
   @override
@@ -186,6 +187,18 @@ class PrivacyPage extends StatelessWidget {
           '网络服务',
           '天气查询会向 Open-Meteo 发送所选城市或经你同意获取的大致位置。使用分享口令时会向对应服务发送口令或你选择的课表。WebDAV 和 CalDAV 只连接你配置的地址。AI 文本导入在本机解析。仅在你确认测试或精简名称时联系你选择的模型服务商，密钥不写入备份。',
         ),
+        (
+          '安装与活跃统计',
+          '同意后，应用启动时会向 %s 发送安装和活跃事件、时间、应用版本、平台、机型、品牌、厂商、系统版本和设备标识。统计不含课表、位置或账号。',
+        ),
+        (
+          '设备标识',
+          'Android 在本机对应用范围内的 Android ID 做哈希处理，iOS 在钥匙串保存随机标识，鸿蒙在应用目录保存随机标识。可在关于应用中撤回同意，停止后续收集。',
+        ),
+        (
+          '问题反馈与日志',
+          '提交反馈时会向 %s 发送反馈正文、选填的标题和邮箱、设备标识、机型、平台、系统及应用版本和语言。查询和删除反馈时使用设备标识。功能和崩溃日志仅存本机，由你主动分享。',
+        ),
         ('本机助手', '开启 MCP 服务后，持有令牌的本机客户端可以按授权访问当前课表。每次修改都需要确认，离开服务页后关闭连接。'),
         (
           '系统功能',
@@ -197,7 +210,7 @@ class PrivacyPage extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              context.tr(item.$2),
+              context.fmt(item.$2, [Uri.parse(serviceOrigin).host]),
               style: const TextStyle(fontSize: 16, height: 1.6),
             ),
           ],

@@ -1,5 +1,6 @@
 import { MethodChannel, MethodCall, MethodCallHandler, MethodResult } from '@ohos/flutter_ohos';
-import { common } from '@kit.AbilityKit';
+import { bundleManager, common } from '@kit.AbilityKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { BackupFolder } from './BackupFolder';
@@ -125,6 +126,23 @@ export class DeviceBridge implements MethodCallHandler {
   async onMethodCall(call: MethodCall, result: MethodResult): Promise<void> {
     try {
       switch (call.method) {
+        case 'profile': {
+          const app = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+          const profile: Record<string, string | number> = {
+            'platform': 'harmony', 'brand': 'HarmonyOS', 'manufacturer': deviceInfo.manufacture,
+            'device_model': deviceInfo.productModel, 'os_version': deviceInfo.osFullName,
+            'sdk_level': 0, 'app_version': app.versionName, 'build': app.versionCode
+          };
+          result.success(profile);
+          break;
+        }
+        case 'openLink': {
+          const link = call.args as string;
+          if (!/^https:\/\/[\w.-]+(\/|$)/.test(link)) { result.success(false); break; }
+          await this.context.openLink(link);
+          result.success(true);
+          break;
+        }
         case 'files': result.success(this.context.filesDir); break;
         case 'load': result.success(await this.load(call.args as boolean)); break;
         case 'save': await this.save(call.args as string); result.success(null); break;

@@ -17,6 +17,19 @@ class Device {
   Future<String?> load({bool previous = false}) =>
       call<String>('load', previous);
   Future<void> save(String contents) => call<void>('save', contents);
+  Future<bool> openLink(Uri link) async {
+    if (link.scheme != 'https' ||
+        link.host.isEmpty ||
+        link.userInfo.isNotEmpty) {
+      return false;
+    }
+    try {
+      return await call<bool>('openLink', link.toString()) ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   Future<String?> pickText() => call<String>('readText');
   Future<bool> exportText(String file, String text) =>
       exportFile(file, utf8.encode(text));

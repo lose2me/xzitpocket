@@ -96,6 +96,13 @@ class MainActivity : FlutterActivity() {
                     wearable(call).cancel()
                     result.success(null)
                 }
+                "profile" -> async(result) { AppProfile.read(applicationContext) }
+                "openLink" -> {
+                    val link = android.net.Uri.parse(call.arguments as String)
+                    require(link.scheme == "https" && !link.host.isNullOrBlank() && link.userInfo == null)
+                    startActivity(Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE))
+                    result.success(true)
+                }
                 "files" -> result.success(filesDir.absolutePath)
                 "load" -> async(result) { store.load(call.arguments == true) }
                 "save" ->

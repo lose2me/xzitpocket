@@ -1,5 +1,6 @@
 import Flutter
 import PhotosUI
+import Security
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
@@ -38,6 +39,28 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
     }
   }
 
+  // Unlike an advertising identifier, this random ID belongs only to the app.
+  private static func identifier() -> String {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: Bundle.main.bundleIdentifier ?? "live.xuda.xzitpocket",
+      kSecAttrAccount as String: "nexio.device",
+    ]
+    var found: CFTypeRef?
+    var lookup = query
+    lookup[kSecReturnData as String] = true
+    let status = SecItemCopyMatching(lookup as CFDictionary, &found)
+    if status == errSecSuccess, let data = found as? Data {
+      return String(data: data, encoding: .utf8) ?? ""
+    }
+    if status != errSecItemNotFound { return "" }
+    let value = UUID().uuidString.lowercased()
+    var add = query
+    add[kSecValueData as String] = Data(value.utf8)
+    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    return SecItemAdd(add as CFDictionary, nil) == errSecSuccess ? value : ""
+  }
+
   static func shareSheet(text: String, png: Data, in root: UIViewController)
     -> UIActivityViewController?
   {
@@ -60,6 +83,25 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
 
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    case "profile":
+      let device = UIDevice.current
+      let profile: [String: Any] = [
+        "platform": "ios", "os_version": device.systemVersion, "sdk_level": 0,
+        "brand": "Apple", "manufacturer": "Apple", "device_model": device.model,
+        "app_version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
+        "build": Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 0,
+      ]
+      perform(result) {
+        profile.merging(["device_id": Self.identifier()]) { original, _ in original }
+      }
+    case "openLink":
+      guard let text = call.arguments as? String, let url = URL(string: text),
+        url.scheme == "https", let host = url.host, !host.isEmpty, url.user == nil
+      else {
+        result(false)
+        return
+      }
+      UIApplication.shared.open(url, options: [:]) { result($0) }
     case "files": perform(result) { try self.store.get().directory.path }
     case "load":
       perform(result) { try self.store.get().load(previous: call.arguments as? Bool == true) }

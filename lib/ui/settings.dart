@@ -256,6 +256,27 @@ class _SettingsState extends State<SettingsPage> {
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key, this.embedded = false});
+
+  Future<void> revokeConsent(BuildContext context) async {
+    final exit = Device.android;
+    if (!await confirm(
+          context,
+          '撤回隐私政策同意',
+          exit
+              ? '撤回后将关闭应用，且需要重新同意隐私政策才能继续使用。确定撤回吗？'
+              : '撤回后需重新同意隐私政策才能继续使用，课表将保留在本机。确定撤回吗？',
+          ok: exit ? '撤回并退出' : '撤回同意',
+          destructive: true,
+        ) ||
+        !context.mounted) {
+      return;
+    }
+    final model = context.read;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    await model.revoke();
+    if (exit && model.saveError == null) await SystemNavigator.pop();
+  }
+
   final bool embedded;
   @override
   Widget build(BuildContext context) => PageShell(
@@ -287,6 +308,7 @@ class AboutPage extends StatelessWidget {
             context.tr('隐私政策'),
             onTap: () => context.push(const PrivacyPage()),
           ),
+          NexioTile(context.tr('撤回同意'), onTap: () => revokeConsent(context)),
           NexioTile(
             context.tr('开源协议'),
             detail: 'AGPL-3.0',

@@ -16,6 +16,7 @@ import '../domain/widget_appearance.dart';
 import '../platform/device.dart';
 import 'archive.dart';
 import 'local_snapshot.dart';
+import 'services.dart';
 import 'agenda_calendar.dart';
 import 'weather.dart';
 import 'translations.dart';
@@ -64,6 +65,34 @@ class AppModel extends ChangeNotifier {
   DateTime get today => clock().date;
   bool get onboarded => prefs.flag('onboarded');
   bool get comparing => prefs.flag('shift');
+
+  NexioSession? _session;
+  NexioSession get session =>
+      _session ??= NexioSession(prefs, device, _persist);
+
+  void agree() {
+    prefs['consentVersion'] = NexioSession.policyVersion;
+    put('onboarded', true, sync: true);
+  }
+
+  Future<void> revoke() async {
+    _session?.close();
+    _session = null;
+    _nativeTimer?.cancel();
+    _planRevision++;
+    weather.dispose();
+    prefs.remove('consentVersion');
+    put('onboarded', false);
+    await saved;
+  }
+
+  Future<void> startServices() async {
+    if (!persistent || !onboarded || !NexioSession.accepted(prefs)) return;
+    await saved;
+    if (!_disposed && onboarded && saveError == null) {
+      await session.start(clock);
+    }
+  }
 
   void setComparison(bool active) {
     if (active && library.shifts.isEmpty) library.shifts.add(schedule.name);
@@ -148,6 +177,12 @@ class AppModel extends ChangeNotifier {
       if (raw == null) break;
       try {
         final snapshot = LocalSnapshot.decode(raw);
+        // A previous snapshot can predate a withdrawal. Never assume that
+        // an older onboarding flow covered today's online services.
+        if (previous || !NexioSession.accepted(snapshot.prefs)) {
+          snapshot.prefs.remove('consentVersion');
+          snapshot.prefs.remove('onboarded');
+        }
         return AppModel(
             device: device,
             data: snapshot.library,
@@ -254,7 +289,12 @@ class AppModel extends ChangeNotifier {
     if (_disposed) return;
     agendaSync._observe();
     notifyListeners();
-    if (!persistent) return;
+    _persist();
+    if (sync) refreshSystem();
+  }
+
+  void _persist() {
+    if (!persistent || _disposed) return;
     // Merge intermediate slider events, while keeping one writer at a time.
     // A write that already started is allowed to complete before the next one.
     final revision = ++_revision;
@@ -274,7 +314,6 @@ class AppModel extends ChangeNotifier {
         if (!_disposed) notifyListeners();
       }
     });
-    if (sync) refreshSystem();
   }
 
   Future<bool> refreshAccent({bool enable = false}) async {
@@ -384,6 +423,7 @@ class AppModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _session?.close();
     weather.dispose();
     _nativeTimer?.cancel();
     super.dispose();

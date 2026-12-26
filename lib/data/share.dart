@@ -5,6 +5,7 @@ import '../domain/schedule.dart';
 import '../domain/values.dart';
 import 'archive.dart';
 import 'network.dart';
+import 'services.dart';
 
 /// The interchange format is intentionally separate from a private backup.
 /// IDs, local timestamps, folders, other schedules and the agenda stay local.
@@ -287,7 +288,7 @@ class ShareFormat {
 class ShareCodes {
   const ShareCodes([this.client = const Network()]);
   final Network client;
-  static final endpoint = Uri.https('nexioschedule.icu', '/api/share');
+  static final endpoint = api('share');
   Future<({String code, int minutes})> create(Schedule s) async {
     if (s.courseCount == 0) throw const FormatException('当前课表没有课程');
     final response = Archive.read(
