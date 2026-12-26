@@ -90,6 +90,56 @@ void main() {
     },
   );
 
+  test(
+    '#142 a custom course ending at 20:50 stops at lesson ten, before late activities',
+    () {
+      final day = [
+        ...lessons.take(8),
+        const Lesson(9, 2, 1, Span(1140, 1190), ''),
+        const Lesson(10, 2, 2, Span(1200, 1250), ''),
+      ];
+      Occurrence study({bool sections = false, int end = 1250}) {
+        final span = Span(1140, end);
+        return Occurrence(
+          date: date,
+          span: span,
+          week: 16,
+          title: '自习',
+          course: Course(
+            name: '自习',
+            day: 1,
+            first: 9,
+            last: 10,
+            weeks: [16],
+            custom: sections ? null : span,
+          ),
+        );
+      }
+
+      final axes = GridAxis.week(
+        [day, day, day],
+        [
+          [study()],
+          [study(sections: true)],
+          [study(end: 1280)],
+        ],
+        special: [
+          {'startTime': '21:30', 'endTime': '22:00'},
+        ],
+      );
+      final exact = axes.first.blocks([study()]).single;
+      final numbered = axes[1].blocks([study(sections: true)]).single;
+      final late = axes.last.blocks([study(end: 1280)]).single;
+      expect(exact.height, 108);
+      expect(exact.top, numbered.top);
+      expect(exact.bottom, numbered.bottom);
+      expect(exact.bottom, axes.first.tops.last + axes.first.row);
+      expect(late.bottom, greaterThan(exact.bottom));
+      expect(late.bottom, axes.first.layout.bands.single.row.top);
+      expect(late.bottom, lessThan(axes.first.height));
+    },
+  );
+
   test('weekday edits keep other ranges and seasonal timetables intact', () {
     final r = Routine({
       'routines': [

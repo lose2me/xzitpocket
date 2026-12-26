@@ -40,6 +40,29 @@ void main() {
     },
   );
 
+  test(
+    'the list flags conflicts in another week but the spread only shows this week',
+    () {
+      final m = fixture();
+      addTearDown(m.dispose);
+      final first = m.schedule.courses.first;
+      final other = m.schedule.courses[1];
+      m.schedule.courses[1] = other.copy(weeks: [2]);
+      m.schedule.courses.add(other.copy(id: 'no-overlap', weeks: [4]));
+      final events = m
+          .entries(day, preview: true)
+          .where((e) => e.span.start == 480)
+          .toList();
+      final group = CardGroup(events.reversed.toList());
+      expect(group.thisWeek, isEmpty);
+      expect(group.ordered.first.id, first.id);
+      expect(
+        group.semesterConflicts.map((e) => e.id),
+        unorderedEquals([first.id, other.id]),
+      );
+    },
+  );
+
   testWidgets(
     'toolbar uses the source fold panel and accepts touch inside it',
     (t) async {
@@ -122,6 +145,41 @@ void main() {
       expect(find.text('2门重叠课程'), findsNothing);
       expect(m.schedule.courses.first.noteAt(1), '替换一周的备注');
       expect(m.schedule.courses[1].noteAt(1), isEmpty);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'hour mode includes midnight at the final tick and marks an overnight finish',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      m.style['timeline'] = true;
+      m.schedule.courses = [
+        Course(
+          name: 'Late',
+          day: 1,
+          weeks: [1],
+          custom: const Span(1385, 1440),
+        ),
+        Course(
+          name: 'Early',
+          day: 1,
+          weeks: [1],
+          custom: const Span(1380, 1420),
+        ),
+      ];
+      m.library.agenda.clear();
+      await show(t, m, entry(m.entries(day)));
+      await press(t, find.text('enter'));
+      expect(find.text('次日00:00'), findsOneWidget);
+      expect(find.text('00:00'), findsOneWidget);
+      expect(t.getCenter(find.text('00:00')).dx, lessThan(60));
+      expect(
+        t.getCenter(find.text('Early')).dx,
+        lessThan(t.getCenter(find.text('Late')).dx),
+      );
       await close(t);
     },
   );

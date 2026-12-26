@@ -1,8 +1,16 @@
 part of '../weather.dart';
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard(this.p, this.day, this.air, this.search, this.refresh);
+  const _HeroCard(
+    this.p,
+    this.day,
+    this.air,
+    this.search,
+    this.refresh,
+    this.sky,
+  );
   final Json p, air;
+  final Gradient sky;
   final Json? day;
   final VoidCallback? search, refresh;
 
@@ -28,8 +36,8 @@ class _HeroCard extends StatelessWidget {
                     weatherCity(context, p),
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -47,7 +55,7 @@ class _HeroCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Row(
             children: [
               Flexible(
@@ -56,15 +64,15 @@ class _HeroCard extends StatelessWidget {
                   child: Text(
                     '$temp°',
                     style: const TextStyle(
-                      fontSize: 70,
+                      fontSize: 72,
                       fontWeight: FontWeight.w500,
-                      height: 1.14,
+                      height: 78 / 72,
                       letterSpacing: -.2,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Flexible(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,20 +81,20 @@ class _HeroCard extends StatelessWidget {
                       context.tr(weatherName(p.integer('code'))),
                       style: const TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     if (p['feel'] != null)
                       Text(
                         context.fmt('体感 %s°', [p.real('feel').round()]),
-                        style: _muted(context, 14),
+                        style: _muted(context),
                       ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 10,
             runSpacing: 6,
@@ -98,7 +106,7 @@ class _HeroCard extends StatelessWidget {
                     d.real('high').round(),
                     d.real('low').round(),
                   ]),
-                  style: _muted(context, 14),
+                  style: _muted(context),
                 ),
               if (aqi >= 0)
                 NexioPress(
@@ -130,8 +138,8 @@ class _HeroCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.all(19),
-      hero: true,
+      padding: const EdgeInsets.fromLTRB(19, 17, 19, 19),
+      hero: sky,
     );
   }
 }

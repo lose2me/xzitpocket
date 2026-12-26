@@ -6,6 +6,7 @@ import 'package:miuix_flutter/miuix_flutter.dart';
 import 'package:nexio_ui/nexio_ui.dart' show NexioContentColors;
 import 'package:soft_glass/soft_glass.dart';
 import '../data/model.dart';
+import '../platform/device.dart';
 import '../domain/values.dart';
 import 'locale.dart';
 
@@ -47,9 +48,15 @@ extension AppContext on BuildContext {
   Color get bg => Theme.of(this).scaffoldBackgroundColor;
   Color get chip => ink.withValues(alpha: dark ? .12 : .055);
   GlassMaterial get glass =>
-      GlassMaterial.values[model.prefs.integer('material').clamp(0, 2)];
-  void toast(String message) {
+      GlassMaterial.values[model.prefs
+          .integer('material')
+          .clamp(0, GlassMaterial.values.length - 1)];
+  void toast(String message, {bool brief = false}) {
     if (!mounted) return;
+    if (brief && Device.android) {
+      read.device.call<void>('toast', tr(message));
+      return;
+    }
     ScaffoldMessenger.of(this)
       ..clearSnackBars()
       ..showSnackBar(
@@ -71,10 +78,10 @@ Widget glassMenuSurface(BuildContext context, double radius, Widget child) =>
     SoftGlass(
       radius: radius,
       material: context.glass,
-      tint: context.glass == GlassMaterial.soft
+      tint: context.glass.refracts
           ? (context.dark ? const Color(0x73353535) : const Color(0x8CFFFFFF))
           : context.card.withValues(alpha: context.dark ? .84 : .76),
-      blur: context.glass == GlassMaterial.soft ? 6 : 12,
+      blur: context.glass.refracts ? 6 : 12,
       child: child,
     );
 

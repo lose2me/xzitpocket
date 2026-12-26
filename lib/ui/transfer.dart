@@ -292,7 +292,7 @@ class _PasteState extends State<PastePage> with Operation {
             NexioTile(
               context.tr('复制提示词'),
               subtitle: context.tr('将提示词和课表交给你选择的 AI，再将结果粘贴到下方'),
-              trailing: const Icon(Icons.copy_rounded),
+              trailing: const NexioIcon(NexioSymbol.copy),
               onTap: () async {
                 await Clipboard.setData(
                   const ClipboardData(text: PlainSchedule.prompt),
@@ -395,7 +395,7 @@ Future<void> reviewImport(BuildContext context, Schedule s) async {
           SheetActions(
             () => Navigator.pop(c, true),
             ok: '导入',
-            destructive: mode == ImportMode.replace,
+            okColor: mode == ImportMode.replace ? Colors.red : null,
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/archive.dart';
 import 'package:xzitpocket/domain/course.dart';
@@ -50,12 +51,62 @@ void main() {
       );
       expect(layout.days.first.map((e) => e.count), [2, 2, 2, 1]);
       expect(layout.days.first.map((e) => e.index), [0, 1, 1, 0]);
-      expect(layout.days.last.map((e) => e.start), [1, 15]);
-      expect(layout.labels.length, 15);
-      expect(layout.breaks, {4, 8, 12, 14});
+      expect(layout.days.last.map((e) => e.start), [1, 2]);
+      expect(layout.sections.first, isNull);
+      expect(layout.sections.last, 14);
+      expect(layout.sections.length, 15);
+      expect(layout.breaks, {1, 5, 9, 13});
       expect(layout.maxLanes, 2);
     },
   );
+  test(
+    'custom times remain in chronological order across breaks and midnight',
+    () {
+      final s = Schedule(
+        start: monday.date,
+        courses: [
+          for (final (name, span) in [
+            ('Overnight', const Span(1360, 1490)),
+            ('Short', const Span(525, 535)),
+            ('Early', const Span(275, 334)),
+            ('Lunch', const Span(760, 800)),
+          ])
+            Course(name: name, day: 2, weeks: [2], custom: span),
+          Course(name: 'Normal', day: 2, weeks: [1], first: 2, last: 4),
+          Course(name: 'Workshop', day: 3, weeks: [1], first: 1, last: 5),
+        ],
+      );
+      final layout = Semester(s);
+      expect(layout.sections, [
+        null,
+        1,
+        null,
+        2,
+        3,
+        4,
+        null,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        null,
+      ]);
+      expect(layout.days[1].map((l) => (l.item.name, l.start, l.end)), [
+        ('Early', 1, 2),
+        ('Short', 3, 4),
+        ('Normal', 4, 7),
+        ('Lunch', 7, 8),
+        ('Overnight', 16, 17),
+      ]);
+      final workshop = layout.days[2].single;
+      expect((workshop.start, workshop.end), (2, 9));
+    },
+  );
+
   test(
     'overlap layout stays minimal on random weeks with simultaneous classes and tiny events',
     () {
@@ -187,6 +238,101 @@ void main() {
   }
 
   testWidgets(
+    'preview keeps room codes, wraps long locations and reserves both times',
+    (t) async {
+      setup(t, const Size(440, 850));
+      final m = fixture();
+      addTearDown(m.dispose);
+      const lab = '实验教学楼计算机工程实验中心 308';
+      m.schedule.courses = [
+        Course(
+          name: '早读',
+          room: 'B202',
+          day: 1,
+          weeks: [1, 2, 3],
+          custom: const Span(275, 375),
+        ),
+        Course(
+          name: '实验',
+          room: lab,
+          day: 2,
+          weeks: [1, 3, 5, 7, 9, 11],
+          first: 1,
+          last: 4,
+        ),
+        Course(
+          name: '测验',
+          room: '测试楼 203',
+          day: 3,
+          weeks: [1],
+          custom: const Span(490, 505),
+        ),
+      ];
+      await show(t, m, SemesterPreview(m.schedule));
+      final short = t.renderObject<RenderParagraph>(find.text('@B202'));
+      expect(short.didExceedMaxLines, isFalse);
+      final long = t.renderObject<RenderParagraph>(find.text('@$lab'));
+      expect(long.maxLines, greaterThanOrEqualTo(3));
+      expect(t.getSize(find.text('@$lab')).height, greaterThan(25));
+      expect(find.text('04:35\n06:15'), findsOneWidget);
+      expect(find.text('08:10\n08:25'), findsOneWidget);
+      expect(find.text('@测试楼 203'), findsOneWidget);
+      expect(find.text('1周'), findsOneWidget);
+      expect(Semester(m.schedule).timedRows, {1});
+
+      t.view.physicalSize = const Size(320, 700);
+      await show(t, m, SemesterPreview(m.schedule), scale: 1.7);
+      final location = find.text('@测试楼 203');
+      final measured = t.getTopRight(location).dx - t.getTopLeft(location).dx;
+      expect(measured / t.getSize(location).width, greaterThanOrEqualTo(.799));
+      expect(t.takeException(), isNull);
+      await tap(t, find.text('早读'));
+      expect(find.text('B202'), findsOneWidget);
+      expect(find.textContaining('04:35 - 06:15'), findsOneWidget);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'a phone preview slides a full width, can reverse in flight and preserves the list',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const CatalogPage());
+      final eye = find.byTooltip('预览');
+      final preview = find.byType(SemesterPreview);
+      final header = find.text('全部课表');
+      final x = t.getTopLeft(header).dx;
+      await t.tap(eye);
+      await t.pump();
+      expect(t.getTopLeft(preview).dx, closeTo(360, 1));
+      await t.pump(const Duration(milliseconds: 120));
+      final partial = t.getTopLeft(preview).dx;
+      expect(partial, inExclusiveRange(100, 300));
+      expect(t.getTopLeft(header).dx, closeTo(x - .24 * (360 - partial), .1));
+      await t.binding.handlePopRoute();
+      await t.pump();
+      expect(t.getTopLeft(preview).dx, closeTo(partial, .5));
+      await t.pump(const Duration(milliseconds: 80));
+      expect(t.getTopLeft(preview).dx, greaterThan(partial));
+      await t.pumpAndSettle();
+      expect(preview, findsNothing);
+      expect(t.getTopLeft(header).dx, x);
+      await tap(t, eye);
+      expect(eye, findsNothing);
+      expect(t.getTopLeft(preview).dx, 0);
+      await t.binding.handlePopRoute();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 140));
+      expect(t.getTopLeft(preview).dx, inExclusiveRange(40, 320));
+      await t.pumpAndSettle();
+      expect(preview, findsNothing);
+      await close(t);
+    },
+  );
+
+  testWidgets(
     'preview can rotate into the tablet pane and back without switching the active schedule',
     (t) async {
       setup(t, const Size(360, 780));
@@ -195,6 +341,8 @@ void main() {
       final initial = Schedule(name: 'Another', folder: '');
       m.library.add(initial);
       await show(t, m, const CatalogPage());
+      expect(find.text('共3周，3节课'), findsNothing);
+      await tap(t, find.text('默认文件夹'));
       expect(find.text('共3周，3节课'), findsOneWidget);
       await tap(t, find.byTooltip('预览').first);
       expect(find.byType(SemesterPreview), findsOneWidget);
@@ -213,6 +361,86 @@ void main() {
       expect(find.byType(SemesterPreview), findsNothing);
       expect(find.text('全部课表'), findsOneWidget);
       expect(m.schedule, same(initial));
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'only the active folder starts open, its contents move with the arrow and can reverse',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      m.library.folders.addAll(['Other', 'New']);
+      m.library.schedules.add(Schedule(name: 'Archived', folder: 'Other'));
+      await show(t, m, const CatalogPage());
+      expect(find.text('默认课表'), findsOneWidget);
+      expect(find.text('Archived'), findsNothing);
+      final folder = find.text('Other');
+      double y() => t.getTopLeft(find.text('New')).dy;
+      final closed = y();
+      await t.tap(folder);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 90));
+      final partial = y();
+      expect(partial, greaterThan(closed));
+      expect(
+        t.widget<AnimatedRotation>(find.byType(AnimatedRotation).at(1)).turns,
+        .25,
+      );
+      await t.pumpAndSettle();
+      expect(y(), greaterThan(partial));
+      expect(find.text('Archived'), findsOneWidget);
+      await t.tap(folder);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 65));
+      await tap(t, folder);
+      expect(find.text('Archived'), findsOneWidget);
+      await tap(t, find.text('New'));
+      expect(find.text('文件夹内暂无课表'), findsOneWidget);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'catalog action bar slides, ignores disabled items and exits in place',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      m.library.folders.add('Other');
+      await show(t, m, const CatalogPage());
+      final first = find.text('默认课表');
+      final before = t.getTopLeft(first);
+      final hold = await t.startGesture(t.getCenter(first));
+      await t.pump(const Duration(milliseconds: 600));
+      await hold.up();
+      await t.pump(const Duration(milliseconds: 90));
+      final bar = find.byType(NexioShortcutBar);
+      double width() => t.getTopRight(bar).dx - t.getTopLeft(bar).dx;
+      expect(width(), inExclusiveRange(155, 259.2));
+      await t.pumpAndSettle();
+      expect(width(), closeTo(259.2, .01));
+      expect(t.getTopLeft(first), before);
+      await tap(t, find.text('Other'));
+      await tap(t, find.text('编辑'));
+      expect(find.byType(TextFormField), findsNothing);
+      await tap(t, find.text('Other'));
+      final drag = await t.startGesture(t.getCenter(find.text('删除')));
+      await drag.moveTo(t.getCenter(find.text('移动')));
+      await t.pump();
+      expect(find.text('移动到'), findsNothing);
+      await drag.up();
+      await t.pumpAndSettle();
+      expect(find.text('移动到'), findsOneWidget);
+      await t.tap(find.text('Other').last);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 70));
+      expect(width(), lessThan(259.2));
+      await t.pumpAndSettle();
+      expect(bar, findsNothing);
+      expect(m.schedule.folder, 'Other');
+      expect(first, findsOneWidget);
       await close(t);
     },
   );

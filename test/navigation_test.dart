@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/main.dart';
+import 'package:xzitpocket/ui/board.dart';
 import 'package:xzitpocket/ui/day_pager.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/week_pager.dart';
@@ -15,6 +17,32 @@ void main() {
   });
   Finder page(int index) => find.byKey(ValueKey('home-page-$index'));
   final pill = find.byKey(const ValueKey('nav-selection'));
+
+  testWidgets(
+    'first frame lays out only visible pages, next frame warms the other tab',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final m = fixture();
+      addTearDown(m.dispose);
+      final day = find.byType(DayPager, skipOffstage: false);
+      final week = find.byType(WeekPager, skipOffstage: false);
+      for (final tab in [0, 1]) {
+        m.prefs['tab'] = tab;
+        await t.pumpWidget(NexioApp(model: m));
+        expect(day, tab == 0 ? findsOneWidget : findsNothing);
+        expect(week, tab == 1 ? findsOneWidget : findsNothing);
+        await t.pump();
+        expect(day, findsOneWidget);
+        expect(week, findsOneWidget);
+        await close(t);
+      }
+      t.view.physicalSize = const Size(1280, 800);
+      await t.pumpWidget(NexioApp(model: m));
+      expect(find.byType(DayPager), findsOneWidget);
+      expect(find.byType(WeekPager), findsOneWidget);
+      await close(t);
+    },
+  );
 
   testWidgets('phone slides both pages, titles and pill on the same clock', (
     t,
@@ -76,6 +104,40 @@ void main() {
       await t.tap(find.text('今日'));
       await t.pumpAndSettle();
       expect(find.text('晨会'), findsOneWidget);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    '#140 crossing the midpoint reuses the outgoing week and still receives edits',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      final first = find.byWidgetPredicate(
+        (w) => w is WeekBoard && w.week == 1,
+      );
+      final outgoing = t.widget<WeekBoard>(first);
+      final drag = await t.startGesture(t.getCenter(weekPages));
+      await drag.moveBy(const Offset(-35, 0));
+      await t.pump();
+      await drag.moveBy(const Offset(-212, 0));
+      await t.pump();
+      expect(find.text('第2周'), findsOneWidget);
+      expect(t.widget<WeekBoard>(first), same(outgoing));
+      await drag.up();
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('回到本周'));
+      await t.pumpAndSettle();
+      expect(t.widget<WeekBoard>(first), same(outgoing));
+      model.upsert(model.schedule.courses.last.copy(name: '阅读课'));
+      await t.pumpAndSettle();
+      expect(find.text('阅读课'), findsWidgets);
+      model.style['timeline'] = true;
+      model.changed(sync: false);
+      await t.pumpAndSettle();
+      expect(t.widget<WeekBoard>(first).viewport.timeline, isTrue);
       await close(t);
     },
   );
@@ -152,6 +214,31 @@ void main() {
     model.dispose();
   });
   for (final timeline in [false, true]) {
+    testWidgets(
+      '#140 returns to the same assistant and running progress bar (timeline=$timeline)',
+      (t) async {
+        setup(t, const Size(360, 780));
+        final model = fixture()..prefs['tab'] = 0;
+        model.style['dayTimeline'] = timeline;
+        model.schedule.courses[0] = model.schedule.courses.first.copy(
+          custom: const Span(500, 560),
+        );
+        addTearDown(model.dispose);
+        await show(t, model, const Home());
+        await t.pumpAndSettle();
+        final progress = find.byType(NexioProgressBar).first;
+        final state = t.state(progress);
+        expect(t.widget<NexioProgressBar>(progress).progress, isNotNull);
+        await t.dragFrom(const Offset(310, 525), const Offset(-290, 0));
+        await t.pumpAndSettle();
+        expect(find.text('12月22日 周二'), findsOneWidget);
+        expect(find.byType(NexioProgressBar), findsNothing);
+        await t.tap(find.text('今'));
+        await t.pumpAndSettle();
+        expect(t.state(progress), same(state));
+        await close(t);
+      },
+    );
     testWidgets(
       'date pager tracks slow drags and returns to today without moving the tab (timeline=$timeline)',
       (t) async {
@@ -249,9 +336,14 @@ void main() {
         await swipe(-290);
         expect(find.text('12月23日 周三'), findsOneWidget);
         expect(current().pixels, closeTo(saved, .1));
+        // The retained "today" page also follows later manual changes.
+        final changed = saved - 120;
+        current().jumpTo(changed);
+        await t.pumpAndSettle();
+        expect(current().pixels, closeTo(changed, .1));
         await swipe(290);
         await swipe(290);
-        expect(current().pixels, closeTo(saved, .1));
+        expect(current().pixels, closeTo(changed, .1));
         await close(t);
       },
     );

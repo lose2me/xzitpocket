@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/physics.dart';
 import '../domain/grid.dart';
@@ -5,6 +6,24 @@ import 'kit.dart';
 import 'slot_surface.dart';
 
 typedef CourseDrop = ({int week, Slot slot, Rect origin, Rect bounds});
+
+/// The same scale is used by the menu after the pointer is released.
+class LiftedCourse extends StatelessWidget {
+  const LiftedCourse({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: .94, end: 1.08),
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.fastOutSlowIn,
+      builder: (_, scale, card) => Transform.scale(scale: scale, child: card),
+      child: child,
+    );
+  }
+}
 
 /// The position under the finger stays independent of the snapped time.
 /// Rebuild only the clock and destination, never the whole week on a move.
@@ -122,12 +141,18 @@ class SettlingCourse extends StatelessWidget {
     required this.from,
     required this.to,
     required this.velocity,
+    this.paste = false,
     required this.clock,
     required this.child,
   });
 
   // 120 ms before impact, up to 400 ms of travel, 80 ms up, 320 ms back.
-  static const duration = Duration(milliseconds: 920);
+  static const dragTime = 920.0;
+  static const _pause = 120.0, _flight = 480.0;
+  static const pasteImpact = _pause + _flight * .8;
+  static const maxTime = pasteImpact + 800;
+  static const _travel = Cubic(.55, 0, .45, 1);
+  final bool paste;
   static final _position = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 400,
@@ -154,13 +179,26 @@ class SettlingCourse extends StatelessWidget {
       child: AnimatedBuilder(
         animation: clock,
         builder: (_, card) {
+          if (paste) {
+            final raw = ((clock.value - _pause) / _flight).clamp(0.0, 1.0);
+            if (raw == 0) return const SizedBox.shrink();
+            final scale = switch (raw) {
+              <= .5 => 1 + .4 * raw / .5,
+              <= .86 => 1.4 - .4 * (raw - .5) / .36,
+              _ => 1 + .05 * math.sin(math.pi * (raw - .86) / .14),
+            };
+            return Transform.translate(
+              offset: delta * (1 - _travel.transform(raw)),
+              child: Transform.scale(scale: scale, child: card),
+            );
+          }
           final sec = clock.value / 1000;
           final scale = _scale.x(sec);
           return Transform.translate(
             offset: Offset(x.x(sec), y.x(sec)),
             child: Transform.scale(
-              scaleX: 1 + (from.width / to.width - 1) * (1 - scale),
-              scaleY: 1 + (from.height / to.height - 1) * (1 - scale),
+              scaleX: 1 + (1.08 * from.width / to.width - 1) * (1 - scale),
+              scaleY: 1 + (1.08 * from.height / to.height - 1) * (1 - scale),
               child: card,
             ),
           );
@@ -171,33 +209,62 @@ class SettlingCourse extends StatelessWidget {
   }
 }
 
-/// The Android wave travels in physical pixels. The board supplies a single
-/// clock to the moving card and all its neighbours only while settling.
-class LandingRipple extends StatelessWidget {
-  const LandingRipple({
-    super.key,
-    required this.clock,
-    required this.distance,
-    required this.child,
-  });
+/// Moving a lesson can expose an off-week course at the same time.
+/// This shares the landing clock with the ripple; idle cards need no fade.
+class RevealedCourse extends StatelessWidget {
+  const RevealedCourse({super.key, required this.clock, required this.child});
   final Animation<double> clock;
-  final double distance;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final start = 120 + ((distance - 90) * .3).clamp(0, 400);
-    return AnimatedBuilder(
-      animation: clock,
-      child: child,
-      builder: (_, card) {
-        final time = clock.value - start;
-        if (time <= 0 || time >= 400) return card!;
+    final progress = Animation<double>.fromValueListenable(
+      clock,
+      transformer: (ms) =>
+          Curves.fastOutSlowIn.transform((ms / 350).clamp(0.0, 1.0)),
+    );
+    return FadeTransition(
+      opacity: progress.drive(Tween(begin: .4, end: 1.0)),
+      child: ScaleTransition(
+        scale: progress.drive(Tween(begin: .94, end: 1.0)),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The Android wave travels in physical pixels. The board supplies a single
+/// clock to the moving card and all its neighbours only while settling.
+class LandingRipple extends ScaleTransition {
+  LandingRipple({
+    super.key,
+    required this.clock,
+    required double distance,
+    bool paste = false,
+    required super.child,
+  }) : super(scale: _scale(clock, distance, paste));
+
+  final Animation<double>? clock;
+
+  static Animation<double> _scale(
+    Animation<double>? clock,
+    double distance,
+    bool paste,
+  ) {
+    if (clock == null) return kAlwaysCompleteAnimation;
+    final start =
+        (paste ? SettlingCourse.pasteImpact : 120) +
+        ((distance - 90) * .3).clamp(0, 400);
+    return Animation<double>.fromValueListenable(
+      clock,
+      transformer: (time) {
+        final elapsed = time - start;
+        if (elapsed <= 0 || elapsed >= 400) return 1;
         const ease = Curves.fastOutSlowIn;
-        final amount = time < 80
-            ? ease.transform(time / 80)
-            : 1 - ease.transform((time - 80) / 320);
-        return Transform.scale(scale: 1 + .08 * amount, child: card);
+        final amount = elapsed < 80
+            ? ease.transform(elapsed / 80)
+            : 1 - ease.transform((elapsed - 80) / 320);
+        return 1 + .08 * amount;
       },
     );
   }

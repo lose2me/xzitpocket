@@ -62,7 +62,7 @@ class Preferences extends StatelessWidget {
         gap,
         NexioCard(
           children: [
-            option('应用材质效果', 'material', glassLabels),
+            const MaterialOption(),
             OptionTile<bool>(
               '渐进模糊样式',
               prefs.flag('couiBlur'),

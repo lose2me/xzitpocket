@@ -95,8 +95,8 @@ class TimelineNow extends StatelessWidget {
         children: [
           Positioned(
             left: rail - 2,
-            right: 0,
-            top: math.min(8, y),
+            right: 2,
+            top: math.max(0, math.min(8, y) - .75),
             height: 1.5,
             child: ColoredBox(color: context.accent.withValues(alpha: .85)),
           ),

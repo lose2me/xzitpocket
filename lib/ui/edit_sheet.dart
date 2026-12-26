@@ -7,14 +7,12 @@ class EditSheet extends StatelessWidget {
     this.title, {
     required this.onSave,
     required this.child,
-    this.iconSize = 25,
     super.key,
   });
 
   final String title;
   final VoidCallback? onSave;
   final Widget child;
-  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +48,6 @@ class EditSheet extends StatelessWidget {
                     NexioSymbol.close,
                     '取消',
                     () => Navigator.pop(context),
-                    size: iconSize,
                   ),
                   Expanded(
                     child: Text(
@@ -61,7 +58,7 @@ class EditSheet extends StatelessWidget {
                       style: heading,
                     ),
                   ),
-                  PageAction(NexioSymbol.ok, '保存', onSave, size: iconSize),
+                  PageAction(NexioSymbol.ok, '保存', onSave, size: 25),
                 ],
               ),
             ),
@@ -103,44 +100,58 @@ class DeleteAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final danger = Theme.of(context).colorScheme.error;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: NexioPress(
-        onTap: () async {
-          if (await confirm(
-                context,
-                title,
-                message,
-                ok: '删除',
-                destructive: true,
-              ) &&
-              context.mounted) {
-            onConfirm();
-          }
-        },
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 50),
-          decoration: ShapeDecoration(
-            color: context.chip,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
+      child: DeleteButton('删除', () async {
+        if (await confirm(
+              context,
+              title,
+              message,
+              ok: '删除',
+              destructive: true,
+            ) &&
+            context.mounted) {
+          onConfirm();
+        }
+      }),
+    );
+  }
+}
+
+class DeleteButton extends StatelessWidget {
+  const DeleteButton(this.label, this.onTap, {super.key});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const danger = Color(0xfff44336);
+    return NexioPress(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 50),
+        decoration: ShapeDecoration(
+          color: context.ink.withValues(alpha: .04),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              NexioIcon(NexioSymbol.delete, color: danger, size: 18),
-              const SizedBox(width: 4),
-              Text(
-                context.tr('删除'),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const NexioIcon(NexioSymbol.delete, color: danger, size: 20),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                context.tr(label),
                 style: heading.copyWith(
                   color: danger,
                   fontWeight: FontWeight.w500,
                 ),
+                textAlign: TextAlign.center,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

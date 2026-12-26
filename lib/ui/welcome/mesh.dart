@@ -89,8 +89,14 @@ class WelcomeMesh {
     return 0xff000000 | (channel(r) << 16) | (channel(g) << 8) | channel(b);
   }
 
-  void draw(Canvas canvas, Size size, double time, double progress) {
-    lights.update(time);
+  void draw(
+    Canvas canvas,
+    Size size,
+    double time,
+    double progress,
+    double background,
+  ) {
+    lights.update(time, background: background);
     for (int i = 0; i < _points.length; i++) {
       final (x, y, w, h, rate) = _points[i];
       final phase = i + rate * time * .8;

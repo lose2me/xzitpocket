@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show VelocityTracker;
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
+import 'actions.dart';
 import 'board.dart';
+import 'week_scroll.dart';
+import 'quick_actions.dart';
 import 'drag_preview.dart';
 import 'page_switch.dart';
 import 'kit.dart';
@@ -19,7 +22,6 @@ class WeekPager extends StatefulWidget {
     required this.now,
     required this.style,
     required this.onChanged,
-    required this.onEvents,
     required this.onMove,
     required this.onDate,
     required this.onCreate,
@@ -30,7 +32,6 @@ class WeekPager extends StatefulWidget {
   final DateTime now;
   final Json style;
   final ValueChanged<int> onChanged;
-  final OnEvents onEvents;
   final OnMove onMove;
   final ValueChanged<DateTime> onDate;
   final ValueChanged<Slot> onCreate;
@@ -47,16 +48,49 @@ class _WeekPagerState extends State<WeekPager> {
   WeekViewport? viewport;
   int direction = 0;
   int? turningTo;
-  ({Occurrence item, Rect anchor, Schedule schedule})? held;
+  ({Occurrence item, Rect anchor, Schedule schedule, int page})? held;
   Offset? pending, latest;
   VelocityTracker? velocity;
 
+  HeldShortcuts? shortcuts;
   void lift(Occurrence item, Rect anchor) {
     cancel();
-    held = (item: item, anchor: anchor, schedule: context.read.schedule);
+    held = (
+      item: item,
+      anchor: anchor,
+      schedule: context.read.schedule,
+      page: widget.week,
+    );
+    shortcuts = HeldShortcuts(
+      context,
+      anchor,
+      measured: viewport!.timeline || item.course!.custom != null,
+    );
+  }
+
+  void dismissShortcuts() {
+    shortcuts?.dispose();
+    shortcuts = null;
+  }
+
+  void events(
+    List<Occurrence> items,
+    bool longPress,
+    Rect? anchor, {
+    double progress = 0,
+  }) {
+    showEvents(
+      context,
+      items,
+      longPress,
+      anchor: anchor,
+      onCopy: (e) => viewport!.copied = e,
+      heldProgress: progress,
+    );
   }
 
   void cancel() {
+    dismissShortcuts();
     dwell?.cancel();
     dwell = null;
     direction = 0;
@@ -87,6 +121,7 @@ class _WeekPagerState extends State<WeekPager> {
 
   @override
   void dispose() {
+    dismissShortcuts();
     dwell?.cancel();
     target.dispose();
     super.dispose();
@@ -103,7 +138,11 @@ class _WeekPagerState extends State<WeekPager> {
     final width = viewport.size.width;
     final zone = math.min(32.0, width * .1);
     // A stationary long press on the first or last column opens its menu.
-    final moved = (details.offset - lift.anchor.topLeft).distance >= 12;
+    final menu = shortcuts;
+    final moved =
+        menu?.progress == null ||
+        (details.offset - lift.anchor.topLeft).distanceSquared >= 12 * 12;
+    if (moved && menu?.progress != null) menu!.startDrag(dismissShortcuts);
     final next = !moved
         ? 0
         : pos.dx <= zone
@@ -112,10 +151,10 @@ class _WeekPagerState extends State<WeekPager> {
         ? 1
         : 0;
     edge(next);
-    if (moved || widget.dragging.value != null) {
+    if (moved) {
       final destination = widget.week + next;
       widget.dragging.value = (
-        origin: lift.item.week,
+        origin: lift.page,
         direction: destination >= 1 && destination <= lift.schedule.weeks
             ? next
             : 0,
@@ -190,7 +229,7 @@ class _WeekPagerState extends State<WeekPager> {
     if (!mounted) return;
     final lift = held;
     cancel();
-    if (lift == null || topLeft == null || lift.item.week != widget.week) {
+    if (lift == null || topLeft == null || lift.page != widget.week) {
       return;
     }
     boards[widget.week]?.currentState?.settle(
@@ -201,6 +240,7 @@ class _WeekPagerState extends State<WeekPager> {
   }
 
   void finish(Offset topLeft) {
+    final progress = shortcuts?.progress;
     final lift = held;
     final speed = pending == null
         ? velocity?.getVelocity().pixelsPerSecond ?? Offset.zero
@@ -214,18 +254,11 @@ class _WeekPagerState extends State<WeekPager> {
     final src = lift.item;
     final board = boards[widget.week]?.currentState;
     if (board == null) return;
-    final slot = board.dropAt(topLeft, lift.anchor, src)?.slot;
-    final stationary =
-        src.week == widget.week &&
-        (topLeft - lift.anchor.topLeft).distance < 12;
-    if (stationary ||
-        slot != null &&
-            slot.date == src.date &&
-            (slot.lesson?.index == src.course?.first ||
-                slot.span?.start == src.span.start)) {
-      widget.onEvents([src], true, lift.anchor);
+    if (progress != null && lift.page == widget.week) {
+      events([src], true, lift.anchor, progress: progress);
       return;
     }
+    final slot = board.dropAt(topLeft, lift.anchor, src)?.slot;
     if (slot != null) {
       final id = widget.onMove(src, slot);
       if (id != null) {
@@ -234,14 +267,39 @@ class _WeekPagerState extends State<WeekPager> {
           slot.date,
           topLeft & lift.anchor.size,
           velocity: speed,
+          source: src,
         );
         return;
       }
     }
-    if (src.week == widget.week) {
+    if (lift.page == widget.week) {
       board.settle(src.id, src.date, topLeft & lift.anchor.size);
     }
   }
+
+  // Changing the selected index or crossing the drag target should update
+  // the scroll header without laying out every label in both weeks again.
+  // Mounted boards still subscribe to ModelScope for timetable edits.
+  final pages = <int, WeekBoard>{};
+  Object? pageInputs;
+
+  WeekBoard board(int week) => pages.putIfAbsent(
+    week,
+    () => WeekBoard(
+      key: boards.putIfAbsent(week, GlobalKey<WeekBoardState>.new),
+      barHeight: widget.barHeight,
+      week: week,
+      viewport: viewport!,
+      style: widget.style,
+      now: widget.now,
+      onCreate: (slot) => widget.onCreate(slot),
+      onEvents: events,
+      onDate: (date) => widget.onDate(date),
+      target: target,
+      onLift: lift,
+      onCancel: interrupt,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +309,16 @@ class _WeekPagerState extends State<WeekPager> {
     if (viewport?.schedule != model.schedule ||
         viewport?.timeline != timeline ||
         (timeline && viewport?.scale != height)) {
-      viewport = WeekViewport(model.schedule, timeline, height);
+      final copied = viewport?.schedule == model.schedule
+          ? viewport?.copied
+          : null;
+      viewport = WeekViewport(model.schedule, timeline, height)
+        ..copied = copied;
+    }
+    final inputs = (viewport, widget.style, widget.barHeight, widget.now);
+    if (inputs != pageInputs) {
+      pageInputs = inputs;
+      pages.clear();
     }
     return Listener(
       onPointerMove: (e) {
@@ -281,23 +348,7 @@ class _WeekPagerState extends State<WeekPager> {
                     now: widget.now,
                     barHeight: widget.barHeight,
                   )
-                : WeekBoard(
-                    barHeight: widget.barHeight,
-                    key: boards.putIfAbsent(
-                      i + 1,
-                      GlobalKey<WeekBoardState>.new,
-                    ),
-                    week: i + 1,
-                    viewport: viewport!,
-                    style: widget.style,
-                    now: widget.now,
-                    onCreate: widget.onCreate,
-                    onEvents: widget.onEvents,
-                    onDate: widget.onDate,
-                    target: target,
-                    onLift: lift,
-                    onCancel: interrupt,
-                  ),
+                : board(i + 1),
           ),
         ),
       ),

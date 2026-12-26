@@ -23,6 +23,57 @@ Widget pageMorph({
   ),
 );
 
+/// Keep the system's back gesture mounted. Only one of the page transition
+/// and the interactive platform transform can move the route at a time.
+abstract class HomeRoute extends MaterialPageRoute<void> {
+  HomeRoute({
+    required super.builder,
+    required this.animate,
+    required Duration enter,
+    required Duration exit,
+  }) : transitionDuration = animate ? enter : Duration.zero,
+       reverseTransitionDuration = animate ? exit : Duration.zero,
+       super(allowSnapshotting: false);
+
+  final bool animate;
+  @override
+  final Duration transitionDuration;
+  @override
+  final Duration reverseTransitionDuration;
+  @override
+  bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
+
+  Widget transition(
+    BuildContext context,
+    Animation<double> motion,
+    Widget child,
+  );
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => ValueListenableBuilder<bool>(
+    valueListenable: Navigator.of(context).userGestureInProgressNotifier,
+    child: child,
+    builder: (c, gesture, page) {
+      final interactive = gesture && isCurrent;
+      return super.buildTransitions(
+        c,
+        interactive ? animation : kAlwaysCompleteAnimation,
+        secondaryAnimation,
+        transition(
+          c,
+          animate && !interactive ? animation : kAlwaysCompleteAnimation,
+          page!,
+        ),
+      );
+    },
+  );
+}
+
 /// Keep the original scrollable mounted. Once the new page covers it,
 /// neither the list nor the blur needs to paint.
 class PageBackdrop extends StatelessWidget {
@@ -41,20 +92,57 @@ class PageBackdrop extends StatelessWidget {
     duration: animate ? const Duration(milliseconds: 320) : Duration.zero,
     curve: Curves.easeOutCubic,
     child: RepaintBoundary(child: child),
-    builder: (c, t, list) => Offstage(
-      offstage: covered && t == 1,
-      child: Transform.scale(
-        scale: 1 - .02 * t,
-        child: ImageFiltered(
-          enabled: t > 0 && t < 1,
-          imageFilter: ui.ImageFilter.blur(
-            sigmaX: 12 * t,
-            sigmaY: 12 * t,
-            tileMode: ui.TileMode.mirror,
+    builder: (c, t, list) => frame(t, list!, hidden: covered && t == 1),
+  );
+
+  static Widget frame(double t, Widget child, {required bool hidden}) =>
+      Offstage(
+        offstage: hidden,
+        child: Transform.scale(
+          scale: 1 - .02 * t,
+          child: ImageFiltered(
+            enabled: t > 0 && t < 1,
+            imageFilter: ui.ImageFilter.blur(
+              sigmaX: 12 * t,
+              sigmaY: 12 * t,
+              tileMode: ui.TileMode.mirror,
+            ),
+            child: child,
           ),
-          child: list,
+        ),
+      );
+}
+
+/// The tablet tabs and the setup steps share the same short cross-fade.
+class PaneFade extends StatelessWidget {
+  const PaneFade(
+    this.visibility, {
+    super.key,
+    required this.child,
+    this.shrink = .02,
+  });
+
+  static const duration = Duration(milliseconds: 270);
+  final double visibility, shrink;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final blur = (1 - visibility) * 8;
+    return Opacity(
+      opacity: visibility,
+      child: Transform.scale(
+        scale: 1 - shrink * (1 - visibility),
+        child: ImageFiltered(
+          enabled: visibility > 0 && blur > .01,
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: blur,
+            sigmaY: blur,
+            tileMode: TileMode.clamp,
+          ),
+          child: child,
         ),
       ),
-    ),
-  );
+    );
+  }
 }

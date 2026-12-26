@@ -2,6 +2,14 @@ import 'dart:math' as math;
 import '../domain/grid.dart';
 import 'kit.dart';
 import 'agenda_marks.dart';
+import 'course_lines.dart';
+
+Alignment courseAlignment(Json style) => const [
+  Alignment.center,
+  Alignment.topLeft,
+  Alignment.topCenter,
+  Alignment.centerLeft,
+][style.integer('align').clamp(0, 3)];
 
 /// Measure the subject first, after reserving one full line for each visible
 /// detail. Remaining lines are shared between the room and teacher.
@@ -71,28 +79,24 @@ class CourseLabel extends StatelessWidget {
       else if (style.flag('teacher', true) && entry.teacher.isNotEmpty)
         entry.teacher,
     ];
-    final alignment = const [
-      Alignment.center,
-      Alignment.topLeft,
-      Alignment.topCenter,
-      Alignment.centerLeft,
-    ][style.integer('align').clamp(0, 3)];
+    final alignment = courseAlignment(style);
     final align = alignment.x < 0 ? TextAlign.left : TextAlign.center;
     final scale = style.real('fontScale', 1).clamp(.5, 2.0) * textScale;
     final scaler = MediaQuery.textScalerOf(context);
     final nameSize = 12.7 * scale, infoSize = 11 * scale;
-    final nameHeight = (scaler.scale(nameSize) * 14.2 / 12.7)
-        .roundToDouble()
-        .clamp(1.0, double.infinity);
-    final infoHeight = (scaler.scale(infoSize) * 12 / 11).roundToDouble().clamp(
-      1.0,
-      double.infinity,
+    final nameHeight = scaler.scale(nameSize) * 14.2 / 12.7;
+    final infoHeight = scaler.scale(infoSize) * 12 / 11;
+    // The requested line height sets the baseline spacing. Preserve the
+    // first ascent and last descent, including tall CJK glyphs.
+    const textHeight = TextHeightBehavior(
+      applyHeightToFirstAscent: false,
+      applyHeightToLastDescent: false,
     );
     final titleStyle = TextStyle(
       fontSize: nameSize,
       height: 14.2 / 12.7,
       color: foreground,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.bold,
     );
     final infoStyle = TextStyle(
       fontSize: infoSize,
@@ -112,56 +116,42 @@ class CourseLabel extends StatelessWidget {
         final needed =
             nameHeight + (exam ? 16 : details.length * (infoHeight + 2));
         final multiple = block.activeCount > 1;
-        final marked = entry.cancelled || entry.adjusted;
+        final marked = !floating && (entry.cancelled || entry.adjusted);
         final edge = textScale > 1 ? 5.0 : 4.0;
-        final endMark = multiple || block.alternatives;
+        final endMark = !floating && (multiple || block.alternatives);
+        final capsuleInset = edge + 2 + (8 * 1.2).round() + (exam ? 1 : 2);
         final showTime =
             hasTime &&
-            box.maxHeight >= needed + 34 &&
+            box.maxHeight >= needed + 2 * capsuleInset &&
             box.maxWidth >= (marked || endMark ? 68 : 31);
-        final showExam = exam && box.maxHeight >= nameHeight + 18;
-        final inline = exam && !showExam && box.maxWidth >= 46 + 3 * nameSize;
         final gap = showTime
-            ? 17.0
-            : showExam
+            ? capsuleInset
+            : exam
             ? 1.0
             : 6.0;
-        final top = (marked && !showTime ? 18.0 : gap) + (showExam ? 16.0 : 0);
+        final top = marked && !showTime ? 18.0 : gap;
         final bottom = endMark && !showTime ? 15.0 : gap;
         final tight = box.maxHeight < top + bottom + nameHeight;
         final inset = exam && box.maxWidth < 64 ? 2.0 : 4.0;
-        final space = box.maxHeight - (tight ? 0 : top + bottom);
         final width = math.max(1.0, box.maxWidth - 2 * inset);
-        final count = ((space - nameHeight) / (infoHeight + 2)).floor().clamp(
-          0,
-          details.length,
+        final height = box.maxHeight - (tight ? 0 : top + bottom);
+        final ticketGap = showTime ? 2.0 : 1.0;
+        final showExam =
+            exam && width >= 30 && height >= nameHeight + 14 + ticketGap;
+        final inline =
+            exam && !showExam && height >= 14 && width >= 46 + 3 * nameSize;
+        final space = height - (showExam ? 14 + ticketGap : 0);
+        final lines = CourseLines.measure(
+          context,
+          title: entry.title,
+          style: titleStyle,
+          width: width,
+          height: space,
+          titleHeight: nameHeight,
+          infoHeight: infoHeight,
+          details: details.length,
+          gap: 2,
         );
-        final maxTitle = math.max(
-          1,
-          ((space - count * (infoHeight + 2)) / nameHeight).floor(),
-        );
-        int infoMax = 1;
-        if (count > 0 && maxTitle > 1) {
-          final painter = TextPainter(
-            text: TextSpan(
-              text: entry.title,
-              style: DefaultTextStyle.of(context).style.merge(titleStyle),
-            ),
-            textDirection: Directionality.of(context),
-            textAlign: align,
-            maxLines: maxTitle,
-            textScaler: scaler,
-            ellipsis: '…',
-            locale: Localizations.maybeLocaleOf(context),
-          )..layout(maxWidth: width);
-          final used = painter.computeLineMetrics().length.clamp(1, maxTitle);
-          painter.dispose();
-          infoMax = math.max(
-            1,
-            ((space - used * nameHeight - count * 2) / (count * infoHeight))
-                .floor(),
-          );
-        }
         Widget capsule(String value) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           decoration: BoxDecoration(
@@ -178,14 +168,18 @@ class CourseLabel extends StatelessWidget {
         final title = Text(
           entry.title,
           style: titleStyle,
+          textHeightBehavior: textHeight,
           textAlign: align,
-          maxLines: maxTitle,
+          maxLines: lines.title,
           overflow: TextOverflow.ellipsis,
         );
-        Widget info(String value) {
+        Widget info(int index) {
+          final value = details[index];
+          final infoMax = lines.detail(index);
           final text = Text(
             value,
             style: infoStyle,
+            textHeightBehavior: textHeight,
             textAlign: align,
             maxLines: infoMax,
             overflow: TextOverflow.ellipsis,
@@ -200,6 +194,11 @@ class CourseLabel extends StatelessWidget {
               : text;
         }
 
+        // Keep the seat just above the end time when an earlier class
+        // covers the middle of the exam. The card keeps its full height.
+        final contentAlignment = seat.isNotEmpty && block.centerCovered
+            ? Alignment(alignment.x, 1)
+            : alignment;
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -211,7 +210,7 @@ class CourseLabel extends StatelessWidget {
                 tight ? 0 : bottom,
               ),
               child: Align(
-                alignment: alignment,
+                alignment: contentAlignment,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: alignment,
@@ -221,22 +220,26 @@ class CourseLabel extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (showExam) ...[
+                          Align(
+                            alignment: alignment,
+                            child: ExamTicket(tint: tint, compact: true),
+                          ),
+                          SizedBox(height: ticketGap),
+                        ],
                         if (inline)
                           Row(
                             children: [
-                              ExamTicket(
-                                tint: entry.tintOf(context),
-                                compact: true,
-                              ),
+                              ExamTicket(tint: tint, compact: true),
                               const SizedBox(width: 4),
                               Expanded(child: title),
                             ],
                           )
                         else
                           title,
-                        for (final value in details.take(count)) ...[
+                        for (var i = 0; i < lines.count; i++) ...[
                           const SizedBox(height: 2),
-                          info(value),
+                          info(i),
                         ],
                       ],
                     ),
@@ -255,24 +258,18 @@ class CourseLabel extends StatelessWidget {
                 bottom: edge,
                 left: 2,
                 right: 2,
-                child: Center(child: capsule(hm(entry.span.end))),
-              ),
-            ],
-            if (showExam)
-              Positioned(
-                top: showTime ? 18 : 1,
-                left: 2,
-                right: 2,
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: ExamTicket(
-                      tint: entry.tintOf(context),
-                      compact: true,
+                    child: capsule(
+                      entry.span.overnight
+                          ? context.fmt('次日%s', [hm(entry.span.end)])
+                          : hm(entry.span.end),
                     ),
                   ),
                 ),
               ),
+            ],
             if (endMark)
               PositionedDirectional(
                 end: edge,

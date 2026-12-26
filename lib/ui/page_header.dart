@@ -8,9 +8,10 @@ class AppProgressiveBlur extends StatelessWidget {
     required this.color,
     this.tintOpacity = .62,
     this.sigma = 5.4,
+    this.fadeStart = 0,
   });
   final Color color;
-  final double tintOpacity, sigma;
+  final double tintOpacity, sigma, fadeStart;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +22,7 @@ class AppProgressiveBlur extends StatelessWidget {
       style: smooth ? ProgressiveBlurStyle.coui : ProgressiveBlurStyle.radial,
       bands: smooth ? 10 : 8,
       sigma: smooth ? 6.2 : sigma,
+      fadeStart: fadeStart,
       tintOpacity: smooth ? tintOpacity * .54 : tintOpacity,
     );
   }

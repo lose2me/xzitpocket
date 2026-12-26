@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'card_overlay.dart';
+import 'card_reveal.dart';
 import 'operation.dart';
 import 'share_card.dart';
 import '../domain/schedule.dart';
@@ -6,18 +10,62 @@ import 'list_detail.dart';
 import 'kit.dart';
 import 'semester_preview.dart';
 
+part 'catalog_actions.dart';
+
+typedef _Groups = Map<String, List<Schedule>>;
+
 class CatalogPage extends StatefulWidget {
-  const CatalogPage({super.key});
+  const CatalogPage({super.key, this.activeCard});
+  final GlobalKey? activeCard;
   @override
   State<CatalogPage> createState() => _CatalogState();
 }
 
-class _CatalogState extends State<CatalogPage> with Operation {
-  final collapsed = <String>{};
+class _CatalogState extends State<CatalogPage>
+    with Operation, SingleTickerProviderStateMixin {
+  late final clock = AnimationController(
+    vsync: this,
+    duration: CardReveal.firstDuration,
+    value: 1,
+  );
+  bool initial = true;
+  ({_Groups groups, Set<Schedule> removed})? leaving;
+
+  late final expanded = <String>{
+    if (context.read.schedule.folder.isNotEmpty) context.read.schedule.folder,
+  };
   final schedules = <Schedule>{};
   final folders = <String>{};
   bool editing = false;
   Schedule? preview;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (initial && !MediaQuery.disableAnimationsOf(context)) {
+      clock.value = 0;
+      clock.animateTo(1, curve: CardReveal.firstCurve);
+    }
+    initial = false;
+  }
+
+  @override
+  void dispose() {
+    clock.dispose();
+    super.dispose();
+  }
+
+  _Groups grouped() {
+    final lib = context.read.library;
+    final groups = <String, List<Schedule>>{
+      for (final name in lib.folders) name: [],
+      '': [],
+    };
+    for (final s in lib.schedules) {
+      (groups[s.folder] ?? groups['']!).add(s);
+    }
+    return groups;
+  }
 
   void exitEdit() => setState(() {
     schedules.clear();
@@ -29,20 +77,34 @@ class _CatalogState extends State<CatalogPage> with Operation {
     if (!selection.remove(item)) selection.add(item);
   });
 
-  Future<void> create({bool folder = false}) async {
-    final m = context.read;
-    final name = await editText(
+  Future<String?> nameDialog({required bool folder, String? current}) {
+    final library = context.read.library;
+    final title = switch ((folder, current == null)) {
+      (true, true) => '新建文件夹',
+      (true, false) => '重命名文件夹',
+      (false, true) => '新建课表',
+      (false, false) => '编辑课表',
+    };
+    return editText(
       context,
-      folder ? '新建文件夹' : '新建课表',
+      title,
       hint: folder ? '文件夹名称' : '课表名称',
+      value: current ?? '',
+      validate: (name) {
+        if (name == current) return null;
+        if (folder) return library.folders.contains(name) ? '已存在同名文件夹' : null;
+        return library.schedules.any((s) => s.name == name) ? '已存在同名课表' : null;
+      },
     );
+  }
+
+  Future<void> create({bool folder = false}) async {
+    final name = await nameDialog(folder: folder);
     if (name == null || !mounted) return;
+    final m = context.read;
     if (folder) {
-      if (m.library.folders.contains(name)) {
-        context.toast('文件夹已存在');
-        return;
-      }
       m.library.folders.add(name);
+      expanded.add(name);
     } else {
       m.library.add(Schedule(name: name, folder: ''));
       preview = null;
@@ -51,50 +113,45 @@ class _CatalogState extends State<CatalogPage> with Operation {
   }
 
   Future<void> rename() async {
-    final m = context.read;
     final s = schedules.firstOrNull;
-    final folder = folders.firstOrNull;
-    final original = s?.name ?? folder!;
-    final target = await editText(
-      context,
-      s != null ? '编辑课表' : '重命名',
-      value: original,
-      hint: s != null ? '课表名称' : '文件夹名称',
-    );
-    if (target == null || !mounted) return;
+    final original = s?.name ?? folders.single;
+    final target = await nameDialog(folder: s == null, current: original);
+    if (target == null || target == original || !mounted) return;
+    final m = context.read;
     if (s != null) {
       m.library.rename(s, target);
     } else {
-      if (target != original && m.library.folders.contains(target)) {
-        context.toast('文件夹已存在');
-        return;
-      }
       m.library.renameFolder(original, target);
-      if (collapsed.remove(original)) collapsed.add(target);
+      if (expanded.remove(original)) expanded.add(target);
+      exitEdit();
     }
-    exitEdit();
     m.changed();
   }
 
   Future<void> move() async {
     final m = context.read;
-    final options = m.library.folders;
-    final target = await choose(
+    final groups = grouped()..remove('');
+    final target = await showCardOverlay<String>(
       context,
-      '移动到文件夹',
-      {'': context.tr('不放入文件夹'), for (final f in options) f: f},
-      selected: schedules.map((s) => s.folder).toSet().singleOrNull,
-      literalOptions: true,
+      (c) => DialogPanel(
+        title: c.tr('移动到'),
+        summary: c.fmt('已选中 %d 个课表', [schedules.length]),
+        children: [
+          gap,
+          _FolderTarget('', c.tr('移出文件夹，回到根目录')),
+          for (final entry in groups.entries) ...[
+            const SizedBox(height: 8),
+            _FolderTarget(entry.key, c.fmt('%d 个课表', [entry.value.length])),
+          ],
+        ],
+      ),
+      nested: true,
     );
-    if (target == null ||
-        !mounted ||
-        target.isNotEmpty && !options.contains(target)) {
-      return;
-    }
+    if (target == null || !mounted) return;
     for (final s in schedules) {
       s.folder = target;
     }
-    collapsed.remove(target);
+    if (target.isNotEmpty) expanded.add(target);
     exitEdit();
     m.changed();
   }
@@ -105,15 +162,20 @@ class _CatalogState extends State<CatalogPage> with Operation {
       context.toast('至少保留一张课表');
       return;
     }
-    final message = [
-      if (schedules.isNotEmpty)
-        context.fmt('确定删除选中的 %d 张课表及其中的全部课程吗？', [schedules.length]),
-      if (folders.isNotEmpty)
-        context.fmt('将解散 %d 个文件夹，未选中的课表移到根目录。', [folders.length]),
-    ].join('\n');
+    final (title, message) = switch ((schedules.isEmpty, folders.isEmpty)) {
+      (true, _) => ('解散文件夹', '选中的文件夹将被解散，其中课表移回「全部课表」，课表不会被删除。'),
+      (_, true) => ('删除课表', '确定要删除选中的课表吗？'),
+      _ => (
+        '删除课表与文件夹',
+        [
+          context.fmt('确定删除选中的 %d 张课表及其中的全部课程吗？', [schedules.length]),
+          context.fmt('将解散 %d 个文件夹，未选中的课表移到根目录。', [folders.length]),
+        ].join('\n'),
+      ),
+    };
     if (!await confirm(
           context,
-          schedules.isEmpty ? '解散文件夹' : '删除课表',
+          title,
           message,
           ok: schedules.isEmpty ? '解散' : '删除',
           destructive: true,
@@ -121,15 +183,26 @@ class _CatalogState extends State<CatalogPage> with Operation {
         !mounted) {
       return;
     }
-    if (m.library.schedules.every(schedules.contains)) {
-      context.toast('至少保留一张课表');
-      return;
+    // Commit once. Only the old row positions survive until the fade ends.
+    if (schedules.isNotEmpty && !MediaQuery.disableAnimationsOf(context)) {
+      leaving = (groups: grouped(), removed: Set.of(schedules));
     }
     m.library.removeSelection(schedules, folders);
-    collapsed.removeAll(folders);
+    expanded.removeAll(folders);
     if (schedules.contains(preview)) preview = null;
     exitEdit();
     m.changed();
+    if (leaving != null) {
+      await clock.animateBack(
+        0,
+        duration: CardReveal.exitDuration,
+        curve: Curves.fastOutSlowIn,
+      );
+      setState(() {
+        leaving = null;
+        clock.value = 1;
+      });
+    }
   }
 
   void share() => perform(() => shareSchedule(context, schedules.single));
@@ -146,6 +219,7 @@ class _CatalogState extends State<CatalogPage> with Operation {
     preview = null;
     if (action == 0) {
       m.library.add(Schedule.fromJson(jsonDecode(jsonEncode(s.toJson()))));
+      if (s.folder.isNotEmpty) expanded.add(s.folder);
       m.changed();
     } else {
       await newSemester(context, s);
@@ -153,15 +227,30 @@ class _CatalogState extends State<CatalogPage> with Operation {
   }
 
   void select(Schedule s) {
-    context.read.select(s);
+    if (context.read.schedule != s) context.read.select(s);
     Navigator.pop(context);
+  }
+
+  Widget reveal(Widget card, {Schedule? schedule}) {
+    final removed = leaving?.removed.contains(schedule) ?? false;
+    return AnimatedBuilder(
+      animation: clock,
+      child: card,
+      builder: (_, child) {
+        final t = leaving == null || removed ? clock.value : 1.0;
+        return IgnorePointer(
+          ignoring: removed || t == 0,
+          child: CardReveal.frame(t, child!),
+        );
+      },
+    );
   }
 
   Widget row(Schedule s, bool wide) {
     void check() => toggle(schedules, s);
     void look() => setState(() => preview = s);
     final m = context.model;
-    return NexioCard(
+    final card = NexioCard(
       children: [
         ColoredBox(
           color: !editing && wide && (preview ?? m.schedule) == s
@@ -182,14 +271,23 @@ class _CatalogState extends State<CatalogPage> with Operation {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (s == m.schedule)
-                        Icon(Icons.check_rounded, color: context.accent),
+                        NexioIcon(
+                          NexioSymbol.check,
+                          size: 20,
+                          color: context.accent,
+                          label: context.tr('当前课表'),
+                        ),
                       if (!wide)
                         IconButton(
                           tooltip: context.tr('预览'),
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size.square(40),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           onPressed: look,
                           icon: NexioIcon(
                             NexioSymbol.show,
-                            size: 20,
+                            size: 21,
                             color: context.secondary,
                           ),
                         ),
@@ -199,75 +297,121 @@ class _CatalogState extends State<CatalogPage> with Operation {
         ),
       ],
     );
+    return s == m.schedule
+        ? RepaintBoundary(key: widget.activeCard, child: card)
+        : reveal(card, schedule: s);
+  }
+
+  Widget folder(String name, List<Schedule> items, bool wide) {
+    final open = expanded.contains(name);
+    void check() => toggle(folders, name);
+    void fold() => setState(() {
+      if (open) {
+        expanded.remove(name);
+      } else {
+        expanded.add(name);
+      }
+    });
+    return Column(
+      key: ValueKey(name),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        reveal(
+          NexioCard(
+            children: [
+              Semantics(
+                expanded: editing ? null : open,
+                child: NexioTile(
+                  name,
+                  height: 52,
+                  leadingGap: 12,
+                  verticalPadding: 14,
+                  subtitle: context.fmt('%d 个课表', [items.length]),
+                  leading: NexioIcon(
+                    editing || open
+                        ? NexioSymbol.folderFill
+                        : NexioSymbol.folder,
+                    color: context.accent,
+                    size: 22,
+                  ),
+                  trailing: editing
+                      ? NexioCheckMark(value: folders.contains(name))
+                      : AnimatedRotation(
+                          turns: open ? .25 : -.25,
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 300),
+                          curve: Curves.fastOutSlowIn,
+                          child: NexioIcon(
+                            NexioSymbol.chevronForward,
+                            color: context.secondary,
+                            size: 16,
+                          ),
+                        ),
+                  onTap: editing ? check : fold,
+                  onLongPress: editing ? null : check,
+                ),
+              ),
+            ],
+          ),
+        ),
+        NexioCardExpand(
+          visible: open,
+          builder: (context) => Padding(
+            padding: const EdgeInsetsDirectional.only(start: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(2, 12, 0, 4),
+                    child: Text(
+                      context.tr('文件夹内暂无课表'),
+                      style: TextStyle(color: context.secondary, fontSize: 14),
+                    ),
+                  ),
+                for (final s in items) ...[gap, row(s, wide)],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget list(bool wide) {
-    final lib = context.model.library;
     final canShare = folders.isEmpty && schedules.length == 1;
     final count = folders.length + schedules.length;
-    final groups = <String, List<Schedule>>{for (final f in lib.folders) f: []};
-    final root = <Schedule>[];
-    for (final s in lib.schedules) {
-      (groups[s.folder] ?? root).add(s);
-    }
+    final groups = leaving?.groups ?? grouped();
 
     return PageShell(
       editing ? '编辑课表' : '全部课表',
       close: editing,
       inPanel: wide,
+      contentTop: 6,
       actions: [
         if (!editing) ...[
-          Glyph(Icons.add, '新建课表', () => create()),
-          IconButton(
-            tooltip: context.tr('新建文件夹'),
-            onPressed: () => create(folder: true),
-            icon: const NexioIcon(NexioSymbol.addFolder),
+          PageAction(NexioSymbol.add, '新建课表', () => create()),
+          PageAction(
+            NexioSymbol.addFolder,
+            '新建文件夹',
+            () => create(folder: true),
           ),
         ] else if (canShare)
-          Glyph(Icons.more_vert, '更多操作', more),
+          PageAction(NexioSymbol.more, '更多操作', more),
       ],
-      bottom: !editing
-          ? null
-          : _CatalogBar(
-              share: canShare && !busy ? share : null,
-              rename: count == 1 ? rename : null,
-              move: folders.isEmpty && schedules.isNotEmpty ? move : null,
-              remove: count > 0 ? remove : null,
-            ),
+      floatingBottom: editing,
+      foreground: _CatalogBar(
+        visible: editing,
+        share: canShare && !busy ? share : null,
+        rename: count == 1 ? rename : null,
+        move: folders.isEmpty && schedules.isNotEmpty ? move : null,
+        remove: count > 0 ? remove : null,
+      ),
       children: [
-        for (final f in groups.entries) ...[
-          NexioCard(
-            children: [
-              NexioTile(
-                f.key,
-                subtitle: context.fmt('%d 个课表', [f.value.length]),
-                leading: Icon(
-                  editing ? Icons.folder_rounded : Icons.folder_outlined,
-                  color: context.accent,
-                ),
-                trailing: editing
-                    ? NexioCheckMark(value: folders.contains(f.key))
-                    : Icon(
-                        collapsed.contains(f.key)
-                            ? Icons.expand_more
-                            : Icons.expand_less,
-                        color: context.secondary,
-                        size: 20,
-                      ),
-                onTap: editing
-                    ? () => toggle(folders, f.key)
-                    : () => setState(() {
-                        if (!collapsed.remove(f.key)) collapsed.add(f.key);
-                      }),
-                onLongPress: editing ? null : () => toggle(folders, f.key),
-              ),
-            ],
-          ),
-          gap,
-          if (!collapsed.contains(f.key))
-            for (final s in f.value) ...[row(s, wide), gap],
-        ],
-        for (final s in root) ...[row(s, wide), gap],
+        for (final f in groups.entries)
+          if (f.key.isNotEmpty) ...[folder(f.key, f.value, wide), gap],
+        for (final s in groups['']!) ...[row(s, wide), gap],
       ],
     );
   }
@@ -288,62 +432,6 @@ class _CatalogState extends State<CatalogPage> with Operation {
         key: ObjectKey(selected),
         embedded: wide,
         onSwitch: wide && !editing ? () => select(selected) : null,
-      ),
-    );
-  }
-}
-
-class _CatalogBar extends StatelessWidget {
-  const _CatalogBar({this.share, this.rename, this.move, this.remove});
-  final VoidCallback? share, rename, move, remove;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget button(NexioSymbol symbol, String title, VoidCallback? action) {
-      return Expanded(
-        child: Opacity(
-          opacity: action == null ? .35 : 1,
-          child: NexioPress(
-            label: context.tr(title),
-            onTap: action,
-            child: SizedBox(
-              height: 56,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  NexioIcon(symbol, size: 23),
-                  const SizedBox(height: 3),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      context.tr(title),
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Center(
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 270),
-        child: SoftGlass(
-          radius: 30,
-          material: context.glass,
-          child: Row(
-            children: [
-              button(NexioSymbol.share, '分享', share),
-              button(NexioSymbol.edit, '编辑', rename),
-              button(NexioSymbol.convertFile, '移动', move),
-              button(NexioSymbol.delete, '删除', remove),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -1,9 +1,11 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/domain/agenda.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/grid.dart';
 import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/ui/course_label.dart';
+import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/schedule_card.dart';
 import 'support.dart';
@@ -25,18 +27,167 @@ void main() {
   );
   final original = Schedule(start: day, courses: [lesson]);
   final event = original.on(day).single;
-  Widget card(Occurrence item, {bool active = false, Json style = const {}}) =>
-      SizedBox(
-        width: 42,
-        height: 104,
-        child: ScheduleCard(
-          block: Block([item], 0, 104),
-          style: style,
-          wallpaper: false,
-          active: active,
-        ),
-      );
+  Widget card(
+    Occurrence item, {
+    bool active = false,
+    Json style = const {},
+    double width = 42,
+  }) => SizedBox(
+    width: width,
+    height: 104,
+    child: ScheduleCard(
+      block: Block([item], 0, 104),
+      style: style,
+      wallpaper: false,
+      active: active,
+    ),
+  );
 
+  testWidgets(
+    'overlap preserves the exam seat and finish time below the earlier course',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      final speaking = lesson.copy(name: '英语口语', custom: const Span(275, 375));
+      m.schedule.courses
+        ..clear()
+        ..add(speaking);
+      m.library.agenda
+        ..clear()
+        ..add(
+          Agenda(
+            title: '高等数学',
+            date: day,
+            span: const Span(295, 405),
+            seat: '15',
+            color: 0xffff6248,
+            room: 'A101',
+          ),
+        );
+      await show(t, m, const Home());
+      Finder tile(String title) => find.byWidgetPredicate(
+        (w) => w is ScheduleCard && w.block.first.title == title,
+      );
+      final exam = tile('高等数学');
+      final exposed = t.getBottomLeft(tile('英语口语')).dy;
+      final label = find.descendant(
+        of: exam,
+        matching: find.byType(CourseLabel),
+      );
+      expect(t.getRect(label), t.getRect(exam));
+      final finish = find.descendant(of: exam, matching: find.text('06:45'));
+      expect(t.getTopLeft(finish).dy, greaterThan(exposed));
+      final seat = find.descendant(of: exam, matching: find.text('座位 15'));
+      expect(t.getCenter(seat).dy, greaterThan(exposed + 4));
+      expect(t.getBottomLeft(seat).dy, lessThan(t.getTopLeft(finish).dy));
+      await t.tap(finish);
+      await t.pumpAndSettle();
+      expect(find.text('2门重叠课程'), findsOneWidget);
+      Finder spread(Finder content) => find.descendant(
+        of: find.byType(NexioMorphTransition),
+        matching: content,
+      );
+      final spreadSeat = spread(find.text('座位 15'));
+      expect(spreadSeat, findsOneWidget);
+      expect(
+        t.getTopLeft(spreadSeat).dy,
+        greaterThan(t.getBottomLeft(spread(find.text('@A101'))).dy),
+      );
+      expect(
+        t.getBottomLeft(spreadSeat).dy,
+        lessThan(t.getTopLeft(spread(find.text('06:45'))).dy),
+      );
+      expect(spread(find.text('05:00')), findsNothing);
+      expect(spread(find.text('06:00')), findsNothing);
+      for (final tint in [const Color(0xffff6248), Color(lesson.color)]) {
+        final surface = Color.alphaBlend(
+          tint.withValues(alpha: .12),
+          const Color(0xfff7f7f7),
+        );
+        expect(
+          spread(
+            find.byWidgetPredicate(
+              (w) => w is ColoredBox && w.color == surface,
+            ),
+          ),
+          findsOneWidget,
+        );
+      }
+      await t.tap(find.byTooltip('更多').last);
+      await t.pumpAndSettle();
+      expect(find.text('编辑'), findsNWidgets(2));
+      final examInfo = find.text('04:55 - 06:45｜A101｜座位 15');
+      expect(examInfo, findsOneWidget);
+      expect(
+        t.getCenter(examInfo).dy,
+        greaterThan(t.getCenter(find.text('04:35 - 06:15')).dy),
+      );
+      for (final id in ['lab', m.library.agenda.single.id]) {
+        final outline = t.widget<DecoratedBox>(
+          find.byKey(ValueKey('conflict-$id')),
+        );
+        final shape =
+            (outline.decoration as ShapeDecoration).shape
+                as RoundedSuperellipseBorder;
+        expect(shape.side.color, const Color(0xfff44336));
+        expect(shape.side.width, 2);
+      }
+      await close(t);
+    },
+  );
+
+  for (final language in [0, 4]) {
+    testWidgets(
+      'a custom lesson crossing midnight names the next day in language $language',
+      (t) async {
+        setup(t, const Size(360, 780));
+        final m = fixture(language: language);
+        addTearDown(m.dispose);
+        final late = lesson.copy(custom: const Span(1380, 1470));
+        final event = Schedule(start: day, courses: [late]).on(day).single;
+        await show(t, m, Scaffold(body: card(event)));
+        expect(find.text('23:00'), findsOneWidget);
+        expect(
+          find.text(language == 0 ? '次日00:30' : 'Next day 00:30'),
+          findsOneWidget,
+        );
+        await close(t);
+      },
+    );
+  }
+
+  testWidgets(
+    'a makeup lesson spends its spare line on the end of the room number (#5 #15)',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      final item = Occurrence(
+        title: '大学英语必修',
+        room: '教三-204',
+        teacher: '李老师',
+        span: const Span(480, 580),
+        week: 1,
+        date: day,
+        course: lesson,
+        adjusted: true,
+      );
+      await show(t, m, Scaffold(body: card(item, width: 66)));
+      final room = t.renderObject<RenderParagraph>(find.text('@教三-204'));
+      expect(room.maxLines, 2);
+      expect(room.didExceedMaxLines, isFalse);
+      expect(
+        t.getBottomLeft(find.text('调')).dy,
+        lessThanOrEqualTo(t.getTopLeft(find.text('大学英语必修')).dy),
+      );
+      expect(
+        t.getBottomLeft(find.text('@教三-204')).dy,
+        lessThan(t.getTopLeft(find.text('李老师')).dy),
+      );
+      await close(t);
+    },
+  );
   for (final dark in [false, true]) {
     testWidgets(
       'holiday and replacement badges stay with the affected lesson, dark=$dark',

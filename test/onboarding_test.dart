@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lottie/lottie.dart';
 import 'package:xzitpocket/main.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
@@ -87,6 +88,103 @@ void main() {
     },
   );
 
+  testWidgets('setup opens from the selected card and can reverse mid-flight', (
+    t,
+  ) async {
+    setup(t, const Size(390, 844));
+    final m = fixture()..prefs['onboarded'] = false;
+    await t.pumpWidget(NexioApp(model: m));
+    await t.pump(const Duration(seconds: 2));
+    await t.tapAt(const Offset(195, 696));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 150));
+    final title = find.text('设置语言');
+    final early = t.getCenter(title).dy;
+    await t.pumpAndSettle();
+    expect(early - t.getCenter(title).dy, greaterThan(90));
+
+    await t.tap(find.text('English'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 80));
+    expect(find.text('Set language'), findsOneWidget);
+    expect(title, findsOneWidget);
+    await t.pumpAndSettle();
+    expect(title, findsNothing);
+    final row = find.ancestor(
+      of: find.text('English'),
+      matching: find.byType(NexioCard),
+    );
+    final rect = t.getRect(row);
+    final globe = t.element(find.byType(RawLottie));
+    final morph = find.byKey(const ValueKey('setup-morph'));
+    NexioMorphTransition reveal() => t.widget<NexioMorphTransition>(morph);
+    await t.tap(find.text('Continue'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 120));
+    expect(reveal().anchor, rect);
+    final openness = reveal().animation.value;
+    expect(openness, inExclusiveRange(0, 1));
+    await t.binding.handlePopRoute();
+    await t.pump();
+    expect(reveal().animation.value, openness);
+    await t.pumpAndSettle();
+    expect(morph, findsNothing);
+    expect(t.element(find.byType(RawLottie)), same(globe));
+    expect(m.prefs['language'], 4);
+    await t.tap(find.text('Continue'));
+    await t.pumpAndSettle();
+    expect(reveal().animation.value, 1);
+    expect(find.text('English'), findsNothing);
+    t.view.physicalSize = const Size(780, 420);
+    await t.pumpAndSettle();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(morph, findsNothing);
+    expect(find.text('Set language'), findsOneWidget);
+    expect(m.onboarded, isFalse);
+    await close(t);
+    m.dispose();
+  });
+
+  testWidgets('each setup icon plays its original frames once', (t) async {
+    setup(t, const Size(390, 844));
+    final m = fixture()..prefs['onboarded'] = false;
+    await t.pumpWidget(NexioApp(model: m));
+    await t.pump(const Duration(seconds: 2));
+
+    Future<void> checkIcon(int frames) async {
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 360));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 240));
+      RawLottie icon() => t.widget<RawLottie>(find.byType(RawLottie));
+      final composition = icon().composition!;
+      expect(composition.frameRate, 60);
+      expect(composition.durationFrames.round(), frames);
+      expect(composition.images, isEmpty);
+      expect(composition.fonts, isEmpty);
+      expect(t.getSize(find.byType(RawLottie)), const Size.square(70));
+      final middle = icon().progress;
+      expect(middle, inExclusiveRange(0, 1));
+      await t.pump(const Duration(milliseconds: 180));
+      expect(icon().progress, greaterThan(middle));
+      await t.pump(const Duration(seconds: 2));
+      expect(icon().progress, 1);
+      expect(icon().composition, same(composition));
+    }
+
+    await t.tapAt(const Offset(195, 696));
+    await checkIcon(71);
+    await t.tap(find.text('继续'));
+    await checkIcon(85);
+    await t.tap(find.textContaining('我已阅读'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('继续'));
+    await checkIcon(94);
+    await close(t);
+    m.dispose();
+  });
+
   testWidgets(
     'reduced motion completes every step without a transition or a running clock',
     (t) async {
@@ -102,6 +200,10 @@ void main() {
       await t.pump();
       expect(find.text('设置语言'), findsOneWidget);
       expect(find.byKey(const ValueKey('language-morph')), findsNothing);
+      expect(
+        t.widget<LottieBuilder>(find.byType(LottieBuilder)).animate,
+        isFalse,
+      );
       Future<void> next(String label) async {
         await t.tap(find.text(label));
         await t.pumpAndSettle();

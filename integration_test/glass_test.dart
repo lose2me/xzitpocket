@@ -161,187 +161,257 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
-  testWidgets(
-    'glass refracts an edge without blurring the center at zero blur',
-    (tester) async {
-      final program = await SoftGlass.preload();
-      if (ui.ImageFilter.isShaderFilterSupported) expect(program, isNotNull);
-      final key = GlobalKey();
-      await tester.pumpWidget(
+  testWidgets('dark summary cards stay distinct over a black timetable', (
+    t,
+  ) async {
+    final key = GlobalKey();
+    for (final material in [
+      GlassMaterial.soft,
+      GlassMaterial.liquid,
+      GlassMaterial.frost,
+    ]) {
+      await t.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: RepaintBoundary(
-                key: key,
-                child: SizedBox(
-                  width: 144,
-                  height: 112,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const ColoredBox(color: Color(0xff0000ff)),
-                      for (final left in [0.0, 70.0])
-                        Positioned(
-                          left: left,
-                          top: 0,
-                          bottom: 0,
-                          width: 7,
-                          child: const ColoredBox(color: Color(0xffff0000)),
-                        ),
-                      const SoftGlass(
-                        radius: 30,
-                        blur: 0,
-                        refraction: 16,
-                        tint: Colors.transparent,
-                        rim: false,
-                        shadow: false,
-                        material: GlassMaterial.soft,
-                        child: SizedBox.expand(),
-                      ),
-                    ],
-                  ),
+          theme: ThemeData.dark(),
+          home: Center(
+            child: RepaintBoundary(
+              key: key,
+              child: ColoredBox(
+                color: Colors.black,
+                child: SoftGlass(
+                  card: true,
+                  material: material,
+                  blur: 6,
+                  radius: 22,
+                  tint: const Color(0x6b000000),
+                  shadow: false,
+                  child: const SizedBox(width: 180, height: 64),
                 ),
               ),
             ),
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      final boundary =
+      await t.pumpAndSettle();
+      final box =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(
-        pixelRatio: View.of(key.currentContext!).devicePixelRatio,
-      );
-      addTearDown(image.dispose);
-      final raw = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
-      int sample(double x, int channel) => raw.getUint8(
-        ((image.height ~/ 2) * image.width + (x * image.width / 144).round()) *
-                4 +
-            channel,
-      );
-      expect(sample(73, 0), greaterThan(238));
-      expect(sample(83, 2), greaterThan(238));
-      expect(
-        sample(2, program == null ? 0 : 2),
-        greaterThan(200),
-        reason: 'missing edge refraction',
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+      final frame = await box.toImage();
+      final data = (await frame.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!;
+      final center = ((frame.height ~/ 2) * frame.width + frame.width ~/ 2) * 4;
+      final rgb = [for (int i = 0; i < 3; i++) data.getUint8(center + i)];
+      frame.dispose();
+      final expected = material == GlassMaterial.liquid ? 5 : 17;
+      expect(rgb, everyElement(closeTo(expected, 3)), reason: material.name);
+    }
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final material in [GlassMaterial.soft, GlassMaterial.liquid]) {
+    testWidgets(
+      '$material samples its own lens depth at the edge and preserves the center',
+      (tester) async {
+        final program = await SoftGlass.preload();
+        if (ui.ImageFilter.isShaderFilterSupported) expect(program, isNotNull);
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: RepaintBoundary(
+                  key: key,
+                  child: SizedBox(
+                    width: 144,
+                    height: 112,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const ColoredBox(color: Color(0xff0000ff)),
+                        for (final left in [0.0, 70.0])
+                          Positioned(
+                            left: left,
+                            top: 0,
+                            bottom: 0,
+                            width: 7,
+                            child: const ColoredBox(color: Color(0xffff0000)),
+                          ),
+                        const Positioned(
+                          left: 23,
+                          width: 25,
+                          top: 0,
+                          bottom: 0,
+                          child: ColoredBox(color: Color(0xff00ff00)),
+                        ),
+                        SoftGlass(
+                          radius: 30,
+                          blur: 0,
+                          refraction: 16,
+                          tint: Colors.transparent,
+                          rim: false,
+                          shadow: false,
+                          material: material,
+                          child: const SizedBox.expand(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage(
+          pixelRatio: View.of(key.currentContext!).devicePixelRatio,
+        );
+        addTearDown(image.dispose);
+        final raw = (await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        int sample(double x, int channel) => raw.getUint8(
+          ((image.height ~/ 2) * image.width +
+                      (x * image.width / 144).round()) *
+                  4 +
+              channel,
+        );
+        expect(sample(73, 0), greaterThan(238));
+        expect(sample(83, 2), greaterThan(238));
+        expect(
+          sample(
+            2,
+            program == null
+                ? 0
+                : material == GlassMaterial.liquid
+                ? 1
+                : 2,
+          ),
+          greaterThan(200),
+          reason:
+              'edge channels for $material: ${[for (int c = 0; c < 3; c++) sample(2, c)]}',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
   for (final style in [
     ProgressiveBlurStyle.coui,
     ProgressiveBlurStyle.radial,
   ]) {
-    for (final horizontal in [false, true]) {
-      for (final reverse in [false, true]) {
-        testWidgets(
-          '$style preserves the clear edge and orientation (reverse=$reverse, horizontal=$horizontal)',
-          (tester) async {
-            final program = await ProgressiveBlur.preload(style: style);
-            if (ui.ImageFilter.isShaderFilterSupported) {
-              expect(program, isNotNull);
-            }
-            final key = GlobalKey();
-            Widget stripes(Color color) => Expanded(
-              child: Flex(
-                direction: horizontal ? Axis.vertical : Axis.horizontal,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (int i = 0; i < (horizontal ? 16 : 32); i++)
-                    Expanded(
-                      child: ColoredBox(color: i.isEven ? color : Colors.white),
-                    ),
-                ],
-              ),
-            );
-            await tester.pumpWidget(
-              MaterialApp(
-                home: Scaffold(
-                  body: Center(
-                    child: RepaintBoundary(
-                      key: key,
-                      child: SizedBox(
-                        width: 192,
-                        height: 160,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Column(
-                              children: [
-                                stripes(const Color(0xffff0000)),
-                                stripes(const Color(0xff0000ff)),
-                              ],
-                            ),
-                            ProgressiveBlur(
-                              style: style,
-                              reverse: reverse,
-                              sigma: style == ProgressiveBlurStyle.radial
-                                  ? 5.4
-                                  : 6.2,
-                              tintOpacity: 0,
-                              bands: 10,
-                            ),
-                          ],
-                        ),
+    for (final (horizontal, reverse, fadeStart) in [
+      for (final x in [false, true])
+        for (final y in [false, true]) (x, y, 0.0),
+      (false, false, .7),
+    ]) {
+      testWidgets(
+        '$style preserves the clear edge and orientation (reverse=$reverse, horizontal=$horizontal, fadeStart=$fadeStart)',
+        (tester) async {
+          final program = await ProgressiveBlur.preload(style: style);
+          if (ui.ImageFilter.isShaderFilterSupported) {
+            expect(program, isNotNull);
+          }
+          final key = GlobalKey();
+          Widget stripes(Color color) => Expanded(
+            child: Flex(
+              direction: horizontal ? Axis.vertical : Axis.horizontal,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (int i = 0; i < (horizontal ? 16 : 32); i++)
+                  Expanded(
+                    child: ColoredBox(color: i.isEven ? color : Colors.white),
+                  ),
+              ],
+            ),
+          );
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Center(
+                  child: RepaintBoundary(
+                    key: key,
+                    child: SizedBox(
+                      width: 192,
+                      height: 160,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Column(
+                            children: [
+                              stripes(const Color(0xffff0000)),
+                              stripes(const Color(0xff0000ff)),
+                            ],
+                          ),
+                          ProgressiveBlur(
+                            style: style,
+                            reverse: reverse,
+                            fadeStart: fadeStart,
+                            sigma: style == ProgressiveBlurStyle.radial
+                                ? 5.4
+                                : 6.2,
+                            tintOpacity: 0,
+                            bands: 10,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
-            );
-            await tester.pumpAndSettle();
-            final boundary =
-                key.currentContext!.findRenderObject()!
-                    as RenderRepaintBoundary;
-            final image = await boundary.toImage(
-              pixelRatio: View.of(key.currentContext!).devicePixelRatio,
-            );
-            addTearDown(image.dispose);
-            final raw = (await image.toByteData(
-              format: ui.ImageByteFormat.rawRgba,
-            ))!;
-            int channel(int x, int y, int c) {
-              final px = (x * image.width / 192).round();
-              final py = (y * image.height / 160).round();
-              return raw.getUint8((py * image.width + px) * 4 + c);
-            }
+            ),
+          );
+          await tester.pumpAndSettle();
+          final boundary =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await boundary.toImage(
+            pixelRatio: View.of(key.currentContext!).devicePixelRatio,
+          );
+          addTearDown(image.dispose);
+          final raw = (await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          ))!;
+          int channel(int x, int y, int c) {
+            final px = (x * image.width / 192).round();
+            final py = (y * image.height / 160).round();
+            return raw.getUint8((py * image.width + px) * 4 + c);
+          }
 
-            for (final top in [false, true]) {
-              final y = top ? 12 : 147;
-              final strong = top != reverse;
-              for (int i = 6; i <= 24; i += 2) {
-                final x = 6 * i + 3;
+          // A weekday label sits near 70% of a two-row header. The
+          // course behind it must not reappear until the clear edge.
+          for (final (y, strong) in [
+            (12, !reverse),
+            if (fadeStart > 0) (112, true),
+            (fadeStart > 0 ? 156 : 147, reverse),
+          ]) {
+            final top = y < 80;
+            for (int i = 6; i <= 24; i += 2) {
+              final x = 6 * i + 3;
+              expect(
+                channel(x, y, top ? 0 : 2),
+                greaterThan(235),
+                reason: 'wrong surface at $x,$y',
+              );
+              final contrast =
+                  ((horizontal
+                              ? channel(x, top ? 17 : 142, 1)
+                              : channel(x + 6, y, 1)) -
+                          channel(x, y, 1))
+                      .abs();
+              if (strong) {
+                expect(contrast, lessThan(70), reason: 'missing blur at $x,$y');
+              } else {
                 expect(
-                  channel(x, y, top ? 0 : 2),
-                  greaterThan(235),
-                  reason: 'wrong surface at $x,$y',
+                  contrast,
+                  greaterThan(185),
+                  reason: 'blur leaked at $x,$y',
                 );
-                final contrast =
-                    ((horizontal
-                                ? channel(x, top ? 17 : 142, 1)
-                                : channel(x + 6, y, 1)) -
-                            channel(x, y, 1))
-                        .abs();
-                if (strong) {
-                  expect(
-                    contrast,
-                    lessThan(70),
-                    reason: 'missing blur at $x,$y',
-                  );
-                } else {
-                  expect(
-                    contrast,
-                    greaterThan(185),
-                    reason: 'blur leaked at $x,$y',
-                  );
-                }
               }
             }
-            await tester.pumpWidget(const SizedBox.shrink());
-          },
-        );
-      }
+          }
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
     }
   }
 }

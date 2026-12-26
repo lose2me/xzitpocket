@@ -4,14 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 import 'adaptive.dart';
 import 'kit.dart';
+import 'page_morph.dart';
 import 'welcome/backdrop.dart';
+import 'welcome/motion.dart';
 import 'welcome_paint.dart';
 
 part 'welcome/activation.dart';
+part 'welcome/steps.dart';
 part 'welcome/setup.dart';
 part 'welcome/finish.dart';
 
-const glassLabels = ['柔光玻璃', '清透磨砂', '无材质'];
 const homeStyles = ['默认模式', '沉浸模式'];
 const tabLabels = ['今日', '课程表'];
 
@@ -24,6 +26,8 @@ class Welcome extends StatefulWidget {
 }
 
 class _WelcomeState extends State<Welcome> {
+  final _selection = GlobalKey();
+  final _next = GlobalKey();
   _Step step = _Step.welcome;
   bool agreed = false;
   bool get canContinue => step != _Step.terms || agreed;
@@ -61,29 +65,14 @@ class _WelcomeState extends State<Welcome> {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final footer = _SetupFooter(
-      step: step,
+    final inSetup = step.index >= _Step.terms.index;
+    final page = inSetup ? step : _Step.terms;
+    Widget footer(_Step at) => _SetupFooter(
+      step: at,
       agreed: agreed,
       toggle: () => setState(() => agreed = !agreed),
-      advance: canContinue ? advance : null,
+      advance: at == _Step.terms && !agreed ? null : advance,
     );
-    final content = switch (step) {
-      _Step.welcome || _Step.language => _Activation(
-        open: step == _Step.language,
-        back: back,
-        advance: advance,
-        footer: footer,
-      ),
-      _Step.terms || _Step.settings => _Setup(
-        key: ValueKey(step),
-        step: step,
-        back: back,
-        footer: footer,
-      ),
-      _Step.done => _Completion(footer: footer),
-    };
-
     return PopScope(
       canPop: step == _Step.welcome,
       onPopInvokedWithResult: (popped, _) {
@@ -97,36 +86,29 @@ class _WelcomeState extends State<Welcome> {
             backgroundColor: Colors.white,
             body: singlePanel(
               context,
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xffe3efff), Color(0xfff9fcff)],
+              _SetupReveal(
+                open: inSetup,
+                selection: _selection,
+                next: _next,
+                activation: _Activation(
+                  open: step != _Step.welcome,
+                  selection: _selection,
+                  back: back,
+                  advance: advance,
+                  footer: KeyedSubtree(
+                    key: _next,
+                    child: footer(_Step.language),
                   ),
                 ),
-                child: AnimatedSwitcher(
-                  duration: reduce
-                      ? Duration.zero
-                      : const Duration(milliseconds: 300),
-                  transitionBuilder: (child, a) => AnimatedBuilder(
-                    animation: a,
-                    child: child,
-                    builder: (context, content) => IgnorePointer(
-                      ignoring: a.status == AnimationStatus.reverse,
-                      child: Opacity(
-                        opacity: a.value,
-                        child: Transform.translate(
-                          offset: Offset(
-                            22 * (1 - Curves.easeOut.transform(a.value)),
-                            0,
-                          ),
-                          child: content,
+                child: _StepSwitch(
+                  child: page == _Step.done
+                      ? _Completion(footer: footer(page))
+                      : _Setup(
+                          key: ValueKey(page),
+                          step: page,
+                          back: back,
+                          footer: footer(page),
                         ),
-                      ),
-                    ),
-                  ),
-                  child: content,
                 ),
               ),
             ),
@@ -150,6 +132,7 @@ class _Completion extends StatelessWidget {
         WelcomeBackdrop(
           code: codes[Strings.of(context)],
           label: context.tr('Nexio课程表'),
+          settled: true,
           diameter: 0,
           buttonBottom: 0,
         ),

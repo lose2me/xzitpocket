@@ -1,11 +1,60 @@
 import 'agenda.dart';
 import 'course.dart';
+import 'lesson_conflicts.dart';
 import 'schedule.dart';
 import 'values.dart';
 
-/// Moving one meeting separates just that week. The note follows the meeting
-/// and cannot reappear if the old week is later re-enabled.
 extension Reschedule on Schedule {
+  /// Grid columns show calendar dates, while a make-up column edits the
+  /// teaching position it stands in for. Keep the actual date for the clock.
+  (int, int) _teachingPosition(DateTime date) {
+    final target = holidayOn(date)?.follow ?? date;
+    final week = weekAt(target);
+    if (week < 1 || week > weeks || isPause(target)) {
+      throw const FormatException('所选日期不在本学期');
+    }
+    return (week, target.weekday);
+  }
+
+  /// The clipboard holds a snapshot. Pasting a series preserves its selected
+  /// weeks. A one-off paste carries just the copied meeting's local note.
+  Course planPaste(
+    Occurrence event,
+    DateTime date,
+    int first, {
+    required bool allWeeks,
+  }) {
+    final source = event.course;
+    if (source == null || source.custom != null || event.source != name) {
+      throw const FormatException('课程已变化，请重新选择');
+    }
+    final (week, day) = _teachingPosition(date);
+    final last = first + source.last - source.first;
+    if (first < 1 || last > lessonsOn(date).length) {
+      throw const FormatException('空间不足，无法粘贴');
+    }
+    final copy = source.copy(
+      id: newId(),
+      day: day,
+      first: first,
+      last: last,
+      weeks: allWeeks ? source.weeks : {week},
+      weekNotes: allWeeks
+          ? source.weekNotes
+          : {week: ?source.weekNotes[event.week]},
+    );
+    if (copy.weeks.contains(week) && !_canTeach(date, copy)) {
+      throw const FormatException('目标日期停课，请先检查调休和节次排除规则');
+    }
+    final conflicts = LessonConflicts(
+      this,
+    ).check(days: {copy.day}, weeks: copy.weeks, first: first, last: last);
+    if (conflicts.isNotEmpty) {
+      throw const FormatException('目标位置有课，无法粘贴');
+    }
+    return copy;
+  }
+
   /// A drag changes one meeting. Rejoin an existing series only when its
   /// slot is free in the target week and no appearance or notes would be lost.
   /// Keep independent courses at an occupied destination.
@@ -92,14 +141,7 @@ extension Reschedule on Schedule {
     final split = !all && c.weeks.length > 1;
     Course? moved;
     if (destination != null) {
-      if (holidayOn(event.date)?.follow != null ||
-          holidayOn(destination)?.follow != null) {
-        throw const FormatException('请先检查两天的调休安排，避免影响其他日期');
-      }
-      final week = weekAt(destination);
-      if (week < 1 || week > weeks || isPause(destination)) {
-        throw const FormatException('所选日期不在本学期');
-      }
+      final (week, day) = _teachingPosition(destination);
       final a = first ?? c.first;
       final b = last ?? a + c.last - c.first;
       final custom = time ?? (first == null ? c.custom : null);
@@ -110,17 +152,12 @@ extension Reschedule on Schedule {
       moved = Course(
         id: split ? null : c.id,
         name: c.name,
-        day: destination.weekday,
+        day: day,
         first: a,
         last: b,
         custom: custom,
         weeks: repeat ? c.weeks : {week},
-        weekNotes: repeat
-            ? c.weekNotes
-            : {
-                if (c.weekNotes.containsKey(event.week))
-                  week: c.weekNotes[event.week]!,
-              },
+        weekNotes: repeat ? c.weekNotes : {week: ?c.weekNotes[event.week]},
         color: c.color,
         room: c.room,
         teacher: c.teacher,
@@ -163,6 +200,9 @@ extension Reschedule on Schedule {
     List<Agenda> agenda = const [],
   }) {
     if (from.date == to.date) throw const FormatException('请选择两个不同日期');
+    if (holidayOn(from)?.follow != null || holidayOn(to)?.follow != null) {
+      throw const FormatException('请先检查两天的调休安排，避免影响其他日期');
+    }
     final meetings = on(from).where((e) => e.course != null).toList();
     if (meetings.isEmpty) throw const FormatException('原日期没有可移动的课程');
     final existing = on(to, agenda: agenda);

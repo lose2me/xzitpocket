@@ -1,7 +1,4 @@
 import 'dart:math' as math;
-// Flutter OH still distributes the Cupertino route widgets in the SDK.
-// ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart' show CupertinoPageTransition;
 import 'adaptive.dart';
 import 'kit.dart';
 import 'page_morph.dart';
@@ -87,21 +84,42 @@ class _Panels extends StatefulWidget {
 class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
   // PopScope intercepts hardware back, so on iOS the outer route is no
   // longer responsible for the leading-edge gesture while a detail is open.
-  late final position = AnimationController(vsync: this, value: 1);
+  bool get slide => widget.start == 0 && widget.detailOrigin == null;
+  late final position = AnimationController(
+    vsync: this,
+    value: slide && !widget.single ? 0 : 1,
+  );
+  Widget? closing;
   bool swiping = false;
   Key? switcherKey;
 
   @override
   void didUpdateWidget(_Panels old) {
     super.didUpdateWidget(old);
-    // A committed swipe already moved the page off screen.
-    if (swiping && widget.detail == null) switcherKey = UniqueKey();
-    if (swiping &&
-        (!widget.single ||
-            widget.width != old.width ||
-            widget.detail?.key != old.detail?.key)) {
+    final resized = old.width != widget.width || old.start != widget.start;
+    final committed = swiping && widget.detail == null;
+    if (committed) switcherKey = UniqueKey();
+    if (resized || committed || widget.detail?.key != old.detail?.key) {
       swiping = false;
-      position.value = 1;
+    }
+
+    if (resized ||
+        committed ||
+        !slide ||
+        MediaQuery.disableAnimationsOf(context)) {
+      closing = null;
+      if (!swiping) position.value = slide && !widget.single ? 0 : 1;
+    } else if (widget.single != old.single) {
+      if (widget.single) {
+        closing = null;
+        NexioPageSlide.settle(position, open: true);
+      } else {
+        // Keep the same page mounted until the last frame of the return.
+        closing = old.detail;
+        NexioPageSlide.settle(position, open: false).then((_) {
+          if (mounted) setState(() => closing = null);
+        });
+      }
     }
   }
 
@@ -115,18 +133,12 @@ class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
     if (!swiping || !widget.single) return;
     final back =
         !cancel && (velocity.abs() >= 1 ? velocity > 0 : position.value < .5);
-    final target = back ? 0.0 : 1.0;
-    final ms = MediaQuery.disableAnimationsOf(context)
-        ? 0
-        : (300 * (target - position.value).abs()).round();
     try {
-      await position
-          .animateTo(
-            target,
-            duration: Duration(milliseconds: ms),
-            curve: Curves.easeOutCubic,
-          )
-          .orCancel;
+      await NexioPageSlide.settle(
+        position,
+        open: !back,
+        reduced: MediaQuery.disableAnimationsOf(context),
+      ).orCancel;
     } on TickerCanceled {
       return;
     }
@@ -146,7 +158,7 @@ class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
     final reduce = MediaQuery.disableAnimationsOf(context);
     final morph = widget.detailOrigin != null;
     final animate = !reduce && !swiping;
-    final duration = !animate
+    final duration = !animate || slide
         ? Duration.zero
         : morph
         ? NexioMorphTransition.openDuration
@@ -160,16 +172,22 @@ class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
           width: widget.width,
           top: 0,
           bottom: 0,
-          child: PageBackdrop(
-            covered: single && !swiping,
-            animate: animate && morph,
-            child: TickerMode(
-              enabled: !single,
-              child: ExcludeFocus(
-                excluding: single,
-                child: ExcludeSemantics(
+          child: NexioPageSlide.behind(
+            progress: slide || swiping ? position : kAlwaysDismissedAnimation,
+            child: PageBackdrop(
+              covered: single && !swiping && morph,
+              animate: animate && morph,
+              child: TickerMode(
+                enabled: !single,
+                child: ExcludeFocus(
                   excluding: single,
-                  child: IgnorePointer(ignoring: single, child: widget.list),
+                  child: ExcludeSemantics(
+                    excluding: single,
+                    child: IgnorePointer(
+                      ignoring: single || closing != null,
+                      child: widget.list,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -191,20 +209,20 @@ class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
           right: 0,
           child: IgnorePointer(
             ignoring: widget.detail == null || swiping,
-            child: CupertinoPageTransition(
-              primaryRouteAnimation: position,
-              secondaryRouteAnimation: kAlwaysDismissedAnimation,
-              linearTransition: true,
-              child: AnimatedSwitcher(
-                key: switcherKey,
-                duration: duration,
-                reverseDuration: animate && morph
-                    ? pageReturnDuration
-                    : duration,
-                switchInCurve: morph ? Curves.linear : Curves.easeOutCubic,
-                switchOutCurve: morph ? Curves.linear : Curves.easeInCubic,
-                transitionBuilder: _transition,
-                child: widget.detail,
+            child: NexioPageSlide(
+              progress: position,
+              child: RepaintBoundary(
+                child: AnimatedSwitcher(
+                  key: switcherKey,
+                  duration: duration,
+                  reverseDuration: animate && morph
+                      ? pageReturnDuration
+                      : duration,
+                  switchInCurve: morph ? Curves.linear : Curves.easeOutCubic,
+                  switchOutCurve: morph ? Curves.linear : Curves.easeInCubic,
+                  transitionBuilder: _transition,
+                  child: widget.detail ?? closing,
+                ),
               ),
             ),
           ),

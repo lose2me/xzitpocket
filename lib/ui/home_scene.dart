@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'catalog.dart';
+import 'catalog_route.dart';
 import 'chrome.dart';
 import 'drag_preview.dart';
 import 'home_motion.dart';
@@ -215,7 +215,7 @@ class HomeScene extends StatelessWidget {
                           onSelected: onSelected,
                           settings: openSettings,
                           settingsKey: gearKey,
-                          catalog: () => context.push(const CatalogPage()),
+                          catalog: () => CatalogRoute.open(context),
                           courses: () => context.push(const CourseManager()),
                           away: away,
                         ),
@@ -242,8 +242,8 @@ class HomeScene extends StatelessWidget {
                         bottom: bottom,
                         child: SoftGlass(
                           material: context.glass,
-                          child: Glyph(
-                            Icons.swap_horiz_rounded,
+                          child: PageAction(
+                            NexioSymbol.replace,
                             '切换视图',
                             () => onSelected(1 - tab),
                           ),

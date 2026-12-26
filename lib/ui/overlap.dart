@@ -26,7 +26,8 @@ class _Spread extends StatelessWidget {
     final start = entries.map((e) => e.span.start).reduce(math.min);
     final end = entries.map((e) => e.span.end).reduce(math.max);
     final schedule = context.read.schedule;
-    final hours = context.read.style.flag('timeline');
+    final style = visibleScheduleStyle(context, context.model.style);
+    final hours = style.flag('timeline');
     final lessons = schedule
         .lessonsOn(day)
         .where((l) => l.span.end > start && l.span.start < end)
@@ -37,12 +38,11 @@ class _Spread extends StatelessWidget {
     final pixelsPerMinute =
         math.max(100 / 45, math.min(8.0, 80 / (end - start))) * scale;
     double y(int minute) => (minute - start) * pixelsPerMinute;
-    if (hours || lessons.isEmpty) {
-      for (int i = (start + 59) ~/ 60 * 60; i < end; i += 60) {
+    if (hours) {
+      for (int i = (start + 59) ~/ 60 * 60; i <= end; i += 60) {
         marks.add(i);
         labels.add((y(i), hm(i), '', ''));
       }
-      if (labels.isEmpty) labels.add((y(start), hm(start), '', ''));
     } else {
       for (final lesson in lessons) {
         final span = lesson.span;
@@ -129,8 +129,8 @@ class _Spread extends StatelessWidget {
                             for (final (center, label, a, z) in labels)
                               Positioned(
                                 left: 18,
-                                top: center - 23 * scale,
-                                height: 46 * scale,
+                                top: hours ? center + 1 : center - 23 * scale,
+                                height: (hours ? 17 : 46) * scale,
                                 width: axis,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
@@ -139,25 +139,29 @@ class _Spread extends StatelessWidget {
                                       Text(
                                         label,
                                         style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: hours ? 11 : 14,
-                                          fontWeight: FontWeight.w500,
+                                          color: hours
+                                              ? const Color(0x9effffff)
+                                              : const Color(0xf0ffffff),
+                                          fontSize: hours ? 13 : 15,
+                                          fontWeight: hours
+                                              ? FontWeight.normal
+                                              : FontWeight.w500,
                                         ),
                                       ),
                                       if (a.isNotEmpty)
                                         Text(
                                           a,
                                           style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 10,
+                                            color: Color(0x9effffff),
+                                            fontSize: 11,
                                           ),
                                         ),
                                       if (z.isNotEmpty)
                                         Text(
                                           z,
                                           style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 10,
+                                            color: Color(0x9effffff),
+                                            fontSize: 11,
                                           ),
                                         ),
                                     ],
@@ -193,20 +197,10 @@ class _Spread extends StatelessWidget {
                                                 y(entries[i].span.end) -
                                                     y(entries[i].span.start),
                                               ),
-                                              child: NexioMorphTransition(
-                                                animation: route,
-                                                index: i,
-                                                count: entries.length,
-                                                containColor: context.card,
-                                                anchor: anchor,
-                                                targetRadius: 16,
-                                                child: RepaintBoundary(
-                                                  key: cards[entries[i]],
-                                                  child: _SpreadCard(
-                                                    entries[i],
-                                                    onOpen,
-                                                  ),
-                                                ),
+                                              child: _spreadCard(
+                                                context,
+                                                style,
+                                                i,
                                               ),
                                             ),
                                           ],
@@ -231,121 +225,140 @@ class _Spread extends StatelessWidget {
       ),
     );
   }
-}
 
-class _SpreadCard extends StatelessWidget {
-  const _SpreadCard(this.event, this.onTap);
-  final Occurrence event;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final e = event;
-    final tint =
-        systemCourseColors(context, e.course)?.tint ?? e.tintOf(context);
-    final ink = Color.lerp(
-      tint,
-      context.dark ? Colors.white : Colors.black,
-      context.dark ? .31 : .10,
-    )!;
-    final badge = e.course?.custom != null || e.agenda != null;
-    Widget time(int minutes) => DecoratedBox(
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: .11),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          hm(minutes),
-          style: TextStyle(
-            color: ink,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
+  Widget _spreadCard(BuildContext context, Json style, int index) {
+    final item = entries[index];
+    final paint = ScheduleCardPaint.expanded(context, item, style);
+    Widget content = _SpreadLabel(item, paint.ink, courseAlignment(style));
+    if (item.agenda?.exam == false) {
+      content = AgendaStripe(color: paint.tint, width: 2, child: content);
+    }
+    return NexioMorphTransition(
+      animation: route,
+      index: index,
+      count: entries.length,
+      containColor: paint.surface,
+      anchor: anchor,
+      targetRadius: 16,
+      child: RepaintBoundary(
+        key: cards[item],
+        child: NexioPress(
+          onTap: onOpen,
+          label: '${item.title} ${context.timeSpan(item.span)}',
+          child: paint.wrap(style, 16, content),
         ),
       ),
     );
-    return NexioPress(
-      onTap: onTap,
-      label: '${e.title} ${context.timeSpan(e.span)}',
-      child: Material(
-        color: context.card,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(
-          builder: (c, b) {
-            final h = b.maxHeight;
-            final scale = MediaQuery.textScalerOf(c).scale(14) / 14;
-            final roomy = h >= 110 * scale;
-            final extra = badge && roomy;
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                if (e.agenda?.exam == false)
-                  Positioned(
-                    top: 0,
-                    bottom: 0,
-                    left: 0,
-                    width: 3,
-                    child: ColoredBox(color: tint),
-                  ),
-                if (extra) ...[
-                  Positioned(top: 5, child: time(e.span.start)),
-                  Positioned(bottom: 5, child: time(e.span.end)),
-                ],
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: extra ? 25 * scale : 2,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: math.max(1, b.maxWidth - 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (e.agenda?.exam == true)
-                            ExamTicket(tint: tint, compact: true),
+  }
+}
+
+class _SpreadLabel extends StatelessWidget {
+  const _SpreadLabel(this.item, this.ink, this.alignment);
+  final Occurrence item;
+  final Color ink;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final exam = item.agenda?.exam == true;
+    final left = alignment.x < 0;
+    final seat = item.seatOf(context);
+    final info = [
+      if (item.room.isNotEmpty) '@${item.room}',
+      if (seat.isNotEmpty) seat else if (item.teacher.isNotEmpty) item.teacher,
+    ];
+    Widget time(String value) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        value,
+        maxLines: 1,
+        style: TextStyle(color: ink, fontSize: 12),
+      ),
+    );
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final span = item.span;
+    final badges = item.course?.custom != null || item.agenda != null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final h = box.maxHeight / scale;
+        final extra = badges && h >= 94;
+        final align = left ? TextAlign.left : TextAlign.center;
+        final padding = extra
+            ? 24 * scale
+            : h > 52
+            ? 8.0
+            : 0.0;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            if (extra) ...[
+              Positioned(top: 5, child: time(hm(span.start))),
+              Positioned(
+                bottom: 5,
+                child: time(
+                  span.overnight
+                      ? context.fmt('次日%s', [hm(span.end)])
+                      : hm(span.end),
+                ),
+              ),
+            ],
+            Positioned.fill(
+              left: 8,
+              right: 8,
+              top: padding,
+              bottom: padding,
+              child: FittedBox(
+                alignment: alignment,
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: box.maxWidth - 16,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: left
+                        ? CrossAxisAlignment.start
+                        : CrossAxisAlignment.center,
+                    children: [
+                      if (exam) ...[
+                        ExamTicket(tint: ink, compact: true),
+                        const SizedBox(height: 4),
+                      ],
+                      Text(
+                        item.title,
+                        textAlign: align,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: ink,
+                        ),
+                      ),
+                      if (h >= 52)
+                        for (final value in info) ...[
+                          const SizedBox(height: 4),
                           Text(
-                            e.title,
-                            textAlign: TextAlign.center,
-                            maxLines: 4,
+                            value,
+                            textAlign: align,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: ink,
+                              fontSize: 13,
+                              color: ink.withValues(alpha: .82),
                             ),
                           ),
-                          if (e.room.isNotEmpty && h >= 52 * scale)
-                            Text(
-                              '@${e.room}',
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13, color: ink),
-                            ),
-                          if (e.teacher.isNotEmpty && h >= 70 * scale)
-                            Text(
-                              e.teacher,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13, color: ink),
-                            ),
                         ],
-                      ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            );
-          },
-        ),
-      ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

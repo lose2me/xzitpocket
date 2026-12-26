@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+import 'package:flutter/services.dart';
 import 'app_context.dart';
+import 'card_overlay.dart';
 
 Future<T?> sheet<T>(
   BuildContext context,
@@ -62,38 +64,48 @@ class SheetActions extends StatelessWidget {
     this.onAccept, {
     super.key,
     this.ok = '确定',
+    this.cancel = '取消',
+    this.onCancel,
     this.top = 22,
-    this.destructive = false,
+    this.okColor,
   });
-  final VoidCallback? onAccept;
-  final String ok;
+
+  final VoidCallback? onAccept, onCancel;
+  final String ok, cancel;
   final double top;
-  final bool destructive;
+
+  /// A foreground color uses the neutral background for destructive actions
+  /// and dialogs with two equally weighted choices.
+  final Color? okColor;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: top),
-    child: Row(
-      children: [
-        Expanded(
-          child: NexioButton(
-            context.tr('取消'),
-            flat: true,
-            onPressed: () => Navigator.pop(context),
-            primary: false,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: NexioButton(
-            context.tr(ok),
-            flat: true,
-            onPressed: onAccept,
-            color: destructive ? Colors.red : null,
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final haptic = context.model.prefs.flag('haptic', true);
+    Widget action(String label, VoidCallback? run, Color? ink) => Expanded(
+      child: NexioButton(
+        context.tr(label),
+        flat: true,
+        primary: ink == null,
+        foregroundColor: ink,
+        onPressed: run == null
+            ? null
+            : () {
+                if (haptic) HapticFeedback.selectionClick();
+                run();
+              },
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: Row(
+        children: [
+          action(cancel, onCancel ?? () => Navigator.pop(context), context.ink),
+          const SizedBox(width: 12),
+          action(ok, onAccept, okColor),
+        ],
+      ),
+    );
+  }
 }
 
 Future<bool> confirm(
@@ -103,28 +115,69 @@ Future<bool> confirm(
   String ok = '确定',
   bool destructive = false,
 }) async =>
-    await sheet<bool>(
+    await showCardOverlay<bool>(
       context,
-      Builder(
-        builder: (c) => Column(
+      (c) => DialogPanel(
+        title: c.tr(title),
+        summary: c.tr(description),
+        children: [
+          SheetActions(
+            () => Navigator.pop(c, true),
+            ok: ok,
+            top: destructive ? 16 : 30,
+            okColor: destructive ? const Color(0xfff44336) : null,
+          ),
+        ],
+      ),
+      nested: true,
+    ) ??
+    false;
+
+class DialogPanel extends StatelessWidget {
+  const DialogPanel({
+    super.key,
+    required this.title,
+    this.summary,
+    required this.children,
+  });
+  final String title;
+  final String? summary;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => GlassDialog(
+    alignment: Alignment.bottomCenter,
+    margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: resizeContent(
+        context,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SheetTitle(title),
             Text(
-              c.tr(description),
+              title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, height: 1.45),
+              style: heading.copyWith(fontSize: 18, color: context.ink),
             ),
-            SheetActions(
-              () => Navigator.pop(c, true),
-              ok: ok,
-              destructive: destructive,
-            ),
+            gap,
+            if (summary != null)
+              Text(
+                summary!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.45,
+                  color: context.ink.withValues(alpha: .82),
+                ),
+              ),
+            ...children,
           ],
         ),
       ),
-    ) ??
-    false;
+    ),
+  );
+}
 
 Future<String?> editText(
   BuildContext context,
@@ -140,65 +193,53 @@ Future<String?> editText(
   bool allowEmpty = false,
 }) async {
   final field = GlobalKey<FormFieldState<String>>();
-  return sheet<String>(
-    context,
-    Builder(
-      builder: (c) {
-        void submit() {
-          final state = field.currentState!;
-          if (state.validate()) Navigator.pop(c, state.value!.trim());
-        }
+  return showCardOverlay<String>(context, (c) {
+    void submit() {
+      final state = field.currentState!;
+      if (state.validate()) Navigator.pop(c, state.value!.trim());
+    }
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetTitle(title),
-            if (description != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  c.tr(description),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16, height: 1.45),
-                ),
-              ),
-            TextFormField(
-              key: field,
-              initialValue: value,
-              validator: (v) {
-                final text = (v ?? '').trim();
-                if (!allowEmpty && text.isEmpty) return c.tr('不能为空');
-                final error = validate?.call(text);
-                return error == null ? null : c.tr(error);
-              },
-              keyboardType: keyboard,
-              autofocus: true,
-              maxLength: limit,
-              minLines: 1,
-              maxLines: lines,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                counterText: '',
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: c.accent, width: 2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                hintText: hint == null ? null : c.tr(hint),
-                filled: true,
-                fillColor: c.chip,
-                border: OutlineInputBorder(
-                  borderSide: BorderSide.none,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              onFieldSubmitted: (_) => submit(),
+    return DialogPanel(
+      title: c.tr(title),
+      summary: description == null ? null : c.tr(description),
+      children: [
+        if (description != null) gap,
+        TextFormField(
+          key: field,
+          initialValue: value,
+          validator: (v) {
+            final text = (v ?? '').trim();
+            if (!allowEmpty && text.isEmpty) return c.tr('不能为空');
+            final error = validate?.call(text);
+            return error == null ? null : c.tr(error);
+          },
+          keyboardType: keyboard,
+          autofocus: true,
+          maxLength: limit,
+          minLines: 1,
+          maxLines: lines,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+            counterText: '',
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: c.accent, width: 2),
+              borderRadius: BorderRadius.circular(20),
             ),
-            SheetActions(submit, ok: ok),
-          ],
-        );
-      },
-    ),
-  );
+            labelText: hint == null ? null : c.tr(hint),
+            floatingLabelStyle: TextStyle(color: c.secondary),
+            filled: true,
+            fillColor: c.chip,
+            border: OutlineInputBorder(
+              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          onFieldSubmitted: (_) => submit(),
+        ),
+        SheetActions(submit, ok: ok, top: 12),
+      ],
+    );
+  }, nested: true);
 }
 
 Future<T?> choose<T>(
@@ -221,7 +262,7 @@ Future<T?> choose<T>(
             onTap: () => Navigator.pop(c, e.key),
             chevron: false,
             trailing: selected == e.key
-                ? Icon(Icons.check_rounded, color: c.accent)
+                ? NexioIcon(NexioSymbol.check, color: c.accent)
                 : null,
           ),
         gap,

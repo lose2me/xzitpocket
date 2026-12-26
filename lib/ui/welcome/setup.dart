@@ -63,8 +63,8 @@ class _SetupFooter extends StatelessWidget {
                                   : const Color(0xfff0f0f0),
                             ),
                             child: agreed
-                                ? const Icon(
-                                    Icons.check_rounded,
+                                ? const NexioIcon(
+                                    NexioSymbol.check,
                                     color: Colors.white,
                                     size: 20,
                                   )
@@ -182,7 +182,7 @@ class _InitialPreferences extends StatelessWidget {
         gap,
         NexioCard(
           children: [
-            _option(context, '应用材质效果', 'material', glassLabels),
+            const MaterialOption(),
             _option(
               context,
               '主界面风格',
@@ -224,8 +224,8 @@ class _InitialPreferences extends StatelessWidget {
       context.tr(name),
       subtitle: subtitle == null ? null : context.tr(subtitle),
       detail: context.tr(labels[index]),
-      trailing: const Icon(
-        Icons.unfold_more_rounded,
+      trailing: const NexioIcon(
+        NexioSymbol.arrowUpDown,
         size: 19,
         color: Colors.grey,
       ),
@@ -262,6 +262,23 @@ class _SetupMetrics {
       short ? top + 6 : math.max(48, top + (language ? -14 : 7));
 }
 
+// These icons are self-contained JSON vectors. Keep the normal Lottie player
+// and cache the parsed assets without linking its ZIP and image loaders.
+class _SetupAnimation extends AssetLottie {
+  _SetupAnimation(String name) : super('assets/lottie/$name.json');
+
+  @override
+  Future<LottieComposition> load({BuildContext? context}) {
+    final assets = context == null
+        ? rootBundle
+        : DefaultAssetBundle.of(context);
+    return assets.loadStructuredBinaryData(
+      assetName,
+      (data) => LottieComposition.parseJsonBytes(Uint8List.sublistView(data)),
+    );
+  }
+}
+
 class _SetupLayout extends StatelessWidget {
   const _SetupLayout({
     required this.step,
@@ -275,7 +292,7 @@ class _SetupLayout extends StatelessWidget {
   final VoidCallback back;
   final Widget footer;
   final List<Widget> rows;
-  final _EntryClock? clock;
+  final LanguageMotion? clock;
   final ScrollController? controller;
 
   @override
@@ -308,15 +325,18 @@ class _SetupLayout extends StatelessWidget {
                     Opacity(
                       opacity: intro,
                       child: Transform.translate(
-                        offset: Offset(0, (1 - intro) * 32),
+                        offset: Offset(
+                          0,
+                          (clock?.offset ?? 0) * metrics.media.size.height,
+                        ),
                         child: Column(
                           children: [
                             if (!metrics.short)
                               SizedBox(
                                 height: 86,
                                 child: Center(
-                                  child: Lottie.asset(
-                                    'assets/lottie/$asset.json',
+                                  child: LottieBuilder(
+                                    lottie: _SetupAnimation(asset),
                                     height: 70,
                                     width: 70,
                                     animate: !reduce,
@@ -333,14 +353,18 @@ class _SetupLayout extends StatelessWidget {
                                 ),
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    context.tr(title),
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: Color(0xff171717),
-                                      fontSize: 32,
-                                      height: 1.18,
-                                      fontWeight: FontWeight.w500,
+                                  child: _StepSwitch(
+                                    title: true,
+                                    child: Text(
+                                      context.tr(title),
+                                      key: ValueKey(context.tr(title)),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Color(0xff171717),
+                                        fontSize: 32,
+                                        height: 1.18,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -357,14 +381,20 @@ class _SetupLayout extends StatelessWidget {
                 ),
               ),
             ),
-            Opacity(opacity: clock?.next ?? 1, child: footer),
+            Transform.translate(
+              offset: Offset(
+                0,
+                (clock?.exit ?? 0) * .62 * metrics.media.size.height,
+              ),
+              child: Opacity(opacity: clock?.next ?? 1, child: footer),
+            ),
           ],
         ),
         Positioned(
           top: metrics.backTop,
           left: 16,
           child: Opacity(
-            opacity: intro,
+            opacity: clock?.action ?? 1,
             child: SoftGlass(
               radius: 22,
               blur: 8,

@@ -21,6 +21,23 @@ void main() {
     weeks: weeks,
     custom: time,
   );
+  test('reflow keeps a fixed divider and variable early class aligned', () {
+    const lessons = [
+      Lesson(1, 0, 1, Span(480, 525), ''),
+      Lesson(2, 1, 2, Span(770, 815), ''),
+    ];
+    final entries = Schedule(
+      start: d,
+      courses: [course(time: const Span(420, 450))],
+    ).on(d);
+    final a = GridAxis(lessons, entries, row: 90);
+    final b = GridAxis(lessons, entries, row: 54);
+    expect(b.reflowOffset(a, a.tops.first / 2), closeTo(b.tops.first / 2, .01));
+    expect(b.reflowOffset(a, a.tops.last - 7), closeTo(b.tops.last - 7, .01));
+    expect(b.reflowOffset(a, a.tops.last + 45), closeTo(b.tops.last + 27, .01));
+    expect(a.reflowOffset(b, b.height + 15), closeTo(a.height + 15, .01));
+  });
+
   test('timeline drag preserves lesson spans, exact starts and end of day', () {
     const lessons = [
       Lesson(1, 0, 1, Span(480, 525), ''),
@@ -143,11 +160,10 @@ void main() {
         expect(layers.first.first.inactive, isTrue);
         expect(layers.last.first.span.end, 510);
         final long = layers.firstWhere((b) => b.first.span.end == 540);
-        expect(
-          long.covered,
-          closeTo(axis.position(510) - axis.position(480), .01),
-        );
-        expect(layers.last.covered, 0);
+        expect(long.top, axis.position(480));
+        expect(long.bottom, axis.position(540));
+        expect(layers.last.bottom, axis.position(510));
+        expect(long.details, contains(layers.last.first));
       }
     },
   );

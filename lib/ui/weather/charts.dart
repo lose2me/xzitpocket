@@ -22,6 +22,7 @@ class _PlotScale {
   _PlotScale(this.values, this.height, {double margin = 0})
     : min = values.reduce(math.min) - margin,
       max = values.reduce(math.max) + margin;
+  _PlotScale.fixed(this.values, this.height, this.min, this.max);
   final List<double> values;
   final double min, max, height;
   double at(double value) =>

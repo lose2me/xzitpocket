@@ -76,7 +76,13 @@ void main() {
       expect(m.prefs['couiBlur'], isTrue);
       expect(visibleBlur().style, ProgressiveBlurStyle.coui);
       await tap(t, '应用材质效果');
+      expect(find.text('液态玻璃'), findsOneWidget);
+      await tap(t, '液态玻璃');
+      expect(m.prefs['material'], 3);
+      expect(visibleBlur().style, ProgressiveBlurStyle.coui);
+      await tap(t, '应用材质效果');
       await tap(t, '无材质');
+      expect(m.prefs['material'], 2);
       expect(find.text('无材质档下不可用'), findsOneWidget);
       expect(find.byType(ProgressiveBlur), findsNothing);
       expect(find.text('渐进模糊样式').hitTestable(), findsNothing);
@@ -85,7 +91,11 @@ void main() {
       expect(find.text('默认样式'), findsNothing);
       await tap(t, '应用材质效果');
       await tap(t, '清透磨砂');
+      expect(m.prefs['material'], 1);
       expect(visibleBlur().style, ProgressiveBlurStyle.coui);
+      await tap(t, '应用材质效果');
+      await tap(t, '柔光玻璃');
+      expect(m.prefs['material'], 0);
       await close(t);
     },
   );

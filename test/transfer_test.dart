@@ -101,7 +101,12 @@ void main() {
   test('legacy calendar has end on same date and missing explicit time', () {
     for (final t in ['003000', '230000']) {
       final s = Transfer.decode(
-        ics('DTSTART:20260902T230000\nDTEND:20260902T$t\nLOCATION:教室 王教授'),
+        ics(
+          'DTSTART:20260902T230000\nDTEND:20260902T$t\nLOCATION:教室 王教授',
+        ).replaceFirst(
+          'VERSION:2.0',
+          'VERSION:2.0\nPRODID:-//Nexio Schedule//Course Schedule//CN',
+        ),
         sample(),
       );
       expect(s.courses.single.custom!.duration, t == '003000' ? 90 : 1440);

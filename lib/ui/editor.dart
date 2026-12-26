@@ -8,7 +8,6 @@ import 'course_palette.dart';
 import 'entry_forms.dart';
 import 'entry_time.dart';
 import 'kit.dart';
-import 'agenda_calendar_tile.dart';
 import 'agenda_repeat_controls.dart';
 import 'meeting_weeks.dart';
 import 'card_reveal.dart';
@@ -50,9 +49,9 @@ Future<bool> deleteAgenda(BuildContext context, Agenda item) async {
   final accepted = await confirm(
     context,
     item.exam ? '删除考试' : '删除日程',
-    context.fmt('确定删除「%s」吗？', [item.title]),
-    destructive: true,
+    context.fmt('删除「%s」？该操作不可撤销。', [item.title]),
     ok: '删除',
+    destructive: true,
   );
   if (!accepted || !context.mounted) return false;
   model.deleteAgenda(item.id);
@@ -305,9 +304,9 @@ class _EditorState extends State<EntryEditor>
     final accepted = await confirm(
       context,
       '删除课程',
-      context.fmt('确定删除「%s」的全部周次吗？', [item.name]),
-      destructive: true,
+      context.fmt('确定要删除课程「%s」吗？\n此操作不可撤销。', [item.name]),
       ok: '删除',
+      destructive: true,
     );
     if (!accepted || !mounted) return;
     lesson.schedule.removeRecords({item.id});
@@ -339,36 +338,26 @@ class _EditorState extends State<EntryEditor>
           onChanged: (value) => setState(() => draft.color = value),
         ),
       ], padded: true),
-    if (agenda)
+    if (agenda && canSwitch)
       _card([
-        if (canSwitch)
-          ToggleTile(
-            '考试',
-            plan.exam,
-            (v) => setState(() {
-              plan.exam = v;
-              error = null;
-            }),
-          ),
-        const AgendaCalendarTile(),
+        ToggleTile(
+          '考试',
+          plan.exam,
+          (v) => setState(() {
+            plan.exam = v;
+            error = null;
+          }),
+        ),
       ]),
     if (widget.agenda case final item?)
-      NexioButton(
-        context.tr(plan.exam ? '删除考试' : '删除日程'),
-        color: Colors.red,
-        onPressed: () async {
-          if (await deleteAgenda(context, item) && mounted) {
-            Navigator.pop(context, true);
-          }
-        },
-      ),
+      DeleteButton(plan.exam ? '删除考试' : '删除日程', () async {
+        if (await deleteAgenda(context, item) && mounted) {
+          Navigator.pop(context, true);
+        }
+      }),
     if (widget.course case final item?
         when lesson.schedule.courses.contains(item))
-      NexioButton(
-        context.tr('删除课程'),
-        color: Colors.red,
-        onPressed: () => deleteCourse(item),
-      ),
+      DeleteButton('删除', () => deleteCourse(item)),
   ];
 
   @override
@@ -380,13 +369,12 @@ class _EditorState extends State<EntryEditor>
       child: EditSheet(
         title,
         onSave: submit,
-        iconSize: 29,
         child: LayoutBuilder(
           builder: (context, space) {
             final pinned = space.maxHeight >= 240;
             final tabs = canSwitch
                 ? Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                     child: Segments(
                       const ['课程', '日程'],
                       agenda ? 1 : 0,
@@ -405,10 +393,13 @@ class _EditorState extends State<EntryEditor>
                     physics: bounce,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.only(bottom: math.max(safe + 12, 22)),
+                    padding: EdgeInsets.only(
+                      bottom: safe + (space.maxWidth >= 600 ? 12 : 65),
+                    ),
                     children: [
                       if (!pinned && tabs != null) tabs,
-                      if (widget.meeting != null) const SizedBox(height: 6),
+                      if (tabs == null)
+                        SizedBox(height: widget.meeting != null ? 6 : 14),
                       if (error != null)
                         Padding(
                           padding: const EdgeInsets.all(16),

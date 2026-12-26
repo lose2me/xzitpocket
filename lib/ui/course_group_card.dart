@@ -110,8 +110,8 @@ class CourseGroupCard extends StatelessWidget {
             const SizedBox(height: 10),
           if (teachers.isNotEmpty)
             meta(
-              Icon(
-                Icons.person_outline_rounded,
+              NexioIcon(
+                NexioSymbol.contacts,
                 size: 13,
                 color: ink.withValues(alpha: .45),
               ),

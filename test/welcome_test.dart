@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/ui/welcome/backdrop.dart';
+import 'package:xzitpocket/ui/welcome/motion.dart';
 import 'package:xzitpocket/ui/welcome/lights.dart';
 
 void main() {
@@ -32,6 +33,23 @@ void main() {
       expect(logo.center.dy, closeTo(size.height * .41, .02));
       expect(logo.width, lessThanOrEqualTo(380.1));
     }
+  });
+
+  test('the wordmark moves out before the language heading lands', () {
+    const start = LanguageMotion(0, false);
+    const during = LanguageMotion(210 / 1500, false);
+    const ready = LanguageMotion(430 / 1500, false);
+    expect(start.logoOpacity, 1);
+    expect(during.logoOpacity, inExclusiveRange(0, 1));
+    expect(during.logoBlur, greaterThan(0));
+    expect(during.logoY, lessThan(-30));
+    expect(ready.logoOpacity, 0);
+    expect(ready.background, inExclusiveRange(0, 1));
+    expect(ready.heading, 1);
+    expect(const LanguageMotion(.9, true).logoOpacity, 0);
+    expect(const LanguageMotion(.1, true).logoOpacity, 1);
+    final lights = WelcomeLights()..update(3, background: 1);
+    expect(lights.colors, everyElement(const Color(0xfff7f7f7)));
   });
 
   test(

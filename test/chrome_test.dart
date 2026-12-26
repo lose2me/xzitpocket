@@ -152,6 +152,13 @@ void main() {
           of: shade,
           matching: find.byType(FadeTransition),
         );
+        final blur = t.widget<ProgressiveBlur>(
+          find.descendant(of: shade, matching: find.byType(ProgressiveBlur)),
+        );
+        final strip = t.getSize(shade).height;
+        final row = t.getRect(weekdayRow);
+        final start = t.getTopLeft(shade).dy + strip * blur.fadeStart;
+        expect(start, closeTo(row.center.dy - 2, .1));
         final motion = t.widget<FadeTransition>(fade).opacity;
         expect(motion.value, 0);
         final glass = find.descendant(

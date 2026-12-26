@@ -28,7 +28,7 @@ class ScheduleMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final model = context.model;
-    final style = preview ?? model.style;
+    final style = visibleScheduleStyle(context, preview ?? model.style);
     final chrome = ScheduleChrome(
       context,
       isWeek || style.str('wallpaper').isNotEmpty ? style : const {},

@@ -1,4 +1,7 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 import 'app_theme.dart';
 import 'chrome.dart';
@@ -9,11 +12,13 @@ import 'kit.dart';
 import 'empty_state.dart';
 
 part 'weather/sky.dart';
+part 'weather/precipitation.dart';
 part 'weather/forecast.dart';
 part 'weather/metrics.dart';
 part 'weather/charts.dart';
 part 'weather/details.dart';
 part 'weather/trend.dart';
+part 'weather/day_marks.dart';
 
 String weatherCity(BuildContext context, Json weather) => weather.flag('nearby')
     ? context.tr('附近')
@@ -59,37 +64,75 @@ class WeatherBadge extends StatelessWidget {
   final DateTime now;
   final Color? color;
   final bool compact;
+
+  String _summary(
+    BuildContext context,
+    ForecastWindow view,
+    String temp,
+    int code,
+  ) {
+    final day = view.today;
+    final high = day?['high'], low = day?['low'];
+    final chance = day?.integer('probability') ?? 0;
+    final notice = [
+      if (high is num && low is num) '${high.round()}°/${low.round()}°',
+      if (chance >= 30) '${context.tr('降水')} $chance%',
+    ];
+    if (notice.isEmpty && view.report['angle'] != null) {
+      notice.add(_windName(context, view.report));
+    }
+    return ['$temp°C', context.tr(weatherName(code)), ...notice].join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final weather = context.model.weather.current;
     final temp = weather.str('temp'), code = weather.integer('code');
     if (compact && temp.isEmpty) return const SizedBox.shrink();
+    final view = ForecastWindow(weather, now);
+    final size = compact ? 22.0 : 23.0;
     return NexioPress(
       onTap: () => context.push(const WeatherPage()),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (temp.isEmpty)
-            Icon(Icons.near_me_rounded, color: context.secondary, size: 16)
-          else
-            Image.asset(
-              'assets/images/icon_${iconFor(code, night: ForecastWindow(weather, now).isNight())}.webp',
-              height: 21,
-              width: 21,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 2, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (temp.isEmpty)
+              Icon(Icons.near_me_rounded, color: context.secondary, size: 16)
+            else
+              Image.asset(
+                'assets/images/icon_${iconFor(code, night: view.isNight())}.webp',
+                height: size,
+                width: size,
+              ),
+            SizedBox(width: compact ? 5 : 4),
+            Flexible(
+              child: Text(
+                temp.isEmpty
+                    ? context.tr('选择城市 查看天气')
+                    : compact
+                    ? '$temp°'
+                    : _summary(context, view, temp, code),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color ?? context.secondary,
+                  fontSize: compact ? 17 : 14,
+                  fontWeight: compact ? FontWeight.w500 : FontWeight.normal,
+                ),
+              ),
             ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              temp.isEmpty
-                  ? context.tr('选择城市 查看天气')
-                  : compact
-                  ? '$temp°'
-                  : '${weatherCity(context, weather)} ${context.tr(weatherName(code))} $temp°C',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: color ?? context.secondary, fontSize: 14),
-            ),
-          ),
-        ],
+            if (!compact && temp.isNotEmpty) ...[
+              const SizedBox(width: 2),
+              NexioIcon(
+                NexioSymbol.chevronForward,
+                size: 14,
+                color: context.secondary,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -103,16 +146,35 @@ class WeatherPage extends StatefulWidget {
 
 enum _Choice { city, nearby, refresh }
 
-class _WeatherState extends State<WeatherPage> with WidgetsBindingObserver {
+class _WeatherState extends State<WeatherPage>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late final _timer = MinuteTimer(
     () => context.read.clock(),
     () => setState(() {}),
   );
-  bool _visible = false;
+  final _seconds = ValueNotifier(0.0);
+  final _wetness = ValueNotifier(1.0);
+  late final _scroll = ScrollController()..addListener(_fade);
+  late final Ticker _ticker;
+  Duration _previous = Duration.zero;
+  bool _visible = false, _motion = false;
+
+  void _advance(Duration elapsed) {
+    final delta = elapsed - _previous;
+    if (delta.inMicroseconds < 15500) return;
+    _previous = elapsed;
+    _seconds.value += delta.inMicroseconds / Duration.microsecondsPerSecond;
+  }
+
+  void _fade() {
+    final px = _scroll.offset * MediaQuery.devicePixelRatioOf(context);
+    _wetness.value = (1 - px / 360).clamp(0.0, 1.0);
+  }
 
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker(_advance);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -122,11 +184,23 @@ class _WeatherState extends State<WeatherPage> with WidgetsBindingObserver {
     _visible =
         (ModalRoute.isCurrentOf(context) ?? true) &&
         context.model.weather.current.isNotEmpty;
+    _motion =
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled &&
+        context.glass != GlassMaterial.solid;
     _syncTimer(WidgetsBinding.instance.lifecycleState);
   }
 
   void _syncTimer(AppLifecycleState? state) {
-    if (_visible && (state == null || state == AppLifecycleState.resumed)) {
+    final active =
+        _visible && (state == null || state == AppLifecycleState.resumed);
+    if (active && _motion && !_ticker.isActive) {
+      _previous = Duration.zero;
+      _ticker.start();
+    } else if (!active || !_motion) {
+      _ticker.stop();
+    }
+    if (active) {
       _timer.start();
     } else {
       _timer.stop();
@@ -142,6 +216,10 @@ class _WeatherState extends State<WeatherPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer.stop();
+    _ticker.dispose();
+    _scroll.dispose();
+    _seconds.dispose();
+    _wetness.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -237,10 +315,32 @@ class _WeatherState extends State<WeatherPage> with WidgetsBindingObserver {
     final air = view.air;
     final search = _busy ? null : () => _lookup(_Choice.city);
     final refresh = _busy ? null : () => _lookup(_Choice.refresh);
+    final sky = _Sky(view, c.dark);
+    Widget glass(Widget card) =>
+        _motion && sky.wet ? _Drops(sky.rain, _seconds, _wetness, card) : card;
     return PageShell(
       '天气',
       maxWidth: hasData ? 1280 : 680,
-      background: hasData ? _WeatherSky(p, view.today) : null,
+      scrollController: _scroll,
+      background: hasData ? sky.background(_seconds) : null,
+      foreground: _motion && (sky.icy || sky.wet)
+          ? IgnorePointer(
+              child: RepaintBoundary(
+                child: sky.icy
+                    ? _Ice(sky.kind, _seconds)
+                    : ValueListenableBuilder(
+                        valueListenable: _wetness,
+                        builder: (c, opacity, _) => opacity == 0
+                            ? const SizedBox.shrink()
+                            : CustomPaint(
+                                key: const ValueKey('weather-rain'),
+                                painter: _Rain(sky, _seconds, opacity),
+                                willChange: true,
+                              ),
+                      ),
+              ),
+            )
+          : null,
       actions: [
         if (_busy && (ModalRoute.isCurrentOf(c) ?? true))
           const Padding(
@@ -254,7 +354,7 @@ class _WeatherState extends State<WeatherPage> with WidgetsBindingObserver {
           PageAction(NexioSymbol.refresh, '刷新', refresh, size: 27),
       ],
       children: [
-        if (hasData) const SizedBox(height: 4),
+        if (hasData) const SizedBox(height: 1),
         if (_error.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 16),
@@ -278,15 +378,17 @@ class _WeatherState extends State<WeatherPage> with WidgetsBindingObserver {
         if (hasData) ...[
           LayoutBuilder(
             builder: (context, b) {
-              final hero = _HeroCard(p, view.today, air, search, refresh);
+              final hero = glass(
+                _HeroCard(p, view.today, air, search, refresh, sky.hero),
+              );
               final rainfall = [
                 if (rain.any((r) => r['rain'] != null)) ...[
                   gap,
-                  _Rainfall(rain),
+                  glass(_Rainfall(rain)),
                 ],
               ];
-              final hourly = _Hourly(view);
-              final daily = _Daily(days);
+              final hourly = glass(_Hourly(view));
+              final daily = glass(_Daily(days));
               final metrics = _Metrics(view);
               final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
               final spread =
@@ -372,12 +474,12 @@ class _SkyCard extends StatelessWidget {
     this.child, {
     this.padding = const EdgeInsets.all(16),
     this.onTap,
-    this.hero = false,
+    this.hero,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
-  final bool hero;
+  final Gradient? hero;
 
   @override
   Widget build(BuildContext context) {
@@ -387,30 +489,26 @@ class _SkyCard extends StatelessWidget {
     return NexioPress(
       onTap: onTap,
       child: Container(
-        padding: padding,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(21),
+        decoration: ShapeDecoration(
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              width: .7,
+              color: Colors.white.withValues(alpha: dark ? .10 : .34),
+            ),
+          ),
           color: solid
               ? context.card
-              : hero
-              ? null
-              : base.withValues(alpha: dark ? .46 : .44),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: dark ? .09 : .32),
-          ),
-          gradient: hero && !solid
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    dark ? const Color(0x66314261) : const Color(0x99ffffff),
-                    base.withValues(alpha: .46),
-                  ],
-                )
-              : null,
+              : base.withValues(alpha: dark ? .46 : .42),
         ),
-        child: child,
+        child: Container(
+          padding: padding,
+          decoration: hero == null || solid
+              ? null
+              : BoxDecoration(gradient: hero),
+          child: child,
+        ),
       ),
     );
   }

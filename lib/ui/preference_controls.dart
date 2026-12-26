@@ -32,6 +32,20 @@ class OptionTile<T extends Object> extends StatelessWidget {
   );
 }
 
+/// Menu order is independent of the three original stored material indices.
+class MaterialOption extends StatelessWidget {
+  const MaterialOption({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      OptionTile<GlassMaterial>('应用材质效果', context.glass, const {
+        GlassMaterial.soft: '柔光玻璃',
+        GlassMaterial.liquid: '液态玻璃',
+        GlassMaterial.frost: '清透磨砂',
+        GlassMaterial.solid: '无材质',
+      }, (value) => context.read.put('material', value.index));
+}
+
 class Segments extends StatelessWidget {
   const Segments(
     this.values,

@@ -59,7 +59,7 @@ class _AssistantCardState extends State<_AssistantCard> {
     final plan = widget.plan;
     final selected = events.isEmpty ? null : events[index];
     final tip = selected?.agenda?.exam == true
-        ? context.timeSpan(selected!.span)
+        ? context.timeSpan(selected!.span).replaceFirst(' - ', ' – ')
         : plan.lessons.events.isEmpty && plan.exams > 0
         ? ''
         : widget.tip;
@@ -338,12 +338,30 @@ class _AssistantPages extends StatelessWidget {
   );
 }
 
-class _AssistantTip extends StatelessWidget {
+class _AssistantTip extends StatefulWidget {
   const _AssistantTip(this.text);
   final String text;
 
   @override
+  State<_AssistantTip> createState() => _AssistantTipState();
+}
+
+class _AssistantTipState extends State<_AssistantTip> {
+  bool visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Android places the timeline before expanding the first smart tip.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => visible = true);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final text = visible || reduce ? widget.text : '';
     final label = text.isEmpty
         ? const SizedBox(width: double.infinity)
         : SizedBox(
@@ -351,11 +369,12 @@ class _AssistantTip extends StatelessWidget {
             width: double.infinity,
             child: Text(
               text,
-              style: const TextStyle(fontSize: 14, height: 1.42),
+              style: const TextStyle(fontSize: 14, height: kTextHeightNone),
             ),
           );
-    if (MediaQuery.disableAnimationsOf(context)) return label;
+    if (reduce) return label;
     return AnimatedSize(
+      key: const ValueKey('assistant-tip'),
       duration: const Duration(milliseconds: 300),
       curve: Curves.fastOutSlowIn,
       alignment: Alignment.topLeft,
@@ -363,6 +382,8 @@ class _AssistantTip extends StatelessWidget {
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 240),
         reverseDuration: const Duration(milliseconds: 160),
+        switchInCurve: Curves.fastOutSlowIn,
+        switchOutCurve: Curves.fastOutSlowIn,
         layoutBuilder: (current, previous) => Stack(
           clipBehavior: Clip.none,
           alignment: AlignmentDirectional.topStart,

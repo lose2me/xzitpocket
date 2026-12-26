@@ -30,7 +30,7 @@ class AppearanceControls extends StatelessWidget {
         wallpaper &&
         style.flag('cardGlass', true) &&
         context.glass != GlassMaterial.solid;
-    final lens = glass && context.glass == GlassMaterial.soft;
+    final lens = glass && context.glass.refracts;
     final effects = panel == AppearancePanel.effects;
 
     Widget toggle(
@@ -95,6 +95,12 @@ class AppearanceControls extends StatelessWidget {
                   {0: '跟随壁纸', 1: '跟随应用', 2: '浅色模式', 3: '深色模式'},
                   enabled: wallpaper,
                   selected: wallpaper ? null : 1,
+                ),
+                toggle(
+                  '深色模式隐藏壁纸',
+                  'hideDarkPhoto',
+                  initial: false,
+                  enabled: wallpaper,
                 ),
               ],
             ),

@@ -7,6 +7,7 @@ import '../domain/day.dart';
 import '../domain/schedule.dart';
 import '../domain/widget_days.dart';
 import 'actions.dart';
+import 'card_origins.dart';
 import 'chrome.dart';
 import 'class_end.dart';
 import 'day_timeline.dart';
@@ -39,7 +40,7 @@ class TodayBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = context.model;
-    final style = preview ?? m.style;
+    final style = visibleScheduleStyle(context, preview ?? m.style);
     final plan = DayPlan(
       date: date,
       now: now,
@@ -47,67 +48,94 @@ class TodayBody extends StatelessWidget {
       today: m.entries(date),
       yesterday: m.entries(date.addDays(-1)),
     );
-    return LayoutBuilder(
-      builder: (context, box) {
-        final timeline = style.flag('dayTimeline');
-        final split =
-            box.maxWidth >= 740 &&
-            box.maxHeight - barHeight >= 300 &&
-            (!timeline || plan.current);
-        final summary = _DaySummary(
-          // Move the same countdown and pager between the list and side pane.
-          key: GlobalObjectKey(context),
-          plan: plan,
-          style: style,
-          pinned: timeline && !split,
-          weather: weather,
-          preview: preview != null,
-        );
-        final list = timeline
-            ? DayTimeline(
-                plan: plan,
-                active: active,
-                position: position,
-                barHeight: barHeight,
-                header: split ? null : summary,
-                bottom: bottom,
-                style: style,
-              )
-            : NexioTopBarScroll(
-                active: active,
-                child: _TodayList(
+    final body = CardOrigins(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final timeline = style.flag('dayTimeline');
+          final split =
+              box.maxWidth >= 740 &&
+              box.maxHeight - barHeight >= 300 &&
+              (!timeline || plan.current);
+          final summary = _DaySummary(
+            // Move the same countdown and pager between the list and side pane.
+            key: GlobalObjectKey(context),
+            plan: plan,
+            style: style,
+            pinned: timeline && !split,
+            weather: weather,
+            preview: preview != null,
+          );
+          final list = timeline
+              ? DayTimeline(
+                  plan: plan,
                   active: active,
                   position: position,
                   barHeight: barHeight,
-                  plan: plan,
-                  style: style,
                   header: split ? null : summary,
                   bottom: bottom,
-                ),
-              );
-        if (!split) return list;
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: NexioTopBarScroll(
-                active: active,
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    12 + barHeight,
-                    4,
-                    bottom + MediaQuery.paddingOf(context).bottom,
+                  style: style,
+                )
+              : NexioTopBarScroll(
+                  active: active,
+                  child: _TodayList(
+                    active: active,
+                    position: position,
+                    barHeight: barHeight,
+                    plan: plan,
+                    style: style,
+                    header: split ? null : summary,
+                    bottom: bottom,
                   ),
-                  child: summary,
+                );
+          if (!split) return list;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: NexioTopBarScroll(
+                  active: active,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      12 + barHeight,
+                      4,
+                      bottom + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    child: summary,
+                  ),
                 ),
               ),
-            ),
-            Expanded(child: list),
-          ],
-        );
-      },
+              Expanded(child: list),
+            ],
+          );
+        },
+      ),
     );
+    if (!plan.current || position == null) return body;
+    return _CurrentDay(active: active, child: body);
+  }
+}
+
+// Only keep today's pager slot. Returning from an adjacent date must not
+// recreate the course carousel or restart the progress light (#140).
+class _CurrentDay extends StatefulWidget {
+  const _CurrentDay({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_CurrentDay> createState() => _CurrentDayState();
+}
+
+class _CurrentDayState extends State<_CurrentDay>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return TickerMode(enabled: widget.active, child: widget.child);
   }
 }
 
@@ -143,6 +171,19 @@ class _TodayListState extends State<_TodayList> {
     if (widget.active && p.maxScrollExtent > 0 && !p.outOfRange) {
       widget.position?.list = p.pixels;
     }
+  }
+
+  @override
+  void didUpdateWidget(_TodayList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active || !widget.active || !widget.plan.current) return;
+    final offset = widget.position?.list;
+    if (offset == null || scroll.offset == offset) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        scroll.jumpTo(offset.clamp(0.0, scroll.position.maxScrollExtent));
+      }
+    });
   }
 
   @override
@@ -255,22 +296,19 @@ class _DayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wall = style.str('wallpaper').isNotEmpty;
-    final tint = wall
+    final live = pinned && context.glass != GlassMaterial.solid;
+    final tint = wall || live
         ? ScheduleChrome(context, style).surface(style, highlight: true)
         : context.card;
     Widget content = Padding(padding: padding, child: child);
     if (stripe != null) content = AgendaStripe(color: stripe!, child: content);
-    if (pinned && context.glass != GlassMaterial.solid) {
+    if (live) {
       // The pinned summary samples the live timeline, not the cached wallpaper.
       return ScheduleGlass(
         style: style,
         radius: radius,
         shared: false,
-        tint: wall
-            ? tint
-            : context.dark
-            ? const Color(0x801e1e1e)
-            : const Color(0xd9ffffff),
+        tint: tint,
         child: content,
       );
     }
@@ -426,54 +464,59 @@ class _TodayEvent extends StatelessWidget {
         color: active ? context.accent : context.actionColor,
       ),
     );
-    Future<void> open(bool long) {
-      return showEvents(context, [e], long, anchor: entryAnchor(context));
-    }
-
-    return NexioPress(
-      onTap: () => open(false),
-      onLongPress: () => open(true),
-      child: _DayCard(
-        style: style,
-        stripe: e.agenda?.exam == false ? e.tintOf(context) : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LayoutBuilder(
-              builder: (c, box) {
-                if (box.maxWidth < 232 ||
-                    MediaQuery.textScalerOf(c).scale(15) > 19) {
-                  return Column(
+    return CardOrigin(
+      e,
+      child: NexioPress(
+        onTap: () =>
+            showEvents(context, [e], false, anchor: entryAnchor(context)),
+        child: _DayCard(
+          style: style,
+          stripe: e.agenda?.exam == false ? e.tintOf(context) : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LayoutBuilder(
+                builder: (c, box) {
+                  if (box.maxWidth < 232 ||
+                      MediaQuery.textScalerOf(c).scale(15) > 19) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        name,
+                        smallGap,
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [duration, status],
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      name,
-                      smallGap,
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 4,
-                        children: [duration, status],
+                      Expanded(child: name),
+                      const SizedBox(width: 6),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * .43,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            duration,
+                            const SizedBox(height: 6),
+                            status,
+                          ],
+                        ),
                       ),
                     ],
                   );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: name),
-                    const SizedBox(width: 6),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth * .43),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [duration, const SizedBox(height: 6), status],
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

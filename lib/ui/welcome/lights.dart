@@ -32,7 +32,8 @@ class WelcomeLights {
     (i) => List.of(_lab.first[i % 4 == 3 ? 1 : 0]),
   );
   int _cycle = 0;
-  void _tint(double time) {
+  static final _paper = ColorUtils.labFromArgb(0xfff7f7f7);
+  void _tint(double time, double background) {
     final phase = time / 3.75;
     final next = phase.floor();
     if (next < _cycle || next - _cycle > 40) {
@@ -55,7 +56,11 @@ class WelcomeLights {
       final old = _origins[i];
       final dest = _lab[_cycle % _lab.length][i % 4 == 3 ? 1 : 0];
       final t = math.max(0.0, phase - _cycle - _delay[i]);
-      double channel(int k) => old[k] + t * (dest[k] - old[k]);
+      double channel(int k) {
+        final value = old[k] + t * (dest[k] - old[k]);
+        return value + (_paper[k] - value) * background;
+      }
+
       colors[i] = Color(
         ColorUtils.argbFromLab(channel(0), channel(1), channel(2)),
       );
@@ -153,8 +158,8 @@ class WelcomeLights {
     return (a + v * (b - a)) * (.507 * 2 * math.pi);
   }
 
-  void update(double time) {
-    _tint(time);
+  void update(double time, {double background = 0}) {
+    _tint(time, background);
     for (int i = 0; i < 8; i++) {
       final a = _angle(i * 3, time);
       final b = _angle(i * 3 + 1, time);

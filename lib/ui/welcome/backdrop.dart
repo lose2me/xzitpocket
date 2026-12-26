@@ -7,50 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'mesh.dart';
-
-/// Spring response with the Android damping ratio of 0.9. Times in seconds.
-class WelcomeMotion {
-  const WelcomeMotion(this.seconds);
-  final double seconds;
-
-  static double spring(double seconds, double period, {double damping = .9}) {
-    if (seconds <= 0) return 0;
-    final q = math.sqrt(1 - damping * damping);
-    final t = 2 * math.pi * seconds / period;
-    return 1 -
-        math.exp(-damping * t) *
-            (math.cos(q * t) + damping / q * math.sin(q * t));
-  }
-
-  double _quad(double delay, double duration) {
-    final left = 1 - ((seconds - delay) / duration).clamp(0.0, 1.0);
-    return 1 - left * left;
-  }
-
-  double get light => spring(seconds, .6);
-  double get reveal => _quad(.12, 1);
-  double get revealOpacity => _quad(.12, .85);
-  double get wave => 1.2 * _quad(.15, 2);
-  double get waveOpacity => .8 * _quad(.15, 1.8);
-  double get logo => spring(seconds - .3, .9);
-  double get button => spring(seconds - .7, .78).clamp(0.0, 1.0);
-  double get center => .4425 + .0575 * logo;
-  double get noiseTime => 2 - (seconds % 4 - 2).abs();
-
-  Rect logoBounds(Size size, double aspect) {
-    final width =
-        math.min(size.width * .95, size.width >= 600 ? 380.0 : 330.0) *
-        (.848 + .152 * logo);
-    return Rect.fromCenter(
-      center: Offset(
-        size.width / 2,
-        size.height * (.41 + (1 - logo) * 234 / 2608),
-      ),
-      width: width,
-      height: width / aspect,
-    );
-  }
-}
+import 'motion.dart';
 
 class WelcomeBackdrop extends StatefulWidget {
   const WelcomeBackdrop({
@@ -61,10 +18,12 @@ class WelcomeBackdrop extends StatefulWidget {
     required this.diameter,
     this.button,
     this.settled = false,
+    this.language = const LanguageMotion(0, false),
   });
   final String code, label;
   final Widget? button;
   final bool settled;
+  final LanguageMotion language;
   final double buttonBottom, diameter;
 
   @override
@@ -166,6 +125,7 @@ class _BackdropState extends State<WelcomeBackdrop>
                 ),
                 painter: _BackdropPainter(
                   _mesh,
+                  widget.language,
                   _time,
                   _art,
                   media.devicePixelRatio,
@@ -176,13 +136,16 @@ class _BackdropState extends State<WelcomeBackdrop>
                 willChange: !media.disableAnimations,
                 child: _art != null
                     ? const SizedBox.expand()
-                    : Align(
-                        alignment: const Alignment(0, -.18),
-                        child: Image.asset(
-                          'assets/images/nexio_wordmark_${widget.code}_logo.png',
-                          color: const Color(0xff454367),
-                          width: media.size.width >= 600 ? 380 : 330,
-                          excludeFromSemantics: true,
+                    : Opacity(
+                        opacity: widget.language.logoOpacity,
+                        child: Align(
+                          alignment: const Alignment(0, -.18),
+                          child: Image.asset(
+                            'assets/images/nexio_wordmark_${widget.code}_logo.png',
+                            color: const Color(0xff454367),
+                            width: media.size.width >= 600 ? 380 : 330,
+                            excludeFromSemantics: true,
+                          ),
                         ),
                       ),
               ),
@@ -271,6 +234,7 @@ class _Artwork {
 class _BackdropPainter extends CustomPainter {
   _BackdropPainter(
     this.mesh,
+    this.language,
     this.time,
     this.art,
     this.density,
@@ -279,6 +243,7 @@ class _BackdropPainter extends CustomPainter {
     this.shift,
   ) : super(repaint: time);
   final WelcomeMesh mesh;
+  final LanguageMotion language;
   final ValueNotifier<double> time;
   final _Artwork? art;
   final double density, bottom, diameter, shift;
@@ -289,7 +254,7 @@ class _BackdropPainter extends CustomPainter {
     final motion = WelcomeMotion(time.value);
     final effects = art;
     if (effects == null) {
-      mesh.draw(canvas, size, time.value, motion.light);
+      mesh.draw(canvas, size, time.value, motion.light, language.background);
       return;
     }
     // Rasterize the diffuse field at 30% physical resolution. The wordmark
@@ -304,6 +269,7 @@ class _BackdropPainter extends CustomPainter {
       Size(width.toDouble(), height.toDouble()),
       time.value,
       motion.light,
+      language.background,
     );
     final picture = recorder.endRecording();
     final texture = picture.toImageSync(width, height);
@@ -311,7 +277,7 @@ class _BackdropPainter extends CustomPainter {
     final effect = effects.effect;
     final tint = mesh.lights.colors.first;
     final logo = effects.logo;
-    final rect = motion.logoBounds(size, logo.width / logo.height);
+    final rect = motion.logoBounds(size, logo.width / logo.height, language);
     final uniforms = [
       width.toDouble(),
       height.toDouble(),
@@ -341,7 +307,7 @@ class _BackdropPainter extends CustomPainter {
       rect.height,
       1 / logo.width,
       1 / logo.height,
-      motion.logo.clamp(0.0, 1.0),
+      motion.logo.clamp(0.0, 1.0) * language.logoOpacity,
     ];
     try {
       for (int i = 0; i < uniforms.length; i++) {
@@ -361,13 +327,18 @@ class _BackdropPainter extends CustomPainter {
         Paint()..filterQuality = FilterQuality.low,
       );
       background.dispose();
-      if (motion.logo <= 0) return;
+      if (motion.logo <= 0 || language.logoOpacity == 0) return;
       final stamp = effects.stamp;
       for (int i = 0; i < detail.length; i++) {
         stamp.setFloat(i, detail[i]);
       }
       stamp.setImageSampler(0, texture);
-      canvas.drawRect(rect, Paint()..shader = stamp);
+      final paint = Paint()..shader = stamp;
+      final blur = language.logoBlur / density;
+      if (blur > .1) {
+        paint.imageFilter = ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur);
+      }
+      canvas.drawRect(rect, paint);
     } finally {
       texture.dispose();
     }
@@ -375,6 +346,7 @@ class _BackdropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BackdropPainter old) =>
+      language != old.language ||
       art != old.art ||
       time != old.time ||
       density != old.density ||

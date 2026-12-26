@@ -222,8 +222,8 @@ class _CourseManagerState extends State<CourseManager> {
                 a.title,
                 subtitle: '${a.date.iso} ${c.timeSpan(a.span)}',
                 onTap: () => editEntry(c, Slot(a.date), agenda: a),
-                trailing: Glyph(
-                  Icons.delete_outline_rounded,
+                trailing: PageAction(
+                  NexioSymbol.delete,
                   '删除',
                   () => deleteAgenda(c, a),
                 ),

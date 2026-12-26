@@ -29,13 +29,20 @@ AppModel fixture({int language = 0, bool dark = false}) => AppModel(
         start: monday.date,
         courses: [
           Course(
+            id: 'math-front',
             name: '多元微积分与线性代数基础',
             room: '教学楼 A 101',
             teacher: 'Teacher Example',
             day: 1,
             weeks: [1, 2, 3],
           ),
-          Course(name: '同节课', day: 1, weeks: [1], custom: const Span(480, 525)),
+          Course(
+            id: 'math-back',
+            name: '同节课',
+            day: 1,
+            weeks: [1],
+            custom: const Span(480, 525),
+          ),
           Course(name: '早读', day: 2, weeks: [1], custom: const Span(420, 445)),
         ],
       ),

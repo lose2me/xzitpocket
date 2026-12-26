@@ -62,7 +62,11 @@ class _DaySummary extends StatelessWidget {
                       ? context.tr('今天有 1 场考试')
                       : context.fmt('今天有 %d 场考试', [plan.exams])
                 : phrases.quote(lessons, language),
-            style: heading,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w500,
+              height: 1.4,
+            ),
           ),
         ),
         if (plan.current) ...[

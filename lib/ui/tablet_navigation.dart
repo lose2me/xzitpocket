@@ -134,8 +134,8 @@ class TabletNavigation extends StatelessWidget {
 
     final toggles = [
       if (top && layout.canDock || layout.canExpand)
-        Glyph(
-          Icons.view_sidebar_outlined,
+        PageAction(
+          NexioSymbol.sidebar,
           expanded
               ? '收起侧栏'
               : top
@@ -149,8 +149,8 @@ class TabletNavigation extends StatelessWidget {
           size: 22,
         ),
       if (!top && layout.canDock && (expanded || !layout.canExpand))
-        Glyph(
-          Icons.web_asset_outlined,
+        PageAction(
+          NexioSymbol.horizontalSplit,
           '切换到顶部导航',
           () => mode(TabletMode.top),
           size: 22,
@@ -192,11 +192,13 @@ class TabletNavigation extends StatelessWidget {
     final splitLabel = layout.split ? '切换到单页' : '切换到双栏';
     void changeSplit() => m.put('tabletSplit', !layout.split);
     final split = expanded
-        ? row(NexioSymbol.gridView, splitLabel, changeSplit)
-        : Glyph(
-            layout.split
-                ? Icons.crop_square_rounded
-                : Icons.vertical_split_rounded,
+        ? row(
+            layout.split ? NexioSymbol.singlePane : NexioSymbol.verticalSplit,
+            splitLabel,
+            changeSplit,
+          )
+        : PageAction(
+            layout.split ? NexioSymbol.singlePane : NexioSymbol.verticalSplit,
             splitLabel,
             changeSplit,
             size: 23,
@@ -204,7 +206,7 @@ class TabletNavigation extends StatelessWidget {
     final back = SizedBox.square(
       dimension: 46,
       child: away
-          ? Glyph(Icons.today_outlined, '回到今天', () => onSelected(tab))
+          ? PageAction(NexioSymbol.months, '回到今天', () => onSelected(tab))
           : null,
     );
     Widget glass(Widget child) => SoftGlass(

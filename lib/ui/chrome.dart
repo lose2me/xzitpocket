@@ -3,6 +3,20 @@ import 'package:flutter/services.dart';
 
 import 'kit.dart';
 
+/// Keep the photo, crop and palette in the saved style. Only the visible
+/// timetable switches to the system surface when the device goes dark.
+Json visibleScheduleStyle(BuildContext context, Json style) {
+  if (style.flag('hideDarkPhoto') &&
+      style.str('wallpaper').isNotEmpty &&
+      MediaQuery.platformBrightnessOf(context) == Brightness.dark) {
+    return {...style}
+      ..remove('wallpaper')
+      ..remove('ink')
+      ..remove('cardInk');
+  }
+  return style;
+}
+
 SystemUiOverlayStyle systemBars({required bool darkSurface}) =>
     (darkSurface ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
         .copyWith(
@@ -42,6 +56,7 @@ class ScheduleChrome {
           ? Colors.white
           : const Color(0xff141414),
       context.dark,
+      context.glass == GlassMaterial.liquid,
       context.secondary,
       !wall && context.model.prefs.flag('monet') ? context.bg : null,
     );
@@ -50,11 +65,12 @@ class ScheduleChrome {
     this.custom,
     this.ink,
     this.systemDark,
+    this.liquid,
     this.secondary,
     this._dynamicBackground,
   );
   final Color? _dynamicBackground;
-  final bool custom, systemDark;
+  final bool custom, systemDark, liquid;
   final Color ink, secondary;
   bool get dark => custom ? ink.computeLuminance() > .5 : systemDark;
   Color get muted => custom ? ink.withValues(alpha: .68) : secondary;
@@ -64,7 +80,8 @@ class ScheduleChrome {
       ? const Color(0x66121212)
       : const Color(0x66fafafa);
   Color surface(Json style, {bool highlight = false}) {
-    final opacity = style.real('opacity', .34) * (dark ? .8 : 1);
+    final base = style.real('opacity', .34) - (liquid ? .04 : 0);
+    final opacity = base.clamp(0.0, 1.0) * (dark ? .8 : 1);
     final alpha = opacity + (highlight ? .15 : -.15);
     return (dark ? Colors.black : Colors.white).withValues(
       alpha: alpha.clamp(.0, 1.0),
@@ -109,6 +126,7 @@ class ScheduleGlass extends StatelessWidget {
   Widget build(BuildContext context) => SoftGlass(
     radius: radius,
     shadow: false,
+    card: true,
     trackPointer: false,
     useSharedBackdrop: shared,
     material: context.glass,
@@ -147,8 +165,10 @@ class ScheduleBarShade extends StatelessWidget {
     required this.height,
     required this.chrome,
     required this.wallpaper,
+    this.fadeExtent,
   });
   final double height;
+  final double? fadeExtent;
   final ScheduleChrome chrome;
   final bool wallpaper;
 
@@ -156,15 +176,17 @@ class ScheduleBarShade extends StatelessWidget {
   Widget build(BuildContext context) {
     final solid = context.glass == GlassMaterial.solid;
     final fade = NexioTopBarMaterial.progressOf(context);
+    final strip = height + (solid ? 0 : 26);
     return IgnorePointer(
       child: SizedBox(
-        height: height + (solid ? 0 : 26),
+        height: strip,
         child: ClipRect(
           clipper: solid ? null : _BarReveal(fade),
           child: FadeTransition(
             opacity: fade,
             child: AppProgressiveBlur(
               color: chrome.background,
+              fadeStart: 1 - (fadeExtent ?? strip) / strip,
               // Wallpaper already carries a gradient over the status bar.
               tintOpacity: wallpaper ? 0 : .2,
             ),
@@ -220,6 +242,9 @@ class WeekScrollView extends StatelessWidget {
           top: 0,
           child: ScheduleBarShade(
             height: header,
+            // Keep the course names behind the weekday row out of focus.
+            // Only the last 22 dp of the header and the 26 dp below it fade.
+            fadeExtent: 48,
             chrome: chrome,
             wallpaper: wallpaper,
           ),
@@ -314,10 +339,15 @@ class ScheduleHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(
-                    Icons.unfold_more_rounded,
-                    size: 18,
-                    color: chrome.muted,
+                  SizedBox(
+                    width: 18,
+                    child: Center(
+                      child: NexioIcon(
+                        NexioSymbol.arrowUpDown,
+                        size: 14,
+                        color: chrome.muted,
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -20,6 +20,7 @@ class _DetailStage extends StatefulWidget {
 class _DetailStageState extends State<_DetailStage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _swap;
+  late final CardGroup _group;
   late final List<Occurrence> _conflicts;
   final _cards = <Occurrence, GlobalKey>{};
   final _from = <Occurrence, Rect>{};
@@ -29,19 +30,11 @@ class _DetailStageState extends State<_DetailStage>
   @override
   void initState() {
     super.initState();
-    final active = widget.events
-        .where((e) => !e.inactive && !e.cancelled)
-        .toList();
-    final overlap = active
-        .where(
-          (e) => active.any(
-            (other) => other != e && other.span.intersects(e.span),
-          ),
-        )
-        .toList();
-    _conflicts = widget.longPress || !overlap.contains(widget.events.first)
+    _group = CardGroup(widget.events);
+    _conflicts =
+        widget.longPress || !_group.thisWeek.contains(widget.events.first)
         ? []
-        : overlap.reversed.toList();
+        : _group.thisWeek;
     for (final event in _conflicts) {
       _cards[event] = GlobalKey();
     }
@@ -109,8 +102,7 @@ class _DetailStageState extends State<_DetailStage>
     final keyboard = media.viewInsets.bottom;
     final bottom = math.max(56.0, media.viewPadding.bottom + 8);
     final buttons =
-        media.size.height - keyboard - media.viewPadding.top - bottom > 148 &&
-        keyboard == 0;
+        media.size.height - keyboard - media.viewPadding.top - bottom > 148;
     return PopScope<EntryChoice>(
       canPop: !_list || !_twoPages,
       onPopInvokedWithResult: (popped, result) {
@@ -160,7 +152,7 @@ class _DetailStageState extends State<_DetailStage>
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: bottom,
+                bottom: bottom + keyboard,
                 child: Center(
                   child: _DetailControls(
                     animation: _swap,
@@ -205,23 +197,19 @@ class _DetailStageState extends State<_DetailStage>
               curve: const Interval(.12, .42, curve: Curves.easeInOut),
             ),
           );
+    final style = visibleScheduleStyle(context, context.model.style);
     Widget tile(int index) {
-      final item = widget.events[index];
-      final tint =
-          systemCourseColors(context, item.course)?.tint ??
-          item.tintOf(context);
-      final surface = Color.alphaBlend(
-        tint.withValues(alpha: context.dark ? .24 : .13),
-        context.card,
-      );
+      final item = _group.ordered[index];
+      final paint = ScheduleCardPaint.expanded(context, item, style);
       final card = RepaintBoundary(
         child: GestureDetector(
           onTap: () => FocusScope.of(context).unfocus(),
           child: _DetailCard(
             event: item,
+            conflict: _group.semesterConflicts.contains(item),
             reveal: reveal,
-            tint: tint,
-            surface: surface,
+            style: style,
+            paint: paint,
             notes: widget.drafts[item],
             onAction: (action) => _act(item, action),
             showActions: widget.longPress,
@@ -230,7 +218,7 @@ class _DetailStageState extends State<_DetailStage>
       );
       return NexioMorphTransition(
         anchor: widget.anchoredAt,
-        containColor: surface,
+        containColor: paint.surface,
         animation: route,
         index: index,
         count: widget.events.length,
@@ -239,7 +227,7 @@ class _DetailStageState extends State<_DetailStage>
                 animation: _swap,
                 anchor: _from[item] ?? widget.anchoredAt,
                 preEased: true,
-                containColor: surface,
+                containColor: paint.surface,
                 sourceRadius: 16,
                 child: card,
               )
@@ -254,15 +242,16 @@ class _DetailStageState extends State<_DetailStage>
       curve: Curves.easeOut,
       padding: EdgeInsets.fromLTRB(
         pad.left + 16,
-        pad.top + 8,
+        pad.top,
         pad.right + 16,
-        keyboard + bottom,
+        keyboard + bottom + 4,
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
+          constraints: const BoxConstraints(maxWidth: 528),
           child: SingleChildScrollView(
             physics: bounce,
+            padding: const EdgeInsets.symmetric(vertical: 3),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(
               mainAxisSize: MainAxisSize.min,

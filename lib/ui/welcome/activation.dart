@@ -3,11 +3,13 @@ part of '../onboarding.dart';
 class _Activation extends StatefulWidget {
   const _Activation({
     required this.open,
+    required this.selection,
     required this.back,
     required this.advance,
     required this.footer,
   });
   final bool open;
+  final GlobalKey selection;
   final VoidCallback back, advance;
   final Widget footer;
 
@@ -85,7 +87,7 @@ class _ActivationState extends State<_Activation>
       animation: _progress,
       builder: (context, _) {
         final p = _progress.value;
-        final clock = _EntryClock(
+        final clock = LanguageMotion(
           p,
           _closingFromOpen && _progress.status == AnimationStatus.reverse,
         );
@@ -98,11 +100,16 @@ class _ActivationState extends State<_Activation>
                 child: Opacity(
                   opacity: 1 - clock.background,
                   child: WelcomeBackdrop(
+                    language: clock,
                     code: codes[selected],
                     label: context.tr('Nexio课程表'),
                     buttonBottom: bottom,
-                    diameter: p == 0 ? diameter : 0,
-                    button: p == 0 ? button : null,
+                    diameter: p == 0 || clock.handoff > 0 ? diameter : 0,
+                    button: p == 0
+                        ? button
+                        : clock.handoff > 0
+                        ? Opacity(opacity: clock.handoff, child: button)
+                        : null,
                     settled: _returning,
                   ),
                 ),
@@ -135,7 +142,7 @@ class _ActivationState extends State<_Activation>
                           fit: StackFit.expand,
                           children: [
                             IgnorePointer(
-                              ignoring: !widget.open || clock.card < .97,
+                              ignoring: !widget.open || clock.card < .8,
                               child: _SetupLayout(
                                 step: _Step.language,
                                 back: widget.back,
@@ -147,6 +154,9 @@ class _ActivationState extends State<_Activation>
                                     _LanguageRow(
                                       index: i,
                                       selected: selected == i,
+                                      source: selected == i
+                                          ? widget.selection
+                                          : null,
                                       clock: clock,
                                       distance:
                                           origin.center.dy -
@@ -160,7 +170,7 @@ class _ActivationState extends State<_Activation>
                               Positioned.fromRect(
                                 rect: rect,
                                 child: IgnorePointer(
-                                  child: _ExpandingButton(clock.card),
+                                  child: _ExpandingButton(clock, selected == 0),
                                 ),
                               ),
                           ],
@@ -177,49 +187,47 @@ class _ActivationState extends State<_Activation>
   }
 }
 
-class _EntryClock {
-  _EntryClock(double progress, this.back)
-    : ms = back
-          ? Curves.fastOutSlowIn.transform(progress) * 1000
-          : progress * 1500;
-  final double ms;
-  final bool back;
-  static const _enter = Cubic(.32, .94, .6, 1);
-  static const _shape = Cubic(.35, .55, .4, 1);
-  double part(double start, double length, [Curve curve = _enter]) =>
-      curve.transform(((ms - start) / length).clamp(0.0, 1.0));
-  double get background => back ? ms / 1000 : part(0, 750, Curves.easeOut);
-  double get heading => part(0, 430);
-  double get card => back ? ms / 1000 : part(0, 780, _shape);
-  double get next => part(300, 280, Curves.easeOutQuart);
-}
-
 class _ExpandingButton extends StatelessWidget {
-  const _ExpandingButton(this.progress);
-  final double progress;
+  const _ExpandingButton(this.clock, this.selected);
+  final LanguageMotion clock;
+  final bool selected;
   @override
   Widget build(BuildContext context) {
+    final progress = clock.card;
     final radius = 20 + 28 * (1 - progress);
-    return DecoratedBox(
-      key: const ValueKey('language-morph'),
-      decoration: ShapeDecoration(
-        color: Color.lerp(
-          const Color(0x66ffffff),
-          const Color(0xd9ffffff),
-          progress,
-        ),
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(radius),
-          side: const BorderSide(color: Color(0x88ffffff), width: .7),
-        ),
-      ),
-      child: Center(
-        child: Opacity(
-          opacity: (1 - progress * 3).clamp(0.0, 1.0),
-          child: const AspectRatio(
-            aspectRatio: 1,
-            child: CustomPaint(painter: ContinueArrow()),
+    return Opacity(
+      opacity: 1 - clock.handoff,
+      child: DecoratedBox(
+        key: const ValueKey('language-morph'),
+        decoration: ShapeDecoration(
+          color: Color.lerp(
+            const Color(0x66ffffff),
+            const Color(0xd9ffffff),
+            progress,
           ),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(radius),
+            side: const BorderSide(color: Color(0x88ffffff), width: .7),
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Opacity(
+              opacity: clock.back
+                  ? (1 - progress / .28).clamp(0.0, 1.0)
+                  : 1 - clock.part(0, 167),
+              child: const AspectRatio(
+                aspectRatio: 1,
+                child: CustomPaint(painter: ContinueArrow()),
+              ),
+            ),
+            if (progress > .8)
+              Opacity(
+                opacity: ((progress - .8) / .2).clamp(0.0, 1.0) * clock.page,
+                child: _LanguageLabel(0, selected),
+              ),
+          ],
         ),
       ),
     );
@@ -230,12 +238,14 @@ class _LanguageRow extends StatelessWidget {
   const _LanguageRow({
     required this.index,
     required this.selected,
+    required this.source,
     required this.clock,
     required this.distance,
   });
   final int index;
+  final GlobalKey? source;
   final bool selected;
-  final _EntryClock clock;
+  final LanguageMotion clock;
   final double distance;
 
   @override
@@ -244,49 +254,28 @@ class _LanguageRow extends StatelessWidget {
     final first = index == 0;
     final visible = first
         ? (clock.card < 1 ? 0.0 : 1.0)
+        : clock.back
+        ? 1.0
         : clock.part(start, 300);
-    final scale = first
+    final scale = first || clock.back
         ? 1.0
         : .6 + .4 * clock.part(start, 330, const Cubic(.4, .8, .74, 1));
     final delta = (clock.ms - start - 83) / 1000;
-    final move = first ? 1.0 : WelcomeMotion.spring(delta, .8);
+    final move = first || clock.back ? 1.0 : WelcomeMotion.spring(delta, .8);
     final blur = first || clock.back || visible == 0
         ? 0.0
         : (80 / MediaQuery.devicePixelRatioOf(context)) *
               (1 - clock.part(start, 200));
 
     Widget row = NexioCard(
+      key: source,
       color: const Color(0xd9ffffff),
       children: [
         Semantics(
           selected: selected,
           child: NexioPress(
             onTap: () => context.read.put('language', index),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 60),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      languages[index],
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w400,
-                        height: 1.32,
-                      ),
-                    ),
-                  ),
-                  if (selected)
-                    const Icon(
-                      Icons.check_rounded,
-                      color: nexioBlue,
-                      size: 21,
-                      weight: 600,
-                    ),
-                ],
-              ),
-            ),
+            child: _LanguageLabel(index, selected),
           ),
         ),
       ],
@@ -300,12 +289,45 @@ class _LanguageRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Transform.translate(
-        offset: Offset(0, distance * (1 - move)),
+        offset: Offset(
+          0,
+          clock.back
+              ? clock.offset * MediaQuery.sizeOf(context).height
+              : distance * (1 - move),
+        ),
         child: Transform.scale(
           scale: scale,
-          child: Opacity(opacity: visible, child: row),
+          child: Opacity(opacity: clock.page * visible, child: row),
         ),
       ),
     );
   }
+}
+
+class _LanguageLabel extends StatelessWidget {
+  const _LanguageLabel(this.index, this.selected);
+  final int index;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 60),
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            languages[index],
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w400,
+              height: 1.32,
+            ),
+          ),
+        ),
+        if (selected)
+          const NexioIcon(NexioSymbol.check, color: nexioBlue, size: 21),
+      ],
+    ),
+  );
 }

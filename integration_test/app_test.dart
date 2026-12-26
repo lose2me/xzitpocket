@@ -14,6 +14,7 @@ import 'package:xzitpocket/ui/backup.dart';
 import 'package:xzitpocket/ui/editor.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/schedule_card.dart';
 import 'package:xzitpocket/ui/settings.dart';
 import 'package:xzitpocket/ui/welcome/backdrop.dart';
 
@@ -113,6 +114,66 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+  testWidgets(
+    '#139 course details reopen the editor after cancelling and saving in each material',
+    (t) async {
+      prepareInput(t);
+      await Strings.load();
+      final date = DateTime(2026, 12, 21);
+      final course = Course(name: '高等数学', day: 1, weeks: [1, 2]);
+      final m = AppModel(
+        persistent: false,
+        clock: () => date.add(const Duration(hours: 7)),
+        preferences: {
+          'language': 0,
+          'onboarded': true,
+          'weather': false,
+          'haptic': false,
+        },
+        data: Library(
+          schedules: [
+            Schedule(start: date, courses: [course]),
+          ],
+        ),
+      );
+      addTearDown(m.dispose);
+      await t.pumpWidget(NexioApp(model: m));
+      Future<void> tap(Finder finder) async {
+        await t.tap(finder.hitTestable().first);
+        await t.pumpAndSettle();
+      }
+
+      final editor = find.byType(EntryEditor);
+      final name = find
+          .descendant(of: editor, matching: find.byType(TextField))
+          .first;
+      for (final material in GlassMaterial.values) {
+        m.put('material', material.index);
+        await t.pumpAndSettle();
+        for (final save in [false, true]) {
+          final previous = m.schedule.courses.single.name;
+          await tap(
+            find.byWidgetPredicate(
+              (w) => w is ScheduleCard && w.block.first.title == previous,
+            ),
+          );
+          await tap(find.text('编辑'));
+          expect(editor, findsOneWidget);
+          expect(t.widget<TextField>(name).controller!.text, previous);
+          final next = '高等数学 ${material.index + 1}';
+          await t.enterText(name, save ? next : '草稿');
+          await t.pump();
+          await tap(find.byTooltip(save ? '保存' : '取消'));
+          expect(editor, findsNothing);
+          expect(m.schedule.courses.single.id, course.id);
+          expect(m.schedule.courses.single.name, save ? next : previous);
+          expect(t.takeException(), isNull);
+        }
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('a background save captures the library before the next edit', (
     t,
   ) async {

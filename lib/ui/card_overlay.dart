@@ -6,62 +6,62 @@ import 'app_context.dart';
 Future<T?> showCardOverlay<T>(
   BuildContext context,
   WidgetBuilder builder, {
-  bool quick = false,
+  ValueChanged<RawDialogRoute<T>>? onPushed,
   bool nested = false,
   Offset? anchorPoint,
+  Curve fade = Curves.easeOutCubic,
   Duration duration = const Duration(milliseconds: 380),
-}) => showGeneralDialog<T>(
-  context: context,
-  anchorPoint: anchorPoint,
-  barrierDismissible: true,
-  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-  barrierColor: quick
-      ? Colors.transparent
-      : Colors.black.withValues(alpha: nested ? .20 : .32),
-  transitionDuration: MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : duration,
-  transitionBuilder: (c, a, _, child) {
-    final progress = a.drive(CurveTween(curve: Curves.easeOutCubic));
-    return FadeTransition(opacity: progress, child: child);
-  },
-  // RawDialogRoute places this below DisplayFeatureSubScreen. Flutter
-  // adjusts safe insets there, but MediaQuery.size can still be the entire
-  // window. Use the actual constrained size for the dialog and its children.
-  pageBuilder: (route, a, _) => LayoutBuilder(
-    builder: (panel, constraints) {
-      final media = MediaQuery.of(panel);
-      return MediaQuery(
-        data: media.copyWith(size: constraints.biggest),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.pop(panel),
-                child: BackdropFilter(
-                  enabled: !nested && panel.glass != GlassMaterial.solid,
-                  filter: ui.ImageFilter.blur(
-                    sigmaX: quick ? 8 : 6,
-                    sigmaY: quick ? 8 : 6,
+}) {
+  final route = RawDialogRoute<T>(
+    anchorPoint: anchorPoint,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: nested
+        ? Colors.black.withValues(alpha: .20)
+        : context.dark
+        ? const Color(0x802c2c2c)
+        : Colors.black.withValues(alpha: .32),
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : duration,
+    transitionBuilder: (c, a, _, child) => child,
+    // RawDialogRoute places this below DisplayFeatureSubScreen. Flutter
+    // adjusts safe insets there, but MediaQuery.size can still be the entire
+    // window. Use the actual constrained size for the dialog and its children.
+    pageBuilder: (route, a, _) => FadeTransition(
+      opacity: a.drive(CurveTween(curve: fade)),
+      child: LayoutBuilder(
+        builder: (panel, constraints) {
+          final media = MediaQuery.of(panel);
+          return MediaQuery(
+            data: media.copyWith(size: constraints.biggest),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.pop(panel),
+                    child: BackdropFilter(
+                      enabled: !nested && panel.glass != GlassMaterial.solid,
+                      filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                      child: const SizedBox.expand(),
+                    ),
                   ),
-                  child: ColoredBox(
-                    color: quick
-                        ? panel.bg.withValues(alpha: .34)
-                        : Colors.transparent,
-                  ),
-                ),
+                  Builder(builder: builder),
+                ],
               ),
-              Builder(builder: builder),
-            ],
-          ),
-        ),
-      );
-    },
-  ),
-);
+            ),
+          );
+        },
+      ),
+    ),
+  );
+  final result = Navigator.of(context, rootNavigator: true).push(route);
+  onPushed?.call(route);
+  return result;
+}
 
 /// The route supplies the dimmed backdrop. This inner panel stays within
 /// the available window and follows changes to the on-screen keyboard.

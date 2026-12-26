@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
 import 'kit.dart';
+import 'actions.dart';
 import 'chrome.dart';
 import 'schedule_card.dart';
 import 'drag_preview.dart';
@@ -11,20 +12,12 @@ import 'timeline_axis.dart';
 import '../domain/special.dart';
 import 'special_band.dart';
 import 'week_labels.dart';
+import 'week_grid_layout.dart';
+import 'week_scroll.dart';
 
 typedef OnMove = String? Function(Occurrence event, Slot slot);
 typedef OnEvents =
     void Function(List<Occurrence> events, bool longPress, Rect? anchor);
-
-/// Adjacent weeks keep the same vertical position while they slide. Each
-/// page needs its own controller because both are mounted during the gesture.
-class WeekViewport {
-  WeekViewport(this.schedule, this.timeline, this.scale);
-  final Schedule schedule;
-  final bool timeline;
-  final double scale;
-  double? offset;
-}
 
 class WeekBoard extends StatefulWidget {
   const WeekBoard({
@@ -59,7 +52,15 @@ class WeekBoard extends StatefulWidget {
 class WeekBoardState extends State<WeekBoard>
     with SingleTickerProviderStateMixin {
   Slot? selected;
-  ({String id, DateTime date, Rect start, Offset velocity})? _settling;
+  ({
+    String id,
+    DateTime date,
+    Rect start,
+    Offset velocity,
+    bool paste,
+    Occurrence? source,
+  })?
+  _settling;
   AnimationController? _impact;
   double _header = 0;
 
@@ -70,6 +71,8 @@ class WeekBoardState extends State<WeekBoard>
     DateTime date,
     Rect from, {
     Offset velocity = Offset.zero,
+    bool paste = false,
+    Occurrence? source,
   }) {
     if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
     final box = context.findRenderObject();
@@ -84,8 +87,7 @@ class WeekBoardState extends State<WeekBoard>
         box.globalToLocal(from.topLeft) + Offset(0, scroll.offset - _header);
     final clock = _impact ??= AnimationController(
       vsync: this,
-      duration: SettlingCourse.duration,
-      upperBound: SettlingCourse.duration.inMilliseconds.toDouble(),
+      upperBound: SettlingCourse.maxTime,
     );
     setState(
       () => _settling = (
@@ -93,32 +95,66 @@ class WeekBoardState extends State<WeekBoard>
         date: date,
         start: origin & from.size,
         velocity: velocity,
+        paste: paste,
+        source: source,
       ),
     );
-    clock.forward(from: 0).then((_) => setState(() => _settling = null));
+    final end = paste ? SettlingCourse.maxTime : SettlingCourse.dragTime;
+    clock.value = 0;
+    clock
+        .animateTo(end, duration: Duration(milliseconds: end.toInt()))
+        .then((_) => setState(() => _settling = null));
   }
 
-  late CourseDrop? Function(Offset, Rect, Occurrence) dropAt;
-  ScrollController? _controller;
+  late WeekGridLayout _layout;
+  WeekScrollController? _controller;
   bool get timeline => widget.viewport.timeline;
   double get hourHeight => widget.viewport.scale;
 
-  ScrollController attach(double height, int minutes, bool current) {
-    final view = widget.viewport;
-    final initial = view.offset ??= timeline && current
-        ? math.max(0, minutes * hourHeight / 60 - height / 2)
-        : 0;
-    final scroll = ScrollController(
-      initialScrollOffset: initial,
-      keepScrollOffset: false,
+  Rect _global(Rect rect) {
+    final box = context.findRenderObject()! as RenderBox;
+    return rect.shift(
+      box.localToGlobal(Offset(0, _header - _controller!.offset)),
     );
-    scroll.addListener(() {
-      final position = scroll.position;
-      if (position.hasContentDimensions && !position.outOfRange) {
-        view.offset = position.pixels;
-      }
-    });
-    return scroll;
+  }
+
+  // A neighbouring week can have a different weekend, routine and offset.
+  CourseDrop? dropAt(Offset topLeft, Rect source, Occurrence event) {
+    final scroll = _controller;
+    if (scroll == null || !scroll.hasClients) return null;
+    final box = context.findRenderObject()! as RenderBox;
+    final point = box.globalToLocal(topLeft);
+    final y = point.dy + math.min(scroll.axis.row, source.height) / 2;
+    if (y < _header || y >= box.size.height) return null;
+    final shift = Offset(0, scroll.offset - _header);
+    final drop = _layout.drop(point + shift, source.size, event);
+    if (drop == null || widget.viewport.schedule.isPause(drop.slot.date)) {
+      return null;
+    }
+    return (
+      week: widget.week,
+      slot: drop.slot,
+      bounds: drop.bounds,
+      origin: (box.globalToLocal(source.topLeft) + shift) & source.size,
+    );
+  }
+
+  Future<void> holdEmpty(Offset point) async {
+    final slot = _layout.hit(point);
+    if (slot == null) return;
+    if (timeline) return create(slot);
+    clearSelection();
+    final copied = widget.viewport.copied;
+    final id = await showEmptySlot(
+      context,
+      slot,
+      _global(_layout.slotBounds(slot)),
+      copied: copied,
+      onCreate: widget.onCreate,
+    );
+    if (id == null || !mounted || copied == null) return;
+    final source = _layout.sourceOf(copied.id);
+    if (source != null) settle(id, slot.date, _global(source), paste: true);
   }
 
   @override
@@ -156,6 +192,96 @@ class WeekBoardState extends State<WeekBoard>
     } else {
       setState(() => selected = slot);
     }
+  }
+
+  Widget _card(
+    Block block,
+    Rect rect, {
+    required bool glass,
+    required bool activeDay,
+    required bool haptic,
+  }) {
+    final item = block.first;
+    final draggable =
+        item.course != null &&
+        item.source == widget.viewport.schedule.name &&
+        !block.muted &&
+        block.items.length == 1;
+    final now = widget.now;
+    final scale = _layout.wide ? 1.12 : 1.0;
+    final style = widget.style;
+    void open(bool hold) {
+      clearSelection();
+      widget.onEvents(hold ? block.items : block.details, hold, _global(rect));
+    }
+
+    final card = ScheduleCard(
+      block: block,
+      style: style,
+      wallpaper: glass,
+      active:
+          activeDay &&
+          block.items.any(
+            (e) =>
+                e.course != null &&
+                !e.inactive &&
+                !e.cancelled &&
+                !e.start.isAfter(now) &&
+                e.end.isAfter(now),
+          ),
+      textScale: scale,
+      onTap: () => open(false),
+      onLongPress: draggable || block.muted ? null : () => open(true),
+    );
+    if (!draggable) return card;
+
+    // A neighbouring week may unmount this board during the drag. Capture
+    // the styling here, build the floating card only once the gesture wins.
+    final theme = Theme.of(context);
+    final target = widget.target;
+    final measured = timeline || item.course!.custom != null;
+    final cancel = widget.onCancel;
+    Widget preview() => LiftedCourse(
+      child: ScheduleCard(
+        floating: true,
+        block: block,
+        style: style,
+        wallpaper: glass,
+        textScale: scale,
+      ),
+    );
+    return LongPressDraggable<Occurrence>(
+      key: ValueKey('drag-${item.id}-${item.date.iso}'),
+      data: item,
+      delay: const Duration(milliseconds: 320),
+      hapticFeedbackOnStart: haptic,
+      maxSimultaneousDrags: 1,
+      feedback: Builder(
+        builder: (_) => Material(
+          type: MaterialType.transparency,
+          child: Theme(
+            data: theme,
+            child: SizedBox.fromSize(
+              size: rect.size,
+              child: measured
+                  ? DragClock(target: target, child: preview())
+                  : preview(),
+            ),
+          ),
+        ),
+      ),
+      childWhenDragging: const SizedBox.shrink(),
+      // Flutter inserts the avatar immediately after measuring its anchor.
+      // Put the blur below that avatar so there is only one floating card.
+      dragAnchorStrategy: (draggable, context, position) {
+        final offset = childDragAnchorStrategy(draggable, context, position);
+        clearSelection();
+        widget.onLift(item, _global(rect));
+        return offset;
+      },
+      onDraggableCanceled: (_, offset) => cancel(offset),
+      child: card,
+    );
   }
 
   @override
@@ -198,17 +324,9 @@ class WeekBoardState extends State<WeekBoard>
         style.str('wallpaper').isNotEmpty && style.flag('cardGlass', true);
     return LayoutBuilder(
       builder: (context, box) {
-        final wide = box.maxWidth >= 600;
-        final rail = wide ? 53.0 : 36.0;
-        final cellWidth = (box.maxWidth - rail) / dates.length;
-        final gap = wide ? 5.0 : 3.0;
+        final wide = WeekGridLayout.isWide(box.maxWidth);
         final daysHeight = WeekScrollView.weekdayHeight(wide);
         final header = _header = widget.barHeight + daysHeight;
-        final scroll = _controller ??= attach(
-          box.maxHeight - header,
-          minutes,
-          week == m.currentWeek,
-        );
         final reserved = MediaQuery.paddingOf(context).bottom + (wide ? 8 : 98);
         final bands = lessons.map((e) => e.period).toSet().length;
         final separators = style.flag('dividers', true) ? (bands - 1) * 24 : 0;
@@ -228,140 +346,64 @@ class WeekBoardState extends State<WeekBoard>
           special: activities,
         );
         final axis = axes[railDay];
-        final letter = wide
-            ? 15.0
-            : cellWidth < 39
-            ? 12.0
-            : 13.5;
-        final bottom = MediaQuery.paddingOf(context).bottom + 110;
-        final landing = _settling;
-        final layers = [
-          for (int i = 0; i < dates.length; i++) axes[i].layers(entries[i]),
-        ];
-        Rect bounds(int i, Block block) => Rect.fromLTWH(
-          rail + i * cellWidth + gap / 2,
-          block.top + 2,
-          math.max(1.0, cellWidth - gap),
-          math.max(9.0, block.height - 4),
+        final scroll = _controller ??= WeekScrollController(
+          widget.viewport,
+          initialMinute: week == m.currentWeek ? minutes : 0,
         );
+        scroll
+          ..axis = axis
+          ..header = header;
+        final layout = _layout = WeekGridLayout(
+          width: box.maxWidth,
+          dates: dates,
+          axes: axes,
+          entries: entries,
+        );
+        final WeekGridLayout(:rail, :letter, :cellWidth, :layers) = layout;
+        final bottom = math.max(
+          175.0,
+          MediaQuery.paddingOf(context).bottom + 110,
+        );
+        final landing = _settling;
         final day = landing == null ? -1 : dates.indexOf(landing.date);
-        final dropped = day < 0
+        final dropped = day < 0 ? null : layout.find(day, landing!.id);
+        final haptic = m.prefs.flag('haptic', true);
+        Widget card(int i, Block block, Rect box) => _card(
+          block,
+          box,
+          glass: useGlass,
+          activeDay: activeDay == i,
+          haptic: haptic,
+        );
+        final destination = dropped == null
             ? null
-            : layers[day]
-                  .where((block) => block.items.any((e) => e.id == landing!.id))
-                  .firstOrNull;
-        final center = dropped == null ? null : bounds(day, dropped).center;
-        Widget? moving;
-        Widget? course(int i, Block block) {
-          final destination = bounds(i, block);
-          final Rect(:width, :height) = destination;
+            : layout.bounds(day, dropped);
+        final source = landing?.source;
+        Widget course(int i, Block block) {
+          final rect = layout.bounds(i, block);
           final item = block.first;
-          final cancel = widget.onCancel;
-          Rect? anchor() {
-            final render = context.findRenderObject();
-            if (render is! RenderBox || !render.hasSize || !scroll.hasClients) {
-              return null;
-            }
-            final offset = render.localToGlobal(
-              Offset(
-                rail + i * cellWidth + gap / 2,
-                header + block.top + 2 - scroll.offset,
-              ),
-            );
-            return offset & Size(width, height);
-          }
-
-          final card = ScheduleCard(
-            block: block,
-            stacked: true,
-            style: style,
-            wallpaper: useGlass,
-            active:
-                activeDay == i &&
-                block.items.any(
-                  (e) =>
-                      e.course != null &&
-                      !e.inactive &&
-                      !e.cancelled &&
-                      !e.start.isAfter(now) &&
-                      e.end.isAfter(now),
-                ),
-            textScale: wide ? 1.12 : 1,
-            onTap: () {
-              clearSelection();
-              widget.onEvents(block.details, false, anchor());
-            },
-          );
-          final feedback = ScheduleCard(
-            floating: true,
-            block: block,
-            style: style,
-            wallpaper: useGlass,
-            textScale: wide ? 1.12 : 1,
-          );
-          final child =
-              item.course == null ||
-                  item.source != schedule.name ||
-                  item.inactive ||
-                  item.cancelled ||
-                  block.items.length > 1
-              ? GestureDetector(
-                  onLongPress: () {
-                    clearSelection();
-                    widget.onEvents(block.items, true, anchor());
-                  },
-                  child: card,
-                )
-              : LongPressDraggable<Occurrence>(
-                  key: ValueKey('drag-${item.id}-${dates[i].iso}'),
-                  data: item,
-                  delay: const Duration(milliseconds: 420),
-                  hapticFeedbackOnStart: m.prefs.flag('haptic', true),
-                  maxSimultaneousDrags: 1,
-                  feedback: Material(
-                    type: MaterialType.transparency,
-                    child: Theme(
-                      data: Theme.of(context),
-                      child: SizedBox(
-                        width: width,
-                        height: height,
-                        child: timeline || item.course?.custom != null
-                            ? DragClock(target: widget.target, child: feedback)
-                            : feedback,
-                      ),
-                    ),
-                  ),
-                  childWhenDragging: const SizedBox.shrink(),
-                  onDragStarted: () {
-                    clearSelection();
-                    final rect = anchor();
-                    if (rect != null) widget.onLift(item, rect);
-                  },
-                  onDraggableCanceled: (_, offset) => cancel(offset),
-                  child: card,
-                );
-          if (block == dropped && landing != null) {
-            moving = SettlingCourse(
-              key: ValueKey(landing),
-              from: landing.start,
-              to: destination,
-              velocity: landing.velocity,
-              clock: _impact!,
-              child: child,
-            );
-            return null;
-          }
+          final reveal =
+              source != null &&
+              item.inactive &&
+              item.date == source.date &&
+              item.span.start == source.span.start &&
+              item.span.end == source.span.end &&
+              block.items.any((e) => e.id != source.id);
+          final child = card(i, block, rect);
           return Positioned.fromRect(
-            rect: destination,
-            child: center == null
-                ? child
-                : LandingRipple(
-                    clock: _impact!,
-                    distance:
-                        (destination.center - center).distance *
+            key: ValueKey((i, item.span.start, item.span.end)),
+            rect: rect,
+            child: LandingRipple(
+              clock: destination == null ? null : _impact,
+              paste: landing?.paste ?? false,
+              distance: destination == null
+                  ? 0
+                  : (rect.center - destination.center).distance *
                         MediaQuery.devicePixelRatioOf(context),
-                    child: child,
-                  ),
+              child: reveal
+                  ? RevealedCourse(clock: _impact!, child: child)
+                  : child,
+            ),
           );
         }
 
@@ -372,64 +414,6 @@ class WeekBoardState extends State<WeekBoard>
             (timeline
                 ? slot!.span != null
                 : slot!.last != null && slot.last! <= axis.tops.length);
-        Slot? hit(Offset offset) {
-          final index = ((offset.dx - rail) / cellWidth).floor();
-          if (index < 0 || index >= dayCount) return null;
-          return axes[index].hit(dates[index], offset.dy);
-        }
-
-        // A neighboring week may show a different number of days, a
-        // different period grid and an independent vertical scroll offset.
-        dropAt = (topLeft, source, event) {
-          final render = context.findRenderObject();
-          if (!mounted ||
-              render is! RenderBox ||
-              !render.hasSize ||
-              !scroll.hasClients) {
-            return null;
-          }
-          final origin = render.globalToLocal(topLeft);
-          final x = origin.dx + source.width / 2;
-          final y = origin.dy + math.min(axis.row, source.height) / 2;
-          if (y < header || y >= render.size.height) return null;
-          final gridY = y + scroll.offset - header;
-          if (gridY < 0 || gridY >= axis.height) return null;
-          final clamped = x.clamp(rail, render.size.width - 0.01);
-          final index = ((clamped - rail) / cellWidth).floor();
-          if (schedule.isPause(dates[index])) return null;
-          final column = axes[index];
-          final slot = column.dropCourse(
-            dates[index],
-            event,
-            top: origin.dy + scroll.offset - header - 2,
-            leadingCenter: gridY,
-          );
-          final span = slot?.range;
-          if (slot == null || span == null) return null;
-          // On a timeline the moving mask is the size of the original
-          // meeting, even if the destination spans a longer break.
-          final section = !timeline && slot.lesson != null;
-          final top = section
-              ? column.topOf(slot)
-              : column.position(span.start);
-          final end = section
-              ? column.bottomOf(slot)
-              : column.position(span.start + event.span.duration);
-          return (
-            week: week,
-            slot: slot,
-            origin:
-                (render.globalToLocal(source.topLeft) +
-                    Offset(0, scroll.offset - header)) &
-                source.size,
-            bounds: Rect.fromLTWH(
-              rail + cellWidth * index,
-              top,
-              cellWidth,
-              math.max(13.0, end - top),
-            ),
-          );
-        };
 
         final grid = Stack(
           clipBehavior: Clip.none,
@@ -461,15 +445,13 @@ class WeekBoardState extends State<WeekBoard>
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => select(hit(d.localPosition)),
-                onLongPressStart: (d) {
-                  final target = hit(d.localPosition);
-                  if (target != null) create(target);
-                },
+                onTapUp: (d) => select(layout.hit(d.localPosition)),
+                onLongPressStart: (d) => holdEmpty(d.localPosition),
               ),
             ),
             for (int i = 0; i < dates.length; i++)
-              for (final b in layers[i]) ?course(i, b),
+              for (final b in layers[i])
+                if (b != dropped) course(i, b),
             for (final band in axis.layout.bands)
               Positioned(
                 top: band.row.top,
@@ -490,13 +472,22 @@ class WeekBoardState extends State<WeekBoard>
                   },
                 ),
               ),
-            ?moving,
+            if (dropped != null && landing != null && destination != null)
+              SettlingCourse(
+                key: ValueKey(landing),
+                from: landing.start,
+                to: destination,
+                velocity: landing.velocity,
+                paste: landing.paste,
+                clock: _impact!,
+                child: card(day, dropped, destination),
+              ),
             CourseLanding(target: widget.target, week: week, style: style),
             PendingCard(
               key: const ValueKey('week-add'),
               axis: axis,
               slot: canSelect ? slot : null,
-              left: rail + cellWidth * dayIndex,
+              left: layout.left(dayIndex),
               width: cellWidth,
               style: style,
               onResize: (slot) => setState(() => selected = slot),

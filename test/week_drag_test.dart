@@ -75,6 +75,81 @@ void main() {
   Future<void> wait(WidgetTester t, int ms) =>
       t.pump(Duration(milliseconds: ms));
 
+  for (final reduce in [false, true]) {
+    testWidgets('only the uncovered off-week lesson fades in, reduce=$reduce', (
+      t,
+    ) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: reduce);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final m = await open(t);
+      m.schedule
+        ..showInactive = true
+        ..courses = [
+          ...m.schedule.courses,
+          Course(
+            id: 'uncovered',
+            name: '隔周',
+            day: 2,
+            first: 1,
+            last: 1,
+            weeks: [2],
+          ),
+          Course(
+            id: 'elsewhere',
+            name: '另课',
+            day: 3,
+            first: 4,
+            last: 4,
+            weeks: [3],
+          ),
+        ];
+      m.changed();
+      await t.pumpAndSettle();
+      final reveal = find.byType(RevealedCourse);
+      expect(reveal, findsNothing);
+      final drag = await hold(t);
+      await drag.finger.moveTo(Offset(199, drag.origin.dy + 54));
+      await t.pump();
+      await drag.finger.up();
+      await t.pump();
+      expect(m.schedule.courses.first.day, 3);
+      if (!reduce) {
+        expect(reveal, findsOneWidget);
+        final fade = t
+            .widget<FadeTransition>(
+              find
+                  .descendant(of: reveal, matching: find.byType(FadeTransition))
+                  .first,
+            )
+            .opacity;
+        final scale = t
+            .widget<ScaleTransition>(
+              find
+                  .descendant(
+                    of: reveal,
+                    matching: find.byType(ScaleTransition),
+                  )
+                  .first,
+            )
+            .scale;
+        expect(fade.value, closeTo(.4, .001));
+        expect(scale.value, closeTo(.94, .001));
+        await wait(t, 175);
+        expect(fade.value, inExclusiveRange(.4, 1));
+        expect(scale.value, inExclusiveRange(.94, 1));
+        await wait(t, 175);
+        expect(fade.value, closeTo(1, .0001));
+        expect(scale.value, closeTo(1, .0001));
+      } else {
+        expect(reveal, findsNothing);
+      }
+      await t.pumpAndSettle();
+      expect(reveal, findsNothing);
+      await close(t);
+    });
+  }
+
   for (final reduced in [false, true]) {
     testWidgets(
       'landing wave follows distance and motion settings, reduced=$reduced',
@@ -88,25 +163,28 @@ void main() {
         double width(Finder item) =>
             t.getBottomRight(item).dx - t.getTopLeft(item).dx;
         final normal = width(near);
+        final before = t.element(near);
+        final waves = find.byWidgetPredicate(
+          (w) => w is LandingRipple && w.clock != null,
+        );
         final d = await hold(t);
         await d.finger.moveTo(Offset(199, d.origin.dy + 54));
         await t.pump();
         await d.finger.up();
         await t.pump();
         expect(m.schedule.courses.first.day, 3);
-        expect(
-          find.byType(LandingRipple),
-          reduced ? findsNothing : findsNWidgets(2),
-        );
+        expect(waves, reduced ? findsNothing : findsNWidgets(2));
         await wait(t, 100);
         expect(width(near), closeTo(normal, .01));
         await wait(t, 100);
         expect(width(near), closeTo(normal * (reduced ? 1 : 1.08), .01));
+        expect(t.element(near), same(before));
         expect(width(far), closeTo(normal, .01));
         await wait(t, 100);
         if (!reduced) expect(width(far), greaterThan(width(near)));
         await t.pumpAndSettle();
-        expect(find.byType(LandingRipple), findsNothing);
+        expect(waves, findsNothing);
+        expect(t.element(near), same(before));
         expect(find.byType(SettlingCourse), findsNothing);
         expect(width(near), closeTo(normal, .01));
         await close(t);
@@ -194,6 +272,22 @@ void main() {
     expect(courses.map((c) => c.weeks.single), [3, 2]);
     expect(courses.last.weekNotes, {2: '实验报告'});
     expect(courses.first.weekNotes, isEmpty);
+    await close(t);
+  });
+
+  testWidgets('dragging away and back snaps home without reopening the menu', (
+    t,
+  ) async {
+    final m = await open(t);
+    final d = await hold(t);
+    await d.finger.moveBy(const Offset(50, 0));
+    await t.pump();
+    await d.finger.moveTo(d.origin);
+    await d.finger.up();
+    await t.pumpAndSettle();
+    expect(find.byType(NexioShortcutBar), findsNothing);
+    expect(t.getCenter(card), d.origin);
+    expect(m.schedule.courses.first.day, 2);
     await close(t);
   });
 

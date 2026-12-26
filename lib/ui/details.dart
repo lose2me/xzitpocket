@@ -3,13 +3,15 @@ import 'package:flutter/physics.dart';
 import '../domain/course.dart';
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
+import 'chrome.dart';
 import 'schedule_card.dart';
 import 'kit.dart';
-import 'app_theme.dart';
+import 'course_label.dart';
 
 import 'quick_actions.dart';
 import 'agenda_marks.dart';
 import 'card_overlay.dart';
+import 'card_origins.dart';
 export 'quick_actions.dart' show EntryAction;
 
 part 'overlap.dart';
@@ -61,6 +63,7 @@ Future<EntryChoice?> showDetails(
   List<Occurrence> events, {
   required bool longPress,
   Rect? anchor,
+  double heldProgress = 0,
 }) async {
   if (events.isEmpty) return null;
   final m = context.read;
@@ -78,11 +81,16 @@ Future<EntryChoice?> showDetails(
     final action = await quickActions(
       context,
       anchor: anchor,
-      canCopy: selected.course != null,
+      canCopy: _canCopy(selected, m.style),
+      progress: heldProgress,
+      measured: m.style.flag('timeline') || selected.course?.custom != null,
       preview: ScheduleCard(
         block: Block([selected], 0, anchor?.height ?? 0),
-        style: m.style,
-        wallpaper: false,
+        style: visibleScheduleStyle(context, m.style),
+        wallpaper:
+            m.style.str('wallpaper').isNotEmpty &&
+            m.style.flag('cardGlass', true),
+        floating: true,
         textScale: MediaQuery.sizeOf(context).width >= 680 ? 1.12 : 1,
       ),
     );
@@ -99,7 +107,10 @@ Future<EntryChoice?> showDetails(
       anchoredAt: anchor,
       longPress: longPress,
     ),
+    onPushed: (route) => CardOrigins.expand(context, events, route),
     anchorPoint: anchor?.center,
+    // Once the source has faded, let the moving cards composite directly.
+    fade: const Interval(0, .24, curve: Curves.easeOutQuad),
     duration: const Duration(milliseconds: 509),
   );
   if (!context.mounted || m.schedule != schedule) return null;
@@ -121,69 +132,54 @@ Future<EntryChoice?> showDetails(
   return result;
 }
 
-class _DetailCard extends StatefulWidget {
+bool _canCopy(Occurrence e, Json style) =>
+    e.course != null &&
+    e.course!.custom == null &&
+    !e.inactive &&
+    !e.cancelled &&
+    !style.flag('timeline');
+
+class _DetailCard extends StatelessWidget {
   const _DetailCard({
     required this.event,
+    required this.conflict,
     required this.notes,
     required this.onAction,
     required this.showActions,
     required this.reveal,
-    required this.surface,
-    required this.tint,
+    required this.style,
+    required this.paint,
   });
   final Occurrence event;
   final _Notes? notes;
   final ValueChanged<EntryAction> onAction;
-  final bool showActions;
+  final bool showActions, conflict;
   final Animation<double> reveal;
-  final Color surface, tint;
-  @override
-  State<_DetailCard> createState() => _DetailCardState();
-}
-
-class _DetailCardState extends State<_DetailCard> {
-  final focus = FocusNode();
-  late final controller = TextEditingController(text: widget.notes?.text);
-  @override
-  void initState() {
-    super.initState();
-    focus.addListener(_update);
-  }
-
-  void _update() => setState(() {});
-  @override
-  void dispose() {
-    focus.removeListener(_update);
-    focus.dispose();
-    controller.dispose();
-    super.dispose();
-  }
-
+  final Json style;
+  final ScheduleCardPaint paint;
   @override
   Widget build(BuildContext context) {
-    final e = widget.event;
+    final e = event;
     final course = e.course;
     final agenda = e.agenda;
-    final draft = widget.notes;
+    final draft = notes;
     final own = draft != null;
-    final tint = widget.tint;
-    final ink = Color.lerp(
-      tint,
-      context.dark ? Colors.white : Colors.black,
-      context.dark ? .36 : .15,
-    )!;
-    final chip = tint.withValues(alpha: .13);
-    final info = [
-      course == null ? context.timeSpan(e.span) : context.section(course),
+    final tint = paint.tint;
+    final ink = paint.ink;
+    final chip = ink.withValues(alpha: .13);
+    final time = course == null
+        ? context.timeSpan(e.span)
+        : context.section(course);
+    final details = [
       if (e.room.isNotEmpty) e.room,
       if (e.teacher.isNotEmpty) e.teacher,
       if (agenda?.seat?.isNotEmpty == true) e.seatOf(context),
-    ].join(' ');
+    ];
     final badge = course == null
         ? context.fmt('%d月%d日', [e.date.month, e.date.day])
         : context.weeks(course.weeks);
     final body = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.all(14),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +191,16 @@ class _DetailCardState extends State<_DetailCard> {
                 const SizedBox(width: 8),
               ],
               Expanded(
-                child: Text(e.title, style: heading.copyWith(color: ink)),
+                child: Text(
+                  e.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
               const SizedBox(width: 6),
               ConstrainedBox(
@@ -226,28 +231,49 @@ class _DetailCardState extends State<_DetailCard> {
               ),
             ],
           ),
+          const SizedBox(height: 5),
           Row(
             children: [
               Expanded(
-                child: Text(
-                  info,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: time,
+                        style: TextStyle(
+                          color: ink,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      for (final extra in details) TextSpan(text: '｜$extra'),
+                    ],
+                  ),
                   style: TextStyle(
                     fontSize: 14,
-                    color: ink,
-                    fontWeight: FontWeight.w500,
+                    color: ink.withValues(alpha: .8),
                   ),
                 ),
               ),
-              if (own)
+              if (own) ...[
+                const SizedBox(width: 10),
                 TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: ink,
-                    minimumSize: const Size(44, 40),
+                    minimumSize: const Size(44, 28),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                  onPressed: () => widget.onAction(EntryAction.edit),
+                  onPressed: () => onAction(EntryAction.edit),
                   child: Text(context.tr('编辑')),
                 ),
+              ],
             ],
           ),
           if (e.inactive || e.cancelled)
@@ -256,93 +282,21 @@ class _DetailCardState extends State<_DetailCard> {
               style: TextStyle(color: ink),
             ),
           if (draft != null)
-            Container(
-              margin: const EdgeInsets.only(top: 3),
-              decoration: BoxDecoration(
-                color: (focus.hasFocus ? context.accent : context.ink)
-                    .withValues(alpha: .06),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      focusNode: focus,
-                      controller: controller,
-                      maxLength: 50,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.done,
-                      onChanged: (s) => draft.text = s,
-                      style: TextStyle(fontSize: 14, color: context.ink),
-                      decoration: InputDecoration(
-                        hintText: context.tr(
-                          focus.hasFocus ? '临时通知、要带的东西…' : '添加备注',
-                        ),
-                        isDense: true,
-                        counterText: '',
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (focus.hasFocus && course != null)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: NexioPress(
-                        onTap: () {
-                          setState(() {
-                            draft.only = !draft.only;
-                            controller.text = draft.text;
-                            controller.selection = TextSelection.collapsed(
-                              offset: controller.text.length,
-                            );
-                          });
-                          focus.requestFocus();
-                        },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: context.accent.withValues(alpha: .1),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          child: Text(
-                            draft.only
-                                ? context.fmt('仅第%d周', [e.week])
-                                : context.tr('所有周'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: context.accent,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            )
+            _DetailNote(draft)
           else if (e.note.isNotEmpty)
             Text(e.note, style: TextStyle(color: ink)),
           if (!own && course != null)
-            NexioTile(
-              e.source,
-              onTap: () => widget.onAction(EntryAction.select),
-            ),
-          if (widget.showActions && own)
+            NexioTile(e.source, onTap: () => onAction(EntryAction.select)),
+          if (showActions && own)
             Wrap(
               children: [
-                if (course != null)
+                if (_canCopy(e, style))
                   TextButton(
-                    onPressed: () => widget.onAction(EntryAction.copy),
+                    onPressed: () => onAction(EntryAction.copy),
                     child: Text(context.tr('复制课程')),
                   ),
                 TextButton(
-                  onPressed: () => widget.onAction(EntryAction.delete),
+                  onPressed: () => onAction(EntryAction.delete),
                   child: Text(context.tr('删除')),
                 ),
               ],
@@ -350,16 +304,170 @@ class _DetailCardState extends State<_DetailCard> {
         ],
       ),
     );
-    return Material(
-      color: widget.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(22)),
-      child: FadeTransition(
-        opacity: widget.reveal,
+    final card = paint.wrap(
+      style,
+      20,
+      FadeTransition(
+        opacity: reveal,
         child: agenda?.exam == false
             ? AgendaStripe(color: tint, child: body)
             : body,
       ),
+    );
+    if (!conflict) return card;
+    return DecoratedBox(
+      key: ValueKey('conflict-${e.id}'),
+      position: DecorationPosition.foreground,
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(
+            color: Color(0xfff44336),
+            width: 2,
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
+        ),
+      ),
+      child: card,
+    );
+  }
+}
+
+class _DetailNote extends StatefulWidget {
+  const _DetailNote(this.draft);
+  final _Notes draft;
+
+  @override
+  State<_DetailNote> createState() => _DetailNoteState();
+}
+
+class _DetailNoteState extends State<_DetailNote> {
+  late final controller = TextEditingController(text: widget.draft.text);
+  final focus = FocusNode();
+  bool editing = false;
+
+  @override
+  void dispose() {
+    focus.dispose();
+    controller.dispose();
+    super.dispose();
+  }
+
+  void _switchScope() {
+    final draft = widget.draft;
+    setState(() {
+      draft.only = !draft.only;
+      controller.value = TextEditingValue(
+        text: draft.text,
+        selection: TextSelection.collapsed(offset: draft.text.length),
+      );
+    });
+    focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final draft = widget.draft;
+    final filled = draft.text.trim().isNotEmpty;
+    final accent = context.accent;
+    final preview = filled && !editing;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      decoration: BoxDecoration(
+        color: editing || filled
+            ? accent.withValues(alpha: .06)
+            : context.ink.withValues(alpha: .05),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: preview
+          ? NexioPress(
+              onTap: () {
+                setState(() => editing = true);
+                focus.requestFocus();
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Text(
+                      context.tr('备注'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        draft.text.trim(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: context.ink),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: Focus(
+                    onFocusChange: (active) => setState(() => editing = active),
+                    child: TextField(
+                      focusNode: focus,
+                      controller: controller,
+                      maxLength: 50,
+                      maxLines: 4,
+                      minLines: 1,
+                      textInputAction: TextInputAction.done,
+                      onChanged: (text) => draft.text = text,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        color: context.ink,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: context.tr(editing ? '临时通知、要带的东西…' : '添加备注'),
+                        hintStyle: TextStyle(color: context.actionColor),
+                        isDense: true,
+                        counterText: '',
+                        contentPadding: const EdgeInsets.fromLTRB(
+                          12,
+                          10,
+                          8,
+                          10,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (editing && draft.week > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: NexioPress(
+                      onTap: _switchScope,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: .1),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        child: Text(
+                          draft.only
+                              ? context.fmt('仅第%d周', [draft.week])
+                              : context.tr('所有周'),
+                          style: TextStyle(fontSize: 12, color: accent),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }

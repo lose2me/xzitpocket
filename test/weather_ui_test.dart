@@ -191,6 +191,7 @@ void main() {
         matching: find.image(AssetImage('assets/images/icon_$name.webp')),
       );
       expect(photo('cloudy'), findsWidgets);
+      expect(find.text('12°C 多云 16°/6°'), findsWidgets);
       clock = DateTime.utc(2026, 12, 21, 9, 24);
       await t.pump(const Duration(seconds: 2));
       await t.pumpAndSettle();
@@ -201,6 +202,44 @@ void main() {
   );
 
   final date = DateTime.utc(2026, 12, 21, 11, 15);
+  testWidgets(
+    'Today adds rain at 30 percent and the week toolbar shows only temperature',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final f = sampleWeather();
+      f['days'][0]['probability'] = 29;
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        preferences: {'forecast': f},
+      );
+      addTearDown(m.dispose);
+      await show(
+        t,
+        m,
+        Scaffold(
+          body: Column(
+            children: [
+              WeatherBadge(now: date),
+              WeatherBadge(now: date, compact: true),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('12°C 多云 16°/6°'), findsOneWidget);
+      expect(find.byType(NexioIcon), findsOneWidget);
+      final title = t.widget<Text>(find.text('12°'));
+      expect(title.style!.fontSize, 17);
+      expect(title.style!.fontWeight, FontWeight.w500);
+      final changed = sampleWeather();
+      changed['days'][0]['probability'] = 30;
+      m.put('forecast', changed);
+      await t.pump();
+      expect(find.text('12°C 多云 16°/6° 降水 30%'), findsOneWidget);
+      await close(t);
+    },
+  );
+
   Future<void> tap(WidgetTester t, String label) async {
     await t.tap(find.text(label).first);
     await t.pumpAndSettle();
@@ -272,9 +311,17 @@ void main() {
       expect(find.text('36'), findsWidgets);
       expect(find.text('CO'), findsOneWidget);
       expect(find.text('19:00 36'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('weather-plot-aqi')));
+      expect(find.text('0.9'), findsOneWidget);
+      expect(find.text('最高 59 最低 36'), findsOneWidget);
+      final plot = find.byKey(const ValueKey('weather-plot-aqi'));
+      final finger = await t.startGesture(t.getCenter(plot));
+      await t.pump();
+      expect(find.text('07:00 48'), findsOneWidget);
+      await finger.moveTo(t.getBottomRight(plot) - const Offset(1, 50));
+      await t.pump();
+      expect(find.text('18:00 59'), findsOneWidget);
+      await finger.up();
       await t.pumpAndSettle();
-      expect(find.text('19:00 36'), findsNothing);
       Future<void> dismiss() async {
         await t.tap(find.byTooltip('关闭'));
         await t.pumpAndSettle();
@@ -299,6 +346,18 @@ void main() {
         await reveal(t, metric);
         await tap(t, metric);
         expect(find.text(title), findsOneWidget);
+        switch (metric) {
+          case '湿度':
+            expect(find.text('100%'), findsWidgets);
+            expect(find.text('0%'), findsWidgets);
+          case '气压':
+            expect(find.text('1013hPa'), findsOneWidget);
+          case '日落':
+            expect(find.text('已日落'), findsWidgets);
+            expect(find.text('07:12 → 17:24'), findsNWidgets(7));
+          case '紫外线':
+            expect(find.text('较弱，无需防晒'), findsWidgets);
+        }
         await dismiss();
         expect(t.takeException(), isNull);
       }
@@ -306,6 +365,101 @@ void main() {
       await close(t);
     },
   );
+
+  testWidgets(
+    'precipitation follows WMO codes even at zero mm, freezes with a sheet and fades on scroll',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        preferences: {'forecast': sampleWeather()..['code'] = 61},
+      );
+      addTearDown(m.dispose);
+      final binding = t.binding;
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      addTearDown(
+        () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+      );
+      await show(t, m, const WeatherPage());
+      final rain = find.byKey(const ValueKey('weather-rain'));
+      final ice = find.byKey(const ValueKey('weather-ice'));
+      final flow = t.widget<NexioFlowBackground>(
+        find.byType(NexioFlowBackground),
+      );
+      final clock = flow.seconds;
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 68));
+      expect(rain, findsOneWidget);
+      expect(ice, findsNothing);
+      expect(clock.value, greaterThan(0));
+      await tap(t, '空气 36 优');
+      final stopped = clock.value;
+      await t.pump(const Duration(seconds: 2));
+      expect(clock.value, stopped);
+      expect(binding.hasScheduledFrame, isFalse);
+      await t.tap(find.byTooltip('关闭'));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(milliseconds: 60));
+      expect(clock.value, greaterThan(stopped));
+
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      final paused = clock.value;
+      await t.pump(const Duration(seconds: 3));
+      expect(clock.value, paused);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 32));
+      expect(clock.value - paused, closeTo(.032, .01));
+      await t.drag(find.text('北京').first, const Offset(0, -550));
+      await t.pump();
+      expect(rain, findsNothing);
+      for (final code in [71, 66, 95, 45]) {
+        m.put('forecast', sampleWeather()..['code'] = code);
+        await t.pump();
+        expect(ice, code == 71 || code == 66 ? findsOneWidget : findsNothing);
+      }
+      final scroll = t
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      scroll.jumpTo(0);
+      m.put('forecast', sampleWeather()..['code'] = 95);
+      await t.pump();
+      expect(rain, findsOneWidget);
+      binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await t.pumpAndSettle();
+      expect(rain, findsNothing);
+      expect(ice, findsNothing);
+      expect(binding.hasScheduledFrame, isFalse);
+      await close(t);
+    },
+  );
+
+  testWidgets('sunlight can continue past midnight in the forecast city', (
+    t,
+  ) async {
+    final data = sampleWeather();
+    data['days'][0]['sunrise'] = '21:45';
+    data['days'][0]['sunset'] = '02:36';
+    final m = AppModel(
+      clock: () => DateTime.utc(2026, 12, 21, 15, 30),
+      persistent: false,
+      preferences: {'forecast': data},
+    );
+    addTearDown(m.dispose);
+    await setupPage(t, m);
+    await reveal(t, '日落');
+    expect(find.text('3小时6分钟后'), findsOneWidget);
+    await tap(t, '日落');
+    expect(find.text('3小时6分钟后'), findsNWidgets(2));
+    expect(find.text('21:45 → 02:36'), findsOneWidget);
+    await close(t);
+  });
 
   for (final (size, scale, lang) in [
     (const Size(320, 568), 2.0, 4),
@@ -335,6 +489,13 @@ void main() {
       expect(find.text(tr('每日详情')), findsOneWidget);
       await t.tap(find.byTooltip(tr('关闭')));
       await t.pumpAndSettle();
+      for (final metric in ['气压', '日落']) {
+        await reveal(t, tr(metric));
+        await tap(t, tr(metric));
+        expect(find.byTooltip(tr('关闭')), findsOneWidget);
+        await t.tap(find.byTooltip(tr('关闭')));
+        await t.pumpAndSettle();
+      }
       await reveal(t, tr('清除城市和天气数据'));
       expect(t.takeException(), isNull);
       await close(t);

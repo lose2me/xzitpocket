@@ -13,10 +13,16 @@ extension ScheduleItemDisplay on Occurrence {
 
 /// Paint inside the card's existing clip, including glass and overlap cards.
 class AgendaStripe extends StatelessWidget {
-  const AgendaStripe({super.key, required this.color, required this.child});
+  const AgendaStripe({
+    super.key,
+    required this.color,
+    required this.child,
+    this.width = 3,
+  });
 
   final Color color;
   final Widget child;
+  final double width;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -27,7 +33,7 @@ class AgendaStripe extends StatelessWidget {
         left: 0,
         top: 0,
         bottom: 0,
-        width: 3,
+        width: width,
         child: IgnorePointer(child: ColoredBox(color: color)),
       ),
     ],

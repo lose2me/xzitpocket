@@ -31,6 +31,26 @@ class _Stub extends Network {
 
 void main() {
   test(
+    'air quality keeps provider indices separate from the concentrations',
+    () {
+      final air = Forecast.air({
+        'current': {
+          'us_aqi': 152,
+          'us_aqi_pm2_5': 152,
+          'pm2_5': 58.3,
+          'us_aqi_carbon_monoxide': 16,
+          'carbon_monoxide': 3392,
+        },
+      });
+      expect(air['aqi'], 152);
+      expect(air['pm25'], 58.3);
+      expect(air['pm25Aqi'], 152);
+      expect(air['co'], 3392);
+      expect(air['coAqi'], 16);
+      expect(air.containsKey('o3Aqi'), isFalse);
+    },
+  );
+  test(
     'local sunrise, sunset and stale cache are independent of the phone timezone',
     () {
       final data = sampleWeather();

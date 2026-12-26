@@ -12,6 +12,13 @@ class CardReveal extends AnimatedWidget {
   }) : super(listenable: clock);
 
   static const _delay = 120, _step = 56, _enter = 260;
+  static const firstDuration = Duration(milliseconds: _delay + _enter);
+  static const firstCurve = Interval(
+    _delay / (_delay + _enter),
+    1,
+    curve: Curves.fastOutSlowIn,
+  );
+  static const exitDuration = Duration(milliseconds: 200);
   static const duration = Duration(milliseconds: _delay + 6 * _step + _enter);
 
   final int index;
@@ -25,8 +32,9 @@ class CardReveal extends AnimatedWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final t = progress;
+  Widget build(BuildContext context) => frame(progress, child);
+
+  static Widget frame(double t, Widget child) {
     final blur = 12 * (1 - t);
     return Opacity(
       opacity: t,

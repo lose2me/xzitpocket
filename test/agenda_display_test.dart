@@ -75,6 +75,55 @@ void main() {
   );
 
   testWidgets(
+    'the first tip expands without resetting scroll or rebuilding the cards',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final m = data()..style['dayTimeline'] = true;
+      await show(t, m, TodayBody(date: day, now: day.at(700)));
+      final tip = find.byKey(const ValueKey('assistant-tip'));
+      final timeline = find.byKey(const ValueKey('day-timeline'));
+      final scroll = t.widget<SingleChildScrollView>(timeline).controller!;
+      final first = t.widget<ScheduleCard>(find.byType(ScheduleCard).first);
+      final origin = scroll.offset;
+      final y = t.getTopLeft(timeline).dy;
+      expect(t.getSize(tip).height, 0);
+      await t.pump(const Duration(milliseconds: 100));
+      final expanding = t.getSize(tip).height;
+      expect(expanding, greaterThan(0));
+      expect(scroll.offset, origin);
+      scroll.jumpTo(origin + 80);
+      await t.pump(const Duration(milliseconds: 200));
+      final height = t.getSize(tip).height;
+      expect(height, greaterThan(expanding));
+      expect(t.getTopLeft(timeline).dy, closeTo(y + height, .01));
+      expect(scroll.offset, origin + 80);
+      expect(t.widget(find.byType(ScheduleCard).first), same(first));
+      await close(t);
+    },
+  );
+
+  testWidgets('reduced motion displays the exam time on the first frame', (
+    t,
+  ) async {
+    setup(t, const Size(390, 844));
+    final m = data()..style['dayTimeline'] = true;
+    await show(
+      t,
+      m,
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: TodayBody(date: day, now: day.at(700)),
+      ),
+    );
+    expect(find.byKey(const ValueKey('assistant-tip')), findsNothing);
+    expect(find.text('11:10 – 12:50'), findsOneWidget);
+    final y = t.getTopLeft(find.byKey(const ValueKey('day-timeline'))).dy;
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.byKey(const ValueKey('day-timeline'))).dy, y);
+    await close(t);
+  });
+
+  testWidgets(
     'the assistant uses one ticket, exam metadata and tint during an exam',
     (t) async {
       setup(t, const Size(390, 844));
@@ -92,7 +141,7 @@ void main() {
       expect(inside(find.text('正在上课')), findsNothing);
       expect(inside(find.text('高等数学')), findsOneWidget);
       expect(inside(find.text('A101 座位 15')), findsOneWidget);
-      expect(inside(find.text('11:10 - 12:50')), findsOneWidget);
+      expect(inside(find.text('11:10 – 12:50')), findsOneWidget);
       final background =
           t.widget<AnimatedContainer>(card).decoration as BoxDecoration;
       final gradient = background.gradient as LinearGradient;
@@ -212,6 +261,43 @@ void main() {
       expect(updated.seat, '15');
       expect(updated.reminder, 15);
       expect(updated.color, math.color);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'an existing agenda note opens in place and shows the new value on Done',
+    (t) async {
+      setup(t, const Size(390, 1000));
+      final m = data();
+      await show(
+        t,
+        m,
+        Scaffold(
+          body: TodayBody(date: day, now: day.at(60)),
+        ),
+      );
+      await t.tap(find.text('读书会'));
+      await t.pumpAndSettle();
+      expect(find.text('备注'), findsOneWidget);
+      final note = find.text('带笔记本').last;
+      expect(t.getCenter(find.text('备注')).dx, lessThan(t.getTopLeft(note).dx));
+      expect(find.text('10:00 - 11:00｜图书馆'), findsNWidgets(2));
+      await t.tap(note);
+      await t.pumpAndSettle();
+      expect(t.testTextInput.isVisible, isTrue);
+      expect(find.text('备注'), findsNothing);
+      await t.enterText(find.byType(TextField), '带书和笔');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(find.text('备注'), findsOneWidget);
+      expect(find.text('带书和笔'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(
+        m.library.agenda.singleWhere((a) => a.id == reading.id).note,
+        '带书和笔',
+      );
       await close(t);
     },
   );

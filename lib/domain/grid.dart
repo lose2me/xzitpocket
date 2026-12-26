@@ -6,6 +6,19 @@ import 'values.dart';
 
 class Slot {
   const Slot(this.date, {this.lesson, this.lastLesson, this.span});
+  // The add button creates a blank entry on this date. It carries both
+  // lesson indices, unlike the separate action for copying an event.
+  factory Slot.fromDetails(Occurrence event, Schedule schedule) {
+    final lessons = schedule.lessonsOn(event.date);
+    if (lessons.isEmpty) return Slot(event.date);
+    final first = (event.course?.first ?? 1).clamp(1, lessons.length);
+    final last = (event.course?.last ?? 2).clamp(first, lessons.length);
+    return Slot(
+      event.date,
+      lesson: lessons[first - 1],
+      lastLesson: lessons[last - 1],
+    );
+  }
   final DateTime date;
   final Lesson? lesson, lastLesson;
   final Span? span;
@@ -32,15 +45,63 @@ class Slot {
       Object.hash(date, lesson?.index, last, span?.start, span?.end);
 }
 
+/// Both expanded views follow the visible grid layers, even when the user
+/// taps an exposed corner of a card further back.
+class CardGroup {
+  CardGroup(List<Occurrence> events)
+    : ordered = events.toList()..sort(frontFirst) {
+    final current = <Occurrence>{};
+    for (var i = 0; i < ordered.length; i++) {
+      final a = ordered[i];
+      for (var j = i + 1; j < ordered.length; j++) {
+        final b = ordered[j];
+        if (!a.span.intersects(b.span)) continue;
+        if (!a.inactive && !b.inactive && !a.cancelled && !b.cancelled) {
+          current
+            ..add(a)
+            ..add(b);
+        }
+        // An agenda entry belongs to its date. An inactive lesson can
+        // still have a conflict in another week of the same term.
+        final aWeeks = a.course?.weeks;
+        final bWeeks = b.course?.weeks;
+        final collide = aWeeks == null
+            ? bWeeks?.contains(a.week) ?? a.date == b.date
+            : bWeeks == null
+            ? aWeeks.contains(b.week)
+            : aWeeks.any(bWeeks.contains);
+        if (collide) {
+          semesterConflicts
+            ..add(a)
+            ..add(b);
+        }
+      }
+    }
+    thisWeek = ordered.where(current.contains).toList();
+  }
+
+  final List<Occurrence> ordered;
+  final semesterConflicts = <Occurrence>{};
+  late final List<Occurrence> thisWeek;
+
+  static int frontFirst(Occurrence a, Occurrence b) {
+    final mutedA = a.inactive || a.cancelled;
+    final mutedB = b.inactive || b.cancelled;
+    if (mutedA != mutedB) return mutedA ? 1 : -1;
+    final start = a.span.start.compareTo(b.span.start);
+    if (start != 0) return start;
+    final end = a.span.end.compareTo(b.span.end);
+    return end != 0 ? end : b.id.compareTo(a.id);
+  }
+}
+
 class Block {
   Block(this.items, this.top, this.bottom);
   final List<Occurrence> items;
   final double top, bottom;
-  // Preserve the real bounds for hit testing, dragging and expansion. Lay
-  // out text only inside the uncovered part of the card.
-  double _covered = 0;
-  double get covered => _covered;
   bool get muted => first.inactive || first.cancelled;
+  bool _centerCovered = false;
+  bool get centerCovered => _centerCovered;
   final _hidden = <Occurrence>[];
   List<Occurrence>? _chain;
   bool get alternatives =>
@@ -160,6 +221,25 @@ class GridAxis {
       }
     }
     return height;
+  }
+
+  /// Map the visible edge to the same fraction of a lesson or break after
+  /// the row height changes. Fixed dividers do not scale with the lessons.
+  double reflowOffset(GridAxis previous, double offset) {
+    double oldEnd = 0, newEnd = 0;
+    for (var i = 0; i < math.min(previous.tops.length, tops.length); i++) {
+      final oldTop = previous.tops[i], newTop = tops[i];
+      if (offset < oldTop) {
+        final t = (offset - oldEnd) / (oldTop - oldEnd);
+        return newEnd + t * (newTop - newEnd);
+      }
+      oldEnd = oldTop + previous.row;
+      newEnd = newTop + row;
+      if (offset <= oldEnd) {
+        return newTop + (offset - oldTop) * row / previous.row;
+      }
+    }
+    return newEnd + offset - oldEnd;
   }
 
   int minuteAt(double y) {
@@ -305,6 +385,7 @@ class GridAxis {
     }
     final result = <Block>[];
     for (final group in slots.values) {
+      if (group.length > 1) group.sort(CardGroup.frontFirst);
       final active = group.where((e) => !e.inactive).toList();
       final visible = active.isEmpty ? group : active;
       final item =
@@ -351,18 +432,11 @@ class GridAxis {
   /// while an off-week or cancelled class can never cover a current one.
   Iterable<Block> layers(List<Occurrence> entries) {
     final normal = <Block>[], muted = <Block>[];
-    var activeEnd = 0.0, mutedEnd = 0.0;
+    var activeEnd = 0.0;
     for (final block in blocks(entries)) {
-      // Earlier starts and shorter intervals cover a prefix of later cards.
-      final end = block.muted ? math.max(activeEnd, mutedEnd) : activeEnd;
-      block._covered = (end - block.top).clamp(0.0, block.height);
-      if (block.muted) {
-        mutedEnd = math.max(mutedEnd, block.bottom);
-        muted.add(block);
-      } else {
-        activeEnd = math.max(activeEnd, block.bottom);
-        normal.add(block);
-      }
+      block._centerCovered = activeEnd > block.top + block.height / 2;
+      if (!block.muted) activeEnd = math.max(activeEnd, block.bottom);
+      (block.muted ? muted : normal).add(block);
     }
     return muted.reversed.followedBy(normal.reversed);
   }

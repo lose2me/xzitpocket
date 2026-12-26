@@ -25,11 +25,12 @@ void _openWeatherDetail(BuildContext c, String title, List<Widget> content) {
                 ),
                 Row(
                   children: [
-                    const SizedBox(width: 14),
-                    Glyph(
-                      Icons.close_rounded,
+                    const SizedBox(width: 16),
+                    PageAction(
+                      NexioSymbol.normalClose,
                       '关闭',
                       () => Navigator.pop(context),
+                      size: 22,
                     ),
                     Expanded(
                       child: Text(
@@ -38,13 +39,13 @@ void _openWeatherDetail(BuildContext c, String title, List<Widget> content) {
                         style: heading,
                       ),
                     ),
-                    const SizedBox(width: 60),
+                    const SizedBox(width: 64),
                   ],
                 ),
                 Flexible(
                   child: SingleChildScrollView(
                     physics: bounce,
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 22),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: content,
@@ -79,18 +80,15 @@ Color _airColor(int aqi, bool dark) => switch (aqi) {
 };
 
 Widget _section(BuildContext c, String label) => Padding(
-  padding: const EdgeInsets.fromLTRB(8, 18, 8, 9),
-  child: Text(
-    label,
-    style: _muted(c, 14).copyWith(fontWeight: FontWeight.w500),
-  ),
+  padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+  child: Text(label, style: _muted(c).copyWith(fontWeight: FontWeight.w500)),
 );
 Widget _surface(BuildContext c, Widget child) => Container(
   decoration: BoxDecoration(
     color: c.dark ? Colors.white.withValues(alpha: .085) : c.card,
     borderRadius: BorderRadius.circular(22),
   ),
-  padding: const EdgeInsets.all(15),
+  padding: const EdgeInsets.all(14),
   child: child,
 );
 
@@ -105,6 +103,11 @@ void _showAir(BuildContext c, Json air) {
     'o3': 'O₃',
     'co': 'CO',
   }..removeWhere((k, _) => air[k] == null);
+  String concentration(String key) =>
+      _trim(air.real(key) / (key == 'co' ? 1000 : 1));
+  Color tint(String key) => air['${key}Aqi'] == null
+      ? c.ink
+      : _airColor(air.integer('${key}Aqi'), c.dark);
   final hours = objects(air['hours']);
   _openWeatherDetail(c, c.tr('空气质量'), [
     Padding(
@@ -121,12 +124,19 @@ void _showAir(BuildContext c, Json air) {
               fontWeight: FontWeight.w600,
             ),
           ),
-          Text(
-            c.tr(_airLevel(aqi)),
-            style: TextStyle(
-              color: color,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Text(
+              c.tr(_airLevel(aqi)),
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -138,7 +148,7 @@ void _showAir(BuildContext c, Json air) {
         LayoutBuilder(
           builder: (c, b) {
             final scale = MediaQuery.textScalerOf(c).scale(12) / 12;
-            final count = (b.maxWidth / (48 * scale)).floor().clamp(
+            final count = (b.maxWidth / (45 * scale)).floor().clamp(
               1,
               names.length,
             );
@@ -154,11 +164,11 @@ void _showAir(BuildContext c, Json air) {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            _trim(air.real(entry.key)),
+                            concentration(entry.key),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: color,
+                              color: tint(entry.key),
                             ),
                           ),
                         ),
@@ -171,17 +181,21 @@ void _showAir(BuildContext c, Json air) {
           },
         ),
       ),
-      smallGap,
-      Text(c.tr('污染物浓度单位为 μg/m³'), style: _muted(c, 12)),
     ],
     if (hours.isNotEmpty) ...[
       _section(c, hours.length == 24 ? c.tr('24 小时空气') : c.tr('逐小时空气质量')),
-      _surface(c, _TrendPlot(hours, 'aqi', '', color)),
+      _surface(c, _TrendPlot(hours)),
     ],
     gap,
-    Text(
-      c.tr('空气质量来自 CAMS ENSEMBLE / Open-Meteo，采用美国 AQI 标准。'),
-      style: _muted(c, 12),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text(
+        [
+          if (names.isNotEmpty) c.tr('浓度单位为 μg/m³，CO 为 mg/m³'),
+          c.tr('空气质量来自 CAMS ENSEMBLE / Open-Meteo，采用美国 AQI 标准。'),
+        ].join('\n'),
+        style: _muted(c, 11),
+      ),
     ),
   ]);
 }
@@ -294,21 +308,27 @@ class _DayBlock extends StatelessWidget {
   }
 }
 
-void _showTrend(
-  BuildContext c,
-  _Metric m,
-  Json p,
-  List<Json> hours,
-  List<Json> days,
-) {
+void _showTrend(BuildContext c, _Metric m, ForecastWindow view) {
+  final p = view.report;
   final n = p.real(m.name);
-  final wind = m == _Metric.wind, sun = m == _Metric.sun;
+  final sun = m == _Metric.sun;
   final title = c.tr(m.title);
-  final hourly = hours.where((h) => h[m.name] != null).toList();
-  final caption = wind
-      ? '${_windName(c, p)} ${m.value(n)} km/h'
-      : c.tr(m.description(n));
-  final daily = days
+  final hourly = view.hours.where((h) => h[m.name] != null).toList();
+  final (value, unit, caption) = switch (m) {
+    _Metric.wind => (
+      _windForce(c, n),
+      '',
+      '${_windName(c, p)} ${m.value(n)} km/h',
+    ),
+    _Metric.sun => (
+      _sunStatus(c, p, view.today!).label,
+      '',
+      _sunCaption(c, view.today!),
+    ),
+    _ => (m.value(n), m.unit, c.tr(m.description(n))),
+  };
+  final degree = unit == '°';
+  final daily = view.days
       .where(
         (d) => sun
             ? d['sunrise'] != null && d['sunset'] != null
@@ -318,23 +338,47 @@ void _showTrend(
       )
       .toList();
   _openWeatherDetail(c, c.fmt('%s走势', [title]), [
-    if (!sun)
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              wind ? _windForce(c, n) : '${m.value(n)} ${m.unit}'.trim(),
-              style: const TextStyle(fontSize: 37, fontWeight: FontWeight.w600),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: degree
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.end,
+              children: [
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: value.length > 6 ? 24 : 38,
+                    height: value.length > 6 ? 1.25 : 1.11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (unit.isNotEmpty)
+                  Padding(
+                    padding: degree
+                        ? const EdgeInsets.only(top: 5, left: 1)
+                        : const EdgeInsets.only(bottom: 6, left: 4),
+                    child: Text(unit, style: _muted(c, degree ? 17 : 14)),
+                  ),
+              ],
             ),
-            if (caption.isNotEmpty) Text(caption, style: _muted(c, 14)),
+          ),
+          if (caption.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(caption, style: _muted(c)),
           ],
-        ),
+        ],
       ),
+    ),
     if (hourly.isNotEmpty) ...[
       _section(c, hourly.length == 24 ? c.tr('未来 24 小时') : c.tr('逐小时预报')),
-      _surface(c, _TrendPlot(hourly, m.name, m.unit, m.color)),
+      _surface(c, _TrendPlot(hourly, m)),
     ],
     if (daily.isNotEmpty) ...[
       _section(
@@ -348,79 +392,4 @@ void _showTrend(
     if (hourly.isEmpty && daily.isEmpty)
       _section(c, c.tr('数据源只给了当前读数，没有逐时 / 逐日预报')),
   ]);
-}
-
-class _TrendDays extends StatelessWidget {
-  const _TrendDays(this.metric, this.days);
-  final _Metric metric;
-  final List<Json> days;
-  @override
-  Widget build(BuildContext context) {
-    final range = metric == _Metric.feel
-        ? _TempRange([
-            for (final d in days) {'high': d['feelHigh'], 'low': d['feelLow']},
-          ])
-        : null;
-    return Column(
-      children: [
-        for (final d in days)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                Flexible(
-                  flex: 2,
-                  fit: FlexFit.tight,
-                  child: Text(_dayName(context, d), style: _muted(context)),
-                ),
-                if (range != null)
-                  Expanded(
-                    flex: 6,
-                    child: range.bar(context, {
-                      'high': d['feelHigh'],
-                      'low': d['feelLow'],
-                    }),
-                  )
-                else if (metric == _Metric.sun)
-                  Expanded(
-                    flex: 6,
-                    child: FittedBox(
-                      alignment: Alignment.centerRight,
-                      fit: BoxFit.scaleDown,
-                      child: Text('${d.str('sunrise')} → ${d.str('sunset')}'),
-                    ),
-                  )
-                else ...[
-                  if (metric == _Metric.pressure || metric == _Metric.wind)
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        metric == _Metric.wind ? _windName(context, d) : '',
-                        style: _muted(context),
-                      ),
-                    )
-                  else
-                    Expanded(
-                      flex: 3,
-                      child: _MetricBar(metric, d.real(metric.name)),
-                    ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 3,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        '${metric.value(d.real(metric.name))}${metric.unit}',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-      ],
-    );
-  }
 }

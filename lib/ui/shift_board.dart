@@ -24,7 +24,8 @@ class ShiftBoard extends StatelessWidget {
     final extra = data.days.any(
       (day) => day.isNotEmpty && day.last.last > data.count,
     );
-    final chrome = ScheduleChrome(context, m.style);
+    final style = visibleScheduleStyle(context, m.style);
+    final chrome = ScheduleChrome(context, style);
     final text = chrome.ink;
     return LayoutBuilder(
       builder: (context, box) {
@@ -76,7 +77,7 @@ class ShiftBoard extends StatelessWidget {
         );
         return WeekScrollView(
           chrome: chrome,
-          wallpaper: m.style.str('wallpaper').isNotEmpty,
+          wallpaper: style.str('wallpaper').isNotEmpty,
           barHeight: barHeight,
           wide: wide,
           bottom: MediaQuery.paddingOf(context).bottom + 110,

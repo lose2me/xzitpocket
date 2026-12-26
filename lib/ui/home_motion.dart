@@ -1,9 +1,8 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/physics.dart';
 
 import 'kit.dart';
+import 'page_morph.dart';
 
 /// One clock drives both the selection pill and the visible pages. An
 /// interrupted switch continues from its current position without a jump.
@@ -74,7 +73,7 @@ class _HomeMotionState extends State<HomeMotion>
       } else if (widget.wide) {
         position.animateTo(
           target,
-          duration: const Duration(milliseconds: 270),
+          duration: PaneFade.duration,
           curve: Curves.fastOutSlowIn,
         );
       } else {
@@ -169,7 +168,7 @@ class _HomeMotionState extends State<HomeMotion>
 
 /// A mounted but hidden page keeps its vertical scroll and selected week.
 /// The page tree is never rebuilt on animation ticks.
-class HomePane extends StatelessWidget {
+class HomePane extends StatefulWidget {
   const HomePane({
     super.key,
     required this.page,
@@ -186,8 +185,29 @@ class HomePane extends StatelessWidget {
   final Widget child;
 
   @override
+  State<HomePane> createState() => _HomePaneState();
+}
+
+class _HomePaneState extends State<HomePane> {
+  late bool _ready = widget.split || widget.active == widget.page;
+
+  @override
+  void initState() {
+    super.initState();
+    // Give the first frame to the visible timetable, then prepare the other
+    // page before the first swipe. Both panes are visible on a split screen.
+    if (!_ready) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _ready = true);
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final HomePane(:page, :active, :split, :wide, :position, :child) = widget;
     final enabled = active == page || split;
+    if (!_ready && !enabled) return const SizedBox.expand();
     return AnimatedBuilder(
       animation: position,
       child: ExcludeFocus(
@@ -209,22 +229,7 @@ class HomePane extends StatelessWidget {
           // Both panels are useful and interactive, even when unfocused.
           view = Transform.scale(scale: .98 + .02 * visibility, child: child);
         } else if (wide) {
-          final blur = 8 * offset.abs();
-          view = Opacity(
-            opacity: visibility,
-            child: Transform.scale(
-              scale: .98 + .02 * visibility,
-              child: ImageFiltered(
-                enabled: !hidden && blur > .01,
-                imageFilter: ui.ImageFilter.blur(
-                  sigmaX: blur,
-                  sigmaY: blur,
-                  tileMode: TileMode.clamp,
-                ),
-                child: child!,
-              ),
-            ),
-          );
+          view = PaneFade(visibility, child: child!);
         } else {
           view = FractionalTranslation(
             translation: Offset(offset, 0),

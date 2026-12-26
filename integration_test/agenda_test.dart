@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:xzitpocket/domain/agenda.dart';
+import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/routine.dart';
 import 'package:xzitpocket/main.dart';
 import 'package:xzitpocket/ui/agenda_marks.dart';
@@ -212,6 +213,85 @@ void main() {
   );
 
   testWidgets(
+    'course hold, slide-to-copy, paste and delete work inside the visible week pane',
+    (t) async {
+      await Strings.load();
+      final date = DateTime(2026, 12, 21);
+      final m = AppModel(
+        persistent: false,
+        clock: () => date.at(480),
+        preferences: {
+          'onboarded': true,
+          'weather': false,
+          'language': 0,
+          'haptic': false,
+        },
+      );
+      addTearDown(m.dispose);
+      m.schedule
+        ..start = date
+        ..smartWeekend = false
+        ..courses = [
+          Course(
+            id: 'source',
+            name: '高等数学',
+            day: 1,
+            weeks: [1, 3],
+            last: 2,
+            weekNotes: {1: '课堂展示'},
+          ),
+        ];
+      await t.pumpWidget(NexioApp(model: m));
+      await t.pumpAndSettle();
+      final original = find.byKey(const ValueKey('drag-source-2026-12-21'));
+      final bounds = t.getRect(original);
+      final finger = await t.startGesture(bounds.center);
+      await t.pump(const Duration(milliseconds: 550));
+      expect(find.byType(NexioShortcutBar), findsOneWidget);
+      await finger.up();
+      await t.pumpAndSettle();
+      final slide = await t.startGesture(t.getCenter(find.byTooltip('编辑')));
+      await slide.moveTo(t.getCenter(find.byTooltip('复制课程')));
+      await t.pump(const Duration(milliseconds: 170));
+      await slide.up();
+      await t.pumpAndSettle();
+      expect(m.schedule.courses, hasLength(1));
+
+      final pane = t.getRect(
+        find.byWidgetPredicate((w) => w is WeekBoard && w.week == 1),
+      );
+      final width = (pane.right - bounds.center.dx) / 6.5;
+      await t.longPressAt(
+        Offset(bounds.center.dx + width * 3, bounds.top + bounds.height * .25),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('粘贴'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('当前周'));
+      await t.pumpAndSettle();
+      expect(m.schedule.courses, hasLength(2));
+      final copy = m.schedule.courses.last;
+      expect((copy.day, copy.first, copy.last), (4, 1, 2));
+      expect(copy.weeks, {1});
+      expect(copy.weekNotes, {1: '课堂展示'});
+      expect(t.getRect(original), bounds);
+      final pasted = find.byKey(ValueKey('drag-${copy.id}-2026-12-24'));
+      expect(t.getCenter(pasted).dx, closeTo(bounds.center.dx + width * 3, 1));
+      await t.longPress(pasted);
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('删除'));
+      await t.pumpAndSettle();
+      expect(find.text('删除本周课程'), findsOneWidget);
+      await t.tap(find.text('删除'));
+      await t.pumpAndSettle();
+      expect(m.schedule.courses.single.id, 'source');
+      expect(m.schedule.courses.single.weeks, {1, 3});
+      expect(pasted, findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'the same agenda and exam render in the week, Today and its scrolling timeline',
     (t) async {
       await Strings.load();
@@ -316,6 +396,85 @@ void main() {
         lessThan(current.dy - 30),
       );
       expect(find.byKey(const ValueKey('pending-slot')), findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'a partially covered exam expands with its seat, then shows both conflicts in time order',
+    (t) async {
+      await Strings.load();
+      final date = DateTime(2026, 12, 21);
+      final m = AppModel(
+        persistent: false,
+        clock: () => date.at(325),
+        preferences: {
+          'onboarded': true,
+          'weather': false,
+          'haptic': false,
+          'language': 0,
+        },
+      );
+      addTearDown(m.dispose);
+      final speaking = Course(
+        name: '英语口语',
+        day: 1,
+        weeks: [1],
+        room: 'B202',
+        custom: const Span(275, 375),
+        color: 0xff2196f3,
+      );
+      final exam = Agenda(
+        title: '高等数学',
+        room: 'A101',
+        seat: '15',
+        date: date,
+        span: const Span(295, 405),
+        color: 0xffff6248,
+      );
+      m.schedule
+        ..start = date
+        ..courses = [speaking];
+      m.library.agenda.add(exam);
+      await t.pumpWidget(NexioApp(model: m));
+      await t.pumpAndSettle();
+      Finder tile(String id) => find.byWidgetPredicate(
+        (w) => w is ScheduleCard && w.block.first.id == id,
+      );
+      final exposed =
+          t.getRect(tile(exam.id)).bottomCenter - const Offset(0, 5);
+      expect(exposed.dy, greaterThan(t.getBottomLeft(tile(speaking.id)).dy));
+      await t.tapAt(exposed);
+      await t.pumpAndSettle();
+      expect(find.text('2门重叠课程'), findsOneWidget);
+      Finder inside(Finder item) => find.descendant(
+        of: find.byType(NexioMorphTransition),
+        matching: item,
+      );
+      final seat = inside(find.text('座位 15'));
+      expect(inside(find.byType(ExamTicket)), findsOneWidget);
+      expect(inside(find.text('05:00')), findsNothing);
+      expect(
+        t.getCenter(seat).dy,
+        greaterThan(t.getCenter(inside(find.text('@A101'))).dy),
+      );
+      expect(
+        t.getCenter(seat).dy,
+        lessThan(t.getTopLeft(inside(find.text('06:45'))).dy),
+      );
+      await t.tap(find.byTooltip('更多').hitTestable().last);
+      await t.pumpAndSettle();
+      final first = find.byKey(ValueKey('conflict-${speaking.id}'));
+      final second = find.byKey(ValueKey('conflict-${exam.id}'));
+      expect(t.getBottomLeft(first).dy, lessThan(t.getTopLeft(second).dy));
+      expect(find.text('04:55 - 06:45｜A101｜座位 15'), findsOneWidget);
+      await t.tap(find.byTooltip('返回').hitTestable().last);
+      await t.pumpAndSettle();
+      expect(find.text('2门重叠课程'), findsOneWidget);
+      await t.tapAt(const Offset(12, 100));
+      await t.pumpAndSettle();
+      expect(find.text('2门重叠课程'), findsNothing);
+      expect(tile(exam.id), findsOneWidget);
       await t.pumpWidget(const SizedBox.shrink());
     },
   );

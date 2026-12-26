@@ -25,6 +25,88 @@ void main() {
       ],
     );
   });
+  group('copy into a section', () {
+    late Occurrence src;
+    setUp(() {
+      s.courses[0] = s.courses.first.copy(
+        last: 2,
+        weeks: [1, 3, 5],
+        weekNotes: {1: '随堂测验', 3: '交报告'},
+      );
+      src = s.on(start).first;
+    });
+
+    test('a copy in the current week transfers only the local note', () {
+      final copy = s.planPaste(src, to, 3, allWeeks: false);
+      expect(copy.id, isNot(src.id));
+      expect(copy.day, 3);
+      expect(copy.weeks, {2});
+      expect(copy.note, '长期');
+      expect(copy.weekNotes, {2: '随堂测验'});
+      expect((copy.first, copy.last), (3, 4));
+      expect(s.courses.first.weekNotes, {1: '随堂测验', 3: '交报告'});
+      expect(s.courses, hasLength(4));
+      expect(s.planPaste(src, to, 3, allWeeks: false).id, isNot(copy.id));
+    });
+
+    test('all weeks keeps the series even if the visible week is skipped', () {
+      final copy = s.planPaste(src, to, 1, allWeeks: true);
+      expect(copy.weeks, {1, 3, 5});
+      expect(copy.weekNotes, src.course!.weekNotes);
+      expect(copy.room, src.course!.room);
+      expect(copy.teacher, src.course!.teacher);
+      expect(copy.color, src.color);
+      s.courses.add(copy);
+      expect(s.on(to).single.title, '物理');
+      expect(s.on(to.addDays(7)).single.note, '交报告');
+    });
+
+    test('a make-up day writes the teaching day and checks its classes', () {
+      final saturday = start.addDays(5);
+      s.holidays.add(Holiday(saturday, saturday, '调休', follow: to));
+      final copy = s.planPaste(src, saturday, 2, allWeeks: false);
+      expect(copy.weeks, {2});
+      expect(copy.day, 3);
+      s.courses.add(copy);
+      expect(s.on(saturday).last.id, copy.id);
+      expect(
+        () => s.planPaste(src, saturday, 1, allWeeks: false),
+        throwsFormatException,
+      );
+    });
+
+    test(
+      'hidden week, second section and custom time conflicts are atomic',
+      () {
+        final span = s.lessonsOn(to)[3].span;
+        s.courses.add(Course(name: '实验', day: 3, weeks: [5], custom: span));
+        final before = s.toJson();
+        expect(
+          () => s.planPaste(src, to, 3, allWeeks: true),
+          throwsFormatException,
+        );
+        expect(s.planPaste(src, to, 3, allWeeks: false).weeks, {2});
+        expect(s.toJson(), before);
+      },
+    );
+
+    test('insufficient room, a closed day and a clock course cannot paste', () {
+      expect(
+        () => s.planPaste(src, to, s.routine.count, allWeeks: false),
+        throwsFormatException,
+      );
+      expect(
+        () => s.planPaste(s.on(start).last, to, 5, allWeeks: false),
+        throwsFormatException,
+      );
+      s.holidays.add(Holiday(to, to, '放假'));
+      expect(
+        () => s.planPaste(src, to, 3, allWeeks: false),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('single-meeting drag, matching CourseRepositoryCrossWeekMoveTest', () {
     test(
       'same slot in another week retains the ID and transfers this week’s note',
@@ -46,6 +128,24 @@ void main() {
         expect(s.on(start.addDays(14)).single.note, '随堂测验');
       },
     );
+    test(
+      'dragging to and from a make-up column edits the mapped teaching position',
+      () {
+        final saturday = start.addDays(5);
+        s.holidays.add(Holiday(saturday, saturday, '调休', follow: to));
+        final math = s.on(start).first;
+        final moved = s.moveMeeting(math, saturday, first: 4)!;
+        expect((moved.day, moved.weeks.single), (3, 2));
+        expect(moved.weekNotes, {2: '随堂测验'});
+        final item = s.on(saturday).singleWhere((e) => e.id == moved.id);
+        expect(s.moveMeeting(item, to, first: 4), isNull);
+        final back = s.moveMeeting(item, start, first: 1)!;
+        expect(back.weekNotes, math.course!.weekNotes);
+        expect(back.weeks, math.course!.weeks);
+        expect(s.on(saturday).single.title, '物理');
+      },
+    );
+
     test('same series already meets at the destination, no overwrite', () {
       final event = s.on(start).firstWhere((e) => e.title == '数学');
       final before = [...s.courses];

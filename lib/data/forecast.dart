@@ -49,6 +49,13 @@ abstract final class Forecast {
     'no2': 'nitrogen_dioxide',
     'so2': 'sulphur_dioxide',
     'co': 'carbon_monoxide',
+    // Use the provider's time-weighted sub-indices for each cell's tint.
+    'pm25Aqi': 'us_aqi_pm2_5',
+    'pm10Aqi': 'us_aqi_pm10',
+    'o3Aqi': 'us_aqi_ozone',
+    'no2Aqi': 'us_aqi_nitrogen_dioxide',
+    'so2Aqi': 'us_aqi_sulphur_dioxide',
+    'coAqi': 'us_aqi_carbon_monoxide',
   };
 
   static Json values(Json data, Map<String, String> fields) {

@@ -7,33 +7,6 @@ import 'preference_controls.dart';
 part 'page_header.dart';
 part 'page_tabs.dart';
 
-class Glyph extends StatelessWidget {
-  const Glyph(
-    this.icon,
-    this.tooltip,
-    this.onTap, {
-    super.key,
-    this.size = 25,
-    this.color,
-  });
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onTap;
-  final double size;
-  final Color? color;
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: context.tr(tooltip),
-    onPressed: onTap,
-    icon: Icon(icon, size: size, color: color),
-    padding: EdgeInsets.zero,
-    style: IconButton.styleFrom(
-      minimumSize: const Size.square(46),
-      foregroundColor: context.ink,
-    ),
-  );
-}
-
 class PageShell extends StatelessWidget {
   const PageShell(
     this.title, {
@@ -46,22 +19,25 @@ class PageShell extends StatelessWidget {
     this.embedded = false,
     this.inPanel = false,
     this.maxWidth = 680,
+    this.contentTop,
     this.large = true,
     this.literalTitle = false,
     this.contentSliver,
     this.pinnedSliver,
     this.scrollController,
     this.background,
+    this.foreground,
     this.close = false,
   });
   final String title;
   final List<Widget> children, actions;
   final PageTabs? tabs;
-  final Widget? bottom, contentSliver, pinnedSliver, background;
+  final Widget? bottom, contentSliver, pinnedSliver, background, foreground;
   final ScrollController? scrollController;
   final bool literalTitle;
   final bool embedded, large, close, inPanel, floatingBottom;
   final double maxWidth;
+  final double? contentTop;
   SliverAppBar _header(
     BuildContext context,
     String name, [
@@ -99,9 +75,12 @@ class PageShell extends StatelessWidget {
   Widget _content(BuildContext context, List<Widget> children) => SliverPadding(
     padding: EdgeInsets.fromLTRB(
       16,
-      embedded || pinnedSliver != null || children.firstOrNull is NexioSection
-          ? 0
-          : 12,
+      contentTop ??
+          (embedded ||
+                  pinnedSliver != null ||
+                  children.firstOrNull is NexioSection
+              ? 0
+              : 12),
       16,
       MediaQuery.paddingOf(context).bottom + (floatingBottom ? 84 : 12),
     ),
@@ -149,9 +128,13 @@ class PageShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = literalTitle ? title : context.tr(title);
-    Widget withBackground(Widget child) => background == null
+    Widget withBackground(Widget child) =>
+        background == null && foreground == null
         ? child
-        : Stack(fit: StackFit.expand, children: [background!, child]);
+        : Stack(
+            fit: StackFit.expand,
+            children: [?background, child, ?foreground],
+          );
     return singlePanel(
       context,
       Scaffold(

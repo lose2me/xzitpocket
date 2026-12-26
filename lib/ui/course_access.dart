@@ -69,7 +69,7 @@ class _CourseAccessState extends State<CourseAccess> with Operation {
           context.tr('复制查询地址和权限名'),
           subtitle: 'content://$package.courses',
           chevron: false,
-          trailing: const Icon(Icons.copy_outlined, size: 22),
+          trailing: const NexioIcon(NexioSymbol.copy, size: 22),
           onTap: copy,
         ),
     ],

@@ -11,6 +11,7 @@ import 'home_scene.dart';
 import 'tablet_navigation.dart';
 import 'appearance.dart';
 import 'actions.dart';
+import 'card_origins.dart';
 import 'editor.dart';
 import 'today.dart';
 import 'day_pager.dart';
@@ -18,7 +19,7 @@ import 'week_pager.dart';
 import 'drag_preview.dart';
 import 'settings.dart';
 import 'settings_route.dart';
-import 'catalog.dart';
+import 'catalog_route.dart';
 import 'schedule_menu.dart';
 import 'chrome.dart';
 import 'weather.dart';
@@ -45,6 +46,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   late int tab, week;
   late Schedule schedule;
   final gearKey = GlobalKey(debugLabel: 'settings button');
+  // Reparent the same viewport when a rotation switches to split view.
   final weekKey = GlobalKey(debugLabel: 'week view');
   final dragging = ValueNotifier<WeekDrag?>(null);
   final dayPosition = DayPosition();
@@ -264,10 +266,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
   }
 
-  Widget topbar(int page, TabletLayout layout, double width) {
+  Widget topbar(
+    BuildContext context,
+    int page,
+    TabletLayout layout,
+    double width,
+    Json style,
+  ) {
     final wide = layout.tablet;
     final floating = wide && layout.floating;
-    final style = widget.preview?.style ?? context.model.style;
     final isWeek = page == 1;
     final chrome = ScheduleChrome(
       context,
@@ -297,14 +304,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       center: center,
       onTap: () => pick(page),
       leading: center && context.model.prefs.flag('weather', true)
-          ? WeatherBadge(now: now, compact: true, color: chrome.muted)
+          ? WeatherBadge(now: now, compact: true, color: chrome.ink)
           : null,
       actions: [
         if (isWeek && !context.model.comparing)
           glyph(
             NexioSymbol.convertFile,
             '切换课表',
-            () => context.push(const CatalogPage()),
+            () => CatalogRoute.open(context),
           ),
         if (!isWeek && !style.flag('dayTimeline'))
           glyph(
@@ -342,26 +349,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   // Tab selection only moves the panes. Their descendants still subscribe
   // to ModelScope for course edits, weather and appearance changes.
   Object? _weekInputs, _dayInputs;
-  late WeekPager _weekPager;
+  late CardOrigins _weekPager;
   late DayPager _dayPager;
 
-  Widget _week(double barHeight) {
-    final style = widget.preview?.style ?? context.read.style;
-    final inputs = (week, now, barHeight, style);
+  Widget _week(double barHeight, Json raw, Json style) {
+    final inputs = (week, now, barHeight, raw, style.str('wallpaper'));
     if (inputs == _weekInputs) return _weekPager;
     _weekInputs = inputs;
-    return _weekPager = WeekPager(
-      barHeight: barHeight,
+    return _weekPager = CardOrigins(
       key: weekKey,
-      dragging: dragging,
-      week: week,
-      now: now,
-      style: style,
-      onChanged: jump,
-      onCreate: (slot) => editEntry(context, slot),
-      onEvents: (e, long, rect) => showEvents(context, e, long, anchor: rect),
-      onMove: (e, slot) => moveEntry(context, e, slot),
-      onDate: (d) => changeTab(0, day: d),
+      child: WeekPager(
+        barHeight: barHeight,
+        dragging: dragging,
+        week: week,
+        now: now,
+        style: style,
+        onChanged: jump,
+        onCreate: (slot) => editEntry(context, slot),
+        onMove: (e, slot) => moveEntry(context, e, slot),
+        onDate: (d) => changeTab(0, day: d),
+      ),
     );
   }
 
@@ -394,58 +401,70 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
+  final _alternateThemes = AppThemes();
+
   @override
   Widget build(BuildContext context) {
     final m = context.model;
-    final style = widget.preview?.style ?? m.style;
+    final raw = widget.preview?.style ?? m.style;
+    final style = visibleScheduleStyle(context, raw);
     final wallpaper = style.str('wallpaper').isNotEmpty;
-    final chrome = ScheduleChrome(context, style);
-    final background = chrome.background;
-    final hinge = verticalHinge(context);
+    final hidden = !wallpaper && raw.str('wallpaper').isNotEmpty;
+    final base = ScheduleChrome(context, style);
     final themed = wallpaper || tab == 1 || splitView;
-    final away = tab == 1 ? week != m.currentWeek : date != m.today;
-    final scaffold = Scaffold(
-      backgroundColor: themed ? background : context.bg,
-      body: singlePanel(
-        context,
-        HomeScene(
-          tab: tab,
-          week: week,
-          away: away,
-          style: style,
-          preview: widget.preview != null,
-          chrome: chrome,
-          dragging: dragging,
-          gearKey: gearKey,
-          onSelected: changeTab,
-          openSettings: settings,
-          buildToday: _today,
-          buildWeek: _week,
-          buildHeader: topbar,
-        ),
-        enabled: hinge == null || m.comparing,
-      ),
-    );
-    final theme = !wallpaper || chrome.dark == context.dark
-        ? Theme.of(context)
-        : AppThemes.build(
-            m.prefs,
-            chrome.dark ? Brightness.dark : Brightness.light,
-          );
+    final dark = hidden || (wallpaper ? base.dark : context.dark);
+    var theme = Theme.of(context);
+    if (dark != context.dark) {
+      _alternateThemes.update(m.prefs);
+      theme = dark ? _alternateThemes.dark : _alternateThemes.light;
+    }
     final body = Theme(
       data: wallpaper
           ? theme.copyWith(
-              hintColor: chrome.ink.withValues(alpha: .74),
+              hintColor: base.ink.withValues(alpha: .74),
               colorScheme: theme.colorScheme.copyWith(
                 primary: Color.lerp(
                   theme.colorScheme.primary,
-                  chrome.dark ? Colors.white : Colors.black,
-                  chrome.dark ? .5 : .34,
+                  base.dark ? Colors.white : Colors.black,
+                  base.dark ? .5 : .34,
                 ),
               ),
             )
           : theme,
-      child: scaffold,
+      child: Builder(
+        builder: (context) {
+          final chrome = hidden ? ScheduleChrome(context, style) : base;
+          final hinge = verticalHinge(context);
+          final away = tab == 1 ? week != m.currentWeek : date != m.today;
+          return Scaffold(
+            backgroundColor: hidden
+                ? Colors.black
+                : themed
+                ? chrome.background
+                : context.bg,
+            body: singlePanel(
+              context,
+              HomeScene(
+                tab: tab,
+                week: week,
+                away: away,
+                style: style,
+                preview: widget.preview != null,
+                chrome: chrome,
+                dragging: dragging,
+                gearKey: gearKey,
+                onSelected: changeTab,
+                openSettings: settings,
+                buildToday: _today,
+                buildWeek: (height) => _week(height, raw, style),
+                buildHeader: (page, layout, width) =>
+                    topbar(context, page, layout, width, style),
+              ),
+              enabled: hinge == null || m.comparing,
+            ),
+          );
+        },
+      ),
     );
     if (widget.preview != null) {
       return ExcludeSemantics(child: IgnorePointer(child: body));
@@ -457,7 +476,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         changeTab(m.startTab);
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: systemBars(darkSurface: themed ? chrome.dark : context.dark),
+        value: systemBars(
+          darkSurface: hidden || (themed ? base.dark : context.dark),
+        ),
         child: body,
       ),
     );

@@ -104,6 +104,46 @@ void main() {
     },
   );
 
+  testWidgets(
+    'night mode hides the photo and its text palette without losing the crop',
+    (t) async {
+      setup(t, const Size(390, 830));
+      t.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      final m = fixture();
+      addTearDown(m.dispose);
+      final saved = ScheduleJson.appearance({
+        'wallpaper': 'wallpaper-abc.img',
+        'hideDarkPhoto': true,
+        'ink': 0xff123456,
+        'cardInk': 0xff234567,
+        'wallScale': 2.5,
+        'wallX': .4,
+      }, local: true);
+      m.library.appearance = saved;
+      await show(t, m, const Home());
+      Json visible() => t.widget<Wallpaper>(find.byType(Wallpaper).first).style;
+      expect(visible()['wallpaper'], 'wallpaper-abc.img');
+      t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      await t.pumpAndSettle();
+      for (final key in ['wallpaper', 'ink', 'cardInk']) {
+        expect(visible().containsKey(key), isFalse);
+      }
+      expect(m.style['wallpaper'], 'wallpaper-abc.img');
+      final page = t.element(find.byType(Wallpaper).first);
+      expect(Theme.of(page).brightness, Brightness.dark);
+      expect(Scaffold.of(page).widget.backgroundColor, Colors.black);
+      t.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      await t.pumpAndSettle();
+      expect(Theme.of(page).brightness, Brightness.light);
+      expect(visible()['wallScale'], 2.5);
+      expect(visible()['wallX'], .4);
+      expect(visible()['ink'], 0xff123456);
+      expect(visible()['cardInk'], 0xff234567);
+      await close(t);
+    },
+  );
+
   Finder press(String text) =>
       find.byWidgetPredicate((w) => w is NexioPress && w.label == text);
   Future<void> tap(WidgetTester t, Finder target) async {

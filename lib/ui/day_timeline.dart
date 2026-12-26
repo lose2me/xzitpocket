@@ -53,7 +53,8 @@ class _DayTimelineState extends State<DayTimeline> {
   bool expanded = false;
   double topInset = 0;
   bool alignOnLayout = false;
-  double? viewport;
+  Size? outerSize;
+  double viewport = 0;
   double center = 0;
   DayPlan get plan => widget.plan;
 
@@ -70,13 +71,19 @@ class _DayTimelineState extends State<DayTimeline> {
       final now = (plan.now.hour + plan.now.minute / 60) * hour;
       return math.max(0, now + topInset - center);
     }
-    final lead = math.min(2 * hour, (viewport ?? 600) * .26);
+    final lead = math.min(2 * hour, viewport * .26);
     return math.max(0, plan.firstVisibleStart * hour / 60 - lead);
   }
 
   @override
   void didUpdateWidget(DayTimeline oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active &&
+        widget.active &&
+        plan.current &&
+        widget.position?.hour != null) {
+      alignOnLayout = true;
+    }
     if (pinchStart == 0 && configuredHour != savedHour) {
       hour = savedHour = configuredHour;
       alignOnLayout = true;
@@ -141,9 +148,9 @@ class _DayTimelineState extends State<DayTimeline> {
     editEntry(context, slot);
   }
 
-  void open(BuildContext card, Occurrence item, bool longPress) {
+  void open(BuildContext card, Occurrence item) {
     if (selected != null) setState(() => selected = null);
-    showEvents(context, [item], longPress, anchor: entryAnchor(card));
+    showEvents(context, [item], false, anchor: entryAnchor(card));
   }
 
   @override
@@ -154,9 +161,14 @@ class _DayTimelineState extends State<DayTimeline> {
       child: LayoutBuilder(
         builder: (context, box) {
           final space = box.maxHeight - bottom;
+          final size = Size(box.maxWidth, space);
+          if (outerSize != null && outerSize != size) alignOnLayout = true;
+          outerSize = size;
           final compact = space < 300;
           final header = widget.header;
           final pinned = !compact && header != null;
+          // A growing tip changes the viewport every frame. Reuse its cards.
+          final content = _content(box.maxWidth);
           return Stack(
             fit: StackFit.expand,
             children: [
@@ -169,7 +181,7 @@ class _DayTimelineState extends State<DayTimeline> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, viewport) =>
-                          _timeline(viewport, bottom, pinned),
+                          _timeline(viewport, bottom, pinned, content),
                     ),
                   ),
                   if (pinned) _summary(header, space * .6),
@@ -199,8 +211,8 @@ class _DayTimelineState extends State<DayTimeline> {
                               padding: const EdgeInsets.only(right: 16, top: 6),
                               child: SoftGlass(
                                 material: context.glass,
-                                child: Glyph(
-                                  Icons.expand_more,
+                                child: PageAction(
+                                  NexioSymbol.expandMore,
                                   '展开',
                                   () => setState(() => expanded = true),
                                 ),
@@ -224,35 +236,23 @@ class _DayTimelineState extends State<DayTimeline> {
     ),
   );
 
-  Widget _timeline(BoxConstraints box, double bottom, bool pinned) {
+  Widget _timeline(
+    BoxConstraints box,
+    double bottom,
+    bool pinned,
+    Widget content,
+  ) {
     final usable = math.max(0.0, box.maxHeight - bottom);
-    // On a phone the Android timeline centers between the summary and the
-    // bottom of the screen. Keep the marker clear of controls on short panes.
     center = pinned ? math.min(box.maxHeight / 2, usable - 10) : usable / 2;
     topInset = !pinned && plan.current ? center : 0;
-    final resized = viewport != null && viewport != usable;
     viewport = usable;
-    if (alignOnLayout || resized) {
+    if (alignOnLayout) {
       alignOnLayout = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !scroll.hasClients || pinchStart > 0) return;
         scroll.jumpTo(initial().clamp(0.0, scroll.position.maxScrollExtent));
       });
     }
-    final width = math.max(1.0, box.maxWidth - 52);
-    final axis = GridAxis(
-      plan.schedule.lessonsOn(plan.date),
-      plan.events,
-      timeline: true,
-      hour: hour,
-    );
-    final columns = plan.columns(minimumMinutes: (32 * 60 / hour).ceil());
-    final current = plan.current;
-    final now = plan.now.hour * 60 + plan.now.minute;
-    final style = {...widget.style, 'timeline': true};
-    final glass =
-        widget.style.str('wallpaper').isNotEmpty &&
-        widget.style.flag('cardGlass', true);
     return Listener(
       onPointerDown: begin,
       onPointerMove: move,
@@ -269,74 +269,90 @@ class _DayTimelineState extends State<DayTimeline> {
               ? bounce
               : const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.only(top: topInset, bottom: bottom + usable / 2),
-          child: SizedBox(
-            height: hour * 24 + 20,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (d) {
-                      if (d.localPosition.dx < 36 || pinchStart != 0) {
-                        return;
-                      }
-                      final slot = axis.hit(plan.date, d.localPosition.dy);
-                      if (slot == null) return;
-                      setState(() {
-                        selected = slot;
-                      });
-                    },
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 16,
-                  top: 0,
-                  height: hour * 24,
-                  child: TimelineAxis(
-                    rail: 36,
-                    hour: hour,
-                    ink: context.ink,
-                    dark: context.dark,
-                  ),
-                ),
-                for (final row in columns)
-                  Positioned(
-                    top: math.min(hour * 24 - 28, row.start * hour / 60) + 2,
-                    left: 38 + row.index * width / row.count,
-                    width: math.max(1, width / row.count - 3),
-                    height: math.max(28, (row.end - row.start) * hour / 60 - 4),
-                    child: Builder(
-                      builder: (card) => ScheduleCard(
-                        block: Block(
-                          [row.item],
-                          0,
-                          (row.end - row.start) * hour / 60,
-                        ),
-                        style: style,
-                        wallpaper: glass,
-                        textScale: 1.2,
-                        onTap: () => open(card, row.item, false),
-                        onLongPress: () => open(card, row.item, true),
-                      ),
-                    ),
-                  ),
-                PendingCard(
-                  key: const ValueKey('day-add'),
-                  axis: axis,
-                  slot: selected,
-                  left: 36,
-                  width: width,
-                  style: widget.style,
-                  onResize: (slot) => setState(() => selected = slot),
-                  onCreate: add,
-                ),
-                if (current)
-                  TimelineNow(rail: 36, minute: now, y: now * hour / 60),
-              ],
+          child: content,
+        ),
+      ),
+    );
+  }
+
+  Widget _content(double available) {
+    final width = math.max(1.0, available - 52);
+    final axis = GridAxis(
+      plan.schedule.lessonsOn(plan.date),
+      plan.events,
+      timeline: true,
+      hour: hour,
+    );
+    final columns = plan.columns(minimumMinutes: (32 * 60 / hour).ceil());
+    final current = plan.current;
+    final now = plan.now.hour * 60 + plan.now.minute;
+    final style = {...widget.style, 'timeline': true};
+    final glass =
+        widget.style.str('wallpaper').isNotEmpty &&
+        widget.style.flag('cardGlass', true);
+    return SizedBox(
+      height: hour * 24 + 20,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) {
+                if (d.localPosition.dx < 36 || pinchStart != 0) {
+                  return;
+                }
+                final slot = axis.hit(plan.date, d.localPosition.dy);
+                if (slot == null) return;
+                setState(() {
+                  selected = slot;
+                });
+              },
             ),
           ),
-        ),
+          Positioned(
+            left: 0,
+            right: 16,
+            top: 0,
+            height: hour * 24,
+            child: TimelineAxis(
+              rail: 36,
+              hour: hour,
+              ink: context.ink,
+              dark: context.dark,
+            ),
+          ),
+          for (final row in columns)
+            Positioned(
+              top: math.min(hour * 24 - 28, row.start * hour / 60) + 2,
+              left: 38 + row.index * width / row.count,
+              width: math.max(1, width / row.count - 3),
+              height: math.max(28, (row.end - row.start) * hour / 60 - 4),
+              child: Builder(
+                builder: (card) => ScheduleCard(
+                  block: Block(
+                    [row.item],
+                    0,
+                    (row.end - row.start) * hour / 60,
+                  ),
+                  style: style,
+                  wallpaper: glass,
+                  textScale: 1.2,
+                  onTap: () => open(card, row.item),
+                ),
+              ),
+            ),
+          PendingCard(
+            key: const ValueKey('day-add'),
+            axis: axis,
+            slot: selected,
+            left: 36,
+            width: width,
+            style: widget.style,
+            onResize: (slot) => setState(() => selected = slot),
+            onCreate: add,
+          ),
+          if (current) TimelineNow(rail: 36, minute: now, y: now * hour / 60),
+        ],
       ),
     );
   }

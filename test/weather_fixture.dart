@@ -78,6 +78,12 @@ Json sampleWeather({bool night = true}) {
       'so2': 8,
       'no2': 27,
       'co': 900,
+      'pm25Aqi': 36,
+      'pm10Aqi': 18,
+      'so2Aqi': 8,
+      'no2Aqi': 12,
+      'o3Aqi': 31,
+      'coAqi': 10,
       'o3': 71,
       'hours': [
         for (var i = 0; i < 24; i++) {'time': timestamp(i * 60), 'aqi': 36 + i},

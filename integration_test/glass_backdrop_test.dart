@@ -154,10 +154,12 @@ void main() {
       await verify(red);
       await tester.pumpWidget(scene(swap: true, height: 376));
       await verify(green);
-      await tester.pumpWidget(
-        scene(swap: true, height: 376, material: GlassMaterial.frost),
-      );
-      await verify(green);
+      for (final material in [GlassMaterial.liquid, GlassMaterial.frost]) {
+        await tester.pumpWidget(
+          scene(swap: true, height: 376, material: material),
+        );
+        await verify(green);
+      }
       shift.value = 0;
       await verify(red);
       await tester.pumpWidget(const SizedBox.shrink());
