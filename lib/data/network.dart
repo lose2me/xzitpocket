@@ -4,8 +4,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 class NetworkStatus extends HttpException {
-  NetworkStatus(this.code) : super('服务返回 $code');
+  NetworkStatus(this.code, {this.location, this.digestOnly = false})
+    : super('服务返回 $code');
   final int code;
+  final String? location;
+  final bool digestOnly;
 }
 
 /// Requests in a session stop together when consent is withdrawn or a user
@@ -61,7 +64,19 @@ class Network {
     if (body != null) request.add(utf8.encode(body));
     final response = await request.close();
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw NetworkStatus(response.statusCode);
+      final challenge =
+          response.headers[HttpHeaders.wwwAuthenticateHeader]
+              ?.join(',')
+              .toLowerCase() ??
+          '';
+      throw NetworkStatus(
+        response.statusCode,
+        location: response.isRedirect
+            ? response.headers[HttpHeaders.locationHeader]?.firstOrNull
+            : null,
+        digestOnly:
+            challenge.contains('digest') && !challenge.contains('basic'),
+      );
     }
     if (response.contentLength > limit) throw const FormatException('文件过大');
     final data = BytesBuilder(copy: false);
