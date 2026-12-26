@@ -120,6 +120,7 @@ class SettingTopic {
       SettingTopic('应用内反馈', '反馈与建议', 'Bug 反馈 功能建议 我的反馈'),
       SettingTopic('查看开发进度', '开发进度', '开发进度 Bug 修复 新功能'),
     ],
+    SettingsSymbol.support => const [],
     SettingsSymbol.about => const [
       SettingTopic('应用语言', '', '设置语言 跟随系统'),
       SettingTopic('项目仓库', '', 'GitHub Gitee'),

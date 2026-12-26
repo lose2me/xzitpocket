@@ -3,6 +3,8 @@ import 'list_detail.dart';
 import 'settings_icon.dart';
 import '../platform/device.dart';
 import 'about/about.dart';
+import 'about/support.dart';
+import '../data/appreciations.dart';
 import 'preferences.dart';
 import 'ai.dart';
 import 'feedback/contact.dart';
@@ -168,6 +170,12 @@ class _SettingsState extends State<SettingsPage> {
           '关于应用',
           SettingsSymbol.about,
           (e) => AboutPage(embedded: e),
+        ),
+        Destination(
+          '捐赠支持',
+          SettingsSymbol.support,
+          (e) =>
+              SupportPage(client: AppreciationClient(m.session), embedded: e),
         ),
       ],
       [

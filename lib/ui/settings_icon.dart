@@ -10,6 +10,7 @@ enum SettingsSymbol {
   personalization(0xff7767f9),
   transfer(0xffff8a00),
   backup(0xff3482ff, NexioSymbol.cloudFill),
+  support(0xfffa382e, NexioSymbol.favoritesFill),
   feedback(0xff3482ff),
   about(0xff8c9db0);
 
@@ -26,6 +27,7 @@ enum SettingsSymbol {
     SettingsSymbol.transfer => LogAction.importExport,
     SettingsSymbol.backup => LogAction.backup,
     SettingsSymbol.about => LogAction.about,
+    SettingsSymbol.support => LogAction.support,
     SettingsSymbol.feedback => LogAction.feedback,
   };
 }

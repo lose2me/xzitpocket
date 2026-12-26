@@ -91,8 +91,11 @@ class NexioSession {
     String path, {
     Map<String, String>? query,
     Json? body,
+    Duration timeout = const Duration(seconds: 20),
   }) async {
-    final data = jsonDecode(await request(path, query: query, body: body));
+    final data = jsonDecode(
+      await request(path, query: query, body: body, timeout: timeout),
+    );
     if (data is! Json) throw const FormatException('返回数据无法解析');
     return data;
   }

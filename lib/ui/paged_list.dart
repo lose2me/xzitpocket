@@ -14,6 +14,8 @@ class PagedList<T> extends StatefulWidget {
     this.include,
     this.header,
     this.spacing = 12,
+    this.grouped = false,
+    this.failure = '加载失败',
   });
   final Future<ListPage<T>> Function(int offset) fetch;
   final Widget Function(T value, VoidCallback remove) item;
@@ -22,6 +24,8 @@ class PagedList<T> extends StatefulWidget {
   final Widget empty;
   final Widget? header;
   final double spacing;
+  final bool grouped;
+  final String failure;
 
   @override
   State<PagedList<T>> createState() => _PagedListState<T>();
@@ -80,7 +84,7 @@ class _PagedListState<T> extends State<PagedList<T>> {
       padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
       children: [
         Text(
-          context.tr(failed ? '加载失败' : '正在加载…'),
+          context.tr(failed ? widget.failure : '正在加载…'),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, color: context.summaryColor),
         ),
@@ -107,11 +111,32 @@ class _PagedListState<T> extends State<PagedList<T>> {
         itemBuilder: (c, i) {
           if (i == records.length) return footer();
           final value = records[i];
-          return Padding(
-            padding: EdgeInsets.only(bottom: widget.spacing),
-            child: widget.item(value, () {
-              if (mounted) setState(() => records.remove(value));
-            }),
+          final child = widget.item(value, () {
+            if (mounted) setState(() => records.remove(value));
+          });
+          if (!widget.grouped) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: widget.spacing),
+              child: child,
+            );
+          }
+          const radius = Radius.circular(22);
+          return DecoratedBox(
+            decoration: ShapeDecoration(
+              color: c.card,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.vertical(
+                  top: i == 0 ? radius : Radius.zero,
+                  bottom: i == records.length - 1 ? radius : Radius.zero,
+                ),
+              ),
+            ),
+            child: Column(
+              children: [
+                if (i > 0) const Divider(height: .5, indent: 68, endIndent: 16),
+                child,
+              ],
+            ),
           );
         },
       ),
