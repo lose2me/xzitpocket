@@ -57,6 +57,11 @@ void main() {
     },
   );
 
+  test('ambiguous agenda labels keep their context in English', () {
+    expect(Translations.language(4).tr('时间'), 'Time');
+    expect(Translations.language(4).tr('次数'), 'After a count');
+  });
+
   test(
     'alerts format only app-owned placeholders, including a delayed lead time',
     () {

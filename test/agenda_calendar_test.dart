@@ -317,29 +317,78 @@ void main() {
         await t.pumpAndSettle();
       }
 
+      Future<void> custom() async {
+        await tap('重复');
+        await tap('自定义');
+      }
+
+      Future<void> setWheel(String name, int value) async {
+        final picker = t.widget<NexioNumberPicker>(
+          find.byWidgetPredicate(
+            (w) => w is NexioNumberPicker && w.label == name,
+          ),
+        );
+        picker.controller.jumpToValue(value);
+        await t.pumpAndSettle();
+      }
+
+      await custom();
+      await tap('按月');
+      await tap('多选日期');
       await tap('31');
-      expect(values['monthDays'], [21, 31]);
       await tap('每月最后一天');
+      expect(values, {'unit': 3});
+      await tap('确定');
       expect(values['monthDays'], [-1, 21, 31]);
-      await tap('重复');
-      await tap('每月按星期');
-      expect(values['monthDays'], isNull);
-      await tap('每月第几个');
-      await tap('最后一个');
+      expect(find.text('每月 21 31 日 每月最后一天'), findsOneWidget);
+      await custom();
+      await tap('按月');
+      await tap('星期');
+      await setWheel('每月第几个', 5);
+      await setWheel('星期', 10);
       await tap('三');
+      await tap('确定');
+      expect(values['monthDays'], isNull);
       expect(values['days'], [1, 3]);
       expect(values['ordinal'], -1);
-      await tap('重复');
-      await tap('每年');
-      await tap('2');
-      expect(values['months'], [2, 12]);
-      await tap('结束重复');
-      await tap('按次数结束');
+      expect(find.text('每月最后一个周一 周三'), findsOneWidget);
+      await custom();
+      await tap('重复频率');
+      await tap('年');
+      await tap('2月');
       await tap('确定');
-      expect(values['count'], 5);
+      expect(values['months'], [2, 12]);
+      expect(values.containsKey('ordinal'), isFalse);
+      expect(find.text('每年 2月 12月 21 日'), findsOneWidget);
       await tap('结束重复');
       await tap('永不');
+      await tap('次数');
+      await tap('确定');
+      expect(values['count'], 10);
+      await tap('重复');
+      await tap('每周');
+      expect(values, {'unit': 2, 'interval': 1, 'count': 10});
+      await tap('结束重复');
+      await tap('次数');
+      await tap('时间');
+      await tap('确定');
       expect(values.containsKey('count'), isFalse);
+      expect(values['until'], '2027-12-21');
+      expect(find.text('2027年12月21日 周二'), findsOneWidget);
+      await tap('结束重复');
+      await tap('时间');
+      await tap('永不');
+      await tap('确定');
+      expect(values.containsKey('until'), isFalse);
+      await custom();
+      await setWheel('重复间隔', 2);
+      await tap('三');
+      await tap('取消');
+      expect(values, {'unit': 2, 'interval': 1});
+      await tap('重复');
+      await tap('不重复');
+      expect(values, isEmpty);
+      expect(find.text('结束重复'), findsNothing);
       await close(t);
     },
   );

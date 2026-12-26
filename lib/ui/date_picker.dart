@@ -39,9 +39,44 @@ class _DateSheetState extends State<_DateSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 3, bottom: 10),
+          child: Text(
+            context.tr(widget.title),
+            style: heading,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        DateWheels(
+          controller: date,
+          showYear: !widget.annual,
+          itemHeight: ((height - 180) / 3).clamp(42.0, 60.0),
+        ),
+        SheetActions(() => Navigator.pop(context, date.value), top: 12),
+      ],
+    );
+  }
+}
+
+class DateWheels extends StatelessWidget {
+  const DateWheels({
+    super.key,
+    required this.controller,
+    this.showYear = true,
+    this.itemHeight = 60,
+  });
+  final NexioDateController controller;
+  final bool showYear;
+  final double itemHeight;
+
+  @override
+  Widget build(BuildContext context) {
     final english = Strings.of(context) == 4;
     final haptic = context.model.prefs.flag('haptic', true);
-    final height = MediaQuery.sizeOf(context).height;
     const months = [
       'Jan',
       'Feb',
@@ -62,29 +97,15 @@ class _DateSheetState extends State<_DateSheet> {
       NexioDateField.month => english ? 'Month' : '月',
       NexioDateField.day => english ? 'Day' : '日',
     };
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 3, bottom: 10),
-          child: Text(
-            context.tr(widget.title),
-            style: heading,
-            textAlign: TextAlign.center,
-          ),
-        ),
-        NexioDatePicker(
-          controller: date,
-          haptics: haptic,
-          showYear: !widget.annual,
-          itemHeight: ((height - 180) / 3).clamp(42.0, 60.0),
-          label: label,
-          format: (field, number) => english
-              ? (field == NexioDateField.month ? months[number - 1] : '$number')
-              : '$number${label(field)}',
-        ),
-        SheetActions(() => Navigator.pop(context, date.value), top: 12),
-      ],
+    return NexioDatePicker(
+      controller: controller,
+      haptics: haptic,
+      showYear: showYear,
+      itemHeight: itemHeight,
+      label: label,
+      format: (field, number) => english
+          ? (field == NexioDateField.month ? months[number - 1] : '$number')
+          : '$number${label(field)}',
     );
   }
 }
