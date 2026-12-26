@@ -1,1 +1,1 @@
-本项目由工作区 ../NexioSchedule 中的 NexioSchedule（Kotlin Compose Multiplatform）项目移植至 Flutter，以 Android 版为基准。
+本项目由工作区 `../NexioSchedule` 中的 NexioSchedule（Kotlin Compose Multiplatform）移植至 Flutter，固定以[上游提交 `e0733a6afa31aa98d150004ff18679a152f499dd`](https://github.com/HaoZai000/NexioSchedule/commit/e0733a6afa31aa98d150004ff18679a152f499dd) 的 Android 版为基准。
