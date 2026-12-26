@@ -57,6 +57,21 @@ class LiveAppearance {
   final LiveSlot android, left, right, inClass;
 }
 
+/// Existing installations used 0 for priority, 1 for alarms and 2 for silence
+/// including alarms. A new ring-only mute must never reinterpret a saved rule.
+enum ClassFocusMode {
+  priority,
+  alarms,
+  total,
+  silent;
+
+  static ClassFocusMode read(Json settings) {
+    final saved = settings.integer('focusMode', -1);
+    if (saved >= 0 && saved < values.length) return values[saved];
+    return settings.flag('dnd') ? priority : silent;
+  }
+}
+
 /// A single expansion drives all platform schedulers. Agenda reminders remain
 /// independent of the switch for course reminders and are never rescheduled
 /// for a holiday. Alarms include their intended destination when tapped.
@@ -314,7 +329,7 @@ class ReminderPlan {
         'islandLeft': slots.left.index,
         'islandRight': slots.right.index,
         'islandInClass': slots.inClass.index,
-        'focusMode': settings.integer('focusMode').clamp(0, 2),
+        'focusMode': ClassFocusMode.read(settings).index,
       },
       'widget': {
         ...widget,

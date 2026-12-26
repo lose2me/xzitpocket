@@ -6,6 +6,7 @@ import 'reminder_sections.dart';
 import '../platform/device.dart';
 import 'kit.dart';
 import 'reminder_access.dart';
+import 'reminder_focus.dart';
 import 'operation.dart';
 
 class RemindersPage extends StatefulWidget {
@@ -43,7 +44,11 @@ class _RemindersState extends State<RemindersPage>
     if (!m.persistent) return;
     try {
       final result = object(await m.device.call('status'));
-      if (mounted) setState(() => status = result);
+      if (!mounted) return;
+      if (settings.flag('dnd') && status.flag('dnd') != result.flag('dnd')) {
+        m.refreshSystem();
+      }
+      setState(() => status = result);
     } on PlatformException {
       if (mounted) context.toast('未能读取通知权限');
     } on MissingPluginException {
@@ -230,33 +235,15 @@ class _RemindersState extends State<RemindersPage>
         ),
         if (ReminderAccess.dnd.available(api)) ...[
           NexioSection(context.tr('上课勿扰')),
-          NexioCard(
-            children: [
-              ToggleTile(
-                '自动开启勿扰',
-                config.flag('dnd'),
-                (v) async {
-                  if (v && !status.flag('dnd')) {
-                    await permissions('dnd');
-                    return;
-                  }
-                  put('dnd', v);
-                },
-                enabled: enabled || config.flag('dnd'),
-                subtitle: status.flag('dnd')
-                    ? '仅在上课期间启用独立的勿扰规则'
-                    : '需要先授予勿扰权限才能自动开启勿扰',
-              ),
-              NexioCardExpand(
-                visible: config.flag('dnd') && enabled,
-                builder: (_) => OptionTile<int>(
-                  '勿扰模式',
-                  config.integer('focusMode').clamp(0, 2),
-                  const {0: '优先通知', 1: '仅闹钟', 2: '完全勿扰'},
-                  (next) => put('focusMode', next),
-                ),
-              ),
-            ],
+          ReminderFocus(
+            granted: status.flag('dnd'),
+            request: () => perform(() async {
+              try {
+                await permissions('dnd');
+              } on PlatformException {
+                if (context.mounted) context.toast('请手动在系统设置中授予勿扰权限');
+              }
+            }),
           ),
         ],
         if (api > 0) ...[

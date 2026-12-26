@@ -1007,6 +1007,12 @@
     "授業開始時",
     "At class start"
   ],
+  "上课时自动勿扰，下课后恢复": [
+    "上課時自動勿擾，下課後恢復",
+    "上課時自動勿擾，下課後恢復",
+    "授業中は自動でおやすみモード、終了後に復元",
+    "Turns on DND during class, restores after"
+  ],
   "上课时间": [
     "上課時間",
     "上課時間",
@@ -1583,12 +1589,6 @@
     "選択した名前と無料枠の計算用の端末 ID のみを %s に送信します。1 回につき 150 件まで。",
     "Only the selected names and a device ID for free quota accounting are sent to %s. Up to 150 names per request."
   ],
-  "仅在上课期间启用独立的勿扰规则": [
-    "僅在上課期間啓用獨立的勿擾規則",
-    "僅在上課期間啓用獨立的勿擾規則",
-    "授業中のみ専用のサイレントルールを使用",
-    "Use a separate Do Not Disturb rule only during class"
-  ],
   "仅在下课时提醒一次": [
     "僅在下課時提醒一次",
     "只在下課時提醒一次",
@@ -2020,12 +2020,6 @@
     "優",
     "良好",
     "Good"
-  ],
-  "优先通知": [
-    "優先通知",
-    "優先通知",
-    "優先通知のみ",
-    "Priority only"
   ],
   "低": [
     "低",
@@ -2476,6 +2470,12 @@
     "關閉時不會啟動服務與常駐通知",
     "オフの場合、サービスと常駐通知は起動しません",
     "When off, neither the service nor its persistent notification runs"
+  ],
+  "关闭铃声与振动": [
+    "關閉鈴聲與振動",
+    "關閉鈴聲與振動",
+    "着信音とバイブレーションをオフにします",
+    "Mutes ringtones and vibration"
   ],
   "其他": [
     "其他",
@@ -2981,11 +2981,17 @@
     "おやすみモードの権限",
     "Do Not Disturb Permission"
   ],
-  "勿扰模式": [
-    "勿擾模式",
-    "勿擾模式",
-    "サイレントモード",
-    "Do Not Disturb"
+  "勿扰模式 (PRIORITY)": [
+    "勿擾模式 (PRIORITY)",
+    "勿擾模式 (PRIORITY)",
+    "おやすみモード (PRIORITY)",
+    "Priority Mode (PRIORITY)"
+  ],
+  "勿扰模式档位": [
+    "勿擾模式檔位",
+    "勿擾模式檔位",
+    "おやすみモードのレベル",
+    "Do Not Disturb Level"
   ],
   "包含课表设置、作息时间和课程备注": [
     "包含課表設定、作息時間和課程備注",
@@ -3179,6 +3185,12 @@
     "元の日付に移動できる授業がありません。",
     "No classes to move on this date."
   ],
+  "去授权": [
+    "去授權",
+    "去授權",
+    "許可する",
+    "Grant"
+  ],
   "双十一": [
     "雙十一",
     "雙十一",
@@ -3310,6 +3322,12 @@
     "僅移動一天的課程，日期為 YYYY-MM-DD",
     "YYYY-MM-DD で指定した日の授業だけを移動します。",
     "Move one occurrence to another date; preview then confirm."
+  ],
+  "只放行优先通知": [
+    "只放行優先通知",
+    "只放行優先通知",
+    "優先度の高い通知のみ許可します",
+    "Allows priority notifications only"
   ],
   "只获取一次位置，经纬度保留一位小数。通过 %s 查询天气，刷新时复用这个区域，不会重新定位。": [
     "僅取得一次位置，經緯度保留一位小數。透過 %s 查詢天氣，重新整理時沿用該區域，無需再次定位。",
@@ -4217,11 +4235,11 @@
     "静かな深夜",
     "Quiet late hours"
   ],
-  "完全勿扰": [
-    "完全勿擾",
-    "完全勿擾",
-    "すべてオフ",
-    "Total silence"
+  "完全勿扰 (DND)": [
+    "完全勿擾 (DND)",
+    "完全勿擾 (DND)",
+    "完全サイレント（DND）",
+    "Total Silence (DND)"
   ],
   "完成": [
     "完成",
@@ -4738,6 +4756,12 @@
     "盡量待在室內，關上窗戶",
     "できるだけ室内に留まり、窓を閉めてください",
     "Stay indoors and keep windows closed"
+  ],
+  "屏蔽全部通知与铃声": [
+    "封鎖全部通知與鈴聲",
+    "屏蔽全部通知與鈴聲",
+    "すべての通知とサウンドをブロックします",
+    "Blocks all notifications and sounds"
   ],
   "展开": [
     "展開",
@@ -7673,6 +7697,12 @@
     "日付を指定しない場合、毎日同じ時間帯名を使います。",
     "If you leave the dates blank, the same name is used every day."
   ],
+  "未授予勿扰权限": [
+    "未授予勿擾權限",
+    "未授予勿擾權限",
+    "おやすみモードへのアクセスが未許可",
+    "Do Not Disturb access missing"
+  ],
   "未授予通知权限，请允许通知或关闭日程提醒": [
     "未授予通知權限，請允許通知或關閉日程提醒",
     "未授予通知權限，請允許通知或關閉日程提醒",
@@ -10415,6 +10445,12 @@
     "このサーバーでは時間割の同期状態を取得できません",
     "This server does not offer a schedule sync status tool"
   ],
+  "该档位需要勿扰权限，已为你打开授权页": [
+    "該檔位需要勿擾權限，已為你開啟授權頁",
+    "該檔位需要勿擾權限，已為你打開授權頁",
+    "このレベルにはおやすみモード権限が必要です。許可画面を開きました",
+    "This level needs Do Not Disturb access; the permission page has been opened"
+  ],
   "该课表名称已存在": [
     "該課表名稱已存在",
     "該課表名稱已存在",
@@ -10570,6 +10606,12 @@
     "請將以下提示詞發送給 AI ，再將 AI 返回的文本貼上到上方輸入框。",
     "以下のプロンプトを AI に送信し、AI が返したテキストを上の入力欄に貼り付けてください。",
     "Send the prompt below to the AI, then paste its response into the input box above."
+  ],
+  "请手动在系统设置中授予勿扰权限": [
+    "請手動在系統設定中授予勿擾權限",
+    "請手動在系統設定中授予勿擾權限",
+    "システム設定でおやすみモードへのアクセスを手動で許可してください",
+    "Please grant Do Not Disturb access manually in system settings"
   ],
   "请按原名=简称填写，简称应比原名短": [
     "請按原名=簡稱填寫，簡稱應比原名短",
@@ -12178,6 +12220,12 @@
     "青年節",
     "青年の日",
     "Youth Day"
+  ],
+  "静音模式 (SILENT)": [
+    "靜音模式 (SILENT)",
+    "靜音模式 (SILENT)",
+    "サイレントモード (SILENT)",
+    "Silent Mode (SILENT)"
   ],
   "静风": [
     "靜風",

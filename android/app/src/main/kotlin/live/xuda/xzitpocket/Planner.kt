@@ -133,16 +133,18 @@ internal object Planner {
             if (at > now) next = minOf(next, at)
             CourseProvider.changed(c)
         }
-        var inClass = false
+        var focusUntil = 0L
         for (event in events.records()) {
             val begin = event.optLong("begin")
             val end = event.optLong("end")
             if (end <= now || !widgets && (event.optBoolean("agenda") || !dnd && !shared)) continue
-            if (begin <= now && event.optBoolean("course")) inClass = true
+            if (dnd && begin <= now && event.optBoolean("course")) {
+                focusUntil = maxOf(focusUntil, end)
+            }
             if (begin > now) next = minOf(next, begin)
             next = minOf(next, end)
         }
-        ClassFocus.apply(c, dnd, inClass, settings.optInt("focusMode"))
+        ClassFocus.apply(c, dnd, focusUntil, settings.optInt("focusMode"))
         val promote =
             enabled &&
                 settings.optBoolean("activity", true) &&

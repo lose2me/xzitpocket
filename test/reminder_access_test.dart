@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart' show BoxHitTestResult;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/reminder_access.dart';
+import 'package:xzitpocket/ui/reminder_focus.dart';
 import 'package:xzitpocket/ui/reminders.dart';
 import 'support.dart';
 
@@ -61,6 +62,63 @@ void main() {
     }
     await close(t);
   });
+
+  testWidgets(
+    'class focus can request access again and retains the chosen mode',
+    (t) async {
+      setup(t, const Size(360, 788));
+      final m = fixture()..updateReminders({'enabled': true});
+      addTearDown(m.dispose);
+      var requests = 0;
+      Future<void> render(bool granted) async {
+        await show(
+          t,
+          m,
+          Scaffold(
+            body: Center(
+              child: ReminderFocus(granted: granted, request: () => requests++),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      Future<void> tap(String title) async {
+        await t.tap(find.text(title).last);
+        await t.pumpAndSettle();
+      }
+
+      await render(false);
+      expect(find.text('勿扰模式档位'), findsNothing);
+      await tap('自动开启勿扰');
+      expect(requests, 1);
+      expect(find.text('静音模式 (SILENT)'), findsOneWidget);
+      expect(find.text('未授予勿扰权限'), findsOneWidget);
+      await tap('去授权');
+      expect(requests, 2);
+      await render(true);
+      expect(find.text('去授权'), findsNothing);
+      await tap('勿扰模式档位');
+      for (final text in ['屏蔽全部通知与铃声', '关闭铃声与振动', '只放行优先通知']) {
+        expect(find.text(text), findsOneWidget);
+      }
+      expect(find.text('仅闹钟'), findsNothing);
+      await tap('只放行优先通知');
+      expect(m.reminderSettings['focusMode'], 0);
+      await tap('自动开启勿扰');
+      expect(find.text('勿扰模式档位'), findsNothing);
+      await tap('自动开启勿扰');
+      expect(find.text('勿扰模式 (PRIORITY)'), findsOneWidget);
+      expect(requests, 2);
+      m.updateReminders({'focusMode': 1});
+      await t.pumpAndSettle();
+      expect(find.text('仅闹钟'), findsOneWidget);
+      await tap('勿扰模式档位');
+      await tap('完全勿扰 (DND)');
+      expect(m.reminderSettings['focusMode'], 2);
+      await close(t);
+    },
+  );
 
   for (final width in [390.0, 1024.0]) {
     testWidgets(

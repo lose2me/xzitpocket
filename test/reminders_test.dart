@@ -53,6 +53,36 @@ void main() {
   ).build(daysAhead: days);
   List<Json> alarms(Json data) => objects(data['alarms']);
 
+  test('class focus keeps prior modes and sends only classes to the rule', () {
+    expect(ClassFocusMode.read({}), ClassFocusMode.silent);
+    expect(ClassFocusMode.read({'dnd': true}), ClassFocusMode.priority);
+    for (final mode in ClassFocusMode.values) {
+      final data = plan(
+        settings: {'enabled': true, 'dnd': true, 'focusMode': mode.index},
+        courses: [
+          lecture,
+          Course(name: '并行课', day: 1, weeks: [1], custom: const Span(530, 650)),
+        ],
+        agenda: [exam],
+      );
+      final settings = object(data['settings']);
+      expect(settings['dnd'], isTrue);
+      expect(settings['focusMode'], mode.index);
+      final events = objects(data['events']);
+      final classes = events.where((e) => e.flag('course'));
+      expect(classes.map((e) => e['end']), [
+        start.at(580).millisecondsSinceEpoch,
+        start.at(650).millisecondsSinceEpoch,
+      ]);
+      expect(
+        events.singleWhere((e) => e.flag('agenda')).flag('course'),
+        isFalse,
+      );
+    }
+    final off = plan(settings: {'dnd': true});
+    expect(object(off['settings'])['dnd'], isFalse);
+  });
+
   group('widget date change', () {
     List<DateTime> switches(Json data) => numbers(
       object(data['widget'])['tomorrowAt'],

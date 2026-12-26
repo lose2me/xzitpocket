@@ -35,11 +35,11 @@ class SettingTopic {
       const SettingTopic('开启提醒'),
       const SettingTopic('下节课提醒', '提醒内容', '提前提醒时间'),
       const SettingTopic('次日课程提醒', '提醒内容'),
-      const SettingTopic('课中提醒', '提醒内容', '倒计时'),
+      const SettingTopic('课中提醒', '提醒内容', '提醒时机 倒计时 全程 距下课'),
       const SettingTopic('通知外观'),
       const SettingTopic('显示教师', '下课与课间'),
       if (ReminderAccess.dnd.available(androidApi))
-        const SettingTopic('自动开启勿扰', '上课勿扰', '勿扰模式'),
+        const SettingTopic('自动开启勿扰', '上课勿扰', '勿扰模式档位 静音模式 完全勿扰 优先通知'),
       const SettingTopic('连堂课分节倒计时', '下课与课间'),
       const SettingTopic('下课提醒', '下课与课间'),
       for (final permission in ReminderAccess.forApi(androidApi))
