@@ -195,6 +195,143 @@ void main() {
     },
   );
 
+  Finder number(String label) => find.descendant(
+    of: find.byWidgetPredicate(
+      (w) => w is NexioInlineNumber && w.label == label,
+    ),
+    matching: find.byType(TextField),
+  );
+  Finder control(String title) =>
+      find.byWidgetPredicate((w) => w is MiuixSwitch && w.label == title);
+
+  testWidgets('numeric edits update the preview in place above the keyboard', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, const AppearancePage(week: 1), keyboard: 310);
+    await tap(t, press('自定义'));
+    final height = number('课程卡片高度');
+    expect(t.getBottomLeft(height).dy, lessThan(470));
+    Json draft() => t.widget<Home>(find.byType(Home)).preview!.style;
+    await t.enterText(height, '77,1');
+    await t.pump();
+    expect(draft().real('rowHeight'), 77);
+    expect(
+      t.widget<MiuixSlider>(find.byKey(const ValueKey('rowHeight'))).value,
+      77,
+    );
+    await t.enterText(height, '999');
+    await t.pump();
+    expect(draft().real('rowHeight'), 92);
+    await t.enterText(height, '');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(height).controller!.text, '92');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(m.style, isEmpty);
+    await close(t);
+  });
+
+  testWidgets(
+    'the handle resizes independently of scrolling and nested menus',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const AppearancePage(week: 1));
+      await tap(t, press('自定义'));
+      final bar = find.descendant(
+        of: find.byType(AppearanceControls),
+        matching: find.text('自定义'),
+      );
+      final y = t.getCenter(bar).dy;
+      await t.drag(find.text('课程卡片圆角'), const Offset(0, -120));
+      await t.pumpAndSettle();
+      expect(t.getCenter(bar).dy, y);
+      await t.drag(bar, const Offset(0, -390));
+      await t.pumpAndSettle();
+      expect(t.getCenter(bar).dy, lessThan(y - 200));
+      await t.ensureVisible(find.text('卡片内容对齐方式'));
+      await t.pumpAndSettle();
+      await tap(t, find.text('卡片内容对齐方式'));
+      await tap(t, find.text('顶部居左'));
+      expect(
+        t.widget<Home>(find.byType(Home)).preview!.style.integer('align'),
+        1,
+      );
+      expect(find.byType(AppearanceControls), findsOneWidget);
+      expect(m.style, isEmpty);
+      await close(t);
+    },
+  );
+
+  testWidgets('timeline keeps inactive week settings visible and unchanged', (
+    t,
+  ) async {
+    setup(t, const Size(1280, 1100));
+    final m = fixture();
+    addTearDown(m.dispose);
+    m.library.appearance = {
+      'timeline': true,
+      'rowHeight': 64,
+      'gridLines': true,
+    };
+    await show(t, m, const AppearancePage(week: 1));
+    await tap(t, press('自定义'));
+    final height = find.byKey(const ValueKey('rowHeight'));
+    expect(t.widget<MiuixSlider>(height).onChanged, isNull);
+    expect(number('课程卡片高度'), findsNothing);
+    expect(number('课程卡片圆角'), findsOneWidget);
+    for (final title in ['周视图网格线', '午休晚休分界线']) {
+      final toggle = t.widget<MiuixSwitch>(control(title));
+      expect(toggle.value, isTrue);
+      expect(toggle.onChanged, isNull);
+    }
+    await tap(t, find.text('课表视图'));
+    await tap(t, find.text('周视图'));
+    expect(t.widget<MiuixSlider>(height).value, 64);
+    expect(t.widget<MiuixSlider>(height).onChanged, isNotNull);
+    expect(t.widget<MiuixSwitch>(control('周视图网格线')).onChanged, isNotNull);
+    expect(m.style.flag('timeline'), isTrue);
+    await close(t);
+  });
+
+  testWidgets(
+    'wallpaper brightness is signed and rim works on solid surfaces',
+    (t) async {
+      setup(t, const Size(1280, 1150));
+      final m = fixture();
+      addTearDown(m.dispose);
+      m.prefs['material'] = GlassMaterial.solid.index;
+      m.library.appearance = {'wallpaper': 'wallpaper-ab.img'};
+      await show(t, m, const AppearancePage(week: 1));
+      await tap(t, press('效果'));
+      final brightness = number('壁纸亮度');
+      Json draft() => t.widget<Home>(find.byType(Home)).preview!.style;
+      await t.enterText(brightness, '-30');
+      await t.pump();
+      expect(draft().real('brightness'), closeTo(.7, .001));
+      await t.enterText(brightness, '17');
+      await t.pump();
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(brightness).controller!.text, '+17');
+      expect(draft().real('brightness'), closeTo(1.17, .001));
+      for (final key in ['blur', 'refraction', 'edgeThickness']) {
+        expect(
+          t.widget<MiuixSlider>(find.byKey(ValueKey(key))).onChanged,
+          isNull,
+        );
+      }
+      await tap(t, control('高光描边'));
+      expect(draft()['rim'], false);
+      expect(m.style, {'wallpaper': 'wallpaper-ab.img'});
+      await close(t);
+    },
+  );
+
   testWidgets(
     'week and today timeline controls do not change the saved appearance while editing',
     (t) async {

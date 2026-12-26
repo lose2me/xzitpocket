@@ -129,7 +129,7 @@ class ToggleTile extends StatelessWidget {
         MiuixSwitch(
           label: literal ? name : context.tr(name),
           value: value,
-          onChanged: change,
+          onChanged: enabled ? change : null,
           activeColor: context.accent,
           haptics: context.model.prefs.flag('haptic', true),
         ),

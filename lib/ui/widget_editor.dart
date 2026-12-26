@@ -297,6 +297,7 @@ class _EditorState extends State<WidgetEditor> {
 
   Widget layout(BuildContext context, BoxConstraints box) {
     final safe = MediaQuery.paddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final height = box.maxHeight - safe.vertical;
     final width = box.maxWidth - safe.horizontal;
     final side = width >= 700 || width >= 540 && height < 460;
@@ -374,9 +375,11 @@ class _EditorState extends State<WidgetEditor> {
           ),
         Positioned(
           right: 0,
-          bottom: 0,
+          bottom: keyboard,
           width: sheetWidth,
-          height: sheetHeight,
+          height: keyboard > 0
+              ? box.maxHeight - safe.top - keyboard
+              : sheetHeight,
           child: AnimatedSwitcher(
             duration: motion,
             switchInCurve: Curves.easeOutCubic,
