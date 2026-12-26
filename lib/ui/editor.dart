@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import '../domain/course.dart';
 import '../domain/grid.dart';
+import '../domain/schedule.dart';
 import '../domain/agenda.dart';
 import '../domain/course_groups.dart';
 import 'course_palette.dart';
@@ -63,12 +64,16 @@ class EntryEditor extends StatefulWidget {
     super.key,
     required this.slot,
     this.course,
+    this.preview,
     this.meeting,
     this.agenda,
     this.kind = EntryKind.course,
   });
   final Slot slot;
   final Course? course;
+
+  /// When editing an import draft, only the draft can change.
+  final Schedule? preview;
   final ({CourseRecord source, bool add})? meeting;
   final Agenda? agenda;
   final EntryKind kind;
@@ -120,7 +125,7 @@ class _EditorState extends State<EntryEditor>
   void initState() {
     super.initState();
     lesson = LessonForm(
-      context.read.schedule,
+      widget.preview ?? context.read.schedule,
       widget.slot,
       widget.meeting?.source ?? widget.course,
       add: widget.meeting?.add ?? false,
@@ -170,6 +175,10 @@ class _EditorState extends State<EntryEditor>
         }
       }
       model.setAgenda(event);
+    } else if (widget.preview case final preview?) {
+      preview.courses[preview.courses.indexOf(widget.course!)] = lesson
+          .meetings()
+          .single;
     } else {
       lesson.schedule.saveMeetings(
         lesson.meetings(),
@@ -310,7 +319,7 @@ class _EditorState extends State<EntryEditor>
     );
     if (!accepted || !mounted) return;
     lesson.schedule.removeRecords({item.id});
-    model.changed();
+    if (widget.preview == null) model.changed();
     Navigator.pop(context, true);
   }
 

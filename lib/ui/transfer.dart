@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
-import '../data/plain.dart';
+import 'ai/import.dart';
 import '../data/calendar_export.dart';
 import '../data/share.dart';
 import '../data/transfer.dart';
@@ -54,8 +54,8 @@ class _TransferState extends State<TransferPage> with Operation {
     if (mounted) await reviewImport(context, parsed);
   }
 
-  void paste({bool ai = false}) => perform(() async {
-    final s = await context.push<Schedule>(PastePage(ai: ai));
+  void paste() => perform(() async {
+    final s = await context.push<Schedule>(const PastePage());
     if (s != null && mounted) await reviewImport(context, s);
   });
   void code({bool star = false}) => perform(() async {
@@ -138,7 +138,11 @@ class _TransferState extends State<TransferPage> with Operation {
             NexioSection(context.tr('导入方式')),
             NexioCard(
               children: [
-                tile('AI 文本导入', '粘贴由AI解析后的课程进行导入', () => paste(ai: true)),
+                tile(
+                  'AI 文本导入',
+                  '粘贴由AI解析后的课程进行导入',
+                  () => context.push(const AiImportPage()),
+                ),
               ],
             ),
             NexioSection(context.tr('文件与口令')),
@@ -166,7 +170,7 @@ class _TransferState extends State<TransferPage> with Operation {
                   }),
                 ),
                 tile('WakeUp 课表文件导入', '选择本地导出的课表文件', file),
-                tile('粘贴课表数据', '支持 JSON、ICS 和纯文本', () => paste()),
+                tile('粘贴课表数据', '支持 JSON、ICS 和纯文本', paste),
               ],
             ),
             const Note('文件在本机解析。口令仅发送至对应的 Nexio 或星链服务。'),
@@ -253,8 +257,7 @@ class _TransferState extends State<TransferPage> with Operation {
 }
 
 class PastePage extends StatefulWidget {
-  const PastePage({super.key, required this.ai});
-  final bool ai;
+  const PastePage({super.key});
   @override
   State<PastePage> createState() => _PasteState();
 }
@@ -269,7 +272,7 @@ class _PasteState extends State<PastePage> with Operation {
 
   @override
   Widget build(BuildContext context) => PageShell(
-    widget.ai ? 'AI 文本导入' : '粘贴课表数据',
+    '粘贴课表数据',
     bottom: NexioButton(
       context.tr('解析课表'),
       onPressed: busy
@@ -286,24 +289,6 @@ class _PasteState extends State<PastePage> with Operation {
             }),
     ),
     children: [
-      if (widget.ai) ...[
-        NexioCard(
-          children: [
-            NexioTile(
-              context.tr('复制提示词'),
-              subtitle: context.tr('将提示词和课表交给你选择的 AI，再将结果粘贴到下方'),
-              trailing: const NexioIcon(NexioSymbol.copy),
-              onTap: () async {
-                await Clipboard.setData(
-                  const ClipboardData(text: PlainSchedule.prompt),
-                );
-                if (context.mounted) context.toast('提示词已复制');
-              },
-            ),
-          ],
-        ),
-        const Note('课程名称 | 教室 | 教师 | 星期 | 开始节次 | 结束节次 | 周次'),
-      ],
       NexioCard(
         padding: const EdgeInsets.all(18),
         children: [
@@ -313,15 +298,12 @@ class _PasteState extends State<PastePage> with Operation {
             minLines: 6,
             maxLines: 14,
             decoration: InputDecoration(
-              hintText: widget.ai
-                  ? context.tr('高等数学|A101|王老师|1|1|2|1-16')
-                  : context.tr('粘贴课表数据'),
+              hintText: context.tr('粘贴课表数据'),
               border: InputBorder.none,
             ),
           ),
         ],
       ),
-      if (widget.ai) const Note('课程表只在本机解析，请先从原始材料里移除不需要分享的个人信息。'),
     ],
   );
 }

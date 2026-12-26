@@ -5,14 +5,14 @@ import '../data/ai.dart';
 import '../data/ai_providers.dart';
 import '../data/network.dart';
 import '../data/nexio_ai.dart';
-import '../domain/schedule.dart';
+
 import '../platform/ai_envelope.dart';
 import '../platform/secrets.dart';
 import 'kit.dart';
 import 'mcp.dart';
 import 'operation.dart';
 import 'reminders.dart';
-import 'transfer.dart';
+import 'ai/import.dart';
 
 part 'ai/cards.dart';
 
@@ -377,14 +377,7 @@ class _AiState extends State<AiPage> {
               subtitle: context.tr('用提示词把课表文本整理成导入格式'),
               height: 52,
               verticalPadding: 14,
-              onTap: () async {
-                final s = await context.push<Schedule>(
-                  const PastePage(ai: true),
-                );
-                if (context.mounted && s != null) {
-                  await reviewImport(context, s);
-                }
-              },
+              onTap: () => context.push(const AiImportPage()),
             ),
           ],
         ),
