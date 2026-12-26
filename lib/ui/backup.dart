@@ -1,9 +1,14 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import '../data/archive.dart';
 import '../data/backups.dart';
 import '../data/backup_folder.dart';
 import '../domain/schedule.dart';
+import '../data/network.dart';
+import '../data/webdav_settings.dart';
+import 'backup_restore.dart';
+import 'webdav.dart';
 import 'kit.dart';
 import 'operation.dart';
 import 'backup_history.dart';
@@ -18,8 +23,9 @@ extension on BackupDestination {
 }
 
 class BackupPage extends StatefulWidget {
-  const BackupPage({super.key, this.embedded = false});
+  const BackupPage({super.key, this.embedded = false, this.transport});
   final bool embedded;
+  final Network? transport;
   @override
   State<BackupPage> createState() => _BackupState();
 }
@@ -27,6 +33,16 @@ class BackupPage extends StatefulWidget {
 class _BackupState extends State<BackupPage> with Operation {
   LocalBackups? local;
   WebDavBackups? dav;
+  late final server = WebDavSettings(context.read.secrets);
+  NetworkScope _scope = NetworkScope();
+  int _remoteRevision = 0;
+
+  @override
+  void dispose() {
+    _scope.close();
+    super.dispose();
+  }
+
   FolderBackups? folder;
   bool folderSupported = false, folderUnavailable = false;
   List<String> localFiles = [], folderFiles = [], remoteFiles = [];
@@ -55,7 +71,10 @@ class _BackupState extends State<BackupPage> with Operation {
             folderSupported = state.supported;
             folder = state.folder;
           });
-          await refresh();
+          await refreshLocal();
+          if (!mounted || !m.persistent) return;
+          await server.load();
+          if (mounted) loadAccount();
         });
       }
     });
@@ -88,8 +107,37 @@ class _BackupState extends State<BackupPage> with Operation {
   Future<void> refresh() async {
     await refreshLocal();
     if (!mounted) return;
-    final remote = await dav?.list() ?? [];
-    if (mounted) setState(() => remoteFiles = remote);
+    unawaited(refreshRemote());
+  }
+
+  void loadAccount() {
+    _scope.close();
+    _scope = NetworkScope();
+    setState(() {
+      remoteFiles = [];
+      dav = server.verified
+          ? server.client(widget.transport ?? Network(scope: _scope))
+          : null;
+    });
+    unawaited(refreshRemote());
+  }
+
+  // A slow server must not block local actions. Replacing the account or
+  // creating a backup invalidates any older directory listing.
+  Future<void> refreshRemote() async {
+    final revision = ++_remoteRevision;
+    final client = dav;
+    if (client == null) return;
+    try {
+      final files = await client.list();
+      if (mounted && revision == _remoteRevision) {
+        setState(() => remoteFiles = files);
+      }
+    } on Exception catch (error) {
+      if (mounted && revision == _remoteRevision) {
+        context.toast(messageFor(error));
+      }
+    }
   }
 
   void setDestination(BackupDestination next) {
@@ -143,14 +191,30 @@ class _BackupState extends State<BackupPage> with Operation {
   }
 
   Future<bool> connect() async {
-    final client = await context.push<WebDavBackups>(_ServerPage());
-    if (!mounted || client == null) return false;
-    setState(() {
-      dav = client;
-      remoteFiles = [];
-    });
-    await refresh();
-    return true;
+    final previous = context.read.schedule;
+    await context.push<void>(
+      WebDavPage(settings: server, transport: widget.transport),
+    );
+    if (!mounted) return false;
+    await server.save();
+    if (!mounted) return false;
+    loadAccount();
+    if (context.read.schedule != previous) {
+      setState(() => target = null);
+      await refreshLocal();
+    }
+    if (!mounted) return false;
+    if (dav == null && destination.usesCloud) {
+      setDestination(BackupDestination.local);
+    }
+    return dav != null;
+  }
+
+  Future<void> disconnect() async {
+    await server.forget();
+    if (!mounted) return;
+    if (destination.usesCloud) setDestination(BackupDestination.local);
+    loadAccount();
   }
 
   Future<void> chooseDestination(BackupDestination value) async {
@@ -159,13 +223,12 @@ class _BackupState extends State<BackupPage> with Operation {
   }
 
   Future<void> save({bool exportOnly = false}) async {
-    if (!exportOnly &&
-        destination.usesCloud &&
-        dav == null &&
-        !await connect()) {
+    if (!exportOnly && destination.usesCloud && dav == null) {
+      // The configuration page can also restore a different schedule.
+      // Returning from it must never upload the resulting library.
+      await connect();
       return;
     }
-    if (!mounted) return;
     final m = context.read;
     final s = m.library.schedules.contains(target) ? target! : m.schedule;
     final archive = singleMode
@@ -190,8 +253,12 @@ class _BackupState extends State<BackupPage> with Operation {
           (folder == null ? localFiles : folderFiles).insert(0, saved.local!);
           folderUnavailable = false;
         }
-        if (saved.cloud != null) remoteFiles.insert(0, saved.cloud!);
+        if (saved.cloud != null) {
+          _remoteRevision++;
+          remoteFiles.insert(0, saved.cloud!);
+        }
       });
+      if (saved.cloud != null) await server.recordOperation(m.clock());
       if (destination == BackupDestination.both) {
         if (saved.cloud == null) throw const FormatException('本机备份成功，云端备份失败');
         if (saved.local == null) throw const FormatException('云端备份成功，本机备份失败');
@@ -200,60 +267,15 @@ class _BackupState extends State<BackupPage> with Operation {
     if (mounted) context.toast('备份成功');
   }
 
-  Future<void> restore(Archive archive) async {
-    if (!mounted) return;
-    final m = context.read;
-    final data = archive.library;
-    final count = data.schedules.fold(0, (n, s) => n + s.courseCount);
-    var note = archive.single
-        ? context.fmt('将「%s」的 %s 门课程添加为新课表，保留当前数据。', [data.active.name, count])
-        : !archive.hasAgenda
-        ? context.fmt('将替换为 %s 张课表、%s 门课程，保留本机日程。恢复前会先备份当前数据到本机。', [
-            data.schedules.length,
-            count,
-          ])
-        : context.fmt('将用 %s 张课表、%s 门课程和 %s 项日程替换当前内容。恢复前会先备份当前数据到本机。', [
-            data.schedules.length,
-            count,
-            data.agenda.length,
-          ]);
-    if (!archive.single) {
-      final before = m.library.schedules.map((s) => s.name).toSet();
-      final after = data.schedules.map((s) => s.name).toSet();
-      final removed = before.difference(after);
-      final changes = context.fmt('新增 %s 张，覆盖 %s 张，移除 %s 张。', [
-        after.difference(before).length,
-        after.intersection(before).length,
-        removed.length,
-      ]);
-      note = '$note\n\n$changes';
-      if (removed.isNotEmpty) {
-        final names = removed.take(4).join('\n');
-        note = '$note\n$names${removed.length > 4 ? '…' : ''}';
-      }
-    }
-    if (!await confirm(
-          context,
-          '恢复备份',
-          !archive.single && archive.hasAgenda && m.agendaSync.enabled
-              ? '$note\n\n${context.tr('已开启日程同步，恢复后的日程与考试将替换本应用上次写入系统日历的日程与考试。')}'
-              : note,
-          ok: '恢复',
-          destructive: !archive.single,
-        ) ||
+  Future<void> restore(Archive archive, {String? remote}) async {
+    if (!mounted ||
+        !await restoreBackup(context, archive, file: remote) ||
         !mounted) {
       return;
     }
-    if (!archive.single) {
-      if (local == null) throw const FormatException('无法创建恢复前备份');
-      await local!.create(Archive(m.library), rollback: true);
-    }
+    if (remote != null) await server.recordOperation(context.read.clock());
     if (!mounted) return;
-    m.restore(archive);
-    await m.saved;
-    if (!mounted) return;
-    context.toast(m.saveError ?? '恢复成功');
-    if (mounted) setState(() => target = null);
+    setState(() => target = null);
     await refresh();
   }
 
@@ -264,7 +286,12 @@ class _BackupState extends State<BackupPage> with Operation {
 
   Future<void> manage(String file, Backups store, BackupAction action) async {
     final device = context.read.device;
-    if (action == BackupAction.restore) return restore(await store.read(file));
+    if (action == BackupAction.restore) {
+      return restore(
+        await store.read(file),
+        remote: store == dav ? file : null,
+      );
+    }
     if (action == BackupAction.export) {
       final data = await store.read(file);
       if (await device.exportText(file, data.encode()) && mounted) {
@@ -283,6 +310,9 @@ class _BackupState extends State<BackupPage> with Operation {
       destructive: true,
     )) {
       await store.remove(file);
+      if (mounted && store == dav) {
+        await server.recordOperation(context.read.clock());
+      }
       await refresh();
     }
   }
@@ -361,27 +391,13 @@ class _BackupState extends State<BackupPage> with Operation {
           children: [
             NexioTile(
               context.tr('WebDAV 云同步'),
-              subtitle: dav?.base.host ?? context.tr('配置服务器地址与应用密码'),
-              onTap: () => perform(() async {
-                if (await connect() && mounted && !destination.usesCloud) {
-                  setDestination(BackupDestination.cloud);
-                }
-              }),
+              subtitle:
+                  dav?.base.host ??
+                  context.tr(server.configured ? '已保存，请测试连接' : '配置服务器地址与应用密码'),
+              onTap: () => perform(connect),
             ),
-            if (dav != null)
-              NexioTile(
-                context.tr('断开连接'),
-                onTap: () {
-                  if (busy) return;
-                  if (destination.usesCloud) {
-                    setDestination(BackupDestination.local);
-                  }
-                  setState(() {
-                    remoteFiles = [];
-                    dav = null;
-                  });
-                },
-              ),
+            if (server.fields != WebDavSettings.defaults)
+              NexioTile(context.tr('断开连接'), onTap: () => perform(disconnect)),
             if (folderSupported)
               NexioTile(
                 context.tr('备份文件夹'),
@@ -414,66 +430,4 @@ class _BackupState extends State<BackupPage> with Operation {
       ],
     );
   }
-}
-
-class _ServerPage extends StatefulWidget {
-  @override
-  State<_ServerPage> createState() => _ServerState();
-}
-
-class _ServerState extends State<_ServerPage> with Operation {
-  final address = TextEditingController(),
-      user = TextEditingController(),
-      password = TextEditingController(),
-      folder = TextEditingController(text: 'NexioSchedule/backups');
-  @override
-  void dispose() {
-    for (final c in [address, user, password, folder]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => PageShell(
-    'WebDAV 云同步',
-    bottom: NexioButton(
-      busy ? context.tr('正在连接…') : context.tr('测试并连接'),
-      onPressed: busy
-          ? null
-          : () => perform(() async {
-              final dav = WebDavBackups(
-                address.text,
-                user.text.trim(),
-                password.text,
-                path: folder.text,
-              );
-              await dav.connect();
-              if (context.mounted) Navigator.pop(context, dav);
-            }),
-    ),
-    children: [
-      NexioCard(
-        children: [
-          EntryField(
-            '服务器地址',
-            address,
-            hint: 'https://…',
-            keyboard: TextInputType.url,
-            maxLength: 512,
-          ),
-          EntryField('用户名', user, hint: '请输入'),
-          EntryField(
-            '应用密码',
-            password,
-            obscure: true,
-            hint: '请输入',
-            maxLength: 512,
-          ),
-          EntryField('备份目录', folder, hint: '根目录'),
-        ],
-      ),
-      const Note('仅支持 HTTPS。请使用服务提供商生成的应用密码。离开备份页后需要重新连接，应用不会保存密码。'),
-    ],
-  );
 }
