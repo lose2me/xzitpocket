@@ -1,4 +1,4 @@
-import '../domain/plans.dart';
+import 'routine_dialogs.dart';
 import 'catalog.dart';
 import 'holidays.dart';
 import 'kit.dart';
@@ -81,7 +81,7 @@ class ScheduleSettings extends StatelessWidget {
             ),
             NexioTile(
               context.tr('上课时间'),
-              detail: s.routine.label,
+              detail: planName(context, s.routine.forDate(m.today)),
               onTap: () => context.push(const RoutinesPage()),
             ),
             NexioTile(

@@ -7,7 +7,7 @@ import 'kit.dart';
 import 'page_morph.dart';
 
 /// The home page folds into the active schedule. The catalogue stays still.
-class CatalogRoute extends HomeRoute {
+class CatalogRoute extends HomeRoute<void> {
   CatalogRoute._(this.home, this.card, {required super.animate})
     : super(
         builder: (_) => CatalogPage(activeCard: card),

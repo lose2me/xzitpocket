@@ -1,6 +1,10 @@
 import 'routine.dart';
 import 'values.dart';
 
+bool samePlanDate(Json a, Json b) =>
+    a.integer('effectiveMonth', 1) == b.integer('effectiveMonth', 1) &&
+    a.integer('effectiveDay', 1) == b.integer('effectiveDay', 1);
+
 /// Every plan uses the same section numbers. An edit is staged independently
 /// and validated across all periods before the schedule acquires it.
 extension TimePlans on Routine {
@@ -15,11 +19,6 @@ extension TimePlans on Routine {
         'effectiveDay': 1,
       }..remove('routines'),
     ];
-  }
-
-  String get label {
-    final plan = forDate(DateTime.now());
-    return plan.str('name', '默认作息');
   }
 
   Routine edit(Json plan) => Routine({

@@ -168,7 +168,7 @@ class _ReleaseNotes extends StatelessWidget {
   }
 }
 
-class _LogRoute extends HomeRoute {
+class _LogRoute extends HomeRoute<void> {
   _LogRoute(this.source, this.origin, bool motion)
     : image = motion ? source.capture() : null,
       super(

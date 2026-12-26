@@ -1,6 +1,21 @@
 import '../domain/routine.dart';
+import 'card_overlay.dart';
 import 'clock_wheel.dart';
 import 'kit.dart';
+
+Future<({Span time, String name})?> editLessonTime(
+  BuildContext context,
+  Lesson lesson, {
+  Lesson? base,
+}) => showCardOverlay(
+  context,
+  (_) => GlassDialog.bottom(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: LessonSheet(lesson, base: base),
+    ),
+  ),
+);
 
 class LessonSheet extends StatefulWidget {
   const LessonSheet(this.item, {super.key, this.base});

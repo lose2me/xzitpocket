@@ -1,5 +1,5 @@
 import '../../domain/course.dart';
-import '../../domain/plans.dart';
+import '../../domain/special.dart';
 import '../../domain/reschedule.dart';
 import '../../domain/schedule.dart';
 import '../../domain/values.dart';
@@ -201,15 +201,7 @@ class ScheduleEdit {
   }
 
   String _special(String action) {
-    final plans = s.routine.plans;
     final active = s.routine.forDate(today);
-    final plan = plans.length == 1
-        ? plans.first
-        : plans.firstWhere(
-            (p) =>
-                p['effectiveMonth'] == active['effectiveMonth'] &&
-                p['effectiveDay'] == active['effectiveDay'],
-          );
     final blocks = objects(active['specialBlocks']);
     final add = action == 'add_special_course',
         delete = action == 'delete_special_course';
@@ -222,7 +214,7 @@ class ScheduleEdit {
           .where(
             (b) => args.containsKey('block_id')
                 ? b['id'] == args['block_id']
-                : b.str('name') == args.str('block_name'),
+                : b.blockTitle == args.str('block_name'),
           )
           .toList();
       _checkCount(list.length);
@@ -230,9 +222,10 @@ class ScheduleEdit {
       blocks.remove(list.single);
     }
     final id = old['id'] ?? DateTime.now().microsecondsSinceEpoch;
-    final name = limited(args.str('name', old.str('name')));
-    final time = Span.parse(
-      "${args.str('start_time', old.str('startTime'))}-${args.str('end_time', old.str('endTime'))}",
+    final name = limited(args.str('name', add ? '' : old.blockTitle));
+    final time = specialTime(
+      args.str('start_time', old.str('startTime')),
+      args.str('end_time', old.str('endTime')),
     );
     if (time == null || name.isEmpty) {
       throw const FormatException('请检查特殊课程的名称或时间');
@@ -295,12 +288,7 @@ class ScheduleEdit {
         'items': parts,
       });
     }
-    plan['specialBlocks'] = blocks;
-    if (s.routine.seasons.isEmpty) {
-      s.routine.data['specialBlocks'] = blocks;
-    } else {
-      s.routine = s.routine.withPlans(plans);
-    }
+    s.routine = s.routine.withBlocks(today, blocks);
     return '${delete
         ? '移除'
         : add

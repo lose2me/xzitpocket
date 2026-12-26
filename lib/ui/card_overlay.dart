@@ -71,6 +71,16 @@ class GlassDialog extends StatelessWidget {
     this.maxWidth = 444,
     this.alignment = Alignment.center,
   });
+  const GlassDialog.bottom({Key? key, required Widget child})
+    : this(
+        key: key,
+        alignment: Alignment.bottomCenter,
+        margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+        maxWidth: 420,
+        radius: 42,
+        child: child,
+      );
+
   final Widget child;
   final EdgeInsets margin;
   final Color? tint;

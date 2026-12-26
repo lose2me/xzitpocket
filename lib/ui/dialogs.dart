@@ -145,11 +145,7 @@ class DialogPanel extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => GlassDialog(
-    alignment: Alignment.bottomCenter,
-    margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-    maxWidth: 420,
-    radius: 42,
+  Widget build(BuildContext context) => GlassDialog.bottom(
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: resizeContent(

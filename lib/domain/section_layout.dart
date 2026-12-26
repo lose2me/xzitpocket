@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'routine.dart';
 import 'schedule.dart';
+import 'special.dart';
 import 'values.dart';
 
 /// A non-numbered row in the week grid. A special activity occupies its own
@@ -29,9 +30,7 @@ class SectionLayout {
     final rate = row / lessons.first.span.duration;
     final activities = [
       for (final block in special)
-        if (Span.parse("${block.str('startTime')}-${block.str('endTime')}")
-            case final span?)
-          (span: span, block: block),
+        if (block.blockTime case final span?) (span: span, block: block),
     ]..sort((a, b) => a.span.start.compareTo(b.span.start));
     int next = 0;
     double y = 0;

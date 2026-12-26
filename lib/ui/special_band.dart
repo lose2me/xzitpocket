@@ -83,7 +83,14 @@ class SpecialBand extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (items.isEmpty) Center(child: _name(block.str('name'))),
+          if (items.isEmpty)
+            Center(
+              child: _name(
+                block.str('name').trim().isEmpty
+                    ? context.tr('特殊课程')
+                    : block.str('name'),
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: segments,
@@ -106,6 +113,22 @@ class SpecialBand extends StatelessWidget {
   );
 }
 
+String describeDays(BuildContext context, Set<int> days) => days.isEmpty
+    ? context.tr('点选下方星期（不连续可分段保存）')
+    : [
+        for (final (start, end) in weekdayRanges(days))
+          start == end
+              ? context.weekday(start)
+              : '${context.weekday(start)}–${context.weekday(end)}',
+      ].join(' / ');
+
+String specialSummary(BuildContext context, Json block) {
+  final time = "${block.str('startTime')}–${block.str('endTime')}";
+  if (objects(block['items']).isEmpty) return time;
+  final days = block.activeDays;
+  return '$time ${days.length == 7 ? context.tr('每天') : describeDays(context, days)}';
+}
+
 Future<List<Json>?> editArrangement(
   BuildContext context,
   List<Json> items,
@@ -116,13 +139,11 @@ Future<List<Json>?> editArrangement(
     for (final item in items)
       if (item != editing) ...blockDays(item),
   };
-  final free =
-      day ??
-      [
-        for (int i = 1; i <= 7; i++)
-          if (!occupied.contains(i)) i,
-      ].firstOrNull;
-  final selected = editing != null ? blockDays(editing) : {?free};
+  final selected = editing != null
+      ? blockDays(editing)
+      : day == null
+      ? {1, 2, 3, 4, 5}.difference(occupied)
+      : {day};
   var name = editing?.str('name') ?? '';
   return showCardOverlay<List<Json>>(
     context,
@@ -134,7 +155,7 @@ Future<List<Json>?> editArrangement(
           context,
           arrangeDays(items, editing, name, delete ? {} : selected),
         );
-        return GlassDialog(
+        return GlassDialog.bottom(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
             child: Column(
@@ -142,33 +163,20 @@ Future<List<Json>?> editArrangement(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SheetTitle(editing == null ? '添加安排' : '编辑安排'),
-                TextFormField(
+                NexioTextField(
+                  inDialog: true,
+                  label: context.tr('名称'),
                   autofocus: true,
                   initialValue: name,
                   onChanged: (v) => update(() => name = v.trim()),
-                  onFieldSubmitted: (_) {
+                  onSubmitted: (_) {
                     if (valid) save();
                   },
                   textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    hintText: context.tr('名称'),
-                    filled: true,
-                    fillColor: context.chip,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: context.accent, width: 2),
-                    ),
-                  ),
                 ),
                 gap,
                 Text(
-                  (selected.toList()..sort())
-                      .map((d) => context.weekday(d))
-                      .join(' '),
+                  describeDays(context, selected),
                   style: TextStyle(fontSize: 14, color: context.secondary),
                 ),
                 gap,
@@ -226,7 +234,8 @@ Future<List<Json>?> editArrangement(
                   NexioButton(
                     context.tr('删除安排'),
                     flat: true,
-                    color: Colors.red,
+                    foregroundColor: const Color(0xfff44336),
+                    primary: false,
                     onPressed: () => save(delete: true),
                   ),
                 ],

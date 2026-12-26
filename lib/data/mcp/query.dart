@@ -1,6 +1,7 @@
 import '../../domain/course.dart';
 import '../../domain/routine.dart';
 import '../../domain/schedule.dart';
+import '../../domain/special.dart';
 import '../../domain/values.dart';
 import 'catalog.dart';
 
@@ -161,8 +162,9 @@ class ScheduleQuery {
   List<Json> _blocks(DateTime date) => [
     for (final block in Routine.sortedBlocks(schedule.routine.forDate(date)))
       {
-        for (final key in ['id', 'name', 'startTime', 'endTime'])
-          key: block[key],
+        for (final key in ['id', 'startTime', 'endTime']) key: block[key],
+        'name': block.blockTitle,
+        'overnight': block.blockTime?.overnight ?? false,
         'items': [
           for (final item in objects(block['items']))
             {

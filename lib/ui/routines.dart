@@ -1,16 +1,22 @@
-import 'lesson_time.dart';
 import '../domain/plans.dart';
 import '../domain/routine.dart';
 import '../domain/schedule.dart';
+import '../domain/special.dart';
 import 'kit.dart';
+import 'lesson_time.dart';
 import 'operation.dart';
-import 'weekday_times.dart';
-import 'special_band.dart';
+import 'page_morph.dart';
 import 'quick_times.dart';
+import 'routine_dialogs.dart';
+import 'routine_overlap.dart';
+import 'special_band.dart';
+import 'special_time.dart';
+import 'weekday_times.dart';
 
 int _required(Schedule s) => s.courses
     .where((c) => c.custom == null)
     .fold<int>(1, (n, c) => n < c.last ? c.last : n);
+
 Future<void> sectionCounts(BuildContext context) async {
   final m = context.read;
   final s = m.schedule;
@@ -28,6 +34,8 @@ Future<void> sectionCounts(BuildContext context) async {
   try {
     s.routine = s.routine.withCounts(counts, minimum: _required(s));
     m.changed();
+  } on SectionOverlap catch (e) {
+    showSectionConflict(context, e);
   } on FormatException catch (e) {
     context.toast(e.message);
   }
@@ -40,34 +48,30 @@ String _date(BuildContext context, Json plan) => context.fmt('%d月%d日起', [
 
 class RoutinesPage extends StatelessWidget {
   const RoutinesPage({super.key});
-  Future<void> _edit(BuildContext context, int? index) async {
+  Future<void> _edit(BuildContext context, int? index, [Rect? anchor]) async {
     final m = context.read;
     final s = m.schedule;
-    final plans = s.routine.plans;
-    final active = s.routine.forDate(m.today);
-    final draft = s.routine.edit(index == null ? active : plans[index]);
+    final current = s.routine;
+    final plans = current.plans;
+    final Json? result;
     if (index == null) {
-      var from = m.today;
-      while (plans.any(
-        (v) =>
-            v.integer('effectiveMonth') == from.month &&
-            v.integer('effectiveDay') == from.day,
-      )) {
-        from = from.addDays(1);
-        if (from.daysFrom(m.today) > 366) {
-          context.toast('没有可用的生效日期');
-          return;
-        }
-      }
-      draft.data.addAll({
-        'id': DateTime.now().microsecondsSinceEpoch,
-        'name': '',
-        'effectiveMonth': from.month,
-        'effectiveDay': from.day,
-      });
+      result = await addRoutine(context, current, m.today);
+    } else {
+      final editor = _PlanEditor(current.edit(plans[index]), index, plans);
+      result = await Navigator.of(context).push(
+        CardPageRoute<Json>(
+          builder: (_) => editor,
+          anchor: anchor!,
+          animate: !MediaQuery.disableAnimationsOf(context),
+        ),
+      );
     }
-    final result = await context.push<Json>(_PlanEditor(draft, index, plans));
-    if (result == null || !context.mounted || s != m.schedule) return;
+    if (result == null ||
+        !context.mounted ||
+        s != m.schedule ||
+        current != s.routine) {
+      return;
+    }
     if (index == null) {
       plans.add(result);
     } else if (result.isEmpty) {
@@ -76,7 +80,7 @@ class RoutinesPage extends StatelessWidget {
       plans[index] = result;
     }
     try {
-      s.routine = s.routine.withPlans(plans);
+      s.routine = current.withPlans(plans);
       m.changed();
     } on FormatException catch (e) {
       context.toast(e.message);
@@ -86,34 +90,13 @@ class RoutinesPage extends StatelessWidget {
   Future<void> _copy(BuildContext context) async {
     final m = context.read;
     final s = m.schedule;
-    final choices = {
-      for (final item in m.library.schedules.where((v) => v != s))
-        item: item.name,
-    };
-    if (choices.isEmpty) {
-      context.toast('没有其他课表可复制');
-      return;
-    }
-    final other = await choose(
-      context,
-      '从其他课表复制',
-      choices,
-      literalOptions: true,
-    );
-    if (other == null || !context.mounted) return;
-    if (other.routine.count < _required(s)) {
-      context.toast('目标作息节次不足，会隐藏已有课程');
-      return;
-    }
-    if (await confirm(
-      context,
-      '复制上课时间',
-      context.fmt('用「%s」的节数和全部作息方案替换当前配置？', [other.name]),
-      ok: '复制',
-    )) {
-      s.routine = Routine(other.routine.toJson());
-      m.changed();
-    }
+    final choices = m.library.schedules.where((v) => v != s).toList();
+    if (choices.isEmpty) return;
+    final other = await copyRoutine(context, choices, _required(s));
+    if (other == null || !context.mounted || s != m.schedule) return;
+    s.routine = Routine(other.routine.toJson());
+    m.changed();
+    context.toast(context.fmt('已复制「%s」的时间配置', [other.name]));
   }
 
   @override
@@ -129,35 +112,35 @@ class RoutinesPage extends StatelessWidget {
         NexioCard(
           children: [
             for (int i = 0; i < plans.length; i++)
-              NexioTile(
-                plans[i].str('name', '默认作息'),
-                subtitle: plans.length == 1
-                    ? context.tr('始终生效')
-                    : _date(context, plans[i]),
-                chevron: true,
-                trailing:
-                    plans.length == 1 ||
-                        current.integer('id') == plans[i].integer('id')
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: context.accent.withValues(alpha: .13),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          context.tr('生效中'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: context.accent,
+              Builder(
+                builder: (row) => NexioTile(
+                  planName(row, plans[i]),
+                  subtitle: plans.length == 1
+                      ? context.tr('始终生效')
+                      : context.fmt('%s生效', [_date(context, plans[i])]),
+                  chevron: true,
+                  trailing: plans.length == 1 || samePlanDate(current, plans[i])
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
                           ),
-                        ),
-                      )
-                    : null,
-                onTap: () => _edit(context, i),
+                          decoration: BoxDecoration(
+                            color: context.accent.withValues(alpha: .13),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            context.tr('生效中'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: context.accent,
+                            ),
+                          ),
+                        )
+                      : null,
+                  onTap: () => _edit(context, i, entryAnchor(row)),
+                ),
               ),
           ],
         ),
@@ -178,7 +161,7 @@ class RoutinesPage extends StatelessWidget {
               context.tr('从其他课表复制'),
               subtitle: m.library.schedules.length == 1
                   ? context.tr('没有其他课表可复制')
-                  : null,
+                  : context.tr('完整复制该课表的节次与全部作息'),
               onTap: () => _copy(context),
             ),
           ],
@@ -191,7 +174,7 @@ class RoutinesPage extends StatelessWidget {
 class _PlanEditor extends StatefulWidget {
   const _PlanEditor(this.draft, this.index, this.plans);
   final Routine draft;
-  final int? index;
+  final int index;
   final List<Json> plans;
   @override
   State<_PlanEditor> createState() => _EditorState();
@@ -209,7 +192,7 @@ class _EditorState extends State<_PlanEditor> {
     r.freezeTimes();
   }
 
-  bool get seasonal => widget.index == null || widget.plans.length > 1;
+  bool get seasonal => widget.plans.length > 1;
   late final TextEditingController name = TextEditingController(
     text: data.str('name'),
   );
@@ -219,7 +202,7 @@ class _EditorState extends State<_PlanEditor> {
     super.dispose();
   }
 
-  void save() {
+  Future<void> save() async {
     if (name.text.trim().isEmpty) {
       context.toast('请输入作息名称');
       return;
@@ -227,19 +210,24 @@ class _EditorState extends State<_PlanEditor> {
     if (seasonal) {
       for (int i = 0; i < widget.plans.length; i++) {
         final p = widget.plans[i];
-        if (i != widget.index &&
-            p.integer('effectiveMonth', 1) ==
-                data.integer('effectiveMonth', 1) &&
-            p.integer('effectiveDay', 1) == data.integer('effectiveDay', 1)) {
-          context.toast('作息生效日不能重复');
+        if (i != widget.index && samePlanDate(p, data)) {
+          context.toast('该日期已有作息，请换一个生效日期');
           return;
         }
       }
     }
     try {
       r.validate();
+      final overlaps = r.specialOverlaps().toList();
+      if (overlaps.isNotEmpty &&
+          !await confirmSpecialOverlaps(context, overlaps)) {
+        return;
+      }
+      if (!mounted) return;
       data['name'] = limited(name.text, 30);
       Navigator.pop(context, r.toJson()..remove('routines'));
+    } on SectionOverlap catch (e) {
+      showSectionConflict(context, e);
     } on FormatException catch (e) {
       context.toast(e.message);
     }
@@ -267,10 +255,7 @@ class _EditorState extends State<_PlanEditor> {
   }
 
   Future<void> edit(Lesson lesson) async {
-    final item = await sheet<({Span time, String name})>(
-      context,
-      LessonSheet(lesson),
-    );
+    final item = await editLessonTime(context, lesson);
     if (item != null && mounted) {
       setState(() => r.setLesson(lesson, item.time, item.name));
     }
@@ -278,8 +263,11 @@ class _EditorState extends State<_PlanEditor> {
 
   Future<void> block(int? index) async {
     final items = Routine.sortedBlocks(data);
-    final next = await context.push<Json>(
-      _SpecialEditor(index == null ? null : items[index]),
+    final current = index == null ? null : items[index];
+    final next = await editSpecialBlock(
+      context,
+      current,
+      current?.blockTime ?? r.suggestedBlock,
     );
     if (next == null || !mounted) return;
     if (index == null) {
@@ -298,19 +286,18 @@ class _EditorState extends State<_PlanEditor> {
     String? error;
     try {
       lessons = r.lessons();
-      r.validate();
     } on FormatException catch (e) {
       error = e.message;
     }
     final blocks = Routine.sortedBlocks(data);
     return PageShell(
-      widget.index == null ? '添加作息' : '编辑作息',
+      '编辑作息',
       close: true,
       actions: [PageAction(NexioSymbol.ok, '保存', save)],
       children: [
         NexioSection(context.tr('作息名称'), top: 14),
         NexioCard(
-          color: context.chip,
+          color: context.ink.withValues(alpha: context.dark ? .12 : .04),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           children: [
             TextField(
@@ -369,8 +356,10 @@ class _EditorState extends State<_PlanEditor> {
           children: [
             for (int i = 0; i < blocks.length; i++)
               NexioTile(
-                blocks[i].str('name', '特殊课程'),
-                subtitle: "${blocks[i]['startTime']}-${blocks[i]['endTime']}",
+                blocks[i].str('name').trim().isEmpty
+                    ? context.tr('特殊课程')
+                    : blocks[i].str('name'),
+                subtitle: specialSummary(context, blocks[i]),
                 onTap: () => block(i),
               ),
             NexioTile(
@@ -401,16 +390,17 @@ class _EditorState extends State<_PlanEditor> {
             ),
           ],
         ),
-        if (widget.index != null && seasonal) ...[
+        if (seasonal) ...[
           gap,
           NexioButton(
             context.tr('删除作息'),
-            color: Colors.red,
+            primary: false,
+            foregroundColor: const Color(0xfff44336),
             onPressed: () async {
               if (await confirm(
                     context,
                     '删除作息',
-                    '移除此方案后，课表将采用其他作息。',
+                    context.fmt('确定要删除作息「%s」吗？\n此操作不可撤销。', [name.text]),
                     ok: '删除',
                     destructive: true,
                   ) &&
@@ -423,119 +413,4 @@ class _EditorState extends State<_PlanEditor> {
       ],
     );
   }
-}
-
-class _SpecialEditor extends StatefulWidget {
-  const _SpecialEditor(this.value);
-  final Json? value;
-  @override
-  State<_SpecialEditor> createState() => _BlockState();
-}
-
-class _BlockState extends State<_SpecialEditor> {
-  late final Json data = {...?widget.value};
-  late final name = TextEditingController(text: data.str('name'));
-  late int a = parseHm(data.str('startTime')) ?? 420,
-      b = parseHm(data.str('endTime')) ?? 450;
-  late List<Json> parts = objects(data['items']);
-  @override
-  void dispose() {
-    name.dispose();
-    super.dispose();
-  }
-
-  Future<void> editPart(int? index) async {
-    final next = await editArrangement(
-      context,
-      parts,
-      index == null ? null : parts[index],
-    );
-    if (next == null || !mounted) return;
-    setState(() => parts = next);
-  }
-
-  void save() {
-    if (a >= b || name.text.trim().isEmpty) {
-      context.toast('请填写名称和有效时间');
-      return;
-    }
-    Navigator.pop(context, {
-      ...data,
-      'id': data['id'] ?? DateTime.now().microsecondsSinceEpoch,
-      'name': name.text.trim(),
-      'startTime': hm(a),
-      'endTime': hm(b),
-      'items': parts,
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => PageShell(
-    '特殊课程',
-    close: true,
-    actions: [PageAction(NexioSymbol.ok, '保存', save)],
-    children: [
-      NexioCard(
-        children: [
-          EntryField('时段名称', name, hint: '例如早读', maxLength: 30),
-          for (final start in [true, false])
-            NexioTile(
-              context.tr(start ? '开始时间' : '结束时间'),
-              detail: hm(start ? a : b),
-              onTap: () async {
-                final v = await pickTime(
-                  context,
-                  start ? a : b,
-                  title: start ? '开始时间' : '结束时间',
-                );
-                if (v != null && mounted) {
-                  setState(() {
-                    if (start) {
-                      a = v;
-                    } else {
-                      b = v;
-                    }
-                  });
-                }
-              },
-            ),
-        ],
-      ),
-      NexioSection(context.tr('时段安排')),
-      NexioCard(
-        children: [
-          for (int i = 0; i < parts.length; i++)
-            NexioTile(
-              parts[i].str('name'),
-              detail: context.fmt('%s至%s', [
-                context.weekday(parts[i].integer('startDay', 1).clamp(1, 7)),
-                context.weekday(parts[i].integer('endDay', 1).clamp(1, 7)),
-              ]),
-              onTap: () => editPart(i),
-            ),
-          NexioTile(context.tr('添加安排'), onTap: () => editPart(null)),
-        ],
-      ),
-      if (parts.isEmpty) const Note('未指定日期时，每天使用相同的时段名称。'),
-      if (widget.value != null) ...[
-        gap,
-        NexioButton(
-          context.tr('删除特殊课程'),
-          color: Colors.red,
-          onPressed: () async {
-            if (await confirm(
-                  context,
-                  '删除特殊课程',
-                  '确定要移除这个时段吗？',
-                  destructive: true,
-                  ok: '删除',
-                ) &&
-                context.mounted) {
-              Navigator.pop(context, <String, dynamic>{});
-            }
-          },
-        ),
-      ],
-    ],
-  );
 }

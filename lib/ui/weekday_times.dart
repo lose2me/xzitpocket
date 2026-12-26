@@ -2,6 +2,7 @@ import '../domain/routine.dart';
 import 'kit.dart';
 import 'lesson_time.dart';
 import 'operation.dart';
+import 'routine_overlap.dart';
 
 /// Changes are staged inside the seasonal editor. Both back buttons discard
 /// their own draft, so copying Friday's times never mutates another plan.
@@ -17,21 +18,18 @@ class _WeekdayTimesState extends State<WeekdayTimesPage> {
   late final base = draft.lessons();
   late int day = draft.customDays.firstOrNull ?? 1;
   Json get edits => object(object(draft.data['weekdayTimes'])['$day']);
-  String? get conflict {
+  FormatException? get conflict {
     try {
       draft.validate();
       return null;
     } on FormatException catch (e) {
-      return e.message;
+      return e;
     }
   }
 
   Future<void> edit(Lesson lesson) async {
     final original = base[lesson.index - 1];
-    final item = await sheet<({Span time, String name})>(
-      context,
-      LessonSheet(lesson, base: original),
-    );
+    final item = await editLessonTime(context, lesson, base: original);
     if (item == null || !mounted) return;
     final next = edits;
     if (item.time.toString() == original.span.toString()) {
@@ -75,8 +73,12 @@ class _WeekdayTimesState extends State<WeekdayTimesPage> {
       close: true,
       actions: [
         PageAction(NexioSymbol.ok, '保存', () {
+          if (error is SectionOverlap) {
+            showSectionConflict(context, error);
+            return;
+          }
           if (error != null) {
-            context.toast(error);
+            context.toast(error.message);
             return;
           }
           Navigator.pop(context, object(draft.data['weekdayTimes']));
@@ -88,7 +90,12 @@ class _WeekdayTimesState extends State<WeekdayTimesPage> {
           day - 1,
           (value) => setState(() => day = value + 1),
         ),
-        if (error != null) Note(error),
+        if (error != null)
+          Note(
+            error is SectionOverlap
+                ? sectionConflictText(context, error)
+                : error.message,
+          ),
         for (int i = 0; i < 3; i++)
           if (lessons.any((l) => l.period == i)) ...[
             NexioSection('${context.weekday(day)} ${context.tr(periods[i])}'),

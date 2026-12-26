@@ -10,6 +10,16 @@ class Lesson {
   String get label => name.isEmpty ? '$index' : name;
 }
 
+class SectionOverlap extends FormatException {
+  SectionOverlap(this.first, this.second, this.weekday)
+    : super(
+        '${weekday == null ? '' : '周${days[weekday - 1]}'}第${second.index}节与上一节时间冲突',
+      );
+
+  final Lesson first, second;
+  final int? weekday;
+}
+
 /// The base times and all seasonal variants share one section numbering.
 /// Weekday overrides are sparse and never change the following section.
 class Routine {
@@ -108,8 +118,7 @@ class Routine {
         final day = _lessons(source, d == 0 ? null : d);
         for (var i = 1; i < day.length; i++) {
           if (day[i].span.start < day[i - 1].span.end) {
-            final prefix = d == 0 ? '' : '周${days[d - 1]}';
-            throw FormatException('$prefix第${i + 1}节与上一节时间冲突');
+            throw SectionOverlap(day[i - 1], day[i], d == 0 ? null : d);
           }
         }
       }

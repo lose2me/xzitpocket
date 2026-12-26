@@ -61,6 +61,9 @@ class _PageHeader extends StatelessWidget {
               bottom: smooth ? 8 : 0,
               child: AppProgressiveBlur(
                 color: context.bg,
+                // Keep moving text blurred behind the title and actions.
+                // Only the lower edge should blend into the list.
+                fadeStart: 1 - 20 / settings.minExtent,
                 tintOpacity: hasBackground ? .23 : .62,
               ),
             ),

@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 import 'kit.dart';
 import 'page_morph.dart';
 
-class SettingsRoute extends HomeRoute {
+class SettingsRoute extends HomeRoute<void> {
   SettingsRoute({
     required super.builder,
     required this.source,

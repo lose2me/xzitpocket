@@ -2,6 +2,7 @@ import 'agenda.dart';
 import 'course.dart';
 import 'routine.dart';
 import 'schedule_json.dart';
+import 'special.dart';
 import 'values.dart';
 
 class Holiday {
@@ -291,29 +292,28 @@ class Schedule {
       }
       if (includeSpecial && !paused && !rest) {
         for (final item in objects(routine.forDate(date)['specialBlocks'])) {
-          final span = Span.parse(
-            "${item.str('startTime')}-${item.str('endTime')}",
-          );
+          final span = item.blockTime;
           if (span == null) continue;
           final parts = objects(item['items']);
-          if (parts.isEmpty) {
-            parts.add({'startDay': 1, 'endDay': 7, 'name': item.str('name')});
-          }
-          for (final part in parts) {
-            if (target.weekday >= part.integer('startDay', 1) &&
-                target.weekday <= part.integer('endDay', 7)) {
-              results.add(
-                Occurrence(
-                  date: date,
-                  span: span,
-                  week: week,
-                  title: part.str('name', item.str('name')),
-                  color: 0xff8b9bb3,
-                  source: name,
-                ),
-              );
-            }
-          }
+          final part = parts
+              .where(
+                (p) =>
+                    target.weekday >= p.integer('startDay', 1) &&
+                    target.weekday <= p.integer('endDay', 7),
+              )
+              .firstOrNull;
+          if (part == null && parts.isNotEmpty) continue;
+          final label = part?.str('name').trim() ?? '';
+          results.add(
+            Occurrence(
+              date: date,
+              span: span,
+              week: week,
+              title: label.isEmpty ? item.blockTitle : label,
+              color: 0xff8b9bb3,
+              source: name,
+            ),
+          );
         }
       }
     }

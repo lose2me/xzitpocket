@@ -25,7 +25,7 @@ Widget pageMorph({
 
 /// Keep the system's back gesture mounted. Only one of the page transition
 /// and the interactive platform transform can move the route at a time.
-abstract class HomeRoute extends MaterialPageRoute<void> {
+abstract class HomeRoute<T> extends MaterialPageRoute<T> {
   HomeRoute({
     required super.builder,
     required this.animate,
@@ -72,6 +72,26 @@ abstract class HomeRoute extends MaterialPageRoute<void> {
       );
     },
   );
+}
+
+class CardPageRoute<T> extends HomeRoute<T> {
+  CardPageRoute({
+    required super.builder,
+    required this.anchor,
+    required super.animate,
+  }) : super(
+         enter: NexioMorphTransition.openDuration,
+         exit: pageReturnDuration,
+       );
+
+  final Rect anchor;
+
+  @override
+  Widget transition(
+    BuildContext context,
+    Animation<double> motion,
+    Widget child,
+  ) => pageMorph(anchor: anchor, radius: 18, animation: motion, child: child);
 }
 
 /// Keep the original scrollable mounted. Once the new page covers it,

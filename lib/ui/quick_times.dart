@@ -1,5 +1,6 @@
 import '../domain/routine.dart';
 import 'kit.dart';
+import 'routine_overlap.dart';
 
 /// Quick settings edit the recipe. Only Apply replaces lesson times in
 /// the open draft. Saving the plan itself is owned by the parent page.
@@ -60,37 +61,54 @@ class _QuickTimesState extends State<QuickTimes> {
     final key = longKeys[period];
     final after = data.integer('${key}Section', 2).clamp(1, count - 1);
     final length = data.integer(key, 20);
+    final detail = context.fmt('第%d节后 %d分钟', [after, length]);
+    Future<void> configure() async {
+      final options = choices(length, 0, 60);
+      final selection = await wheels(context, breakPickers[period], [
+        (
+          label: '',
+          current: after,
+          min: 1,
+          max: count - 1,
+          format: (i) => context.fmt('第%d节后', [i]),
+        ),
+        (
+          label: '',
+          current: options.indexOf(length),
+          min: 0,
+          max: options.length - 1,
+          format: (i) => context.fmt('%d分钟', [options[i]]),
+        ),
+      ]);
+      if (selection != null && mounted) {
+        setState(() {
+          data['${key}Section'] = selection.first;
+          data[key] = options[selection.last];
+        });
+      }
+    }
+
+    if (individualBreaks) {
+      final flag = '${key}Enabled';
+      final enabled = data.flag(flag, data.flag('longBreakEnabled'));
+      return ToggleTile(
+        breakTitles[period],
+        enabled,
+        (value) => setState(() => data[flag] = value),
+        subtitle: enabled ? detail : null,
+        onTap: enabled ? configure : null,
+      );
+    }
     return NexioTile(
       context.tr(breakTitles[period]),
-      detail: context.fmt('第%d节后 %d分钟', [after, length]),
+      detail: detail,
       detailFlex: 3,
-      onTap: () async {
-        final options = choices(length, 0, 60);
-        final selection = await wheels(context, breakPickers[period], [
-          (
-            label: '',
-            current: after,
-            min: 1,
-            max: count - 1,
-            format: (i) => context.fmt('第%d节后', [i]),
-          ),
-          (
-            label: '',
-            current: options.indexOf(length),
-            min: 0,
-            max: options.length - 1,
-            format: (i) => context.fmt('%d分钟', [options[i]]),
-          ),
-        ]);
-        if (selection != null && mounted) {
-          setState(() {
-            data['${key}Section'] = selection.first;
-            data[key] = options[selection.last];
-          });
-        }
-      },
+      onTap: configure,
     );
   }
+
+  bool get individualBreaks =>
+      longKeys.any((key) => data.containsKey('${key}Enabled'));
 
   Widget start(int period) {
     final key = periodKeys[period], title = startTitles[period];
@@ -117,6 +135,8 @@ class _QuickTimesState extends State<QuickTimes> {
       widget.routine.applyQuickTimes();
       widget.onApplied();
       context.toast('课程时间已应用');
+    } on SectionOverlap catch (e) {
+      showSectionConflict(context, e);
     } on FormatException catch (e) {
       context.toast(e.message);
     }
@@ -137,18 +157,14 @@ class _QuickTimesState extends State<QuickTimes> {
               minutes('每节课时长', 'classDuration', 45, 40, 60),
               minutes('课间休息', 'shortBreak', 10, 0, 25),
               if (counts.any((n) => n > 1)) ...[
-                ToggleTile(
-                  '大课间休息',
-                  enabled,
-                  (value) => setState(() {
-                    data['longBreakEnabled'] = value;
-                    for (final key in longKeys) {
-                      data.remove('${key}Enabled');
-                    }
-                  }),
-                ),
+                if (!individualBreaks)
+                  ToggleTile(
+                    '大课间休息',
+                    enabled,
+                    (value) => setState(() => data['longBreakEnabled'] = value),
+                  ),
                 NexioCardExpand(
-                  visible: enabled,
+                  visible: individualBreaks || enabled,
                   builder: (_) => Column(
                     children: [
                       for (var i = 0; i < counts.length; i++)
