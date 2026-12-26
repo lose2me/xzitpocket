@@ -15,6 +15,17 @@ Future<void> main() async {
   unawaited(ProgressiveBlur.preload(style: ProgressiveBlurStyle.radial));
   try {
     final (model, _) = await (AppModel.open(), Strings.load()).wait;
+    final handler = FlutterError.onError;
+    FlutterError.onError = (details) {
+      model.recordCrash(details.stack);
+      handler?.call(details);
+    };
+    final dispatcher = WidgetsBinding.instance.platformDispatcher;
+    final onError = dispatcher.onError;
+    dispatcher.onError = (error, stack) {
+      model.recordCrash(stack);
+      return onError?.call(error, stack) ?? false;
+    };
     runApp(NexioApp(model: model));
   } catch (_) {
     final locale = languageFor(
@@ -55,14 +66,37 @@ class NexioApp extends StatefulWidget {
   State<NexioApp> createState() => _NexioAppState();
 }
 
-class _NexioAppState extends State<NexioApp> {
+class _NexioAppState extends State<NexioApp> with WidgetsBindingObserver {
   final themes = AppThemes();
   late final bool _firstRun = !widget.model.onboarded;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.model.systemLanguage = languageFor(
+      WidgetsBinding.instance.platformDispatcher.locale,
+    );
     widget.model.refreshSystem();
     unawaited(widget.model.refreshAccent());
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final m = widget.model;
+    final previous = m.language;
+    m.systemLanguage = languageFor(
+      WidgetsBinding.instance.platformDispatcher.locale,
+    );
+    if (previous != m.language) {
+      setState(() {});
+      m.refreshSystem();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   // ModelScope still updates each page. A course edit does not need to
@@ -78,12 +112,7 @@ class _NexioAppState extends State<NexioApp> {
 
   Widget _application(BuildContext context) {
     final m = context.model;
-    final language = m.prefs
-        .integer(
-          'language',
-          languageFor(WidgetsBinding.instance.platformDispatcher.locale),
-        )
-        .clamp(0, locales.length - 1);
+    final language = m.language;
     final mode = m.onboarded
         ? ThemeMode.values[m.prefs.integer('theme').clamp(0, 2)]
         : ThemeMode.light;

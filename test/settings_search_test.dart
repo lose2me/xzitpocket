@@ -47,7 +47,11 @@ void main() {
       expect(index(33, true), isNot(contains('预测性返回动画')));
       expect(index(35, true), isNot(contains('实况通知权限')));
       expect(full, contains('实况通知权限'));
-      for (final removed in ['自动更新', '问题反馈', 'AI 教务导入', '学校适配', '日志上报']) {
+      expect(
+        full,
+        containsAll(['应用内反馈', '前往GitHub反馈', '查看开发进度', '加入频道', '加入交流群']),
+      );
+      for (final removed in ['自动更新', 'AI 教务导入', '学校适配', '日志上报']) {
         expect(full, isNot(contains(removed)));
       }
     },

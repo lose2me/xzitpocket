@@ -49,6 +49,8 @@ class Device {
     return Directory(path);
   }
 
+  Future<void> shareLog(Uint8List bytes) => call<void>('shareLog', bytes);
+
   Future<void> share(String text, Uint8List png) =>
       call<void>('share', {'text': text, 'image': png});
 

@@ -21,6 +21,12 @@ final class RunnerTests: XCTestCase {
       XCTAssertTrue(host.view.bounds.contains(popover.sourceRect))
     }
     XCTAssertNil(DeviceBridge.shareSheet(text: "Test", png: Data(), in: host))
+    let logSheet = DeviceBridge.activitySheet([URL(fileURLWithPath: "/test-log.txt")], in: host)
+    if UIDevice.current.userInterfaceIdiom == .pad {
+      let popover = try XCTUnwrap(logSheet.popoverPresentationController)
+      XCTAssertTrue(popover.sourceView === host.view)
+      XCTAssertTrue(host.view.bounds.contains(popover.sourceRect))
+    }
   }
 
   func testScopedBackupFolderSurvivesRestartAndRejectsStaleHandles() throws {

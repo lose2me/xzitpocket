@@ -9,6 +9,23 @@ import org.junit.Test
 
 class ShareIntegrationTest {
     @Test
+    fun diagnosticExportsOneTextFileWithoutInlineLogContents() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val bytes = "10 today\nend manual".toByteArray()
+        val share = ShareProvider.diagnostic(context, bytes)
+        val uri = share.clipData!!.getItemAt(0).uri!!
+        try {
+            assertEquals(Intent.ACTION_SEND, share.action)
+            assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, share.flags)
+            assertEquals("text/plain", share.type)
+            assertFalse(share.hasExtra(Intent.EXTRA_TEXT))
+            assertArrayEquals(bytes, context.contentResolver.openInputStream(uri)!!.use { it.readBytes() })
+        } finally {
+            context.contentResolver.delete(uri, null, null)
+        }
+    }
+
+    @Test
     fun onlyTheImageReceivesTemporaryReadAccess() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val bytes = byteArrayOf(1, 2, 3, 4)

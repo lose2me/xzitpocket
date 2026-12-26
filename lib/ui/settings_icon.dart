@@ -10,11 +10,24 @@ enum SettingsSymbol {
   personalization(0xff7767f9),
   transfer(0xffff8a00),
   backup(0xff3482ff, NexioSymbol.cloudFill),
+  feedback(0xff3482ff),
   about(0xff8c9db0);
 
   const SettingsSymbol(this.color, [this.glyph]);
   final int color;
   final NexioSymbol? glyph;
+
+  LogAction get action => switch (this) {
+    SettingsSymbol.schedule => LogAction.schedule,
+    SettingsSymbol.reminders => LogAction.reminders,
+    SettingsSymbol.widgets => LogAction.widgets,
+    SettingsSymbol.assistant => LogAction.ai,
+    SettingsSymbol.personalization => LogAction.preferences,
+    SettingsSymbol.transfer => LogAction.importExport,
+    SettingsSymbol.backup => LogAction.backup,
+    SettingsSymbol.about => LogAction.about,
+    SettingsSymbol.feedback => LogAction.feedback,
+  };
 }
 
 class SettingsIcon extends StatelessWidget {
@@ -327,6 +340,62 @@ class _SettingsMark extends CustomPainter {
         ..lineTo(10.151, 2.81)
         ..cubicTo(10.79, 2.51, 11.25, 2.35, 11.51, 2.29)
         ..cubicTo(11.69, 2.27, 11.85, 2.25, 12.01, 2.25)
+        ..close(),
+    SettingsSymbol.feedback =>
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..moveTo(22, 12.0098)
+        ..quadraticBezierTo(22, 9.287, 20.6582, 6.9951)
+        ..quadraticBezierTo(19.3164, 4.7032, 17.0245, 3.3516)
+        ..quadraticBezierTo(14.7326, 2, 12.0098, 2)
+        ..quadraticBezierTo(9.287, 2, 6.9951, 3.3516)
+        ..quadraticBezierTo(4.7032, 4.7032, 3.3516, 6.9951)
+        ..quadraticBezierTo(2, 9.287, 2, 12.0098)
+        ..quadraticBezierTo(2, 14.7326, 3.3516, 17.0245)
+        ..quadraticBezierTo(4.7032, 19.3164, 6.9951, 20.6582)
+        ..quadraticBezierTo(9.287, 22, 12.0098, 22)
+        ..quadraticBezierTo(14.7326, 22, 17.0245, 20.6582)
+        ..quadraticBezierTo(19.3164, 19.3164, 20.6582, 17.0245)
+        ..quadraticBezierTo(22, 14.7326, 22, 12.0098)
+        ..close()
+        ..moveTo(11.951, 17.4946)
+        ..quadraticBezierTo(12.382, 17.4946, 12.6954, 17.1812)
+        ..quadraticBezierTo(13.0088, 16.8678, 13.0088, 16.4172)
+        ..quadraticBezierTo(13.0088, 15.9667, 12.6954, 15.6533)
+        ..quadraticBezierTo(12.382, 15.3399, 11.951, 15.3399)
+        ..quadraticBezierTo(11.5005, 15.3399, 11.1871, 15.6533)
+        ..quadraticBezierTo(10.8737, 15.9667, 10.8737, 16.4172)
+        ..quadraticBezierTo(10.8737, 16.8678, 11.1871, 17.1812)
+        ..quadraticBezierTo(11.5005, 17.4946, 11.951, 17.4946)
+        ..close()
+        ..moveTo(12.7933, 13.9099)
+        ..quadraticBezierTo(12.95, 13.3614, 13.2047, 12.9403)
+        ..quadraticBezierTo(13.4594, 12.5191, 13.7924, 12.2253)
+        ..lineTo(14.3604, 11.716)
+        ..quadraticBezierTo(15.3595, 10.7757, 15.3595, 9.4437)
+        ..quadraticBezierTo(15.3595, 8.4643, 14.8697, 7.7395)
+        ..quadraticBezierTo(14.38, 7.0147, 13.6259, 6.6327)
+        ..quadraticBezierTo(12.8717, 6.2507, 12.0881, 6.2507)
+        ..quadraticBezierTo(11.1479, 6.2507, 10.3741, 6.6915)
+        ..quadraticBezierTo(9.6004, 7.1322, 9.1694, 7.8276)
+        ..quadraticBezierTo(8.7385, 8.523, 8.7385, 9.287)
+        ..quadraticBezierTo(8.7385, 9.5416, 8.8364, 9.6592)
+        ..quadraticBezierTo(8.9344, 9.7767, 9.1499, 9.7767)
+        ..lineTo(9.9138, 9.7767)
+        ..quadraticBezierTo(10.1881, 9.7767, 10.3056, 9.6298)
+        ..quadraticBezierTo(10.4231, 9.4829, 10.4623, 9.2086)
+        ..quadraticBezierTo(10.5406, 8.5622, 11.0206, 8.239)
+        ..quadraticBezierTo(11.5005, 7.9158, 12.049, 7.9158)
+        ..quadraticBezierTo(12.6366, 7.9158, 13.1557, 8.3075)
+        ..quadraticBezierTo(13.6748, 8.6993, 13.6748, 9.4045)
+        ..quadraticBezierTo(13.6748, 9.9922, 13.2635, 10.3839)
+        ..lineTo(12.4603, 11.1871)
+        ..quadraticBezierTo(11.4025, 12.2449, 11.1087, 13.8315)
+        ..quadraticBezierTo(11.0695, 14.0274, 11.1871, 14.1645)
+        ..quadraticBezierTo(11.3046, 14.3017, 11.5201, 14.3017)
+        ..lineTo(12.2253, 14.3017)
+        ..quadraticBezierTo(12.4603, 14.3017, 12.5975, 14.2135)
+        ..quadraticBezierTo(12.7346, 14.1254, 12.7933, 13.9099)
         ..close(),
     SettingsSymbol.about =>
       Path()

@@ -21,7 +21,7 @@ class AgendaSync {
       1,
       now.timeZoneName,
       now.timeZoneOffset.inMinutes,
-      _prefs.integer('language'),
+      _model.language,
       if (_harmony) now.year,
     ].join('/');
   }
@@ -83,7 +83,7 @@ class AgendaSync {
         items: clear ? <Agenda>[] : _items,
         harmony: _harmony,
         today: _model.today,
-        messages: Translations.language(_prefs.integer('language')),
+        messages: Translations.language(_model.language),
       );
       final payload = await compute(
         AgendaCalendar.encode,

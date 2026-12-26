@@ -1,11 +1,11 @@
-import 'package:flutter/services.dart';
 import 'kit.dart';
 import 'list_detail.dart';
 import 'settings_icon.dart';
 import '../platform/device.dart';
-import 'onboarding.dart';
+import 'about/about.dart';
 import 'preferences.dart';
 import 'ai.dart';
+import 'feedback/contact.dart';
 import 'transfer.dart';
 import 'backup.dart';
 import 'reminders.dart';
@@ -13,6 +13,7 @@ import 'widgets.dart';
 import 'settings_search.dart';
 import 'schedule_settings.dart';
 
+export 'about/about.dart' show AboutPage;
 export 'schedule_settings.dart' show ScheduleSettings;
 export 'preferences.dart' show Preferences;
 
@@ -82,7 +83,8 @@ class _SettingsState extends State<SettingsPage> {
     });
   }
 
-  void open(int index, [SettingTopic? item]) {
+  void open(int index, SettingsSymbol symbol, [SettingTopic? item]) {
+    context.read.trace(symbol.action);
     focus.unfocus();
     setState(() {
       selected = index;
@@ -168,6 +170,13 @@ class _SettingsState extends State<SettingsPage> {
           (e) => AboutPage(embedded: e),
         ),
       ],
+      [
+        Destination(
+          '问题反馈',
+          SettingsSymbol.feedback,
+          (e) => ContactPage(embedded: e),
+        ),
+      ],
     ];
     final all = groups.expand((g) => g).toList();
     return Scaffold(
@@ -218,8 +227,11 @@ class _SettingsState extends State<SettingsPage> {
                       query: search.text,
                       androidApi: androidApi,
                       pages: {for (final d in all) d.icon: d.name},
-                      onOpen: (page, topic) =>
-                          open(all.indexWhere((d) => d.icon == page), topic),
+                      onOpen: (page, topic) => open(
+                        all.indexWhere((d) => d.icon == page),
+                        page,
+                        topic,
+                      ),
                     )
                   : Column(
                       mainAxisSize: MainAxisSize.min,
@@ -239,12 +251,12 @@ class _SettingsState extends State<SettingsPage> {
                                     height: d.subtitle == null ? 56 : 52.5,
                                     verticalPadding: 14,
                                     leading: SettingsIcon(d.icon),
-                                    onTap: () => open(all.indexOf(d)),
+                                    onTap: () => open(all.indexOf(d), d.icon),
                                   ),
                                 ),
                             ],
                           ),
-                          if (!m.comparing) gap,
+                          if (!m.comparing && group != groups.last) gap,
                         ],
                         if (m.comparing)
                           ShiftSettings(
@@ -261,87 +273,4 @@ class _SettingsState extends State<SettingsPage> {
       ),
     );
   }
-}
-
-class AboutPage extends StatelessWidget {
-  const AboutPage({super.key, this.embedded = false});
-
-  Future<void> revokeConsent(BuildContext context) async {
-    final exit = Device.android;
-    if (!await confirm(
-          context,
-          '撤回隐私政策同意',
-          exit
-              ? '撤回后将关闭应用，且需要重新同意隐私政策才能继续使用。确定撤回吗？'
-              : '撤回后需重新同意隐私政策才能继续使用，课表将保留在本机。确定撤回吗？',
-          ok: exit ? '撤回并退出' : '撤回同意',
-          destructive: true,
-        ) ||
-        !context.mounted) {
-      return;
-    }
-    final model = context.read;
-    Navigator.of(context).popUntil((r) => r.isFirst);
-    await model.revoke();
-    if (exit && model.saveError == null) await SystemNavigator.pop();
-  }
-
-  final bool embedded;
-  @override
-  Widget build(BuildContext context) => PageShell(
-    '关于应用',
-    embedded: embedded,
-    children: [
-      const SizedBox(height: 32),
-      Center(
-        child: ClipRSuperellipse(
-          borderRadius: BorderRadius.circular(24),
-          child: Image.asset('assets/images/about_app_icon.webp', width: 96),
-        ),
-      ),
-      gap,
-      Text(
-        context.tr('Nexio课程表'),
-        style: pageTitle,
-        textAlign: TextAlign.center,
-      ),
-      Text(
-        '3.0.0 Flutter',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: context.secondary),
-      ),
-      const SizedBox(height: 32),
-      NexioCard(
-        children: [
-          NexioTile(
-            context.tr('隐私政策'),
-            onTap: () => context.push(const PrivacyPage()),
-          ),
-          NexioTile(context.tr('撤回同意'), onTap: () => revokeConsent(context)),
-          NexioTile(
-            context.tr('开源协议'),
-            detail: 'AGPL-3.0',
-            onTap: () async {
-              final license = await rootBundle.loadString('LICENSE');
-              if (context.mounted) {
-                context.push(
-                  PageShell('开源协议', children: [SelectableText(license)]),
-                );
-              }
-            },
-          ),
-          NexioTile(
-            context.tr('第三方开源许可'),
-            onTap: () =>
-                showLicensePage(context: context, applicationName: 'Nexio课程表'),
-          ),
-          NexioTile(
-            'NexioSchedule',
-            subtitle: 'HaoZai000 Kotlin Compose Multiplatform',
-            chevron: false,
-          ),
-        ],
-      ),
-    ],
-  );
 }

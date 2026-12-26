@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import '../platform/device.dart';
-import 'appearance.dart';
 import 'holidays.dart';
 import 'kit.dart';
 import 'onboarding.dart';
@@ -30,7 +29,7 @@ class Preferences extends StatelessWidget {
       name,
       prefs.integer(key, initial).clamp(0, choices.length - 1),
       choices.asMap(),
-      (value) => model.put(key, value, sync: key == 'language'),
+      (value) => model.put(key, value),
       subtitle: subtitle,
     );
     return PageShell(
@@ -103,16 +102,6 @@ class Preferences extends StatelessWidget {
               subtitle: '点击、滑动、底栏切换等操作的震动反馈',
             ),
             if (Device.android) const RecentsTile(),
-          ],
-        ),
-        gap,
-        NexioCard(
-          children: [
-            option('设置语言', 'language', languages, initial: Strings.of(context)),
-            NexioTile(
-              context.tr('课表外观'),
-              onTap: () => AppearancePage.open(context, model.currentWeek),
-            ),
           ],
         ),
         NexioSection(context.tr('数据源')),

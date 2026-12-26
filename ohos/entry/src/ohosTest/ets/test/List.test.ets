@@ -37,6 +37,21 @@ export default function testsuite(): void {
       expect(projectCard(data, 'TodayTomorrowWidget', new Date(at(31, 20))).content.today.endsWith(' 第2周')).assertFalse();
     });
 
+    it('diagnosticSharesOnlyATextFile', 0, async () => {
+      const cache = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().cacheDir;
+      const records = (await cardData(cache, '', new Uint8Array([49, 50]), true)).getRecords();
+      expect(records.length).assertEqual(1);
+      const path = new fileUri.FileUri(records[0].uri as string).path;
+      try {
+        expect(records[0].utd).assertEqual('general.plain-text');
+        expect(path.startsWith(cache + '/diagnostic-')).assertTrue();
+        expect(path.endsWith('.txt')).assertTrue();
+        expect((await fs.stat(path)).size).assertEqual(2);
+      } finally {
+        await fs.unlink(path);
+      }
+    });
+
     it('shareUsesAnImageUriAndCaptionWithoutOpeningATarget', 0, async () => {
       const cache = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().cacheDir;
       const records = (await cardData(cache, 'Code 123456', new Uint8Array([1, 2, 3]))).getRecords();

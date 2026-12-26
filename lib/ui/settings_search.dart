@@ -79,8 +79,6 @@ class SettingTopic {
       const SettingTopic('显示天气', '应用设置'),
       const SettingTopic('应用触感反馈', '应用设置', '振动 震动'),
       if (androidApi > 0) const SettingTopic('隐藏后台', '应用设置', '最近任务'),
-      const SettingTopic('设置语言'),
-      const SettingTopic('课表外观'),
       const SettingTopic('天气数据源', '数据源', '天气预报'),
       if (weather) const SettingTopic('天气', '数据源'),
       const SettingTopic('节假日数据源', '数据源', '假期 调休'),
@@ -115,10 +113,20 @@ class SettingTopic {
       SettingTopic('WebDAV 云同步', '其他操作', '云端'),
       SettingTopic('从文件恢复', '其他操作'),
     ],
+    SettingsSymbol.feedback => const [
+      SettingTopic('加入交流群', '联系我们', 'QQ'),
+      SettingTopic('加入频道', '联系我们', 'QQ'),
+      SettingTopic('前往GitHub反馈', '反馈与建议', 'Issues'),
+      SettingTopic('应用内反馈', '反馈与建议', 'Bug 反馈 功能建议 我的反馈'),
+      SettingTopic('查看开发进度', '开发进度', '开发进度 Bug 修复 新功能'),
+    ],
     SettingsSymbol.about => const [
-      SettingTopic('隐私政策'),
-      SettingTopic('开源协议'),
-      SettingTopic('第三方开源许可'),
+      SettingTopic('应用语言', '', '设置语言 跟随系统'),
+      SettingTopic('项目仓库', '', 'GitHub Gitee'),
+      SettingTopic('开源协议', '', '第三方开源许可 AGPL'),
+      SettingTopic('隐私政策', '', '撤回同意'),
+      SettingTopic('特别致谢'),
+      SettingTopic('功能日志录制', '', '分享 诊断 崩溃'),
     ],
   };
 }

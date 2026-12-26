@@ -146,7 +146,8 @@ class MainActivity : FlutterActivity() {
                     startActivity(ReminderAccess.page(this, call.arguments as String))
                     result.success(null)
                 }
-                "share" ->
+                "share",
+                "shareLog" ->
                     async<Intent>(
                         result,
                         deliver = { send ->
@@ -154,11 +155,15 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                         },
                     ) {
-                        ShareProvider.card(
-                            applicationContext,
-                            requireNotNull(call.argument("text")),
-                            requireNotNull(call.argument("image")),
-                        )
+                        if (call.method == "shareLog") {
+                            ShareProvider.diagnostic(applicationContext, call.arguments as ByteArray)
+                        } else {
+                            ShareProvider.card(
+                                applicationContext,
+                                requireNotNull(call.argument("text")),
+                                requireNotNull(call.argument("image")),
+                            )
+                        }
                     }
                 "backupFolder" -> {
                     if (call.argument<String>("action") == "choose") {

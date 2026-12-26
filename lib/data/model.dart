@@ -18,9 +18,12 @@ import '../platform/device.dart';
 import 'archive.dart';
 import 'local_snapshot.dart';
 import 'services.dart';
+import 'diagnostics.dart';
 import 'agenda_calendar.dart';
 import 'weather.dart';
 import 'translations.dart';
+
+export 'diagnostics.dart' show LogAction;
 
 part 'agenda_sync.dart';
 
@@ -60,6 +63,17 @@ class AppModel extends ChangeNotifier {
   TeachingSpan? _span;
   TeachingSpan get span => _span ??= TeachingSpan(schedule, library.agenda);
 
+  int systemLanguage = 0;
+  int get language => prefs.integer('language', systemLanguage).clamp(0, 4);
+  void selectLanguage(int value) {
+    if (value < 0) {
+      prefs.remove('language');
+    } else {
+      prefs['language'] = value;
+    }
+    changed();
+  }
+
   Json get reminderSettings => object(prefs['reminders']);
 
   void updateReminders(Json changes) =>
@@ -68,6 +82,18 @@ class AppModel extends ChangeNotifier {
   DateTime get today => clock().date;
   bool get onboarded => prefs.flag('onboarded');
   bool get comparing => prefs.flag('shift');
+
+  DiagnosticLog? _log;
+  DiagnosticLog get diagnostics => _log ??= DiagnosticLog(
+    files == null
+        ? null
+        : Directory(
+            '${(Platform.isIOS ? Directory.systemTemp : files!).path}/diagnostics',
+          ),
+    clock,
+  );
+  void trace(LogAction event) => _log?.record(event);
+  void recordCrash(StackTrace? stack) => _log?.crash(stack);
 
   NexioSession? _session;
   NexioSession get session =>
@@ -81,11 +107,13 @@ class AppModel extends ChangeNotifier {
   Future<void> revoke() async {
     _session?.close();
     _session = null;
+    final finishing = _log?.stop();
     _nativeTimer?.cancel();
     _planRevision++;
     weather.dispose();
     prefs.remove('consentVersion');
     put('onboarded', false);
+    await finishing;
     await saved;
   }
 
@@ -209,6 +237,7 @@ class AppModel extends ChangeNotifier {
   }
 
   void upsert(Course course) {
+    trace(LogAction.editCourse);
     final list = schedule.courses;
     final index = list.indexWhere((c) => c.id == course.id);
     if (index < 0) {
@@ -225,6 +254,7 @@ class AppModel extends ChangeNotifier {
   }
 
   void setAgenda(Agenda item) {
+    trace(LogAction.editAgenda);
     library.agenda.removeWhere((a) => a.id == item.id);
     library.agenda.add(item);
     changed();
@@ -314,6 +344,7 @@ class AppModel extends ChangeNotifier {
           }
         }
       } catch (_) {
+        trace(LogAction.saveFailed);
         saveError = '未能保存到本机，请检查存储空间后重试';
         if (!_disposed) notifyListeners();
       }
@@ -356,7 +387,7 @@ class AppModel extends ChangeNotifier {
 
   ReminderPlan get _plan => ReminderPlan(
     schedule: schedule,
-    messages: Translations.language(prefs.integer('language')),
+    messages: Translations.language(language),
     settings: reminderSettings,
     widget: {
       ...widgetDisplay(object(prefs['widget'])),
@@ -416,6 +447,7 @@ class AppModel extends ChangeNotifier {
       error = '无法刷新课程提醒和桌面小部件';
     }
     if (!_disposed && revision == _planRevision && systemError != error) {
+      if (error != null) trace(LogAction.reminderFailed);
       systemError = error;
       notifyListeners();
     }
@@ -427,6 +459,7 @@ class AppModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _log?.dispose();
     _session?.close();
     weather.dispose();
     _nativeTimer?.cancel();

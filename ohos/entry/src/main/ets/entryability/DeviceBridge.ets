@@ -182,6 +182,10 @@ export class DeviceBridge implements MethodCallHandler {
         case 'exportFile':
           result.success(await this.exportFile(call.argument('name') as string, call.argument('bytes') as Uint8Array));
           break;
+        case 'shareLog':
+          await shareCard(this.context, '', call.args as Uint8Array, true);
+          result.success(null);
+          break;
         case 'share':
           await shareCard(this.context, call.argument('text') as string, call.argument('image') as Uint8Array);
           result.success(null);

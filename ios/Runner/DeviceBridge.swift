@@ -65,7 +65,11 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
     -> UIActivityViewController?
   {
     guard let image = UIImage(data: png) else { return nil }
-    let sheet = UIActivityViewController(activityItems: [image, text], applicationActivities: nil)
+    return activitySheet([image, text], in: root)
+  }
+
+  static func activitySheet(_ items: [Any], in root: UIViewController) -> UIActivityViewController {
+    let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
     if let popover = sheet.popoverPresentationController {
       popover.sourceView = root.view
       popover.sourceRect = CGRect(
@@ -133,6 +137,24 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
       UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) {
         granted, _ in
         DispatchQueue.main.async { result(granted) }
+      }
+    case "shareLog":
+      guard let root = controller, let bytes = call.arguments as? FlutterStandardTypedData else {
+        result(FlutterError(code: "SHARE", message: "分享失败", details: nil))
+        return
+      }
+      do {
+        let file = FileManager.default.temporaryDirectory
+          .appendingPathComponent("diagnostic-\(UUID().uuidString).txt")
+        try bytes.data.write(to: file, options: [.atomic, .completeFileProtection])
+        let sheet = Self.activitySheet([file], in: root)
+        sheet.completionWithItemsHandler = { _, _, _, _ in
+          try? FileManager.default.removeItem(at: file)
+        }
+        root.present(sheet, animated: true)
+        result(nil)
+      } catch {
+        result(FlutterError(code: "SHARE", message: "分享失败", details: nil))
       }
     case "share":
       guard let root = controller, let items = call.arguments as? [String: Any],

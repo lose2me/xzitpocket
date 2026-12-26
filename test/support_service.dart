@@ -25,9 +25,9 @@ class ServiceDouble extends Network {
     int limit = 0,
     Duration timeout = Duration.zero,
   }) async {
-    expect(url.scheme, 'https');
+    expectSync(url.scheme, 'https');
     if (body != null) {
-      expect(headers['Content-Type'], startsWith('application/json'));
+      expectSync(headers['Content-Type'], startsWith('application/json'));
     }
     final req = (
       url: url,
@@ -55,7 +55,7 @@ class ProfileDevice extends Device {
   Completer<void>? pending;
   @override
   Future<T?> call<T>(String method, [Object? args]) async {
-    expect(method, 'profile');
+    expectSync(method, 'profile');
     reads++;
     await pending?.future;
     return info as T;

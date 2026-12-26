@@ -168,12 +168,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      context.read.trace(LogAction.resume);
       tick();
       clock.start();
       unawaited(context.read.refreshAccent());
       context.read.refreshSystem();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
+      context.read.trace(LogAction.pause);
       clock.stop();
     }
   }
@@ -209,6 +211,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void changeTab(int i, {DateTime? day}) {
     if (menus[tab].isOpen) menus[tab].close();
     if (context.read.comparing) i = 1;
+    context.read.trace(i == 0 ? LogAction.today : LogAction.week);
     if (context.read.prefs.flag('haptic', true)) {
       HapticFeedback.selectionClick();
     }
@@ -227,7 +230,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   void jump(int value) {
     final destination = value.clamp(1, context.read.schedule.weeks);
-    if (week != destination) setState(() => week = destination);
+    if (week == destination) return;
+    context.read.trace(LogAction.changeWeek);
+    setState(() => week = destination);
   }
 
   Future<void> pick(int page) async {
@@ -251,6 +256,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   Future<void> settings() async {
     if (ModalRoute.isCurrentOf(context) == false) return;
+    context.read.trace(LogAction.settings);
     final before = schedule.start;
     final source = entryAnchor(gear.origin);
     if (source == null) {

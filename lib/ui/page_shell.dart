@@ -110,7 +110,7 @@ class PageShell extends StatelessWidget {
       dragStartBehavior: DragStartBehavior.down,
       physics: bounce,
       slivers: [
-        if (!embedded || actions.isNotEmpty)
+        if (!embedded || actions.isNotEmpty || !large)
           _header(context, name)
         else
           SliverToBoxAdapter(
