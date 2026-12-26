@@ -29,6 +29,20 @@
             "actions": [
               "action.system.home"
             ]
+          },
+          {
+            "actions": ["ohos.want.action.viewData"],
+            "uris": [
+              { "scheme": "file", "type": "general.json", "linkFeature": "FileOpen" },
+              { "scheme": "file", "type": "general.ics", "linkFeature": "FileOpen" }
+            ]
+          },
+          {
+            "actions": ["ohos.want.action.sendData"],
+            "uris": [
+              { "scheme": "file", "type": "general.json", "maxFileSupported": 1, "linkFeature": "Share" },
+              { "scheme": "file", "type": "general.ics", "maxFileSupported": 1, "linkFeature": "Share" }
+            ]
           }
         ]
       }

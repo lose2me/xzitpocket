@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@ohos/hypium';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
+import { Want } from '@kit.AbilityKit';
+import { IncomingSchedule, externalSchedule } from '../../../main/ets/entryability/IncomingSchedule';
 import { cardData } from '../../../main/ets/entryability/ShareCard';
 import { CalendarEvent, DisplayData, Lesson } from '../../../main/ets/schedule/Plan';
 import { projectCard, Tile } from '../../../main/ets/schedule/CardModel';
@@ -23,6 +25,34 @@ function alarm(title: string, time: number): CalendarEvent {
 }
 
 export default function testsuite(): void {
+  describe('ScheduleFiles', () => {
+    it('acceptsOnlyGrantedExternalScheduleFiles', 0, async () => {
+      const files = new IncomingSchedule();
+      const local = 'test.schedule';
+      const view: Want = {
+        action: 'ohos.want.action.viewData', uri: 'file://test.schedule/data/storage/el2/base/files/a.json',
+        type: 'general.json', flags: 0
+      };
+      expect(files.offer(view)).assertFalse();
+      view.flags = 1;
+      expect(files.offer(view)).assertTrue();
+      expect((await files.take(local)) === null).assertTrue();
+      expect((await files.take(local)) === null).assertTrue();
+      view.action = 'ohos.want.action.editData';
+      expect(files.offer(view)).assertFalse();
+    });
+
+    it('recognizesExtensionlessProvidersAndFileOpenTypesWithoutConvertingToPaths', 0, () => {
+      const local = 'test.schedule';
+      expect(externalSchedule('file://docs/storage/Users/currentUser/Download/a.ICS', '', local)).assertTrue();
+      expect(externalSchedule('file://docs/storage/42', 'general.ics', local)).assertTrue();
+      expect(externalSchedule('file://other.app/data/storage/el2/base/files/b', 'application/json', local)).assertTrue();
+      expect(externalSchedule('file:///data/storage/el2/base/files/x.json', 'general.json', local)).assertFalse();
+      expect(externalSchedule('file://test.schedule/s.json', 'general.json', local)).assertFalse();
+      expect(externalSchedule('file://docs/fake.json', 'image/png', local)).assertFalse();
+      expect(externalSchedule('https://server.invalid/c.ics', 'text/calendar', local)).assertFalse();
+    });
+  });
   describe('ScheduleCards', () => {
     it('weekTitlesUseTheDisplayedDayWithoutRequiringLessons', 0, () => {
       const data: DisplayData = {

@@ -4,6 +4,7 @@ import { deviceInfo } from '@kit.BasicServicesKit';
 import { picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { BackupFolder } from './BackupFolder';
+import { IncomingSchedule } from './IncomingSchedule';
 import { BACKUP_LIMIT, readDocument, writeDocument } from './DocumentIO';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { notificationManager } from '@kit.NotificationKit';
@@ -26,9 +27,11 @@ export class DeviceBridge implements MethodCallHandler {
   private initial?: string;
   private ready: boolean = false;
   private backupFolder: BackupFolder;
+  private incoming: IncomingSchedule;
   private weather: WeatherLocation = new WeatherLocation();
 
-  constructor(context: common.UIAbilityContext, channel: MethodChannel, page?: string) {
+  constructor(context: common.UIAbilityContext, channel: MethodChannel, files: IncomingSchedule, page?: string) {
+    this.incoming = files;
     this.channel = channel;
     this.initial = page;
     this.reminders = new Reminders(context);
@@ -173,6 +176,9 @@ export class DeviceBridge implements MethodCallHandler {
           this.ready = true;
           result.success(this.initial ?? null);
           this.initial = undefined;
+          break;
+        case 'takeScheduleDocument':
+          result.success(await this.incoming.take(this.context.applicationInfo.name));
           break;
         case 'status':
           const status: Record<string, boolean> = {
