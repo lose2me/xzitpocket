@@ -120,10 +120,18 @@ class SettingTopic {
       SettingTopic('应用内反馈', '反馈与建议', 'Bug 反馈 功能建议 我的反馈'),
       SettingTopic('查看开发进度', '开发进度', '开发进度 Bug 修复 新功能'),
     ],
+    SettingsSymbol.update => const [
+      SettingTopic('更新设置'),
+      SettingTopic('更新通道', '更新设置', '稳定版 Beta'),
+      SettingTopic('下载源', '更新设置', 'GitHub Gitee'),
+      SettingTopic('自动检查更新', '更新设置', '自动更新'),
+      SettingTopic('更新提醒', '更新设置'),
+    ],
     SettingsSymbol.support => const [],
     SettingsSymbol.about => const [
       SettingTopic('应用语言', '', '设置语言 跟随系统'),
       SettingTopic('项目仓库', '', 'GitHub Gitee'),
+      SettingTopic('更新日志'),
       SettingTopic('开源协议', '', '第三方开源许可 AGPL'),
       SettingTopic('隐私政策', '', '撤回同意'),
       SettingTopic('特别致谢'),

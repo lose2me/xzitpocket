@@ -42,7 +42,9 @@ class UpdateController extends ChangeNotifier {
   ReleaseVersion current = ReleaseVersion.parse('3.0.0')!;
   AppRelease? release;
   UpdateStage stage = UpdateStage.idle;
-  int percent = 0;
+  final progress = ValueNotifier<int>(0);
+  int get percent => progress.value;
+  bool downloadFailed = false;
   bool get automatic => _prefs.flag('autoUpdate', true);
   bool get reminders => _prefs.flag('updateReminder', true);
   bool get beta => _prefs.flag('updateBeta');
@@ -203,7 +205,8 @@ class UpdateController extends ChangeNotifier {
     }
     final request = NetworkScope();
     _scope = request;
-    percent = 0;
+    progress.value = 0;
+    downloadFailed = false;
     stage = UpdateStage.downloading;
     notifyListeners();
     File? partial;
@@ -218,8 +221,7 @@ class UpdateController extends ChangeNotifier {
         progress: (received) {
           final next = received * 100 ~/ asset.size;
           if (next != percent && request == _scope) {
-            percent = next;
-            notifyListeners();
+            progress.value = next;
           }
         },
       );
@@ -235,7 +237,10 @@ class UpdateController extends ChangeNotifier {
       return false;
     } finally {
       if (request == _scope) {
-        if (stage == UpdateStage.downloading) stage = UpdateStage.available;
+        if (stage == UpdateStage.downloading) {
+          downloadFailed = true;
+          stage = UpdateStage.available;
+        }
         _scope = null;
         notifyListeners();
       }
@@ -289,6 +294,7 @@ class UpdateController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _cancelRequest();
+    progress.dispose();
     super.dispose();
   }
 }

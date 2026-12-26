@@ -51,7 +51,8 @@ void main() {
         full,
         containsAll(['应用内反馈', '前往GitHub反馈', '查看开发进度', '加入频道', '加入交流群']),
       );
-      for (final removed in ['自动更新', 'AI 教务导入', '学校适配', '日志上报']) {
+      expect(full, containsAll(['自动检查更新', '更新通道', '下载源', '更新提醒', '更新日志']));
+      for (final removed in ['AI 教务导入', '学校适配', '日志上报']) {
         expect(full, isNot(contains(removed)));
       }
     },

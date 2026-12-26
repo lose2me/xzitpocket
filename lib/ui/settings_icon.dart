@@ -12,6 +12,7 @@ enum SettingsSymbol {
   backup(0xff3482ff, NexioSymbol.cloudFill),
   support(0xfffa382e, NexioSymbol.favoritesFill),
   feedback(0xff3482ff),
+  update(0xff1dcd3a),
   about(0xff8c9db0);
 
   const SettingsSymbol(this.color, [this.glyph]);
@@ -27,6 +28,7 @@ enum SettingsSymbol {
     SettingsSymbol.transfer => LogAction.importExport,
     SettingsSymbol.backup => LogAction.backup,
     SettingsSymbol.about => LogAction.about,
+    SettingsSymbol.update => LogAction.updates,
     SettingsSymbol.support => LogAction.support,
     SettingsSymbol.feedback => LogAction.feedback,
   };
@@ -398,6 +400,45 @@ class _SettingsMark extends CustomPainter {
         ..lineTo(12.2253, 14.3017)
         ..quadraticBezierTo(12.4603, 14.3017, 12.5975, 14.2135)
         ..quadraticBezierTo(12.7346, 14.1254, 12.7933, 13.9099)
+        ..close(),
+    SettingsSymbol.update =>
+      Path()
+        ..moveTo(12.01, 1.81)
+        ..cubicTo(13.87, 1.81, 15.57, 2.27, 17.13, 3.189)
+        ..cubicTo(18.69, 4.109, 19.93, 5.35, 20.85, 6.91)
+        ..cubicTo(21.75, 8.47, 22.21, 10.17, 22.21, 12.029)
+        ..cubicTo(22.21, 13.889, 21.75, 15.589, 20.85, 17.149)
+        ..cubicTo(19.93, 18.709, 18.69, 19.95, 17.13, 20.87)
+        ..cubicTo(15.57, 21.77, 13.87, 22.229, 12.01, 22.229)
+        ..cubicTo(10.15, 22.229, 8.45, 21.77, 6.89, 20.87)
+        ..cubicTo(5.33, 19.95, 4.09, 18.709, 3.17, 17.149)
+        ..cubicTo(2.25, 15.59, 1.79, 13.889, 1.79, 12.029)
+        ..cubicTo(1.79, 10.17, 2.25, 8.47, 3.17, 6.91)
+        ..cubicTo(4.09, 5.35, 5.33, 4.109, 6.89, 3.189)
+        ..cubicTo(8.45, 2.269, 10.15, 1.81, 12.01, 1.81)
+        ..close()
+        ..moveTo(11.988, 6.021)
+        ..cubicTo(11.719, 6.021, 11.471, 6.133, 11.269, 6.335)
+        ..lineTo(6.853, 10.775)
+        ..cubicTo(6.606, 11.022, 6.649, 11.18, 6.649, 11.202)
+        ..cubicTo(6.65, 11.337, 6.718, 11.47, 6.853, 11.604)
+        ..lineTo(7.3, 12.099)
+        ..cubicTo(7.434, 12.256, 7.571, 12.323, 7.728, 12.323)
+        ..cubicTo(7.754, 12.324, 7.954, 12.364, 8.22, 12.099)
+        ..lineTo(11.046, 9.272)
+        ..lineTo(11.046, 17.347)
+        ..cubicTo(11.046, 17.773, 11.293, 18.02, 11.674, 18.02)
+        ..lineTo(12.301, 18.02)
+        ..cubicTo(12.749, 18.02, 12.974, 17.773, 12.975, 17.347)
+        ..lineTo(12.975, 9.272)
+        ..lineTo(15.8, 12.099)
+        ..cubicTo(16.044, 12.343, 16.244, 12.324, 16.271, 12.323)
+        ..cubicTo(16.405, 12.323, 16.54, 12.255, 16.675, 12.121)
+        ..lineTo(17.169, 11.628)
+        ..cubicTo(17.303, 11.493, 17.37, 11.358, 17.37, 11.224)
+        ..cubicTo(17.37, 11.199, 17.369, 10.976, 17.169, 10.775)
+        ..lineTo(12.795, 6.38)
+        ..cubicTo(12.35, 5.935, 12.015, 6.02, 11.988, 6.021)
         ..close(),
     SettingsSymbol.about =>
       Path()

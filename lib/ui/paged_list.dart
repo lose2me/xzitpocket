@@ -1,4 +1,5 @@
 import 'kit.dart';
+import 'grouped_row.dart';
 
 typedef ListPage<T> = ({List<T> items, bool more});
 
@@ -120,23 +121,11 @@ class _PagedListState<T> extends State<PagedList<T>> {
               child: child,
             );
           }
-          const radius = Radius.circular(22);
-          return DecoratedBox(
-            decoration: ShapeDecoration(
-              color: c.card,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.vertical(
-                  top: i == 0 ? radius : Radius.zero,
-                  bottom: i == records.length - 1 ? radius : Radius.zero,
-                ),
-              ),
-            ),
-            child: Column(
-              children: [
-                if (i > 0) const Divider(height: .5, indent: 68, endIndent: 16),
-                child,
-              ],
-            ),
+          return GroupedRow(
+            first: i == 0,
+            last: i == records.length - 1,
+            indent: 68,
+            child: child,
           );
         },
       ),

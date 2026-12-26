@@ -24,6 +24,8 @@ import 'schedule_menu.dart';
 import 'chrome.dart';
 import 'weather.dart';
 import 'minute_timer.dart';
+import 'updates/reminder.dart';
+import '../platform/device.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key}) : preview = null;
@@ -56,6 +58,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   late final clock = MinuteTimer(() => context.read.clock(), tick);
   late final device = context.read.device;
   bool deviceActive = false;
+  final _updateReminder = UpdateReminder();
+  void checkUpdates() {
+    if (!deviceActive || !(Device.android || Device.harmony)) return;
+    final model = context.read;
+    if (model.onboarded && model.session.active && model.saveError == null) {
+      _updateReminder.resume(context, model.updates);
+    }
+  }
+
   final menus = [MenuController(), MenuController()];
   @override
   void initState() {
@@ -76,7 +87,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (model.persistent) {
       deviceActive = true;
       WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
-        if (mounted) unawaited(model.startServices());
+        if (!mounted) return;
+        unawaited(model.startServices());
+        model.saved.then((_) {
+          if (mounted) checkUpdates();
+        });
       });
       void openPage(Object? page) {
         final target = ScheduleTarget.parse(page, model.today);
@@ -169,6 +184,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read.trace(LogAction.resume);
+      checkUpdates();
       tick();
       clock.start();
       unawaited(context.read.refreshAccent());
@@ -176,6 +192,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       context.read.trace(LogAction.pause);
+      _updateReminder.pause();
       clock.stop();
     }
   }
@@ -200,6 +217,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _updateReminder.pause();
     gear.dispose();
     dragging.dispose();
     WidgetsBinding.instance.removeObserver(this);

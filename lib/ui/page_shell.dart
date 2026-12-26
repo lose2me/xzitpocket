@@ -16,6 +16,7 @@ class PageShell extends StatelessWidget {
     this.actions = const [],
     this.bottom,
     this.floatingBottom = false,
+    this.bottomGlass = true,
     this.embedded = false,
     this.inPanel = false,
     this.maxWidth = 680,
@@ -35,7 +36,7 @@ class PageShell extends StatelessWidget {
   final Widget? bottom, contentSliver, pinnedSliver, background, foreground;
   final ScrollController? scrollController;
   final bool literalTitle;
-  final bool embedded, large, close, inPanel, floatingBottom;
+  final bool embedded, large, close, inPanel, floatingBottom, bottomGlass;
   final double maxWidth;
   final double? contentTop;
   SliverAppBar _header(
@@ -167,7 +168,7 @@ class PageShell extends StatelessWidget {
                   heightFactor: 1,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 510),
-                    child: floatingBottom
+                    child: floatingBottom && bottomGlass
                         ? Stack(
                             children: [
                               Positioned.fill(

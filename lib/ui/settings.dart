@@ -13,6 +13,9 @@ import 'backup.dart';
 import 'reminders.dart';
 import 'widgets.dart';
 import 'settings_search.dart';
+import 'updates/updates.dart';
+import 'updates/preferences.dart';
+import 'updates/history.dart';
 import 'schedule_settings.dart';
 
 export 'about/about.dart' show AboutPage;
@@ -166,10 +169,20 @@ class _SettingsState extends State<SettingsPage> {
         ),
       ],
       [
+        if (!Device.ios)
+          Destination(
+            '更新',
+            SettingsSymbol.update,
+            (e) => target?.section == '更新设置' || target?.title == '更新设置'
+                ? UpdatePreferences(m.updates, embedded: e)
+                : UpdatesPage(m.updates, embedded: e),
+          ),
         Destination(
           '关于应用',
           SettingsSymbol.about,
-          (e) => AboutPage(embedded: e),
+          (e) => target?.title == '更新日志'
+              ? ChangeHistoryPage(embedded: e)
+              : AboutPage(embedded: e),
         ),
         Destination(
           '捐赠支持',
