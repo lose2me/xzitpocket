@@ -13,6 +13,9 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import live.xuda.xzitpocket.wearable.BandLink
 import live.xuda.xzitpocket.wearable.WatchLink
 import live.xuda.xzitpocket.wearable.WearableLink
@@ -31,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private var exportData: ByteArray? = null
     private lateinit var channel: MethodChannel
 
+    private val updates by lazy { AppUpdates(applicationContext) }
     private val recents by lazy { TaskVisibility(this) }
 
     override fun onResume() {
@@ -97,6 +101,25 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "profile" -> async(result) { AppProfile.read(applicationContext) }
+                "updateInfo" -> async(result) { updates.info() }
+                "updateStore" -> {
+                    startActivity(updates.storeIntent())
+                    result.success(true)
+                }
+                "verifyUpdate", "installUpdate" -> lifecycleScope.launch {
+                    val data = call.arguments as Map<*, *>
+                    try {
+                        if (call.method == "verifyUpdate") {
+                            result.success(withContext(Dispatchers.IO) { updates.verify(data) != null })
+                        } else {
+                            val (status, intent) = withContext(Dispatchers.IO) { updates.installer(data) }
+                            if (intent != null) startActivity(intent)
+                            result.success(status)
+                        }
+                    } catch (e: Exception) {
+                        result.error("UPDATE", e.localizedMessage, null)
+                    }
+                }
                 "openLink" -> {
                     val link = android.net.Uri.parse(call.arguments as String)
                     require(link.scheme == "https" && !link.host.isNullOrBlank() && link.userInfo == null)

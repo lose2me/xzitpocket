@@ -11,6 +11,7 @@ class Device {
   static const _channel = MethodChannel('live.xuda.xzitpocket/device');
   static bool get android => Platform.isAndroid;
   static bool get ios => Platform.isIOS;
+  static bool get harmony => Platform.operatingSystem == 'ohos';
 
   Future<T?> call<T>(String method, [Object? args]) =>
       _channel.invokeMethod<T>(method, args);

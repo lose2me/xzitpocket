@@ -126,6 +126,21 @@ export class DeviceBridge implements MethodCallHandler {
   async onMethodCall(call: MethodCall, result: MethodResult): Promise<void> {
     try {
       switch (call.method) {
+        case 'updateInfo': {
+          const info = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+          const release: Record<string, string | boolean> = { 'version': info.versionName, 'store': true };
+          result.success(release);
+          break;
+        }
+        case 'updateStore': {
+          const info = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+          await this.context.startAbility({
+            action: 'ohos.want.action.viewData',
+            uri: 'store://appgallery.huawei.com/app/detail?id=' + encodeURIComponent(info.name)
+          });
+          result.success(true);
+          break;
+        }
         case 'profile': {
           const app = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
           const profile: Record<string, string | number> = {
