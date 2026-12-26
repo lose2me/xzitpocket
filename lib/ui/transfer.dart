@@ -145,6 +145,16 @@ class _TransferState extends State<TransferPage> with Operation {
                 ),
               ],
             ),
+            gap,
+            NexioCard(
+              children: [
+                tile(
+                  'CalDAV 导入',
+                  '连接 CalDAV 服务器导入或定时同步',
+                  () => context.push(const CalDavPage()),
+                ),
+              ],
+            ),
             NexioSection(context.tr('文件与口令')),
             NexioCard(
               children: [
@@ -157,18 +167,6 @@ class _TransferState extends State<TransferPage> with Operation {
               children: [
                 tile('JSON 文件导入', '支持拾光课程表/Nexio课程表', file),
                 tile('ICS 文件导入', '从日历文件导入课程', file),
-                tile(
-                  'CalDAV 导入',
-                  '按日期范围读取远程日历',
-                  () => perform(() async {
-                    final result = await context.push<Schedule>(
-                      const CalDavPage(),
-                    );
-                    if (context.mounted && result != null) {
-                      await reviewImport(context, result);
-                    }
-                  }),
-                ),
                 tile('WakeUp 课表文件导入', '选择本地导出的课表文件', file),
                 tile('粘贴课表数据', '支持 JSON、ICS 和纯文本', paste),
               ],

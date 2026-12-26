@@ -91,11 +91,11 @@ class SettingTopic {
     ],
     SettingsSymbol.transfer => [
       const SettingTopic('AI 文本导入', '导入方式'),
+      const SettingTopic('CalDAV 导入', '导入方式', '连接 CalDAV 服务器导入或定时同步'),
       const SettingTopic('分享口令导入', '文件与口令'),
       const SettingTopic('星链课表分享码导入', '文件与口令'),
       const SettingTopic('JSON 文件导入', '文件与口令'),
       const SettingTopic('ICS 文件导入', '文件与口令'),
-      const SettingTopic('CalDAV 导入', '文件与口令', '远程日历'),
       const SettingTopic('WakeUp 课表文件导入', '文件与口令'),
       const SettingTopic('粘贴课表数据', '文件与口令'),
       const SettingTopic.output('选择课表', '导出课表'),

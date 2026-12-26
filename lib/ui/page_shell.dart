@@ -21,6 +21,7 @@ class PageShell extends StatelessWidget {
     this.inPanel = false,
     this.maxWidth = 680,
     this.contentTop,
+    this.contentBottom,
     this.large = true,
     this.literalTitle = false,
     this.contentSliver,
@@ -38,7 +39,7 @@ class PageShell extends StatelessWidget {
   final bool literalTitle;
   final bool embedded, large, close, inPanel, floatingBottom, bottomGlass;
   final double maxWidth;
-  final double? contentTop;
+  final double? contentTop, contentBottom;
   SliverAppBar _header(
     BuildContext context,
     String name, [
@@ -83,7 +84,8 @@ class PageShell extends StatelessWidget {
               ? 0
               : 12),
       16,
-      MediaQuery.paddingOf(context).bottom + (floatingBottom ? 84 : 12),
+      MediaQuery.paddingOf(context).bottom +
+          (contentBottom ?? (floatingBottom ? 84 : 12)),
     ),
     sliver:
         contentSliver ??

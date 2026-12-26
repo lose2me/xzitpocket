@@ -45,16 +45,16 @@ class CalDavSync {
     _app.put(_store, {
       'key': key,
       'target': schedule.localId ??= newId(),
-      'hours': history.hours,
+      'hours': history.key.isNotEmpty && target == null ? 0 : history.hours,
     });
     await _app.saved;
   }
 
   Future<void> clear() async {
-    cancel();
+    setInterval(0);
+    await _app.secrets.write(_store, null);
     _app.prefs.remove(_store);
     _app.changed(sync: false);
-    await _app.secrets.write(_store, null);
     await _app.saved;
   }
 
@@ -160,6 +160,14 @@ class CalDavSync {
     if (_app.saveError case final message?) throw DavException(message);
   }
 
+  void failed(String message) {
+    _app.put(_store, {
+      ...history.data,
+      'attempt': _app.clock().millisecondsSinceEpoch,
+      'failure': message,
+    });
+  }
+
   Future<void> resume() async {
     if (_editing ||
         _scope != null ||
@@ -179,11 +187,7 @@ class CalDavSync {
       await apply(plan);
     } on Exception catch (e) {
       if (!_allowed || _editing || state != _app.prefs[_store]) return;
-      _app.put(_store, {
-        ...history.data,
-        'attempt': _app.clock().millisecondsSinceEpoch,
-        'failure': calDavProblem(e),
-      });
+      failed(calDavProblem(e));
     }
   }
 }
