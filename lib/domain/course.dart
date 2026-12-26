@@ -2,16 +2,19 @@ import 'dart:convert';
 import 'routine.dart';
 import 'values.dart';
 
-/// Same UTF-8 FNV-1a and unsigned shift as the Android palette. Only used
-/// when a course has no explicit color, independent of import order or day.
+/// The Android palette and CalDAV identifiers both hash UTF-8 bytes.
+int fnv1a64(String value) {
+  var hash = 0xcbf29ce484222325;
+  for (final byte in utf8.encode(value)) {
+    hash = (hash ^ byte) * 0x100000001b3;
+  }
+  return hash;
+}
+
 int courseColor(String name) {
   final key = name.trim();
   if (key.isEmpty) return palette.first;
-  var hash = 0xcbf29ce484222325;
-  for (final byte in utf8.encode(key)) {
-    hash = (hash ^ byte) * 0x100000001b3;
-  }
-  return palette[(hash >>> 1) % palette.length];
+  return palette[(fnv1a64(key) >>> 1) % palette.length];
 }
 
 /// All course records belong in backups and in the course manager. Only a

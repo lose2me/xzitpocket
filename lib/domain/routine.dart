@@ -145,9 +145,22 @@ class Routine {
             : delta;
       });
 
-  Json get _times => {
-    for (final item in _lessons(data, null)) item.key: item.span.toString(),
+  Json _timesFor(Json plan) => {
+    for (final item in _lessons(plan, null)) item.key: item.span.toString(),
   };
+  Json get _times => _timesFor(data);
+
+  /// Exports always contain the base clock. Freeze implicit season clocks
+  /// first, or on reload the base sectionTimes will override their start hours.
+  List<Json> get exportedSeasons => _freezeSeasons(ScheduleJson.routine(data));
+
+  List<Json> _freezeSeasons(Json cleaned) {
+    final plans = cleaned['routines'] as List<Json>? ?? const <Json>[];
+    for (final plan in plans) {
+      plan['sectionTimes'] ??= _timesFor({...data, ...plan});
+    }
+    return plans;
+  }
 
   /// Opening the quick editor never changes the current timetable. Materialize
   /// inherited slots before editing the parameters used to generate new ones.
@@ -176,6 +189,7 @@ class Routine {
     final cleaned = ScheduleJson.routine(data);
     return {
       ...cleaned,
+      if (cleaned.containsKey('routines')) 'routines': _freezeSeasons(cleaned),
       if (cleaned.containsKey('specialBlocks'))
         'specialBlocks': sortedBlocks(cleaned),
       for (int i = 0; i < 3; i++) '${periodKeys[i]}Sections': counts[i],

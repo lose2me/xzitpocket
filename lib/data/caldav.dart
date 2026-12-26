@@ -77,13 +77,13 @@ class CalDav {
       }
     }
     if (records.isEmpty) throw const FormatException('在所选日期内没有找到日历课程');
-    return CalendarFormat.decode(
+    return CalendarFormat.plan(
       records.join('\r\n'),
       base,
       from: start,
       through: last,
       // A holiday or birthday in a mixed calendar is not an 08:00 lesson.
-      includeAllDay: false,
-    )..name = 'CalDAV 导入课表';
+      calDav: true,
+    ).schedule;
   }
 }

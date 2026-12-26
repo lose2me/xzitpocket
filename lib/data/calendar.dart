@@ -10,6 +10,7 @@ import 'time_zones.dart';
 import 'calendar_export.dart';
 
 part 'calendar_dates.dart';
+part 'calendar_import.dart';
 
 /// Calendar exchange uses civil dates. Write actual occurrences (including
 /// timetable changes and holidays), not an optimistic weekly recurrence.
@@ -19,13 +20,17 @@ class CalendarFormat {
 
   // Current Nexio files use a divider, even when only one half is present.
   // Previous releases also carried the fields separately.
-  static (String, String) _place(_CalendarSeries series) {
+  static (String, String) _place(
+    _CalendarSeries series, {
+    required bool calDav,
+  }) {
     final event = series.fields;
     final raw = event.str('LOCATION');
     final bar = raw.indexOf(_bar);
     if (bar >= 0) {
       return (raw.substring(0, bar).trim(), raw.substring(bar + 1).trim());
     }
+    if (calDav) return ('', '');
     if (event.containsKey('X-NEXIO-CLASSROOM') ||
         event.containsKey('X-NEXIO-TEACHER')) {
       return (
@@ -138,8 +143,28 @@ class CalendarFormat {
     DateTime? from,
     DateTime? through,
     bool includeAllDay = true,
+  }) => plan(
+    text,
+    current,
+    from: from,
+    through: through,
+    includeAllDay: includeAllDay,
+  ).schedule;
+
+  static CalendarImport plan(
+    String text,
+    Schedule current, {
+    DateTime? from,
+    DateTime? through,
+    bool includeAllDay = false,
+    bool calDav = false,
+    bool deriveTerm = false,
   }) {
-    final exceptions = <String, Set<int>>{};
+    if (from != null &&
+        through != null &&
+        (through.daysFrom(from) < 0 || through.daysFrom(from.monday) >= 700)) {
+      throw const FormatException('请选择不超过 100 周的日期范围');
+    }
     final meta = <String, dynamic>{};
     final events = <_CalendarSeries>[];
     _CalendarSeries? event;
@@ -159,23 +184,8 @@ class CalendarFormat {
       }
       if (key == 'END' && value.toUpperCase() == 'VEVENT') {
         if (event == null) continue;
-        final fields = event.fields;
-        final uid = fields.str('UID');
-        if (uid.isNotEmpty && fields.str('RECURRENCE-ID').isNotEmpty) {
-          final original = _CalendarTime.parse(
-            fields.str('RECURRENCE-ID'),
-            event.originalZone ?? event.zone,
-          );
-          exceptions
-              .putIfAbsent(uid, () => {})
-              .add(original.local.millisecondsSinceEpoch);
-        }
-        if (fields.str('STATUS').toUpperCase() != 'CANCELLED' &&
-            fields.containsKey('DTSTART') &&
-            fields.str('SUMMARY').trim().isNotEmpty &&
-            (includeAllDay || !event.start.allDay)) {
-          events.add(event);
-        }
+        if (events.length >= 30000) throw const FormatException('日历课程超出学期范围');
+        events.add(event);
         event = null;
         skip = false;
         continue;
@@ -205,87 +215,49 @@ class CalendarFormat {
             if (item.trim().isNotEmpty) target.add((value: item, zone: zone));
           }
         } else {
-          event.fields[key] = _unescape(value);
+          if (!calDav || !key.startsWith('X-')) {
+            event.fields[key] = _unescape(value);
+          }
         }
       }
     }
-    if (events.isEmpty || events.length > 30000) {
+
+    if (event != null || events.isEmpty) {
       throw const FormatException('未找到有效的日历课程，或事件数量超出限制');
     }
-    final earliest = events
-        .map((e) => e.start.local)
-        .reduce((a, b) => a.isBefore(b) ? a : b);
-    final inTerm =
-        current.weekAt(earliest) >= 1 &&
-        current.weekAt(earliest) <= current.weeks;
-    final start =
-        from ??
-        parseDate(meta['X-NEXIO-START']) ??
-        (inTerm ? current.start : earliest.monday);
-    final s = Schedule(
-      start: start,
-      name: limited(meta.str('X-WR-CALNAME', 'ICS 导入课表'), 80),
-      weeks: through != null
-          ? (through.daysFrom(start.monday) ~/ 7 + 1).clamp(1, 100)
-          : meta.integer('X-NEXIO-WEEKS', current.weeks).clamp(1, 100),
-      routine: Routine(current.routine.toJson()),
+    return CalendarImport._expand(
+      _resolve(events),
+      current,
+      meta,
+      from: from,
+      through: through,
+      includeAllDay: includeAllDay,
+      calDav: calDav,
+      deriveTerm: deriveTerm,
     );
-    final groups = <String, Course>{};
-    int count = 0;
-    for (final series in events) {
-      final e = series.fields;
-      final name = e.str('SUMMARY').trim();
-      final (room, teacher) = _place(series);
-      final note = limited(e.str('DESCRIPTION'));
-      for (final day in series.occurrences(
-        s.weeks,
-        from: from,
-        through: through,
-        replaced: e.containsKey('RECURRENCE-ID')
-            ? null
-            : exceptions[e.str('UID')],
-      )) {
-        final span = series.spanFor(day);
-        final week = s.weekAt(day);
-        if (week < 1 || week > 100 || ++count > 30000) {
-          throw const FormatException('日历课程超出学期范围');
-        }
-        if (week > s.weeks) s.weeks = week;
-        final key = jsonEncode([
-          e.str('X-NEXIO-COURSE'),
-          name,
-          room,
-          teacher,
-          day.weekday,
-          span.toString(),
-          series.custom != null,
-        ]);
-        final c = groups[key];
-        if (c != null) {
-          groups[key] = c.copy(
-            weeks: {...c.weeks, week},
-            weekNotes: {...c.weekNotes, if (c.note != note) week: note},
-          );
-        } else {
-          groups[key] = Course.fromJson({
-            'name': name,
-            'classroom': room,
-            'teacher': teacher,
-            'dayOfWeek': day.weekday,
-            'selectedWeeks': [week],
-            'colorRes': e['X-NEXIO-COLOR'],
-            'note': note,
-            ...ShareFormat.slotFields(
-              span,
-              s.routine.lessons(day),
-              custom: series.custom != null,
-            ),
-          });
-        }
+  }
+
+  static Iterable<_CalendarSeries> _resolve(
+    List<_CalendarSeries> events,
+  ) sync* {
+    // CalDAV can return multiple revisions in arbitrary order. A cancelled
+    // exception has no DTSTART, but still removes its original instance.
+    final revisions = <(String, String), _CalendarSeries>{};
+    for (final e in events) {
+      if (e.uid.isEmpty) continue;
+      final key = (e.uid, e.recurrence);
+      final old = revisions[key];
+      if (old == null || e.sequence > old.sequence) revisions[key] = e;
+    }
+    for (final e in revisions.values) {
+      if (e.recurrence.isEmpty) continue;
+      final parent = revisions[(e.uid, '')];
+      if (parent != null) e.inherit(parent);
+    }
+    for (final e in events) {
+      if (e.uid.isEmpty || identical(e, revisions[(e.uid, e.recurrence)])) {
+        yield e;
       }
     }
-    if (groups.isEmpty) throw const FormatException('没有符合条件的课程');
-    s.addAll(groups.values);
-    return s;
   }
 }

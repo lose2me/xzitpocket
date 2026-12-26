@@ -40,7 +40,7 @@ class ShareFormat {
             ..['colorRes'] = c.color.toSigned(32),
       ],
       'routines': r.seasons.isNotEmpty
-          ? r.seasons
+          ? r.exportedSeasons
           : [
               if (r.customDays.isNotEmpty ||
                   objects(r.data['specialBlocks']).isNotEmpty)
@@ -190,15 +190,23 @@ class ShareFormat {
     return s;
   }
 
+  static (int, int)? exactSections(Span span, List<Lesson> lessons) {
+    if (span.overnight) return null;
+    final first = lessons.where((l) => l.span.start == span.start).firstOrNull;
+    final last = lessons.where((l) => l.span.end == span.end).firstOrNull;
+    if (first == null || last == null || first.index > last.index) return null;
+    return (first.index, last.index);
+  }
+
   static Json slotFields(
     Span span,
     List<Lesson> lessons, {
     bool custom = false,
   }) {
-    final first = lessons.where((l) => l.span.start == span.start).firstOrNull;
-    final last = lessons.where((l) => l.span.end == span.end).firstOrNull;
-    if (!custom && first != null && last != null) {
-      return {'startSection': first.index, 'endSection': last.index};
+    if (!custom) {
+      if (exactSections(span, lessons) case (final first, final last)) {
+        return {'startSection': first, 'endSection': last};
+      }
     }
     return {
       'isCustomTime': true,

@@ -99,6 +99,10 @@ class _CalendarTime {
 
 typedef _DatedValue = ({String value, String? zone});
 
+class _UnsupportedRecurrence extends FormatException {
+  const _UnsupportedRecurrence() : super('目前日历课程支持按日或按周重复');
+}
+
 class _CalendarSeries {
   _CalendarSeries({required this.legacy});
   final bool legacy;
@@ -106,6 +110,44 @@ class _CalendarSeries {
   final extra = <_DatedValue>[];
   final excluded = <_DatedValue>[];
   String? zone, endZone, originalZone;
+  _CalendarSeries? master;
+
+  String get uid => fields.str('UID').trim();
+  String get recurrence => fields.str('RECURRENCE-ID').trim();
+  int get sequence => int.tryParse(fields.str('SEQUENCE')) ?? 0;
+  String? get sourceZone =>
+      fields.str('DTSTART').toUpperCase().endsWith('Z') ? 'UTC' : zone;
+
+  // An exception can arrive before the master and can contain just a new
+  // DTSTART. Inherit the duration, never the absolute end of the first class.
+  void inherit(_CalendarSeries parent) {
+    master = parent;
+    for (final key in const [
+      'SUMMARY',
+      'DESCRIPTION',
+      'X-NEXIO-COURSE',
+      'X-NEXIO-COLOR',
+    ]) {
+      if (fields.str(key).trim().isEmpty && parent.fields.containsKey(key)) {
+        fields[key] = parent.fields[key];
+      }
+    }
+    if (fields.str('LOCATION').trim().isEmpty &&
+        !fields.containsKey('X-NEXIO-CLASSROOM') &&
+        !fields.containsKey('X-NEXIO-TEACHER')) {
+      for (final key in const [
+        'LOCATION',
+        'X-NEXIO-CLASSROOM',
+        'X-NEXIO-TEACHER',
+      ]) {
+        if (parent.fields.containsKey(key)) fields[key] = parent.fields[key];
+      }
+    }
+    parent.excluded.add((
+      value: recurrence,
+      zone: originalZone ?? parent.sourceZone,
+    ));
+  }
 
   late final start = _CalendarTime.parse(fields.str('DTSTART'), zone);
   late final duration = _length();
@@ -141,7 +183,9 @@ class _CalendarSeries {
       }
       return _duration(fields.str('DURATION'));
     }
-    if (!fields.containsKey('DTEND')) return const Duration(hours: 1);
+    if (!fields.containsKey('DTEND')) {
+      return master?.duration ?? const Duration(hours: 1);
+    }
     final end = _CalendarTime.parse(fields.str('DTEND'), endZone ?? zone);
     if (start.allDay != end.allDay) {
       throw const FormatException('日历开始和结束时间的格式不一致');
@@ -183,12 +227,14 @@ class _CalendarSeries {
     int weeks, {
     DateTime? from,
     DateTime? through,
-    Set<int>? replaced,
   }) sync* {
-    final removed = <int>{...?replaced};
+    final removed = <int>{};
     final dates = <String>{};
     for (final item in excluded) {
-      final exclusion = _CalendarTime.parse(item.value, item.zone ?? zone);
+      final exclusion = _CalendarTime.parse(
+        item.value,
+        item.zone ?? sourceZone,
+      );
       if (exclusion.allDay) {
         dates.add(exclusion.local.iso);
       } else {
@@ -206,7 +252,7 @@ class _CalendarSeries {
       if (include(time)) yield time;
     }
     for (final item in extra) {
-      final date = _CalendarTime.parse(item.value, item.zone ?? zone);
+      final date = _CalendarTime.parse(item.value, item.zone ?? sourceZone);
       if (include(date.local)) yield date.local;
     }
   }
@@ -216,7 +262,7 @@ class _CalendarSeries {
     DateTime? from,
     DateTime? through,
   ) sync* {
-    final rule = fields.str('RRULE');
+    final rule = recurrence.isEmpty ? fields.str('RRULE') : '';
     if (rule.isEmpty) {
       yield start.local;
       return;
@@ -226,8 +272,10 @@ class _CalendarSeries {
         if (f.contains('=')) f.split('=').first: f.split('=').last,
     };
     final frequency = parts['FREQ'];
-    if (!['DAILY', 'WEEKLY'].contains(frequency)) {
-      throw const FormatException('目前日历课程支持按日或按周重复');
+    const supported = {'FREQ', 'COUNT', 'UNTIL', 'INTERVAL', 'BYDAY', 'WKST'};
+    if (!['DAILY', 'WEEKLY'].contains(frequency) ||
+        !supported.containsAll(parts.keys)) {
+      throw const _UnsupportedRecurrence();
     }
     const names = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
     final byDay =
@@ -236,7 +284,7 @@ class _CalendarSeries {
     if (byDay.contains(0)) throw const FormatException('重复星期有误');
     final until = parts['UNTIL'] == null
         ? null
-        : _CalendarTime.parse(parts['UNTIL']!, zone);
+        : _CalendarTime.parse(parts['UNTIL']!, sourceZone);
     final interval = int.tryParse(parts['INTERVAL'] ?? '1') ?? 0;
     final count = int.tryParse(parts['COUNT'] ?? '2147483647') ?? 0;
     if (count < 1 || count > 0x7fffffff) throw const FormatException('重复次数有误');
