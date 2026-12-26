@@ -3,6 +3,7 @@ import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/ui/drag_preview.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/week_pager.dart';
 import 'support.dart';
 
 void main() {
@@ -239,8 +240,14 @@ void main() {
         expect(t.takeException(), isNull);
         await t.tap(find.byTooltip('回到本周'));
         await t.pumpAndSettle();
-        expect(find.text('第1周'), findsOneWidget);
+        expect(t.widget<WeekPager>(find.byType(WeekPager)).week, 1);
+        // The only lesson in week one moved. The leading empty week now
+        // lies outside the teaching span, even though it is the current week.
+        expect(find.text('放假中'), findsOneWidget);
         expect(find.byTooltip('回到本周'), findsNothing);
+        m.upsert(Course(name: '新课', day: 4, weeks: [1]));
+        await t.pumpAndSettle();
+        expect(find.text('第1周'), findsOneWidget);
         await close(t);
       },
     );
