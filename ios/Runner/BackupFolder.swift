@@ -41,34 +41,9 @@ final class BackupFolder {
     }
   }
 
-  private func regular(_ url: URL) -> Bool {
-    let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-    return values?.isRegularFile == true && values?.isSymbolicLink != true
-  }
-
   private func recognized(_ name: String) -> Bool {
     name.range(of: Self.modern, options: .regularExpression) != nil
       || name.range(of: Self.legacy, options: .regularExpression) != nil
-  }
-
-  private func coordinate<T>(
-    _ url: URL, writing: NSFileCoordinator.WritingOptions? = nil, _ action: (URL) throws -> T
-  ) throws -> T {
-    let coordinator = NSFileCoordinator()
-    var error: NSError?
-    var result: Result<T, Error>?
-    if let writing {
-      coordinator.coordinate(writingItemAt: url, options: writing, error: &error) { at in
-        result = Result { try action(at) }
-      }
-    } else {
-      coordinator.coordinate(readingItemAt: url, options: .withoutChanges, error: &error) { at in
-        result = Result { try action(at) }
-      }
-    }
-    if let error { throw error }
-    guard let result else { throw CocoaError(.fileReadUnknown) }
-    return try result.get()
   }
 
   func handle(_ action: String, id: String?, name: String? = nil, bytes: Data? = nil) throws -> Any
@@ -89,12 +64,12 @@ final class BackupFolder {
     try checkFolder(folder)
     if stale { try remember(folder, id: id) }
     if action == "list" {
-      return try coordinate(folder) { at in
+      return try coordinateDocument(folder) { at in
         try manager.contentsOfDirectory(
           at: at, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
           options: [.skipsHiddenFiles]
         )
-        .filter { recognized($0.lastPathComponent) && regular($0) }
+        .filter { recognized($0.lastPathComponent) && regularDocument($0) }
         .map(\.lastPathComponent)
       }
     }
@@ -104,22 +79,22 @@ final class BackupFolder {
       guard name.range(of: Self.modern, options: .regularExpression) != nil,
         let bytes, !bytes.isEmpty, bytes.count <= limit
       else { throw CocoaError(.fileWriteInvalidFileName) }
-      return try coordinate(file, writing: []) { at in
+      return try coordinateDocument(file, writing: []) { at in
         try bytes.write(to: at, options: .withoutOverwriting)
         return true
       }
     }
-    guard regular(file) else { throw CocoaError(.fileReadNoPermission) }
+    guard regularDocument(file) else { throw CocoaError(.fileReadNoPermission) }
     if action == "remove" {
-      return try coordinate(file, writing: .forDeleting) { at in
-        guard regular(at) else { throw CocoaError(.fileReadNoPermission) }
+      return try coordinateDocument(file, writing: .forDeleting) { at in
+        guard regularDocument(at) else { throw CocoaError(.fileReadNoPermission) }
         try manager.removeItem(at: at)
         return true
       }
     }
     guard action == "read" else { throw CocoaError(.fileReadUnknown) }
-    return try coordinate(file) { at in
-      guard regular(at) else { throw CocoaError(.fileReadNoPermission) }
+    return try coordinateDocument(file) { at in
+      guard regularDocument(at) else { throw CocoaError(.fileReadNoPermission) }
       let input = try FileHandle(forReadingFrom: at)
       defer { try? input.close() }
       let data = try input.read(upToCount: limit + 1) ?? Data()
@@ -127,4 +102,29 @@ final class BackupFolder {
       return data
     }
   }
+}
+
+func regularDocument(_ url: URL) -> Bool {
+  let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+  return values?.isRegularFile == true && values?.isSymbolicLink != true
+}
+
+func coordinateDocument<T>(
+  _ url: URL, writing: NSFileCoordinator.WritingOptions? = nil, _ action: (URL) throws -> T
+) throws -> T {
+  let coordinator = NSFileCoordinator()
+  var error: NSError?
+  var result: Result<T, Error>?
+  if let writing {
+    coordinator.coordinate(writingItemAt: url, options: writing, error: &error) { at in
+      result = Result { try action(at) }
+    }
+  } else {
+    coordinator.coordinate(readingItemAt: url, options: .withoutChanges, error: &error) { at in
+      result = Result { try action(at) }
+    }
+  }
+  if let error { throw error }
+  guard let result else { throw CocoaError(.fileReadUnknown) }
+  return try result.get()
 }

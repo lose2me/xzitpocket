@@ -81,6 +81,50 @@ final class RunnerTests: XCTestCase {
     XCTAssertNil(WeatherLocation.approximate(fix, now: now.addingTimeInterval(901)))
   }
 
+  func testScheduleFileDoesNotBecomeANavigationRouteOrRepeat() throws {
+    let service = ScheduleServices()
+    let json = URL(fileURLWithPath: "/tmp/Example.JSON")
+    XCTAssertTrue(service.handle(json))
+    XCTAssertEqual(service.takePage(), "scheduleDocument")
+    XCTAssertNil(service.takePage())
+    XCTAssertEqual(service.takeScheduleDocument(), json)
+    XCTAssertNil(service.takeScheduleDocument())
+    XCTAssertFalse(service.handle(URL(fileURLWithPath: "/tmp/other.txt")))
+    XCTAssertFalse(service.handle(try XCTUnwrap(URL(string: "https://example.invalid/data.ics"))))
+    XCTAssertFalse(service.handle(try XCTUnwrap(URL(string: "file://remote.example/data.ics"))))
+    XCTAssertNil(service.takeScheduleDocument())
+    let ics = URL(fileURLWithPath: "/tmp/Term.ics")
+    XCTAssertTrue(service.handle(ics))
+    XCTAssertEqual(service.takeScheduleDocument(), ics)
+  }
+
+  func testIncomingScheduleReadsOnlyRegularInboxCopiesAsBoundedUTF8() throws {
+    let files = FileManager.default
+    let inbox = files.temporaryDirectory.appendingPathComponent(
+      "\(try XCTUnwrap(Bundle.main.bundleIdentifier))-Inbox", isDirectory: true)
+    try files.createDirectory(at: inbox, withIntermediateDirectories: true)
+    let name = UUID().uuidString + ".ics"
+    let copy = inbox.appendingPathComponent(name)
+    let local = files.temporaryDirectory.appendingPathComponent(name)
+    defer {
+      try? files.removeItem(at: copy)
+      try? files.removeItem(at: local)
+    }
+    let text = "BEGIN:VCALENDAR\r\nSUMMARY:英语\r\nEND:VCALENDAR"
+    try Data(text.utf8).write(to: copy)
+    XCTAssertEqual(try DeviceBridge.readIncomingSchedule(copy) as? String, text)
+    XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), text)
+    try Data([0xff, 0xfe]).write(to: copy)
+    XCTAssertThrowsError(try DeviceBridge.readIncomingSchedule(copy))
+    try Data(count: 8 * 1024 * 1024 + 1).write(to: copy)
+    XCTAssertThrowsError(try DeviceBridge.readIncomingSchedule(copy))
+    try Data(text.utf8).write(to: local)
+    XCTAssertThrowsError(try DeviceBridge.readIncomingSchedule(local))
+    try files.removeItem(at: copy)
+    try files.createSymbolicLink(at: copy, withDestinationURL: local)
+    XCTAssertThrowsError(try DeviceBridge.readIncomingSchedule(copy))
+  }
+
   func testColdNotificationPreservesTargetDate() {
     let service = ScheduleServices()
     service.open("week/2026-12-28")

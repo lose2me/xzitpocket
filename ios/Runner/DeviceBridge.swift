@@ -108,6 +108,12 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
         return nil
       }
     case "initialPage": result(ScheduleServices.shared.takePage())
+    case "takeScheduleDocument":
+      guard let url = ScheduleServices.shared.takeScheduleDocument() else {
+        result(nil)
+        return
+      }
+      perform(result) { try Self.readIncomingSchedule(url) }
     case "status": ScheduleServices.shared.status(result)
     case "refresh": ScheduleServices.shared.refresh(call.arguments as? String ?? "", result: result)
     case "testReminder":
@@ -224,6 +230,27 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
       picker.delegate = self
       root.present(picker, animated: true)
     default: result(FlutterMethodNotImplemented)
+    }
+  }
+
+  static func readIncomingSchedule(_ url: URL) throws -> Any {
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    // Files may hand us a security-scoped original or an OS-managed Inbox
+    // copy. Never let an open-URL request select another private app file.
+    let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath()
+    let parent = url.resolvingSymlinksInPath().deletingLastPathComponent()
+    let copied =
+      parent.path == home.appendingPathComponent("Documents/Inbox").path
+      || parent.path
+        == FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        .appendingPathComponent("\(Bundle.main.bundleIdentifier ?? "")-Inbox").path
+    guard copied || (scoped && !parent.path.hasPrefix(home.path + "/") && parent.path != home.path),
+      regularDocument(url)
+    else { throw CocoaError(.fileReadNoPermission) }
+    return try coordinateDocument(url) { at in
+      guard regularDocument(at) else { throw CocoaError(.fileReadNoPermission) }
+      return try readFile(at, image: false)
     }
   }
 

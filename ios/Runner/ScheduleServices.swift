@@ -8,6 +8,7 @@ final class ScheduleServices: NSObject, UNUserNotificationCenterDelegate {
   private let center = UNUserNotificationCenter.current()
   private let updates = ScheduleNotifications()
   private var initialPage: String?
+  private var incomingSchedule: URL?
   private var isReady = false
   private var channel: FlutterMethodChannel?
   static let shared = ScheduleServices()
@@ -43,7 +44,24 @@ final class ScheduleServices: NSObject, UNUserNotificationCenterDelegate {
     }
   }
 
+  func takeScheduleDocument() -> URL? {
+    defer { incomingSchedule = nil }
+    return incomingSchedule
+  }
+
   func handle(_ url: URL) -> Bool {
+    if url.isFileURL {
+      guard ["json", "ics"].contains(url.pathExtension.lowercased()),
+        url.host == nil || url.host == "" || url.host == "localhost"
+      else { return false }
+      incomingSchedule = url
+      if isReady, let channel {
+        channel.invokeMethod("openPage", arguments: "scheduleDocument")
+      } else {
+        initialPage = "scheduleDocument"
+      }
+      return true
+    }
     guard url.scheme == "nexio-schedule", let target = url.host,
       routes.contains(target)
     else { return false }
