@@ -9,18 +9,24 @@ import 'updates.dart';
 /// this visible session, so backgrounding cancels the pending prompt.
 class UpdateReminder {
   Timer? _timer;
+  String? _prompted;
   void pause() {
     _timer?.cancel();
     _timer = null;
   }
 
-  void resume(BuildContext context, UpdateController updates) {
+  void resume(
+    BuildContext context,
+    UpdateController updates, {
+    Future<void>? after,
+  }) {
     pause();
     if (!updates.active || !updates.automatic) return;
     final check = updates.check();
     _timer = Timer(const Duration(milliseconds: 2200), () async {
       final current = _timer;
       await check;
+      await after;
       if (current != _timer ||
           !updates.needsPrompt ||
           !context.mounted ||
@@ -28,6 +34,8 @@ class UpdateReminder {
         return;
       }
       final latest = updates.release!;
+      if (_prompted == latest.version.tag) return;
+      _prompted = latest.version.tag;
       final go = await showCardOverlay<bool>(
         context,
         (c) => DialogPanel(

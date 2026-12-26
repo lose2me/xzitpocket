@@ -25,6 +25,7 @@ import 'chrome.dart';
 import 'weather.dart';
 import 'minute_timer.dart';
 import 'updates/reminder.dart';
+import 'notice_prompt.dart';
 import '../platform/device.dart';
 
 class Home extends StatefulWidget {
@@ -59,11 +60,19 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   late final device = context.read.device;
   bool deviceActive = false;
   final _updateReminder = UpdateReminder();
-  void checkUpdates() {
-    if (!deviceActive || !(Device.android || Device.harmony)) return;
+  final _notice = NoticePrompt();
+  bool _ready = false;
+  void checkPrompts() {
+    if (!_ready || !routeVisible) return;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
     final model = context.read;
-    if (model.onboarded && model.session.active && model.saveError == null) {
-      _updateReminder.resume(context, model.updates);
+    if (!model.onboarded || !model.session.active || model.saveError != null) {
+      return;
+    }
+    final notice = _notice.resume(context, model.session);
+    if (Device.android || Device.harmony) {
+      _updateReminder.resume(context, model.updates, after: notice);
     }
   }
 
@@ -90,7 +99,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         if (!mounted) return;
         unawaited(model.startServices());
         model.saved.then((_) {
-          if (mounted) checkUpdates();
+          if (!mounted) return;
+          _ready = true;
+          checkPrompts();
         });
       });
       void openPage(Object? page) {
@@ -169,6 +180,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final returning = !routeVisible;
     routeVisible = ModalRoute.isCurrentOf(context) != false;
     if (followDay(now) || firstVisible || returning) refreshVisibleWeather();
+    if (returning && routeVisible && _ready && _notice.pending) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) checkPrompts();
+      });
+    }
     if (schedule != m.schedule ||
         semesterStart != m.schedule.start ||
         baseWeek != m.currentWeek ||
@@ -184,7 +200,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read.trace(LogAction.resume);
-      checkUpdates();
+      checkPrompts();
       tick();
       clock.start();
       unawaited(context.read.refreshAccent());
@@ -192,6 +208,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       context.read.trace(LogAction.pause);
+      _notice.pause();
       _updateReminder.pause();
       clock.stop();
     }
@@ -217,6 +234,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _notice.pause();
     _updateReminder.pause();
     gear.dispose();
     dragging.dispose();

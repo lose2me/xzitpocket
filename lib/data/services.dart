@@ -71,6 +71,7 @@ class NexioSession {
     Map<String, String>? query,
     Json? body,
     Duration timeout = const Duration(seconds: 20),
+    int limit = 2 * 1024 * 1024,
   }) async {
     _check();
     final text = await _network.request(
@@ -81,7 +82,7 @@ class NexioSession {
           : const {'Content-Type': 'application/json; charset=utf-8'},
       body: body == null ? null : jsonEncode(body),
       timeout: timeout,
-      limit: 2 * 1024 * 1024,
+      limit: limit,
     );
     _check();
     return text;
@@ -92,9 +93,16 @@ class NexioSession {
     Map<String, String>? query,
     Json? body,
     Duration timeout = const Duration(seconds: 20),
+    int limit = 2 * 1024 * 1024,
   }) async {
     final data = jsonDecode(
-      await request(path, query: query, body: body, timeout: timeout),
+      await request(
+        path,
+        query: query,
+        body: body,
+        timeout: timeout,
+        limit: limit,
+      ),
     );
     if (data is! Json) throw const FormatException('返回数据无法解析');
     return data;
