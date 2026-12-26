@@ -14,6 +14,33 @@ import org.junit.Test
 
 class BandLinkTest {
     @Test
+    fun launchesOnceAndOnlyCountsCompletedFrames() = runBlocking {
+        val events = mutableListOf<String>()
+        val frames = listOf("one", "two", "three").map { it.encodeToByteArray() }
+        sendBandFrames(frames, { events += "launch" }, { events += it.decodeToString() }) { n, total ->
+            events += "$n/$total"
+        }
+        assertEquals(listOf("0/3", "launch", "one", "1/3", "two", "2/3", "three", "3/3"), events)
+    }
+
+    @Test
+    fun failedMiddleFrameIsNeverReportedAsAWholeTransfer() {
+        val sent = mutableListOf<Int>()
+        val attempted = mutableListOf<Int>()
+        assertThrows(DeviceDisconnectedException::class.java) {
+            runBlocking {
+                sendBandFrames(List(3) { byteArrayOf(it.toByte()) }, {}, { frame ->
+                    val index = frame.single().toInt()
+                    attempted += index
+                    if (index == 1) throw DeviceDisconnectedException("offline")
+                }) { n, _ -> sent += n }
+            }
+        }
+        assertEquals(listOf(0, 1), attempted)
+        assertEquals(listOf(0, 1), sent)
+    }
+
+    @Test
     fun opensBeforeSubmittingAndStopsAfterSuccess() = runBlocking {
         val calls = mutableListOf<String>()
         submitToBand({ calls += "open" }, { calls += "send" })

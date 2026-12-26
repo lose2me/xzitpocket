@@ -12,15 +12,21 @@ import com.xiaomi.xms.wearable.tasks.Task
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /** One foreground operation. No process-wide subscriptions or background sync. */
-internal class BandLink(private val app: Context, private val scope: CoroutineScope) : WearableLink {
+internal class BandLink(
+    private val app: Context,
+    private val scope: CoroutineScope,
+    private val progress: (Int, Int) -> Unit,
+) : WearableLink {
     private var pending: Job? = null
 
     override fun discover(reply: MethodChannel.Result) {
@@ -39,17 +45,29 @@ internal class BandLink(private val app: Context, private val scope: CoroutineSc
         run(reply, "发送失败，请在手环上打开配套的课程表后重试") {
             val auth = Wearable.getAuthApi(app)
             val manager = Permission.DEVICE_MANAGER
-            if (!auth.checkPermissions(id, arrayOf(manager)).await().first()) {
+            val allowed = try {
+                auth.checkPermissions(id, arrayOf(manager)).await().firstOrNull() == true
+            } catch (_: PermissionDeniedException) {
+                false
+            } catch (_: AppNotInstalledException) {
+                // Mi Fitness can still be binding during the initial query.
+                false
+            }
+            if (!allowed) {
                 // Permission instances returned through Binder have different identities.
                 val grants = auth.requestPermission(id, manager).await()
                 if (grants.none { it.name.equals(manager.name, ignoreCase = true) }) {
                     throw SecurityException()
                 }
             }
+            val messages = withContext(Dispatchers.Default) { BandFrames.encode(payload) }
             val uri = "hap://app/${app.packageName}/pages/index"
-            submitToBand(
+            val api = Wearable.getMessageApi(app)
+            sendBandFrames(
+                messages,
                 open = { Wearable.getNodeApi(app).launchWearApp(id, uri).await() },
-                send = { Wearable.getMessageApi(app).sendMessage(id, payload).await() },
+                send = { api.sendMessage(id, it).await() },
+                progress = progress,
             )
             // XMS reports submission only, unlike the GATT write acknowledgments.
             true
@@ -82,6 +100,20 @@ internal class BandLink(private val app: Context, private val scope: CoroutineSc
                 reply.error("WATCH", e.bandError() ?: failure, null)
             }
         }
+    }
+}
+
+internal suspend fun sendBandFrames(
+    frames: List<ByteArray>,
+    open: suspend () -> Unit,
+    send: suspend (ByteArray) -> Unit,
+    progress: (Int, Int) -> Unit,
+) {
+    if (frames.size > 1) progress(0, frames.size)
+    for ((i, frame) in frames.withIndex()) {
+        // Only the first frame may race the receiver's page startup.
+        if (i == 0) submitToBand(open) { send(frame) } else send(frame)
+        if (frames.size > 1) progress(i + 1, frames.size)
     }
 }
 

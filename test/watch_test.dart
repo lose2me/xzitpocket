@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/services.dart' show MethodCall, StandardMethodCodec;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/model.dart';
 import 'package:xzitpocket/data/watch.dart';
@@ -16,6 +18,7 @@ class _Watch extends Device {
   final actions = <String>[];
   final bands = <bool>[];
   Uint8List? payload;
+  Completer<bool>? submission;
   @override
   Future<T?> call<T>(String method, [Object? args]) async {
     actions.add(method);
@@ -26,10 +29,13 @@ class _Watch extends Device {
           ]
           as T;
     }
+    if (method == 'watchCancel') submission?.complete(false);
     if (method == 'watchSend') {
       expect(object(args)['id'], 'target');
       payload = object(args)['data'] as Uint8List;
-      if (bands.last) return true as T;
+      if (bands.last) {
+        return (submission == null ? true : await submission!.future) as T;
+      }
       return {'bytes': payload!.length, 'mtu': 517, 'packets': 2} as T;
     }
     return null;
@@ -232,6 +238,62 @@ void main() {
       m.dispose();
     },
   );
+  testWidgets(
+    '#146 selected schedule, progress and cancellation do not leak across exports',
+    (t) async {
+      setup(t, const Size(390, 820));
+      final device = _Watch()..submission = Completer<bool>();
+      final m = AppModel(
+        device: device,
+        persistent: false,
+        clock: () => monday,
+      );
+      addTearDown(m.dispose);
+      m.schedule.courses.add(Course(name: '当前班', day: 1, weeks: [1]));
+      final friday = today.addDays(4);
+      m.schedule.holidays.add(Holiday(friday, friday, '当前假期'));
+      final other = Schedule(
+        start: today,
+        name: '周末班',
+        courses: [c],
+        holidays: [Holiday(friday, friday, '补周一', follow: today)],
+      );
+      m.library.schedules.add(other);
+      await show(t, m, WatchPage(other, band: true));
+      await t.tap(find.text('查找手环'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nexio Demo'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('发送'));
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 400));
+      final raw = object(jsonDecode(utf8.decode(device.payload!)));
+      expect(raw['schedule_name'], '周末班');
+      expect(objects(raw['courses']).single['name'], c.name);
+      final moved = objects(
+        raw['overrides'],
+      ).singleWhere((day) => day['date'] == friday.iso);
+      expect(moved['courses'][0]['name'], c.name);
+      expect(utf8.decode(device.payload!), isNot(contains('当前')));
+      await t.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'live.xuda.xzitpocket/band',
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('progress', [2, 5]),
+        ),
+        null,
+      );
+      await t.pump();
+      expect(find.text('已发送 2/5 片（40%）'), findsOneWidget);
+      await t.tap(find.text('取消').hitTestable());
+      await t.pumpAndSettle();
+      expect(find.textContaining('已提交'), findsNothing);
+      expect(find.textContaining('2/5'), findsNothing);
+      expect(find.text('查找手环'), findsOneWidget);
+      expect(device.actions, ['watchDiscover', 'watchSend', 'watchCancel']);
+      await close(t);
+    },
+  );
+
   testWidgets(
     'watch transfer waits for the user to choose and confirm the watch',
     (t) async {

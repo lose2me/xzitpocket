@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.lifecycle.lifecycleScope
@@ -19,7 +20,7 @@ import org.json.JSONObject
 
 class MainActivity : FlutterActivity() {
     private val watch by lazy { WatchLink(this) }
-    private val band by lazy { BandLink(applicationContext, lifecycleScope) }
+    private lateinit var band: BandLink
     private val weather = WeatherLocation(this)
     private val calendar by lazy { SystemCalendar(applicationContext) }
     private val worker = Executors.newSingleThreadExecutor()
@@ -39,7 +40,12 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        channel = MethodChannel(engine.dartExecutor.binaryMessenger, "live.xuda.xzitpocket/device")
+        val messenger = engine.dartExecutor.binaryMessenger
+        val events = MethodChannel(messenger, "live.xuda.xzitpocket/band")
+        band = BandLink(applicationContext, lifecycleScope) { sent, count ->
+            events.invokeMethod("progress", listOf(sent, count))
+        }
+        channel = MethodChannel(messenger, "live.xuda.xzitpocket/device")
         channel.setMethodCallHandler(::handle)
     }
 
@@ -64,6 +70,10 @@ class MainActivity : FlutterActivity() {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         try {
             when (call.method) {
+                "toast" -> {
+                    Toast.makeText(this, call.arguments as String, Toast.LENGTH_SHORT).show()
+                    result.success(null)
+                }
                 "hideFromRecents" -> result.success(recents.access(call.arguments as? Boolean))
                 "weatherLocation" -> weather.request(result)
                 "calendarPermission" -> {

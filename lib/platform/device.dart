@@ -38,6 +38,29 @@ class Device {
 
   Future<void> share(String text, Uint8List png) =>
       call<void>('share', {'text': text, 'image': png});
+
+  Future<void> sendBand(
+    String id,
+    Uint8List data,
+    void Function(int sent, int total) onProgress,
+  ) async {
+    const events = MethodChannel('live.xuda.xzitpocket/band');
+    events.setMethodCallHandler((event) async {
+      final [int sent, int total] = event.arguments as List;
+      onProgress(sent, total);
+    });
+    try {
+      final accepted = await call<bool>('watchSend', {
+        'band': true,
+        'id': id,
+        'data': data,
+      });
+      if (accepted != true) throw const FormatException('发送已取消');
+    } finally {
+      events.setMethodCallHandler(null);
+    }
+  }
+
   Future<void> refresh(String payload) => call<void>('refresh', payload);
   Future<bool> calendarPermission() async {
     try {

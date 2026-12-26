@@ -19,7 +19,8 @@ class _WatchState extends State<WatchPage> with Operation {
   late final Device device;
   List<Json>? devices;
   String? result;
-  bool sending = false;
+  String? activity;
+  ({int sent, int total})? progress;
   int selection = 0;
 
   String get title => widget.band ? '导出到手环' : '发送到手表';
@@ -34,6 +35,8 @@ class _WatchState extends State<WatchPage> with Operation {
     if (devices == null && !busy) return;
     selection++;
     devices = null;
+    activity = null;
+    progress = null;
     try {
       await device.call('watchCancel', {'band': widget.band});
     } on PlatformException {
@@ -59,7 +62,8 @@ class _WatchState extends State<WatchPage> with Operation {
     setState(() {
       result = null;
       devices = null;
-      sending = false;
+      activity = widget.band ? '正在查找手环…' : '正在查找手表…';
+      progress = null;
     });
     final ticket = ++selection;
     final list = await device.call('watchDiscover', {'band': widget.band});
@@ -70,7 +74,8 @@ class _WatchState extends State<WatchPage> with Operation {
   void send(Json target) => perform(() async {
     setState(() {
       result = null;
-      sending = false;
+      activity = '正在生成课表…';
+      progress = null;
     });
     final m = context.read;
     final s = widget.schedule;
@@ -90,9 +95,10 @@ class _WatchState extends State<WatchPage> with Operation {
     final extra = packet.omitted > 0
         ? context.fmt('\n有 %s 天将由手表按作息和假期自行推算。', [packet.omitted])
         : '';
-    final large = packet.bytes.length > WatchPacket.budget
+    final large = !widget.band && packet.bytes.length > WatchPacket.budget
         ? context.tr('\n本课表较大，部分手表可能无法接收。')
         : '';
+    setState(() => activity = null);
     final proceed = await confirm(
       context,
       title,
@@ -106,17 +112,29 @@ class _WatchState extends State<WatchPage> with Operation {
       ok: '发送',
     );
     if (!mounted || !proceed || selection != ticket) return;
-    setState(() => sending = true);
+    setState(() => activity = '正在发送课表…');
+    if (widget.band) {
+      try {
+        await device.sendBand(target.str('id'), packet.bytes, (sent, total) {
+          if (!mounted || selection != ticket) return;
+          setState(() => progress = (sent: sent, total: total));
+        });
+        if (mounted && selection == ticket) {
+          setState(() => result = '已提交给小米运动健康，请在手环上核对课表。');
+        }
+      } on Exception catch (error) {
+        if (mounted && selection == ticket) {
+          setState(() => result = messageFor(error));
+        }
+      }
+      return;
+    }
     final reply = await device.call('watchSend', {
-      'band': widget.band,
+      'band': false,
       'id': target.str('id'),
       'data': packet.bytes,
     });
     if (!mounted || selection != ticket) return;
-    if (widget.band) {
-      setState(() => result = '已提交给小米运动健康，请在手环上核对课表。');
-      return;
-    }
     final status = object(reply);
     if (status.integer('bytes') != packet.bytes.length ||
         status.integer('packets') <= 0) {
@@ -156,15 +174,20 @@ class _WatchState extends State<WatchPage> with Operation {
         const Note('请先在小米运动健康中连接手环，确认发送后会打开手环上的配套课程表。')
       else
         const Note('在手表上打开支持 Nexio 蓝牙传输的课程表，停留在首页。Android 11 及以下需先在系统中配对。'),
-      if (busy && (sending || devices == null)) ...[
-        const LinearProgressIndicator(),
-        Note(
-          sending
-              ? '正在发送课表…'
-              : widget.band
-              ? '正在查找手环…'
-              : '正在查找手表…',
-        ),
+      if (busy && activity != null) ...[
+        if (progress case final p?) ...[
+          LinearProgressIndicator(value: p.sent / p.total),
+          Note(
+            context.fmt('已发送 %s/%s 片（%s%）', [
+              p.sent,
+              p.total,
+              p.sent * 100 ~/ p.total,
+            ]),
+          ),
+        ] else ...[
+          const LinearProgressIndicator(),
+          Note(activity!),
+        ],
       ],
       if (devices?.isEmpty == true)
         Note(widget.band ? '请先安装小米运动健康并连接手环' : '未发现可用手表，请确认蓝牙已打开并靠近手机。'),
