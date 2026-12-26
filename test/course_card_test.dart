@@ -43,6 +43,70 @@ void main() {
     ),
   );
 
+  for (final width in [31.0, 37.0, 43.0, 140.0]) {
+    testWidgets(
+      'two visible subject characters in a ${width}px column at 200% text',
+      (t) async {
+        setup(t, const Size(360, 780));
+        final m = fixture();
+        addTearDown(m.dispose);
+        final item = Occurrence(
+          title: '大学物理',
+          room: 'B202',
+          teacher: '王老师',
+          span: const Span(480, 580),
+          week: 1,
+          date: day,
+          course: lesson,
+        );
+        await show(t, m, Scaffold(body: card(item, width: width)), scale: 2);
+        final text = t.renderObject<RenderParagraph>(find.text(item.title));
+        final first = text.getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 1),
+        );
+        expect(first, isNotEmpty);
+        expect(first.single.toRect().width, greaterThan(9));
+        expect(text.didExceedMaxLines, isFalse);
+        if (width == 140) {
+          expect(text.textScaler.scale(12.7), 25.4);
+        }
+        if (width == 43) {
+          final code = t.renderObject<RenderParagraph>(find.text('@B202'));
+          expect(code.didExceedMaxLines, isFalse);
+        }
+        await close(t);
+      },
+    );
+  }
+
+  testWidgets(
+    'a compact classroom number stays on one line without dropping its last digit',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      final item = Occurrence(
+        title: '英语口语',
+        room: 'B202',
+        teacher: '王老师',
+        span: const Span(275, 375),
+        week: 1,
+        date: day,
+        course: lesson,
+      );
+      await show(t, m, Scaffold(body: card(item, width: 43)));
+      final code = t.renderObject<RenderParagraph>(find.text('@B202'));
+      expect(code.didExceedMaxLines, isFalse);
+      expect(
+        code.getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 5),
+        ),
+        hasLength(1),
+      );
+      await close(t);
+    },
+  );
+
   testWidgets(
     'overlap preserves the exam seat and finish time below the earlier course',
     (t) async {

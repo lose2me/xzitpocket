@@ -9,10 +9,21 @@ class CourseLines {
   final int title, count, _remaining;
   int detail(int index) => (_remaining + count - 1 - index) ~/ count;
 
+  /// In a seven-day grid the last line must fit a glyph and an ellipsis.
+  /// Preserve nonlinear system scaling wherever there is enough room.
+  static TextScaler scaler(BuildContext context, double width, double size) {
+    final requested = MediaQuery.textScalerOf(context);
+    final limit = math.max(9.0, (width - 1) / 2);
+    return requested.scale(size) <= limit
+        ? requested
+        : requested.clamp(maxScaleFactor: limit / size);
+  }
+
   factory CourseLines.measure(
     BuildContext context, {
     required String title,
     required TextStyle style,
+    required TextScaler textScaler,
     required double width,
     required double height,
     required double titleHeight,
@@ -38,7 +49,7 @@ class CourseLines {
         ),
         textDirection: Directionality.of(context),
         maxLines: maxTitle,
-        textScaler: MediaQuery.textScalerOf(context),
+        textScaler: textScaler,
         ellipsis: '…',
         locale: Localizations.maybeLocaleOf(context),
       )..layout(maxWidth: width);

@@ -24,6 +24,8 @@ class CourseLabel extends StatelessWidget {
     this.floating = false,
   });
 
+  static final _roomCode = RegExp(r'^@[a-zA-Z0-9-]{1,4}$');
+
   final Block block;
   final Json style;
   final Color foreground, tint;
@@ -82,10 +84,7 @@ class CourseLabel extends StatelessWidget {
     final alignment = courseAlignment(style);
     final align = alignment.x < 0 ? TextAlign.left : TextAlign.center;
     final scale = style.real('fontScale', 1).clamp(.5, 2.0) * textScale;
-    final scaler = MediaQuery.textScalerOf(context);
     final nameSize = 12.7 * scale, infoSize = 11 * scale;
-    final nameHeight = scaler.scale(nameSize) * 14.2 / 12.7;
-    final infoHeight = scaler.scale(infoSize) * 12 / 11;
     // The requested line height sets the baseline spacing. Preserve the
     // first ascent and last descent, including tall CJK glyphs.
     const textHeight = TextHeightBehavior(
@@ -111,6 +110,11 @@ class CourseLabel extends StatelessWidget {
                 entry.course?.custom != null ||
                 entry.agenda != null);
         final exam = entry.agenda?.exam == true;
+        final inset = exam && box.maxWidth < 64 ? 2.0 : 4.0;
+        final width = math.max(1.0, box.maxWidth - 2 * inset);
+        final scaler = CourseLines.scaler(context, width, nameSize);
+        final nameHeight = scaler.scale(nameSize) * 14.2 / 12.7;
+        final infoHeight = scaler.scale(infoSize) * 12 / 11;
         // A narrow card loses the time capsules before it loses the exam
         // ticket or the first line of each visible location and note.
         final needed =
@@ -132,19 +136,21 @@ class CourseLabel extends StatelessWidget {
         final top = marked && !showTime ? 18.0 : gap;
         final bottom = endMark && !showTime ? 15.0 : gap;
         final tight = box.maxHeight < top + bottom + nameHeight;
-        final inset = exam && box.maxWidth < 64 ? 2.0 : 4.0;
-        final width = math.max(1.0, box.maxWidth - 2 * inset);
         final height = box.maxHeight - (tight ? 0 : top + bottom);
         final ticketGap = showTime ? 2.0 : 1.0;
         final showExam =
             exam && width >= 30 && height >= nameHeight + 14 + ticketGap;
         final inline =
-            exam && !showExam && height >= 14 && width >= 46 + 3 * nameSize;
+            exam &&
+            !showExam &&
+            height >= 14 &&
+            width >= 46 + 3 * scaler.scale(nameSize);
         final space = height - (showExam ? 14 + ticketGap : 0);
         final lines = CourseLines.measure(
           context,
           title: entry.title,
           style: titleStyle,
+          textScaler: scaler,
           width: width,
           height: space,
           titleHeight: nameHeight,
@@ -168,6 +174,7 @@ class CourseLabel extends StatelessWidget {
         final title = Text(
           entry.title,
           style: titleStyle,
+          textScaler: scaler,
           textHeightBehavior: textHeight,
           textAlign: align,
           maxLines: lines.title,
@@ -179,13 +186,15 @@ class CourseLabel extends StatelessWidget {
           final text = Text(
             value,
             style: infoStyle,
+            textScaler: scaler,
             textHeightBehavior: textHeight,
             textAlign: align,
             maxLines: infoMax,
             overflow: TextOverflow.ellipsis,
           );
-          // A four-digit seat number must survive a seven-column phone grid.
-          return exam && infoMax == 1 && value.length <= 8
+          // Room codes and exam seats should not lose an isolated final digit.
+          final shortSeat = value == seat && seat.length <= 8;
+          return shortSeat || _roomCode.hasMatch(value)
               ? FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: alignment,
@@ -252,7 +261,12 @@ class CourseLabel extends StatelessWidget {
                 top: edge,
                 left: 2,
                 right: 2,
-                child: Center(child: capsule(hm(entry.span.start))),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: capsule(hm(entry.span.start)),
+                  ),
+                ),
               ),
               Positioned(
                 bottom: edge,

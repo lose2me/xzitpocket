@@ -202,7 +202,7 @@ class _CourseChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
           child: LayoutBuilder(
             builder: (context, box) {
-              final scaler = MediaQuery.textScalerOf(context);
+              final scaler = CourseLines.scaler(context, box.maxWidth, 13);
               final titleStyle = TextStyle(
                 fontSize: 13,
                 height: 17 / 13,
@@ -225,6 +225,7 @@ class _CourseChip extends StatelessWidget {
                 context,
                 title: title,
                 style: titleStyle,
+                textScaler: scaler,
                 width: box.maxWidth,
                 height: box.maxHeight - timeHeight,
                 titleHeight: scaler.scale(13) * 17 / 13,
@@ -259,6 +260,7 @@ class _CourseChip extends StatelessWidget {
                   maxLines: rows,
                   overflow: TextOverflow.ellipsis,
                   style: infoStyle,
+                  textScaler: scaler,
                 );
                 if (rows > 1) return text;
                 // Keep short room numbers intact. Bound the scale to 80%
@@ -289,9 +291,15 @@ class _CourseChip extends StatelessWidget {
                           maxLines: lines.title,
                           overflow: TextOverflow.ellipsis,
                           style: titleStyle,
+                          textScaler: scaler,
                         ),
                         if (time != null)
-                          _PreviewTime(time, split: split, ink: ink),
+                          _PreviewTime(
+                            time,
+                            split: split,
+                            ink: ink,
+                            scaler: scaler,
+                          ),
                         for (int i = 0; i < lines.count; i++) detail(i),
                       ],
                     ),
@@ -307,10 +315,16 @@ class _CourseChip extends StatelessWidget {
 }
 
 class _PreviewTime extends StatelessWidget {
-  const _PreviewTime(this.time, {required this.split, required this.ink});
+  const _PreviewTime(
+    this.time, {
+    required this.split,
+    required this.ink,
+    required this.scaler,
+  });
   final Span time;
   final bool split;
   final Color ink;
+  final TextScaler scaler;
 
   @override
   Widget build(BuildContext context) {
@@ -323,6 +337,7 @@ class _PreviewTime extends StatelessWidget {
         child: Text(
           split ? '${hm(time.start)}\n$end' : context.timeSpan(time),
           textAlign: TextAlign.center,
+          textScaler: scaler,
           style: TextStyle(fontSize: 10, height: 1.2, color: ink),
         ),
       ),
