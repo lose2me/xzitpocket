@@ -107,14 +107,6 @@ class Preferences extends StatelessWidget {
         NexioSection(context.tr('数据源')),
         NexioCard(
           children: [
-            OptionTile<bool>(
-              '教务数据仓库源',
-              prefs.flag('eduGithub'),
-              const {false: 'Gitee', true: 'GitHub'},
-              (value) => model.put('eduGithub', value),
-              subtitle: '更新教务系统数据源的仓库',
-              literalOptions: true,
-            ),
             OptionTile<WeatherSource>(
               '天气数据源',
               feed.source,

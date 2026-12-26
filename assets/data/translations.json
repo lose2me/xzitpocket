@@ -4817,12 +4817,6 @@
     "JSON にまとめてウォッチ／バンドに送信",
     "Package as JSON and push to a watch or band"
   ],
-  "打开相关页面时可向 Gitee 或 GitHub 更新公开目录，选择学校后按需读取适配文件。请在学校页面自行登录。网页导入仅在你点击导入后运行校验过的适配，课表经你确认后保存在本机。": [
-    "開啟相關頁面時可向 Gitee 或 GitHub 更新公開目錄，選擇學校後按需讀取適配檔案。請在學校頁面自行登入。僅在點選匯入後執行已驗證的適配，課表經你確認後儲存在本機。",
-    "開啟相關頁面時可向 Gitee 或 GitHub 更新公開目錄，選擇學校後按需讀取適配檔案。請在學校頁面自行登入。僅在點選匯入後執行已驗證的適配，課表經你確認後儲存在本機。",
-    "関連ページを開くと Gitee または GitHub から公開リストを更新し、学校選択後に必要なファイルを取得します。学校のページでログインしてください。インポート時のみ検証済みのスクリプトを実行し、確認後に時間割を端末に保存します。",
-    "These pages can refresh the public directory from Gitee or GitHub and fetch files for your selection. Sign in on the school page. Verified web adapters only run when you tap Import. Your timetable is saved locally after you confirm."
-  ],
   "找到 %s 段假期和 %s 个调休工作日。将替换本年度之前导入的安排，并保留手动修改的内容。": [
     "找到 %s 段假期和 %s 個調休工作日。將替換本年度之前匯入的安排，並保留手動修改的內容。",
     "找到 %s 段假期和 %s 個調休工作日。將替換本年度之前導入的安排，並保留手動修改的內容。",
@@ -5206,18 +5200,6 @@
     "教",
     "号館",
     "Bldg"
-  ],
-  "教务导入与校园生活": [
-    "教務匯入與校園生活",
-    "教務匯入與校園生活",
-    "学務インポートとキャンパスライフ",
-    "Academic import and campus life"
-  ],
-  "教务数据仓库源": [
-    "教務資料倉庫源",
-    "教務數據倉庫源",
-    "学務データリポジトリのソース",
-    "Academic Data Repo Source"
   ],
   "教学周重组": [
     "教學週重組",
@@ -6184,12 +6166,6 @@
     "更新提醒",
     "更新のお知らせ",
     "Update Reminder"
-  ],
-  "更新教务系统数据源的仓库": [
-    "更新教務系統資料來源的倉庫",
-    "更新教務系統數據源的倉庫",
-    "学務システムのデータソースを更新するリポジトリ",
-    "Repository for updating the academic system data source"
   ],
   "更新日志": [
     "更新日誌",

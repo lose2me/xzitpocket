@@ -18,8 +18,6 @@ import '../platform/device.dart';
 import 'archive.dart';
 import 'local_snapshot.dart';
 import 'services.dart';
-import 'education/repository.dart';
-import 'education/resources.dart';
 import 'diagnostics.dart';
 import 'updates/controller.dart';
 import 'agenda_calendar.dart';
@@ -98,13 +96,6 @@ class AppModel extends ChangeNotifier {
   void trace(LogAction event) => _log?.record(event);
   void recordCrash(StackTrace? stack) => _log?.crash(stack);
 
-  SchoolRepository? _schools;
-  SchoolRepository get schools => _schools ??= SchoolRepository(
-    EducationResources(prefs, files, session),
-    clock,
-    _persist,
-  );
-
   UpdateController? _updates;
   UpdateController get updates =>
       _updates ??= UpdateController(prefs, _persist, device, session, clock);
@@ -121,7 +112,6 @@ class AppModel extends ChangeNotifier {
   Future<void> revoke() async {
     _updates?.dispose();
     _updates = null;
-    _schools = null;
     _session?.close();
     _session = null;
     final finishing = _log?.stop();
