@@ -14,6 +14,7 @@ dependencies:
     sdk: flutter
   lottie: ^3.3.2
   characters: ^1.4.1
+  crypto: ^3.0.8
   material_color_utilities: ^0.13.0
   xml: '>=6.6.1 <8.0.0'
   nexio_ui:

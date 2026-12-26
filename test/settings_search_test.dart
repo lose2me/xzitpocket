@@ -39,7 +39,7 @@ void main() {
         expect(base, isNot(contains(label)));
         expect(full, contains(label));
       }
-      expect(base, containsAll(['显示天气', '天气数据源', '浅色模式', '深色模式']));
+      expect(base, containsAll(['显示天气', '教务数据仓库源', '天气数据源', '浅色模式', '深色模式']));
       expect(base, isNot(contains('电池优化')));
       expect(index(28, true), contains('自启动权限'));
       expect(index(30, true), isNot(contains('精确闹钟权限')));

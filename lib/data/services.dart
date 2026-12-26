@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../domain/values.dart';
 import '../platform/device.dart';
@@ -64,6 +65,14 @@ class NexioSession {
       _profile = null;
       rethrow;
     }
+  }
+
+  /// Public repository requests use the consent scope without loading a profile.
+  Future<Uint8List> publicBytes(Uri url, {required int limit}) async {
+    _check();
+    final bytes = await _network.bytes(url, limit: limit);
+    _check();
+    return bytes;
   }
 
   Future<String> request(

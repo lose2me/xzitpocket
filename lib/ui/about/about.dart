@@ -330,17 +330,18 @@ class _LicensePage extends StatelessWidget {
         ],
       ),
       gap,
-      FutureBuilder<String>(
-        future: rootBundle.loadString('LICENSE'),
-        builder: (c, s) {
-          if (s.hasError) return Text(c.tr('加载失败'));
-          if (!s.hasData) return const SizedBox.shrink();
-          return SelectableText(
-            s.data!,
-            style: TextStyle(fontSize: 14, color: c.ink),
-          );
-        },
-      ),
+      for (final file in const ['LICENSE', 'assets/data/school.license'])
+        FutureBuilder<String>(
+          future: rootBundle.loadString(file),
+          builder: (c, s) {
+            if (s.hasError) return Text(c.tr('加载失败'));
+            if (!s.hasData) return const SizedBox.shrink();
+            return SelectableText(
+              s.data!,
+              style: TextStyle(fontSize: 14, color: c.ink),
+            );
+          },
+        ),
     ],
   );
 }

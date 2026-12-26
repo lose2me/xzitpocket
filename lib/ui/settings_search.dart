@@ -79,6 +79,7 @@ class SettingTopic {
       const SettingTopic('显示天气', '应用设置'),
       const SettingTopic('应用触感反馈', '应用设置', '振动 震动'),
       if (androidApi > 0) const SettingTopic('隐藏后台', '应用设置', '最近任务'),
+      const SettingTopic('教务数据仓库源', '数据源', 'GitHub Gitee'),
       const SettingTopic('天气数据源', '数据源', '天气预报'),
       if (weather) const SettingTopic('天气', '数据源'),
       const SettingTopic('节假日数据源', '数据源', '假期 调休'),
