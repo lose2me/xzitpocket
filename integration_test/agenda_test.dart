@@ -367,7 +367,7 @@ void main() {
         of: find.byWidgetPredicate((w) => w is TodayBody && w.date == date),
         matching: item,
       );
-      expect(inToday(find.text('今天有 1 场考试')), findsOneWidget);
+      expect(inToday(find.text('马上就要考试了')), findsOneWidget);
       expect(inToday(find.byType(AgendaStripe)), findsOneWidget);
       // Both the countdown and the list show the next exam.
       expect(inToday(find.byType(ExamTicket)), findsNWidgets(2));
@@ -381,7 +381,7 @@ void main() {
           find.descendant(of: view, matching: find.byType(type));
       expect(onAxis(AgendaStripe), findsOneWidget);
       expect(onAxis(ExamTicket), findsOneWidget);
-      final heading = inToday(find.text('今天有 1 场考试'));
+      final heading = inToday(find.text('马上就要考试了'));
       final top = t.getTopLeft(heading);
       final current = t.getTopLeft(inToday(find.byType(TimelineNow)));
       final bounds = t.getRect(view);

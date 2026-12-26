@@ -103,3 +103,12 @@ Future<void> close(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 1));
 }
+
+// 22 December is the winter solstice. Its illustration keeps moving after
+// the pager has finished, so pump the transition for a bounded duration.
+Future<void> finishDaySwipe(WidgetTester t) async {
+  await t.pump();
+  for (var i = 0; i < 12; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}

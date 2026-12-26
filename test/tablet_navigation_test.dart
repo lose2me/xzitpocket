@@ -150,7 +150,7 @@ void main() {
       await t.tap(find.text('今日'));
       await t.pumpAndSettle();
       await t.dragFrom(const Offset(206, 504), const Offset(-194, 0));
-      await t.pumpAndSettle();
+      await finishDaySwipe(t);
       expect(find.byTooltip('回到今天'), findsOneWidget);
       expect(t.getTopRight(find.byTooltip('回到今天')).dx, lessThanOrEqualTo(280));
       expect(model.prefs['tabletNav'], 1);

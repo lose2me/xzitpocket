@@ -24,9 +24,15 @@ void main() {
           await rootBundle.loadString('assets/data/translations.json'),
         ),
       );
-      final token = RegExp(r'%[ds]');
-      List<String> tokens(String v) =>
-          token.allMatches(v).map((m) => m[0]!).toList();
+      final token = RegExp(r'%(?:(\d+)\$)?([ds])');
+      List<String> tokens(String v) {
+        var next = 0;
+        return [
+          for (final match in token.allMatches(v))
+            '${match[1] ?? ++next}:${match[2]}',
+        ]..sort();
+      }
+
       for (final entry in table.entries) {
         final variants = strings(entry.value);
         expect(variants.length, locales.length - 1, reason: entry.key);

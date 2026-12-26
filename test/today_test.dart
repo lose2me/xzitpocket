@@ -1,8 +1,5 @@
-import 'dart:convert';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/archive.dart';
-import 'package:xzitpocket/data/translations.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/day.dart';
 import 'package:xzitpocket/domain/schedule.dart';
@@ -45,71 +42,6 @@ void main() {
       expect(p.sections[1].single, [long, short, last]);
       expect(p.sections[2].single, [after]);
       expect(p.next, after);
-    },
-  );
-
-  test(
-    'all assistant variants share slots across languages and never contain dot separators',
-    () async {
-      final data = object(
-        jsonDecode(await rootBundle.loadString('assets/data/today.json')),
-      );
-      final slots = RegExp(r'\{([a-z]+)\}');
-      List<String> fields(String text) =>
-          slots.allMatches(text).map((m) => m[1]!).toList()..sort();
-      for (final group in data.entries) {
-        for (final line in group.value as List) {
-          final list = strings(line);
-          expect(list.length, inInclusiveRange(5, 6));
-          for (final text in list) {
-            expect(text, isNotEmpty);
-            expect(
-              fields(text),
-              fields(list.first),
-              reason: '${group.key} $text',
-            );
-            expect(
-              text.runes.any(const {183, 8226, 8231, 8901, 12539}.contains),
-              isFalse,
-              reason: text,
-            );
-          }
-        }
-      }
-    },
-  );
-
-  test(
-    'all hours, event boundaries and day previews resolve, substitutions stay literal',
-    () {
-      final copy = Translations.today;
-      final courses = [
-        item(500, 640),
-        item(661, 750),
-        item(761, 840),
-        item(915, 1000),
-        item(1000, 1090),
-      ];
-      for (int language = 0; language < 5; language++) {
-        for (int min = 0; min < 1440; min++) {
-          for (final entries in [courses, <Occurrence>[]]) {
-            final p = plan(min, entries);
-            final quote = copy.quote(p, language);
-            final tip = copy.tip(
-              p,
-              language,
-              showRoom: false,
-              tomorrow: [item(440, 510, name: '100% {plan} %d')],
-            );
-            expect(quote, isNotEmpty);
-            expect(quote, copy.quote(p, language));
-            expect(tip, isNotEmpty);
-            expect(tip, isNot(contains('room %s')));
-            expect(tip, isNot(contains('null')));
-            if (p.remaining == 0) expect(tip, contains('100% {plan} %d'));
-          }
-        }
-      }
     },
   );
 

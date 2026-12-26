@@ -52,7 +52,7 @@ void main() {
       expect(find.text('12月21日 周一'), findsOneWidget);
       now = monday.at(1280);
       await t.pump(const Duration(minutes: 1));
-      await t.pumpAndSettle();
+      await finishDaySwipe(t);
       expect(find.text('12月22日 周二'), findsOneWidget);
       expect(find.text('早读'), findsWidgets);
       await t.tap(find.text('今日'));
@@ -69,7 +69,7 @@ void main() {
       expect(find.text('12月21日 周一'), findsOneWidget);
       now = monday.addDays(1);
       await t.pump(const Duration(minutes: 1));
-      await t.pumpAndSettle();
+      await finishDaySwipe(t);
       expect(find.text('12月22日 周二'), findsOneWidget);
       await close(t);
     },
@@ -123,7 +123,7 @@ void main() {
       );
       addTearDown(model.dispose);
       await show(t, model, const Home());
-      await t.pumpAndSettle();
+      await finishDaySwipe(t);
       final ruler = find.text('07:00');
       void verify() {
         expect(find.text('12月22日 周二'), findsOneWidget);
@@ -137,7 +137,7 @@ void main() {
       t.view.physicalSize = const Size(690, 336);
       await t.pumpAndSettle();
       await card.native!(const MethodCall('openPage', 'tomorrow'));
-      await t.pumpAndSettle();
+      await finishDaySwipe(t);
       verify();
       await close(t);
     },
@@ -158,16 +158,16 @@ void main() {
     addTearDown(model.dispose);
     addTearDown(app.dispose);
     await show(t, model, const Home());
-    await t.pumpAndSettle();
+    await finishDaySwipe(t);
     expect(find.text('12月22日 周二'), findsOneWidget);
     await card.native!(const MethodCall('openPage', 'today'));
     await t.pumpAndSettle();
     expect(find.text('12月21日 周一'), findsOneWidget);
     await card.native!(const MethodCall('openPage', 'tomorrow'));
-    await t.pumpAndSettle();
+    await finishDaySwipe(t);
     expect(find.text('12月22日 周二'), findsOneWidget);
     await card.native!(const MethodCall('openPage', 'settings'));
-    await t.pumpAndSettle();
+    await finishDaySwipe(t);
     expect(find.text('12月22日 周二'), findsOneWidget);
     await t.tap(find.text('今日'));
     await t.pumpAndSettle();
@@ -195,7 +195,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('第2周'), findsOneWidget);
       await card.native!(const MethodCall('openPage', 'day/2027-01-01'));
-      await t.pumpAndSettle();
+      await finishDaySwipe(t);
       expect(find.text('1月1日 周五'), findsOneWidget);
       for (final invalid in [
         'week/2026-02-30',
@@ -205,7 +205,7 @@ void main() {
       ]) {
         await card.native!(MethodCall('openPage', invalid));
       }
-      await t.pumpAndSettle();
+      await finishDaySwipe(t);
       expect(find.text('1月1日 周五'), findsOneWidget);
       await card.native!(const MethodCall('openPage', 'week/2026-12-21'));
       await t.pumpAndSettle();

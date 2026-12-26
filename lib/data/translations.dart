@@ -1,12 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import '../domain/messages.dart';
-import '../domain/day_phrases.dart';
 import '../domain/values.dart';
 
 class Translations {
   Translations._();
-  static late final DayPhrases today;
   static Future<void>? _loading;
   static ByteData? _table;
   static final _languages = List<Messages?>.filled(4, null);
@@ -18,12 +16,7 @@ class Translations {
           as Json;
 
   static Future<void> _load() async {
-    final (table, phrases) = await (
-      rootBundle.load('assets/data/translations.json'),
-      rootBundle.load('assets/data/today.json'),
-    ).wait;
-    today = DayPhrases(_decode(phrases));
-    _table = table;
+    _table = await rootBundle.load('assets/data/translations.json');
   }
 
   // Simplified Chinese uses the keys directly. Keep the compact asset and

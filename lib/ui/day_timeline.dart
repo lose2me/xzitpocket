@@ -167,7 +167,7 @@ class _DayTimelineState extends State<DayTimeline> {
           final compact = space < 300;
           final header = widget.header;
           final pinned = !compact && header != null;
-          // A growing tip changes the viewport every frame. Reuse its cards.
+          // A taller header changes the viewport. Reuse the laid-out cards.
           final content = _content(box.maxWidth);
           return Stack(
             fit: StackFit.expand,
@@ -211,10 +211,13 @@ class _DayTimelineState extends State<DayTimeline> {
                               padding: const EdgeInsets.only(right: 16, top: 6),
                               child: SoftGlass(
                                 material: context.glass,
-                                child: PageAction(
-                                  NexioSymbol.expandMore,
-                                  '展开',
-                                  () => setState(() => expanded = true),
+                                child: RotatedBox(
+                                  quarterTurns: 1,
+                                  child: PageAction(
+                                    NexioSymbol.chevronForward,
+                                    '展开',
+                                    () => setState(() => expanded = true),
+                                  ),
                                 ),
                               ),
                             ),

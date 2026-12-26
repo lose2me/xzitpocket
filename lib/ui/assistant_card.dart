@@ -4,14 +4,12 @@ class _AssistantCard extends StatefulWidget {
   const _AssistantCard({
     required this.plan,
     required this.style,
-    required this.tip,
     required this.pinned,
     required this.preview,
     required this.weather,
   });
   final DayPlan plan;
   final Json style;
-  final String tip;
   final bool pinned, preview;
   final Widget? weather;
 
@@ -56,13 +54,7 @@ class _AssistantCardState extends State<_AssistantCard> {
 
   @override
   Widget build(BuildContext context) {
-    final plan = widget.plan;
     final selected = events.isEmpty ? null : events[index];
-    final tip = selected?.agenda?.exam == true
-        ? context.timeSpan(selected!.span).replaceFirst(' - ', ' – ')
-        : plan.lessons.events.isEmpty && plan.exams > 0
-        ? ''
-        : widget.tip;
     final wall =
         widget.style.str('wallpaper').isNotEmpty &&
         widget.style.flag('cardGlass', true);
@@ -131,13 +123,9 @@ class _AssistantCardState extends State<_AssistantCard> {
               ),
               const SizedBox(height: 10),
             ],
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _AssistantTip(tip),
-            ),
             if (widget.weather != null)
               Padding(
-                padding: const EdgeInsets.only(left: 16, right: 16, top: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: widget.weather,
               ),
           ],
@@ -336,65 +324,4 @@ class _AssistantPages extends StatelessWidget {
       );
     },
   );
-}
-
-class _AssistantTip extends StatefulWidget {
-  const _AssistantTip(this.text);
-  final String text;
-
-  @override
-  State<_AssistantTip> createState() => _AssistantTipState();
-}
-
-class _AssistantTipState extends State<_AssistantTip> {
-  bool visible = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Android places the timeline before expanding the first smart tip.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => visible = true);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final text = visible || reduce ? widget.text : '';
-    final label = text.isEmpty
-        ? const SizedBox(width: double.infinity)
-        : SizedBox(
-            key: ValueKey(text),
-            width: double.infinity,
-            child: Text(
-              text,
-              style: const TextStyle(fontSize: 14, height: kTextHeightNone),
-            ),
-          );
-    if (reduce) return label;
-    return AnimatedSize(
-      key: const ValueKey('assistant-tip'),
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.fastOutSlowIn,
-      alignment: Alignment.topLeft,
-      clipBehavior: Clip.none,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        reverseDuration: const Duration(milliseconds: 160),
-        switchInCurve: Curves.fastOutSlowIn,
-        switchOutCurve: Curves.fastOutSlowIn,
-        layoutBuilder: (current, previous) => Stack(
-          clipBehavior: Clip.none,
-          alignment: AlignmentDirectional.topStart,
-          children: [
-            for (final child in previous)
-              PositionedDirectional(top: 0, start: 0, end: 0, child: child),
-            ?current,
-          ],
-        ),
-        child: label,
-      ),
-    );
-  }
 }

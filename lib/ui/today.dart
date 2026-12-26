@@ -2,10 +2,11 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'dart:async';
 import 'dart:math' as math;
 import '../data/translations.dart';
+import '../domain/briefing.dart';
 import '../domain/countdown.dart';
+import 'briefing/art.dart';
 import '../domain/day.dart';
 import '../domain/schedule.dart';
-import '../domain/widget_days.dart';
 import 'actions.dart';
 import 'card_origins.dart';
 import 'chrome.dart';
@@ -59,6 +60,7 @@ class TodayBody extends StatelessWidget {
           final summary = _DaySummary(
             // Move the same countdown and pager between the list and side pane.
             key: GlobalObjectKey(context),
+            active: active,
             plan: plan,
             style: style,
             pinned: timeline && !split,

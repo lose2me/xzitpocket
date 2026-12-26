@@ -230,7 +230,7 @@ void main() {
         final state = t.state(progress);
         expect(t.widget<NexioProgressBar>(progress).progress, isNotNull);
         await t.dragFrom(const Offset(310, 525), const Offset(-290, 0));
-        await t.pumpAndSettle();
+        await finishDaySwipe(t);
         expect(find.text('12月22日 周二'), findsOneWidget);
         expect(find.byType(NexioProgressBar), findsNothing);
         await t.tap(find.text('今'));
@@ -259,7 +259,7 @@ void main() {
         await drag.moveBy(const Offset(-145, 0));
         await t.pump(const Duration(milliseconds: 460));
         await drag.up();
-        await t.pumpAndSettle();
+        await finishDaySwipe(t);
         expect(current, findsNothing);
         expect(next, findsOneWidget);
         expect(find.text('12月22日 周二'), findsOneWidget);
@@ -314,7 +314,7 @@ void main() {
 
         Future<void> swipe(double dx) async {
           await t.dragFrom(const Offset(184, 512), Offset(dx, 0));
-          await t.pumpAndSettle();
+          await finishDaySwipe(t);
         }
 
         final start = current().pixels;
@@ -379,15 +379,15 @@ void main() {
       addTearDown(model.dispose);
       await show(t, model, const Home());
       await t.dragFrom(const Offset(300, 536), const Offset(-261, 0));
-      await t.pumpAndSettle();
+      await finishDaySwipe(t);
       for (final width in [1150.0, 710.0, 360.0]) {
         t.view.physicalSize = Size(width, 780);
-        await t.pumpAndSettle();
+        await finishDaySwipe(t);
         expect(find.text('12月22日 周二'), findsOneWidget);
         expect(find.byKey(const ValueKey('2026-12-22')), findsOneWidget);
         if (width > 1050) {
           await t.drag(weekPages, const Offset(-450, 0));
-          await t.pumpAndSettle();
+          await finishDaySwipe(t);
           expect(find.text('第2周'), findsOneWidget);
         }
       }

@@ -201,7 +201,7 @@ void main() {
         await t.pumpAndSettle();
         expect(scroll.offset, closeTo(140, .2));
         await t.tap(day);
-        await t.pumpAndSettle();
+        await finishDaySwipe(t);
         expect(find.text('12月22日 周二'), findsOneWidget);
         await t.tap(find.text('课程表'));
         await t.pumpAndSettle();

@@ -122,12 +122,8 @@ void main() {
         await t.pumpAndSettle();
         final marker = find.text(hm(minute));
         final viewport = t.getRect(find.byKey(const ValueKey('day-timeline')));
-        // At midnight no empty hours are inserted. A scrolled timeline
-        // keeps its initial offset while the assistant tip expands above it.
-        final tip = t.getSize(find.byKey(const ValueKey('assistant-tip')));
-        final target = minute == 5
-            ? viewport.top + 8
-            : viewport.center.dy + tip.height / 2;
+        // At midnight no empty hours are inserted.
+        final target = minute == 5 ? viewport.top + 8 : viewport.center.dy;
         expect(t.getCenter(marker).dy, closeTo(target, .1));
         t.view.physicalSize = const Size(740, 320);
         await t.pumpAndSettle();

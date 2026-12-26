@@ -75,53 +75,49 @@ void main() {
   );
 
   testWidgets(
-    'the first tip expands without resetting scroll or rebuilding the cards',
+    'the briefing has its final height before the first timeline scroll',
     (t) async {
       setup(t, const Size(390, 844));
       final m = data()..style['dayTimeline'] = true;
       await show(t, m, TodayBody(date: day, now: day.at(700)));
-      final tip = find.byKey(const ValueKey('assistant-tip'));
+      final title = find.byKey(const ValueKey('briefing-title'));
       final timeline = find.byKey(const ValueKey('day-timeline'));
       final scroll = t.widget<SingleChildScrollView>(timeline).controller!;
       final first = t.widget<ScheduleCard>(find.byType(ScheduleCard).first);
       final origin = scroll.offset;
       final y = t.getTopLeft(timeline).dy;
-      expect(t.getSize(tip).height, 0);
+      expect(title, findsOneWidget);
       await t.pump(const Duration(milliseconds: 100));
-      final expanding = t.getSize(tip).height;
-      expect(expanding, greaterThan(0));
       expect(scroll.offset, origin);
       scroll.jumpTo(origin + 80);
       await t.pump(const Duration(milliseconds: 200));
-      final height = t.getSize(tip).height;
-      expect(height, greaterThan(expanding));
-      expect(t.getTopLeft(timeline).dy, closeTo(y + height, .01));
+      expect(t.getTopLeft(timeline).dy, closeTo(y, .01));
       expect(scroll.offset, origin + 80);
       expect(t.widget(find.byType(ScheduleCard).first), same(first));
       await close(t);
     },
   );
 
-  testWidgets('reduced motion displays the exam time on the first frame', (
-    t,
-  ) async {
-    setup(t, const Size(390, 844));
-    final m = data()..style['dayTimeline'] = true;
-    await show(
-      t,
-      m,
-      MediaQuery(
-        data: const MediaQueryData(disableAnimations: true),
-        child: TodayBody(date: day, now: day.at(700)),
-      ),
-    );
-    expect(find.byKey(const ValueKey('assistant-tip')), findsNothing);
-    expect(find.text('11:10 – 12:50'), findsOneWidget);
-    final y = t.getTopLeft(find.byKey(const ValueKey('day-timeline'))).dy;
-    await t.pumpAndSettle();
-    expect(t.getTopLeft(find.byKey(const ValueKey('day-timeline'))).dy, y);
-    await close(t);
-  });
+  testWidgets(
+    'reduced motion shows the exam end in the briefing on the first frame',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final m = data()..style['dayTimeline'] = true;
+      await show(
+        t,
+        m,
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: TodayBody(date: day, now: day.at(700)),
+        ),
+      );
+      expect(find.textContaining('《高等数学》12:50 结束'), findsOneWidget);
+      final y = t.getTopLeft(find.byKey(const ValueKey('day-timeline'))).dy;
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(find.byKey(const ValueKey('day-timeline'))).dy, y);
+      await close(t);
+    },
+  );
 
   testWidgets(
     'the assistant uses one ticket, exam metadata and tint during an exam',
@@ -141,7 +137,7 @@ void main() {
       expect(inside(find.text('正在上课')), findsNothing);
       expect(inside(find.text('高等数学')), findsOneWidget);
       expect(inside(find.text('A101 座位 15')), findsOneWidget);
-      expect(inside(find.text('11:10 – 12:50')), findsOneWidget);
+      expect(inside(find.text('11:10 – 12:50')), findsNothing);
       final background =
           t.widget<AnimatedContainer>(card).decoration as BoxDecoration;
       final gradient = background.gradient as LinearGradient;
@@ -236,7 +232,7 @@ void main() {
           body: TodayBody(date: day, now: day.at(60)),
         ),
       );
-      expect(find.text('今天有 2 场考试'), findsOneWidget);
+      expect(find.text('今天还有 2 场考试，下一场 11:10《高等数学》'), findsOneWidget);
       expect(find.byType(AgendaStripe), findsOneWidget);
       expect(
         t.widget<AgendaStripe>(find.byType(AgendaStripe)).color,
@@ -321,7 +317,7 @@ void main() {
       expect(find.byType(AgendaStripe), findsOneWidget);
       expect(find.text('座位 15'), findsOneWidget);
       expect(find.text('带笔记本'), findsOneWidget);
-      final header = find.text('今天有 2 场考试');
+      final header = find.text('今天还有 2 场考试，下一场 11:10《高等数学》');
       final material = t.widget<SoftGlass>(
         find.ancestor(of: header, matching: find.byType(SoftGlass)).first,
       );

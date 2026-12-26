@@ -7,47 +7,24 @@ class _DaySummary extends StatelessWidget {
     required this.style,
     required this.preview,
     required this.pinned,
+    required this.active,
     this.weather,
   });
   final DayPlan plan;
   final Json style;
-  final bool preview, pinned;
+  final bool preview, pinned, active;
   final Widget? weather;
 
   @override
   Widget build(BuildContext context) {
     final m = context.model;
-    final phrases = Translations.today;
     final language = Strings.of(context);
-    final lessons = plan.lessons;
-    final holiday = plan.holiday, nextHoliday = plan.nextHoliday;
-    final reminders = object(m.prefs['reminders']);
-    final flip = WidgetDays(
-      reminders,
-      const {},
-    ).tomorrowAt(plan.date, plan.events);
-    final tomorrow = plan.current && flip != null && !plan.now.isBefore(flip)
-        ? m
-              .entries(plan.date.addDays(1))
-              .where((e) => e.agenda == null)
-              .toList()
-        : null;
-    final tips = [
-      if (holiday != null)
-        '${holiday.name} ${context.tr(holiday.workday ? '调休上课' : '休息日')}',
-      if (plan.current)
-        phrases.tip(
-          lessons,
-          language,
-          showRoom: style.flag('room', true),
-          tomorrow: tomorrow,
-        ),
-      if (nextHoliday != null)
-        context.fmt('距%s还有%d天', [
-          nextHoliday.name,
-          nextHoliday.start.daysFrom(plan.date),
-        ]),
-    ];
+    final briefing = Briefing.resolve(
+      plan,
+      m.library.agenda,
+      Translations.language(language),
+    );
+    final decorated = briefing.motifs.isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,18 +32,53 @@ class _DaySummary extends StatelessWidget {
         _DayCard(
           pinned: pinned,
           style: style,
-          padding: const EdgeInsets.all(16),
-          child: Text(
-            plan.current && plan.exams > 0
-                ? plan.exams == 1
-                      ? context.tr('今天有 1 场考试')
-                      : context.fmt('今天有 %d 场考试', [plan.exams])
-                : phrases.quote(lessons, language),
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w500,
-              height: 1.4,
-            ),
+          padding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              if (decorated)
+                Positioned.fill(
+                  child: BriefingArt(
+                    motifs: briefing.motifs,
+                    day: briefing.day,
+                    total: briefing.total,
+                    dark: context.dark,
+                    active: active && !preview,
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  decorated ? BriefingArt.reserve : 16,
+                  16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      briefing.title,
+                      key: const ValueKey('briefing-title'),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
+                    ),
+                    if (briefing.note.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        briefing.note,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.45,
+                          color: context.summaryColor,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
         if (plan.current) ...[
@@ -80,7 +92,6 @@ class _DaySummary extends StatelessWidget {
               pinned: pinned,
               preview: preview,
               weather: weather,
-              tip: tips.join(' '),
             ),
           ),
         ],
