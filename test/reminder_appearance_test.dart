@@ -13,6 +13,36 @@ void main() {
   });
 
   test(
+    'the demo is independent, translated and keeps its phase across midnight',
+    () {
+      final start = DateTime(2026, 12, 31, 23, 58, 55);
+      Json demo(Json settings) => reminderDemo(
+        settings,
+        start,
+        (text) => text == '大学英语Ⅱ' ? 'College English II' : text,
+      );
+      final data = demo({
+        'enabled': true,
+        'live': true,
+        'period': 1,
+        'liveRight': 1,
+      });
+      expect(data['title'], 'College English II');
+      expect(data['criticalText'], '博A201');
+      expect(data['body'], '00:00 - 00:02 博A201');
+      expect(data['inClass'], true);
+      final trigger = data.integer('time');
+      expect(data.integer('begins') - trigger, 70000);
+      expect(data.integer('phaseStart'), data['begins']);
+      expect(data.integer('progress') - trigger, 130000);
+      expect(data.integer('end') - trigger, 190000);
+      expect(demo({})['inClass'], false);
+      expect(demo({'enabled': true, 'live': false})['inClass'], false);
+      expect(demo({'enabled': true})['progress'], data['begins']);
+    },
+  );
+
+  test(
     'live compact labels use visible characters, skip timers and fall back for an empty location',
     () {
       const family = '👨‍👩‍👦';

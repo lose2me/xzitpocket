@@ -15,11 +15,26 @@ internal fun leadTimeTitle(
     return template.replaceFirst("%d", minutes.toString())
 }
 
-/** An upcoming live activity expires at the start of class, never at dismissal. */
-internal fun preClassActive(
-    promote: Boolean,
+internal enum class NoticePhase { UPCOMING, STARTED, IN_CLASS }
+
+internal data class NoticeWindow(val phase: NoticePhase, val until: Long)
+
+/** A late alarm must not flash "class started" after the 15-second window. */
+internal fun courseWindow(
     kind: String,
     at: Long,
     begins: Long,
+    end: Long,
     now: Long,
-): Boolean = promote && kind == "next" && at <= now && now < begins
+    activity: Boolean,
+    inClass: Boolean,
+): NoticeWindow? {
+    if (at > now || now >= end) return null
+    if (kind == "live") return NoticeWindow(NoticePhase.IN_CLASS, end)
+    if (kind != "next" || !activity || begins <= at) return null
+    if (now < begins) return NoticeWindow(NoticePhase.UPCOMING, begins)
+    if (!inClass && now < begins + 15_000) {
+        return NoticeWindow(NoticePhase.STARTED, minOf(end, begins + 15_000))
+    }
+    return null
+}

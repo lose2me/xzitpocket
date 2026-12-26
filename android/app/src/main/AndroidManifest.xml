@@ -51,11 +51,6 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-enabled local timetable access for on-device AI assistants over authenticated loopback HTTP"/>
         </service>
-        <service android:name=".ClassFocus" android:exported="true" android:label="@string/class_focus"
-            android:permission="android.permission.BIND_CONDITION_PROVIDER_SERVICE">
-            <intent-filter><action android:name="android.service.notification.ConditionProviderService"/></intent-filter>
-            <meta-data android:name="android.service.zen.automatic.ruleType" android:value="@string/class_focus"/>
-        </service>
         <receiver android:name=".DayWidget" android:exported="false" android:label="@string/widget_day">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_course"/>
@@ -91,6 +86,10 @@
               />
             <!-- The device bridge handles file grants, never a Flutter route string. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
+            <intent-filter>
+                <action android:name="android.app.action.AUTOMATIC_ZEN_RULE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

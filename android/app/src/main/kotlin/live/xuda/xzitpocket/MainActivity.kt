@@ -1,6 +1,7 @@
 package live.xuda.xzitpocket
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -186,7 +187,7 @@ class MainActivity : FlutterActivity() {
                     }
                 "testReminder" ->
                     async(result) {
-                        CourseNotifications.test(
+                        Planner.test(
                             applicationContext,
                             JSONObject(call.arguments as? Map<*, *> ?: emptyMap<String, String>()),
                         )
@@ -300,6 +301,10 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun launchTarget(intent: Intent): String? {
+        if (intent.action == NotificationManager.ACTION_AUTOMATIC_ZEN_RULE) {
+            setIntent(Intent(this, MainActivity::class.java))
+            return "classFocus"
+        }
         if (incoming.offer(intent)) {
             setIntent(Intent(this, MainActivity::class.java))
             return "scheduleDocument"

@@ -18,6 +18,7 @@ import 'day_pager.dart';
 import 'week_pager.dart';
 import 'drag_preview.dart';
 import 'settings.dart';
+import 'reminders.dart';
 import 'settings_route.dart';
 import 'catalog_route.dart';
 import 'schedule_menu.dart';
@@ -114,6 +115,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         });
       });
       void openPage(Object? page) {
+        if (mounted && page == 'classFocus') {
+          context.push(const RemindersPage());
+          return;
+        }
         if (mounted && page == 'scheduleDocument') {
           _incoming.request();
           if (_ready && !routeVisible) {

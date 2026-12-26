@@ -87,7 +87,7 @@ class _RemindersState extends State<RemindersPage>
   void repost() => perform(() async {
     final sent = await m.repostLive();
     if (!mounted) return;
-    context.toast(sent == 0 ? '当前没有正在生效的课中提醒' : '已重新发送课中提醒');
+    context.toast(sent == 0 ? '当前没有正在生效的课中提醒' : '已重新发送课中提醒', brief: true);
   });
 
   void test() => perform(() async {
@@ -96,22 +96,23 @@ class _RemindersState extends State<RemindersPage>
       return;
     }
     if (!mounted) return;
-    final appearance = LiveAppearance(settings);
-    final title = context.tr('课程提醒测试');
-    final sent = await m.device.call<bool>('testReminder', {
-      'title': title,
-      if (Device.android) ...{
-        'promote': settings.flag('activity', true),
-        'criticalText': ?appearance.android.criticalText(title, 'A101'),
-        'superIsland': ?appearance.xiaomi(context.tr),
-      },
-      'body': context.tr(Device.android ? '课中提醒 5 分钟后自动结束' : '本机通知已开启'),
-      'alertChannel': context.tr('课程与日程提醒'),
-      'liveChannel': context.tr('课中提醒'),
-    });
-    if (mounted) {
-      context.toast(sent == false ? '课中提醒通知已关闭，请在系统设置中开启' : '已发送测试提醒');
-    }
+    final isXiaomi =
+        NotificationStyle.read(status, settings) == NotificationStyle.xiaomi;
+    final request = Device.android
+        ? reminderDemo(settings, m.clock(), context.tr)
+        : {'title': context.tr('课程提醒测试'), 'body': context.tr('本机通知已开启')};
+    final sent = await m.device.call<bool>('testReminder', request);
+    if (!mounted) return;
+    context.toast(
+      sent == false
+          ? '课中提醒通知已关闭，请在系统设置中开启'
+          : isXiaomi
+          ? '已发送超级岛测试通知'
+          : Device.android
+          ? '已发送实时活动测试通知'
+          : '已发送测试提醒',
+      brief: true,
+    );
   });
   @override
   Widget build(BuildContext context) {

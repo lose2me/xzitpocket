@@ -65,35 +65,38 @@ internal object CourseNotifications {
         alarm: JSONObject,
         demo: Boolean = false,
         style: LiveStyle = LiveStyle(false),
-        preClass: Boolean = false,
+        window: NoticeWindow? = null,
         labels: JSONObject = JSONObject(),
     ): Boolean {
         val manager = manager(context, labels)
         if (!manager.areNotificationsEnabled()) return false
-        val live = alarm.optString("kind") == "live"
+        val phase = window?.phase
         val begins = alarm.optLong("begins")
-        val end = if (preClass) begins else alarm.optLong("end")
-        val key = if (demo) DEMO else alarmKey(alarm)
+        val key = key(alarm, phase, demo)
         val now = System.currentTimeMillis()
-        val ongoing = (live || preClass) && style.ongoing
-        if ((live || preClass) && end <= now) return false
+        val ongoing = window != null && style.ongoing
+        if (window != null && window.until <= now) return false
         val title =
-            if (preClass) alarm.optString("courseTitle", alarm.optString("title"))
-            else
-                leadTimeTitle(
+            when (phase) {
+                NoticePhase.UPCOMING, NoticePhase.STARTED ->
+                    alarm.optString("courseTitle", alarm.optString("title"))
+                NoticePhase.IN_CLASS -> alarm.optString("title")
+                null -> leadTimeTitle(
                     begins,
                     now,
                     alarm.optString("leadTitle"),
                     alarm.optString("startsTitle"),
                     alarm.optString("title"),
                 ) ?: return false
+            }
         val body = alarm.optString("body")
-        val channel = if (live) LIVE else ALERT
+        val channel = if (window != null) LIVE else ALERT
         if (
             manager.getNotificationChannel(channel)?.importance ==
                 NotificationManager.IMPORTANCE_NONE
         )
             return false
+        val tap = open(context, alarm.optString("target", "today"), key)
         val builder =
             NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_schedule)
@@ -102,36 +105,49 @@ internal object CourseNotifications {
                 .setContentTitle(title)
                 .setContentText(body)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                .setContentIntent(open(context, alarm.optString("target", "today"), key))
+                .setContentIntent(tap)
                 .setOnlyAlertOnce(true)
                 .setAutoCancel(!ongoing)
-        if (ongoing) {
-            // SystemUI owns the timer. A static short label, if selected, has
-            // priority on the status chip but leaves the card timer running.
-            style.island?.let {
-                builder.addExtras(SuperIsland.extras(context, it, alarm, preClass, now, end))
+        if (window != null) {
+            val before = phase == NoticePhase.UPCOMING
+            val end = window.until
+            val start = alarm.optLong("phaseStart", alarm.optLong("time"))
+            if (phase != NoticePhase.IN_CLASS) {
+                builder.addAction(R.drawable.ic_schedule, labels.optString("view", "查看课表"), tap)
+                if (Build.VERSION.SDK_INT >= 29) {
+                    val toggle = FocusAction.intent(context, key, alarm.optLong("end"))
+                    builder.addAction(R.drawable.ic_schedule, labels.optString("focus", "上课勿扰"), toggle)
+                }
             }
-            if (style.promote) {
-                alarm
-                    .optString("criticalText")
-                    .takeIf { it.isNotBlank() }
-                    ?.let(builder::setShortCriticalText)
+            builder.setTimeoutAfter(end - now).setShowWhen(false)
+            if (ongoing) {
+                builder.setOngoing(true).setRequestPromotedOngoing(style.promote)
+                if (phase != NoticePhase.STARTED) {
+                    style.island?.let {
+                        builder.addExtras(SuperIsland.extras(context, it, alarm, before, now, end))
+                    }
+                }
             }
-            builder
-                .setOngoing(true)
-                .setRequestPromotedOngoing(style.promote)
-                .setWhen(end)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
-                .setShowWhen(true)
-                .setTimeoutAfter(end - now)
+            if (phase == NoticePhase.STARTED) {
+                val text = "${LiveClock.clock(begins)} ${labels.optString("now", "现在上课")}"
+                builder.setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                if (style.promote) builder.setShortCriticalText(title)
+            } else if (before || ongoing) {
+                LiveClock.format(
+                    builder, alarm, labels, before, start, end, now,
+                    promoted = style.promote,
+                )
+            } else {
+                builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            }
         } else {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            val expires = if (live) end else begins
-            if (expires > now) builder.setTimeoutAfter(expires - now)
+            if (begins > now) builder.setTimeoutAfter(begins - now)
         }
         return try {
-            manager.notify(key, builder.build())
+            val notice = builder.build()
+            manager.notify(key, notice)
+            LiveClock.schedule(context, notice, key, now)
             true
         } catch (_: SecurityException) {
             // Permission may have been changed between checking and posting.
@@ -153,32 +169,18 @@ internal object CourseNotifications {
                     alarm.optLong("end") <= now
             )
                 continue
-            if (!show(context, alarm, style = style, labels = labels)) return -1
+            val window = NoticeWindow(NoticePhase.IN_CLASS, alarm.getLong("end"))
+            if (!show(context, alarm, style = style, window = window, labels = labels)) return -1
             sent++
         }
         return sent
     }
 
-    fun alarmKey(alarm: JSONObject): Int =
-        ("${alarm.optString("kind")}:${alarm.optLong("time")}:${alarm.optString("identity",alarm.optString("title"))}")
-            .hashCode()
-
-    fun test(context: Context, labels: JSONObject): Boolean {
-        val start = System.currentTimeMillis()
-        return show(
-            context,
-            JSONObject()
-                .put("room", "A101")
-                .put("kind", "live")
-                .put("title", labels.optString("title", "课程提醒测试"))
-                .put("time", start)
-                .put("criticalText", labels.optString("criticalText"))
-                .put("end", start + 5 * 60 * 1000)
-                .put("body", labels.optString("body", "课中提醒 5 分钟后自动结束")),
-            demo = true,
-            style = style(context, labels, labels.optBoolean("promote", true)),
-            labels = labels,
-        )
+    fun key(alarm: JSONObject, phase: NoticePhase?, demo: Boolean = false): Int {
+        if (demo) return DEMO + (phase?.ordinal ?: 0)
+        val kind = if (phase == NoticePhase.STARTED) "started" else alarm.optString("kind")
+        val id = alarm.optString("identity", alarm.optString("title"))
+        return "$kind:${alarm.optLong("time")}:$id".hashCode()
     }
 
     fun promotionAllowed(context: Context): Boolean =

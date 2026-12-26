@@ -2,7 +2,6 @@ package live.xuda.xzitpocket
 
 import android.app.AlarmManager
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -20,7 +19,7 @@ internal fun JSONArray.records(): Sequence<JSONObject> =
 class ScheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
-        Planner.request(context, deliver = intent.action == Planner.TICK) { pending.finish() }
+        Planner.request(context, intent) { pending.finish() }
     }
 }
 
@@ -34,11 +33,17 @@ internal object Planner {
 
     private fun storage(c: Context) = AtomicFile(File(c.noBackupFilesDir, "schedule-events.json"))
 
-    fun request(context: Context, deliver: Boolean = false, done: (() -> Unit)? = null) {
+    fun request(context: Context, intent: Intent? = null, done: (() -> Unit)? = null) {
         val c = context.applicationContext
         worker.execute {
             try {
-                replan(c, deliver)
+                when (intent?.action) {
+                    LiveClock.UPDATE -> synchronized(this) {
+                        LiveClock.refresh(c, intent)
+                    }
+                    FocusAction.TOGGLE -> replan(c, action = intent)
+                    else -> replan(c)
+                }
             } finally {
                 done?.invoke()
             }
@@ -58,34 +63,12 @@ internal object Planner {
             throw e
         }
         cached = SoftReference(parsed)
-        replan(context, false, parsed)
+        replan(context, supplied = parsed)
     }
 
     fun exact(c: Context) =
         Build.VERSION.SDK_INT < 31 ||
             c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-
-    private fun schedule(c: Context, time: Long) {
-        val manager = c.getSystemService(AlarmManager::class.java)
-        val alarm =
-            PendingIntent.getBroadcast(
-                c,
-                7,
-                Intent(c, ScheduleReceiver::class.java).setAction(TICK),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        manager.cancel(alarm)
-        if (time == Long.MAX_VALUE) return
-        if (exact(c)) {
-            try {
-                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
-                return
-            } catch (_: SecurityException) {
-                /* permission revoked while scheduling */
-            }
-        }
-        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
-    }
 
     // Several queries often arrive together. All writers run under this same
     // monitor and publish an immutable snapshot only after the atomic write.
@@ -105,8 +88,15 @@ internal object Planner {
         }
     }
 
+    fun test(context: Context, request: JSONObject): Boolean = replan(context, test = request)
+
     @Synchronized
-    private fun replan(c: Context, deliver: Boolean, supplied: JSONObject? = null) {
+    private fun replan(
+        c: Context,
+        supplied: JSONObject? = null,
+        action: Intent? = null,
+        test: JSONObject? = null,
+    ): Boolean {
         val root = supplied ?: snapshot(c)
         val now = System.currentTimeMillis()
         val prefs = c.getSharedPreferences("planner", Context.MODE_PRIVATE)
@@ -133,6 +123,7 @@ internal object Planner {
             if (at > now) next = minOf(next, at)
             CourseProvider.changed(c)
         }
+        val demo = test ?: prefs.getString("demo", null)?.let(::JSONObject)
         var focusUntil = 0L
         for (event in events.records()) {
             val begin = event.optLong("begin")
@@ -144,35 +135,65 @@ internal object Planner {
             if (begin > now) next = minOf(next, begin)
             next = minOf(next, end)
         }
-        ClassFocus.apply(c, dnd, focusUntil, settings.optInt("focusMode"))
+        if (dnd && demo != null && now in demo.optLong("begins") until demo.optLong("end")) {
+            focusUntil = maxOf(focusUntil, demo.optLong("end"))
+        }
+        next = minOf(next, FocusAction.update(c, prefs, settings, labels, focusUntil, now, action))
         val style =
             CourseNotifications.style(c, settings, enabled && settings.optBoolean("activity", true))
+        fun publish(
+            alarm: JSONObject,
+            window: NoticeWindow,
+            demo: Boolean = false,
+        ): Boolean {
+            val id = CourseNotifications.key(alarm, window.phase, demo).toString()
+            next = minOf(next, window.until)
+            val changed = if (demo) test != null else supplied != null
+            if (changed || id !in previous) {
+                val appearance =
+                    if (demo) CourseNotifications.style(c, alarm, alarm.optBoolean("activity", true))
+                    else style
+                val strings = if (demo) alarm.getJSONObject("labels") else labels
+                if (!CourseNotifications.show(c, alarm, demo, appearance, window, strings)) return false
+            }
+            activeIds.add(id)
+            return true
+        }
+        var testSent = false
+        val editor = prefs.edit()
+        if (demo != null) {
+            val begins = demo.getLong("begins")
+            val end = demo.getLong("end")
+            val at = demo.getLong("time")
+            val progress = demo.getLong("progress")
+            val inClass = demo.getBoolean("inClass")
+            val window =
+                if (inClass && now >= progress && now < end) NoticeWindow(NoticePhase.IN_CLASS, end)
+                else courseWindow("next", at, begins, end, now, true, inClass)
+            if (window != null) testSent = publish(demo, window, true)
+            val pending = inClass && now in begins until progress
+            if (pending) next = minOf(next, progress)
+            if (test != null && testSent) editor.putString("demo", test.toString())
+            if (!testSent && !pending && (!dnd || now !in begins until end)) editor.remove("demo")
+        }
+        // ReminderPlan sorts by trigger. Nothing beyond the first future alarm can fire yet.
         for (alarm in alarms.records()) {
             val at = alarm.getLong("time")
             if (at > now) {
                 next = minOf(next, at)
-                continue
+                break
             }
-            val kind = alarm.optString("kind")
             val begins = alarm.optLong("begins")
-            val early = preClassActive(style.ongoing, kind, at, begins, now)
-            val end = if (early) begins else alarm.optLong("end")
-            if (kind == "live" || early) {
-                if (end <= now) continue
-                val id = CourseNotifications.alarmKey(alarm).toString()
-                activeIds.add(id)
-                if (id !in previous || deliver || supplied != null)
-                    CourseNotifications.show(
-                        c,
-                        alarm,
-                        style = style,
-                        preClass = early,
-                        labels = labels,
-                    )
-                next = minOf(next, end)
+            val end = alarm.optLong("end")
+            val window = courseWindow(
+                alarm.optString("kind"), at, begins, end, now, style.ongoing,
+                settings.optBoolean("inClass", true),
+            )
+            if (window != null) {
+                publish(alarm, window)
             } else if (
                 at > last &&
-                    (now - at < 12 * 60000L || alarm.optLong("begins") > now) &&
+                    (now - at < 12 * 60000L || begins > now) &&
                     (end == 0L || end > now)
             ) {
                 CourseNotifications.show(c, alarm, labels = labels)
@@ -180,7 +201,9 @@ internal object Planner {
         }
         val manager = c.getSystemService(NotificationManager::class.java)
         (previous - activeIds).forEach { it.toIntOrNull()?.let(manager::cancel) }
-        prefs.edit().putLong("delivered", now).putStringSet("live", activeIds).apply()
-        schedule(c, next)
+        editor.putLong("delivered", now).putStringSet("live", activeIds).apply()
+        val tick = Intent(c, ScheduleReceiver::class.java).setAction(TICK)
+        ReminderTimers.schedule(c, tick, 7, next, wake = true)
+        return testSent
     }
 }
