@@ -47,7 +47,7 @@ export class DeviceBridge implements MethodCallHandler {
 
   private async refresh(value: string): Promise<void> {
     const plan = JSON.parse(value) as Plan;
-    await Promise.all([Cards.refresh(this.context.filesDir, plan), this.reminders.apply(plan.alarms)]);
+    await Promise.all([Cards.refresh(this.context.filesDir, plan, this.context.config), this.reminders.apply(plan.alarms)]);
   }
 
   private async open(): Promise<relationalStore.RdbStore> {

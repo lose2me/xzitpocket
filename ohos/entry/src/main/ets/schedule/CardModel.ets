@@ -21,6 +21,8 @@ export interface CardData {
   scale: number;
   alpha: number;
   image: string;
+  hiddenPhoto: boolean;
+  ink: string;
   formImages?: Record<string, number>;
 }
 
@@ -64,7 +66,7 @@ function dayCards(events: Lesson[], options: DisplayOptions, date: Date, now: nu
 
 // Keep the dates local so the next day can be 23 or 25 hours away.
 // Only the regular list and single upcoming event advance after the summary.
-export function projectCard(data: DisplayData, name: string, now: Date): CardProjection {
+export function projectCard(data: DisplayData, name: string, now: Date, dark: boolean = false): CardProjection {
   const options = data.widget;
   const events = data.events.filter((e: Lesson) => !e.agenda || options.agenda !== false)
     .sort((a: Lesson, b: Lesson) => a.begin - b.begin);
@@ -74,6 +76,9 @@ export function projectCard(data: DisplayData, name: string, now: Date): CardPro
   const pair = name === 'TodayTomorrowWidget';
   const face = pair ? 'pair' : nextOnly ? 'upcoming' : name === 'CompactWidget' ? 'compact' : 'schedule';
   const style = options.faces?.[face];
+  const photo = style?.image ?? '';
+  const hidden = dark && photo.length > 0 && style?.hideDarkPhoto === true;
+  const ink = style?.ink ?? 0;
   const nowMs = now.getTime();
   const changes: number[] = nextOnly || name === 'ScheduleWidget' ? (options.tomorrowAt ?? []) : [];
   const advance = changes.some((at: number) => at >= midnight && at <= nowMs);
@@ -97,7 +102,9 @@ export function projectCard(data: DisplayData, name: string, now: Date): CardPro
     tomorrow: tomorrow, empty: options.labels?.empty ?? '暂无安排',
     first: first.rows, firstTotal: first.total, second: second.rows, secondTotal: second.total,
     theme: style?.theme ?? options.theme ?? 0,
-    image: style?.image ?? '',
+    image: hidden ? '' : photo,
+    hiddenPhoto: hidden,
+    ink: hidden ? '#FFFFFF' : ink === 0 ? '' : '#' + (ink >>> 0).toString(16).padStart(8, '0'),
     scale: Math.max(0.8, Math.min(1.5, style?.scale ?? options.scale ?? 1)),
     alpha: Math.max(0, Math.min(1, style?.opacity ?? options.opacity ?? 0.95))
   };

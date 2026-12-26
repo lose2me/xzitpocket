@@ -1,7 +1,11 @@
 package live.xuda.xzitpocket
 
 import android.appwidget.AppWidgetHostView
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.os.SystemClock
 import android.view.View
 import android.widget.Chronometer
@@ -62,7 +66,13 @@ class WidgetIntegrationTest {
         return WidgetSnapshot(JSONObject().put("events", events).put("widget", config), time, exact)
     }
 
-    private fun render(data: WidgetSnapshot, kind: Int, width: Int, height: Int = 160): View {
+    private fun render(
+        data: WidgetSnapshot,
+        kind: Int,
+        width: Int,
+        height: Int = 160,
+        context: Context = this.context,
+    ): View {
         val task = FutureTask {
             val host = AppWidgetHostView(context)
             val layout = CourseWidgets.render(context, data, kind, width, height, 4176)
@@ -138,6 +148,44 @@ class WidgetIntegrationTest {
         } finally {
             file.delete()
             source.recycle()
+        }
+    }
+
+    @Test
+    fun launcherCanSwitchToBlackWithoutLosingTheImageOrCustomInk() {
+        val name = "widget-${java.util.UUID.randomUUID()}.png"
+        val file = context.getFileStreamPath(name)
+        val picture = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        picture.eraseColor(Color.RED)
+        try {
+            file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val data = snapshot()
+            val style = JSONObject()
+                .put("theme", 1).put("image", name).put("hideDarkPhoto", true)
+                .put("opacity", 1.0).put("ink", 0xff123456L)
+            data.config.put("faces", JSONObject().put("schedule", style))
+            fun check(dark: Boolean) {
+                val override = Configuration()
+                override.uiMode = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+                val themed = context.createConfigurationContext(override)
+                val view = render(data, 0, 360, context = themed)
+                val expected = if (dark) Color.WHITE else 0xff123456.toInt()
+                assertEquals(expected, view.findViewById<TextView>(R.id.widget_title).currentTextColor)
+                assertEquals(expected, view.findViewById<TextView>(R.id.widget_heading).currentTextColor)
+                val photo = view.findViewById<ImageView>(R.id.widget_photo)
+                if (photo.visibility == View.VISIBLE) {
+                    val pixels = Bitmap.createBitmap(photo.width, photo.height, Bitmap.Config.ARGB_8888)
+                    photo.draw(Canvas(pixels))
+                    assertEquals(if (dark) Color.BLACK else Color.RED, pixels.getPixel(photo.width / 2, photo.height / 2))
+                    pixels.recycle()
+                } else assertTrue(dark)
+            }
+            check(false)
+            check(true)
+            check(false)
+        } finally {
+            file.delete()
+            picture.recycle()
         }
     }
 

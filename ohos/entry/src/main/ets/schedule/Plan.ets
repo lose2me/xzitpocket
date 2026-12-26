@@ -24,6 +24,8 @@ export interface FaceAppearance {
   scale?: number;
   opacity?: number;
   image?: string;
+  hideDarkPhoto?: boolean;
+  ink?: number;
 }
 
 export interface DisplayOptions {

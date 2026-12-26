@@ -144,14 +144,19 @@ internal object CourseWidgets {
     ): RemoteViews {
         val config = snapshot.config
         val style = config.optJSONObject("faces")?.optJSONObject(names[kind]) ?: config
-        val background = snapshot.background(c, style.optString("image"))
+        val photo = style.optString("image")
+        val hideAtNight = photo.isNotEmpty() && style.optBoolean("hideDarkPhoto")
+        val hidden = hideAtNight && autoNight(c, 255)
+        // Android 12+ can reapply day/night values in the launcher without waking the app.
+        val adaptive = hideAtNight && Build.VERSION.SDK_INT >= 31
+        val background = if (hidden && !adaptive) null else snapshot.background(c, photo)
         val day = snapshot.day
         val alpha = (255 * style.optDouble("opacity", .95)).roundToInt().coerceIn(0, 255)
         val night =
             when (style.optInt("theme")) {
                 1 -> false
                 2 -> true
-                else -> autoNight(c, alpha)
+                else -> if (adaptive) false else autoNight(c, alpha)
             }
         val shadow = night && alpha < 128
         val headerLayout = if (shadow) R.layout.widget_heading_shadow else R.layout.widget_heading
@@ -172,14 +177,20 @@ internal object CourseWidgets {
             else null
         val panel =
             palette?.colors?.get("background") ?: if (night) Color.rgb(28, 29, 32) else Color.WHITE
+        val custom = style.optLong("ink").toInt().takeIf { it != 0 }
         val text =
-            palette?.colors?.get("onPrimaryContainer")
+            custom ?: palette?.colors?.get("onPrimaryContainer")
                 ?: if (night) Color.WHITE else Color.rgb(29, 29, 33)
         val tint =
-            if (alpha < 128) text
+            if (custom != null || alpha < 128) text
             else
                 palette?.colors?.get("onSurfaceVariant")
                     ?: if (night) Color.rgb(185, 185, 195) else Color.rgb(105, 109, 121)
+        fun RemoteViews.setInk(view: Int, color: Int) {
+            if (hideAtNight && Build.VERSION.SDK_INT >= 31)
+                setColorInt(view, "setTextColor", color, Color.WHITE)
+            else setTextColor(view, if (hidden) Color.WHITE else color)
+        }
         val views = RemoteViews(c.packageName, R.layout.widget_schedule)
         views.setViewPadding(
             R.id.widget_root,
@@ -196,7 +207,12 @@ internal object CourseWidgets {
             if (background == null) View.GONE else View.VISIBLE,
         )
         views.setInt(R.id.widget_photo, "setImageAlpha", alpha)
-        views.setInt(R.id.widget_backdrop, "setColorFilter", panel)
+        if (hideAtNight && Build.VERSION.SDK_INT >= 31) {
+            views.setColorInt(R.id.widget_photo, "setColorFilter", Color.TRANSPARENT, Color.BLACK)
+            views.setColorInt(R.id.widget_backdrop, "setColorFilter", panel, Color.TRANSPARENT)
+        } else {
+            views.setInt(R.id.widget_backdrop, "setColorFilter", if (hidden) Color.BLACK else panel)
+        }
         views.setInt(
             R.id.widget_backdrop,
             "setImageAlpha",
@@ -244,7 +260,7 @@ internal object CourseWidgets {
                     TypedValue.COMPLEX_UNIT_DIP,
                     layout.heading,
                 )
-                heading.setTextColor(R.id.widget_heading, text)
+                heading.setInk(R.id.widget_heading, text)
                 views.addView(container, heading)
             }
             if (list.isEmpty()) {
@@ -254,7 +270,7 @@ internal object CourseWidgets {
                     TypedValue.COMPLEX_UNIT_DIP,
                     layout.heading,
                 )
-                empty.setTextColor(R.id.widget_heading, tint)
+                empty.setInk(R.id.widget_heading, tint)
                 empty.setTextViewText(
                     R.id.widget_heading,
                     if (snapshot.ready)
@@ -295,7 +311,7 @@ internal object CourseWidgets {
                         null,
                         true,
                     )
-                    row.setTextColor(R.id.widget_timer, text)
+                    row.setInk(R.id.widget_timer, text)
                     row.setTextViewTextSize(
                         R.id.widget_timer,
                         TypedValue.COMPLEX_UNIT_DIP,
@@ -311,7 +327,7 @@ internal object CourseWidgets {
                 val title = item.optString("compactTitle")
                 row.setViewVisibility(R.id.widget_times, if (mini) View.GONE else View.VISIBLE)
                 row.setTextViewText(R.id.widget_times, if (short) begin else "$begin\n$end")
-                row.setTextColor(R.id.widget_times, tint)
+                row.setInk(R.id.widget_times, tint)
                 row.setInt(R.id.widget_strip, "setBackgroundColor", color)
                 row.setTextViewText(
                     R.id.widget_title,
@@ -332,8 +348,8 @@ internal object CourseWidgets {
                     R.id.widget_subtitle,
                     if (short || subtitle.isBlank()) View.GONE else View.VISIBLE,
                 )
-                row.setTextColor(R.id.widget_title, text)
-                row.setTextColor(R.id.widget_subtitle, tint)
+                row.setInk(R.id.widget_title, text)
+                row.setInk(R.id.widget_subtitle, tint)
                 row.setTextViewTextSize(
                     R.id.widget_title,
                     TypedValue.COMPLEX_UNIT_DIP,

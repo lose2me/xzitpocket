@@ -7,6 +7,7 @@ import 'adaptive.dart';
 import 'appearance_slider.dart';
 import 'appearance_tools.dart';
 import 'chrome.dart';
+import 'course_palette.dart';
 import 'kit.dart';
 import 'wallpaper.dart';
 import 'widget_preview.dart';
@@ -233,6 +234,12 @@ class _EditorState extends State<WidgetEditor> {
                           themeOption(1, '浅色模式'),
                         ],
                       ),
+                      if (hasPhoto)
+                        ToggleTile(
+                          '深色模式隐藏壁纸',
+                          draft.flag('hideDarkPhoto'),
+                          (enabled) => change({'hideDarkPhoto': enabled}),
+                        ),
                     ],
                   ),
                   gap,
@@ -241,6 +248,22 @@ class _EditorState extends State<WidgetEditor> {
                         ? context.card
                         : const Color(0xffededed),
                     children: [
+                      ToggleTile(
+                        '自定义文字颜色',
+                        draft.integer('ink') != 0,
+                        (enabled) => change({
+                          'ink': enabled ? context.ink.toARGB32() : 0,
+                        }),
+                      ),
+                      if (draft.integer('ink') != 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: CoursePalette(
+                            draft.integer('ink'),
+                            compact: true,
+                            onChanged: (value) => change({'ink': value}),
+                          ),
+                        ),
                       sliders.build(
                         '卡片文字缩放比例',
                         'scale',

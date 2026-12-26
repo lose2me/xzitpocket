@@ -26,6 +26,8 @@ struct FaceAppearance: Codable {
   var scale: Double?
   var opacity: Double?
   var image: String?
+  var hideDarkPhoto: Bool?
+  var ink: Int?
 
   var thumbnail: String? {
     guard let image,
@@ -46,11 +48,17 @@ struct Preferences: Codable {
   var scale: Double?
   var opacity: Double?
   var tomorrowAt: [Int64]?
+  var ink: Int?
+  var thumbnail: String?
 
-  func appearance(_ face: ScheduleFace) -> Preferences {
+  func appearance(_ face: ScheduleFace, dark: Bool = false) -> Preferences {
     guard let style = faces?[face.rawValue] else { return self }
     var result = self
-    result.theme = style.theme ?? theme
+    let photo = style.thumbnail
+    let hidden = dark && photo != nil && style.hideDarkPhoto == true
+    result.thumbnail = hidden ? nil : photo
+    result.ink = hidden ? 0xffff_ffff : style.ink
+    result.theme = hidden ? 2 : style.theme ?? theme
     result.scale = style.scale ?? scale
     result.opacity = style.opacity ?? opacity
     return result
@@ -203,6 +211,36 @@ struct SystemPlan: Decodable {
   let widget: Preferences
   let settings: Mode
 
+  struct ActivityWindow {
+    let alarm: ScheduleAlarm
+    let following: ScheduleAlarm?
+    var key: String { (following ?? alarm).key }
+    var handled: [String] { following == nil ? [alarm.key] : [alarm.key, key] }
+  }
+
+  /// Reserve one island for adjacent reminders of the same lesson. Keep
+  /// gaps, later sections, and simultaneous courses as separate windows.
+  func activityWindows(at now: Date) -> [ActivityWindow] {
+    let horizon = now.addingTimeInterval(86400)
+    let pending = alarms.filter {
+      $0.supportsActivity && $0.endDate > now && $0.startDate < horizon
+    }
+    var result = [ActivityWindow]()
+    for item in pending {
+      if result.contains(where: { $0.key == item.key }) { continue }
+      var following: ScheduleAlarm?
+      if item.kind == "next", let id = item.identity {
+        following = pending.first {
+          $0.kind == "live" && $0.identity == id && $0.time == item.begins
+        }
+      }
+      result.append(ActivityWindow(alarm: item, following: following))
+      // Leave system capacity for other apps.
+      if result.count == 2 { break }
+    }
+    return result
+  }
+
   struct Mode: Decodable {
     let activity: Bool?
     let compactRoom: Bool?
@@ -232,5 +270,21 @@ struct CourseActivity: ActivityAttributes {
     var finished: String?
     var leftTimer: Bool?
     var trailingTitle: String?
+    var classEnd: Date?
+    var endLabel: String?
+
+    enum Clock: Equatable {
+      case countdown
+      case endsAt(Date)
+      case finished
+    }
+
+    // A pre-class stale date can fire while the host is suspended. Show the
+    // actual end time until the next host update provides a fresh countdown.
+    func clock(at now: Date, stale: Bool) -> Clock {
+      if !stale && now < end { return .countdown }
+      if let classEnd, now < classEnd { return .endsAt(classEnd) }
+      return .finished
+    }
   }
 }

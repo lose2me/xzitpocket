@@ -101,6 +101,25 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(saved.appearance(.compact).theme, 1)
   }
 
+  func testPhotoAndInkReturnAfterNightModeWithoutChangingOtherFaces() throws {
+    let name = "widget-12345678-1234-1234-1234-0123456789ab.png"
+    let data = """
+      {"faces":{"compact":{"image":"\(name)","theme":1,"hideDarkPhoto":true,"ink":2148606515},
+                "pair":{"theme":1,"ink":4278190080}}}
+      """
+    let saved = try JSONDecoder().decode(Preferences.self, from: Data(data.utf8))
+    let night = saved.appearance(.compact, dark: true)
+    XCTAssertEqual(night.theme, 2)
+    XCTAssertEqual(night.ink, 0xffff_ffff)
+    XCTAssertNil(night.thumbnail)
+    XCTAssertEqual(saved.appearance(.pair, dark: true).ink, 0xff00_0000)
+    let day = saved.appearance(.compact)
+    XCTAssertEqual(day.theme, 1)
+    XCTAssertEqual(day.ink, 0x8011_2233)
+    XCTAssertEqual(day.thumbnail, name)
+    XCTAssertEqual(saved.thumbnails, [name])
+  }
+
   func testTransparentWidgetClearsEverySurface() {
     XCTAssertEqual(Preferences().backgroundOpacity, 0.95)
     XCTAssertEqual(Preferences(opacity: 0).rowOpacity, 0)
@@ -346,6 +365,38 @@ final class RunnerTests: XCTestCase {
       SystemPlan.Mode.self, from: Data(#"{"compactRoom":true}"#.utf8))
     XCTAssertEqual(legacy.leftSlot, 1)
     XCTAssertEqual(legacy.rightSlot(during), 2)
+  }
+
+  func testLiveActivityUsesOneSlotAcrossAnAdjacentBell() throws {
+    let data = """
+      {"settings":{}, "events":[], "widget":{}, "alarms":[
+       {"kind":"next","identity":"b","time":5000,"begins":10000,"title":"B","body":"","target":"today"},
+       {"kind":"next","identity":"a","time":6000,"begins":10000,"title":"A","body":"","target":"today"},
+       {"kind":"live","identity":"a","time":10000,"end":50000,"title":"A","body":"","target":"today"},
+       {"kind":"live","identity":"b","time":30000,"end":40000,"title":"B","body":"","target":"today"}]}
+      """
+    let plan = try JSONDecoder().decode(SystemPlan.self, from: Data(data.utf8))
+    let pre = plan.activityWindows(at: Date(timeIntervalSince1970: 7))
+    let live = plan.activityWindows(at: Date(timeIntervalSince1970: 10))
+    XCTAssertEqual(pre.count, 2)
+    XCTAssertNil(pre[0].following)
+    XCTAssertEqual(pre[0].handled, [plan.alarms[0].key])
+    XCTAssertEqual(pre[1].following?.identity, "a")
+    XCTAssertEqual(pre[1].handled, [plan.alarms[1].key, plan.alarms[2].key])
+    XCTAssertEqual(pre[1].key, live.first?.key)
+    XCTAssertTrue(plan.activityWindows(at: Date(timeIntervalSince1970: 50)).isEmpty)
+    if #available(iOS 16.2, *) {
+      let bell = Date(timeIntervalSince1970: 10)
+      let end = Date(timeIntervalSince1970: 50)
+      let preState = CourseActivity.ContentState(
+        title: "A", detail: "", shortTitle: "", color: 0, start: bell.addingTimeInterval(-4),
+        end: bell, classEnd: end)
+      let early = bell.addingTimeInterval(-1)
+      XCTAssertEqual(preState.clock(at: early, stale: false), .countdown)
+      XCTAssertEqual(preState.clock(at: early, stale: true), .endsAt(end))
+      XCTAssertEqual(preState.clock(at: bell, stale: false), .endsAt(end))
+      XCTAssertEqual(preState.clock(at: end, stale: true), .finished)
+    }
   }
 
   func testPlanHandlesSimultaneousNotificationsAndDoesNotExposeNotes() throws {

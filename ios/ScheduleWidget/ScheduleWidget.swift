@@ -4,12 +4,16 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-extension Lesson {
-  var accent: Color {
-    Color(
-      red: Double(color >> 16 & 255) / 255, green: Double(color >> 8 & 255) / 255,
-      blue: Double(color & 255) / 255)
+extension Color {
+  fileprivate init(argb: Int) {
+    self.init(
+      red: Double(argb >> 16 & 255) / 255, green: Double(argb >> 8 & 255) / 255,
+      blue: Double(argb & 255) / 255, opacity: Double(argb >> 24 & 255) / 255)
   }
+}
+
+extension Lesson {
+  var accent: Color { Color(argb: color | 0xff00_0000) }
 }
 
 struct ScheduleEntry: TimelineEntry {
@@ -62,6 +66,8 @@ struct DayColumn: View {
     let target = Calendar.current.date(byAdding: .day, value: offset, to: entry.date) ?? entry.date
     let events = entry.data.visible(at: entry.date, offset: offset, unfinishedOnly: nextOnly)
     let scale = min(1.5, max(0.8, prefs.scale ?? 1))
+    let ink = prefs.ink.flatMap { $0 == 0 ? nil : Color(argb: $0) }
+    let muted = ink?.opacity(0.68) ?? .secondary
     VStack(alignment: .leading, spacing: 5) {
       HStack(spacing: 5) {
         Text(
@@ -70,13 +76,12 @@ struct DayColumn: View {
             : prefs.labels?["tomorrow"] ?? String(localized: "明日")
         )
         .bold().lineLimit(1).minimumScaleFactor(0.7)
-        Text(target, format: .dateTime.month(.twoDigits).day(.twoDigits)).foregroundColor(
-          .secondary)
-        if events.count > limit { Text("+\(events.count-limit)").foregroundColor(.blue) }
+        Text(target, format: .dateTime.month(.twoDigits).day(.twoDigits)).foregroundColor(muted)
+        if events.count > limit { Text("+\(events.count-limit)").foregroundColor(ink ?? .blue) }
       }.font(.caption).lineLimit(1).minimumScaleFactor(0.7)
       if events.isEmpty {
         Text(prefs.labels?["empty"] ?? String(localized: "暂无安排")).font(.callout).foregroundColor(
-          .secondary)
+          muted)
       }
       ForEach(Array(events.prefix(limit).enumerated()), id: \.offset) { _, item in
         HStack(spacing: 6) {
@@ -101,7 +106,7 @@ struct DayColumn: View {
               ]
               .filter { !$0.isEmpty }.joined(separator: " ")
             )
-            .font(.system(size: 12 * scale)).lineLimit(2).foregroundColor(.secondary)
+            .font(.system(size: 12 * scale)).lineLimit(2).foregroundColor(muted)
           }.frame(maxWidth: .infinity, alignment: .leading)
         }.padding(5).frame(maxHeight: .infinity)
           .background {
@@ -114,7 +119,8 @@ struct DayColumn: View {
           .privacySensitive()
       }
       Spacer(minLength: 0)
-    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }.foregroundColor(ink ?? .primary)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 }
 
@@ -123,17 +129,18 @@ struct ScheduleView: View {
   let face: ScheduleFace
   @Environment(\.widgetFamily) var family
   @Environment(\.colorScheme) var system
+  private var prefs: Preferences { entry.data.widget.appearance(face, dark: system == .dark) }
   private var palette: ColorScheme {
-    switch entry.data.widget.appearance(face).theme {
+    switch prefs.theme {
     case 1: return .light
     case 2: return .dark
     default: return system
     }
   }
   @ViewBuilder private var background: some View {
-    let opacity = entry.data.widget.appearance(face).backgroundOpacity
+    let opacity = prefs.backgroundOpacity
     let color = palette == .dark ? Color.black : Color.white
-    if let name = entry.data.widget.faces?[face.rawValue]?.thumbnail,
+    if let name = prefs.thumbnail,
       let file = Snapshot.url?.deletingLastPathComponent().appendingPathComponent(name),
       let picture = UIImage(contentsOfFile: file.path)
     {
@@ -147,7 +154,6 @@ struct ScheduleView: View {
     }
   }
   var body: some View {
-    let prefs = entry.data.widget.appearance(face)
     let wide = family != .systemSmall && face == .pair
     let isLarge = family == .systemLarge || family == .systemExtraLarge
     let offset = face.offset(at: entry.date, preferences: entry.data.widget)

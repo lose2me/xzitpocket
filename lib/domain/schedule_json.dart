@@ -51,6 +51,7 @@ abstract final class ScheduleJson {
           'rim',
           'gridLines',
           'solidText',
+          'hideDarkPhoto',
         ],
       ),
       if (data['wallTheme'] is num)

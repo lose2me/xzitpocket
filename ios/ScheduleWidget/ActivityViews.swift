@@ -64,9 +64,15 @@ struct LiveCourseWidget: Widget {
 
   @ViewBuilder
   private func remaining(_ state: State, stale: Bool) -> some View {
-    if stale || state.end <= Date() {
+    switch state.clock(at: Date(), stale: stale) {
+    case .finished:
       Text(state.finished ?? String(localized: "已下课"))
-    } else {
+    case .endsAt(let date):
+      Text(date, style: .time)
+        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+        .accessibilityLabel(Text(state.endLabel ?? String(localized: "下课")))
+        .accessibilityValue(Text(date, style: .time))
+    case .countdown:
       Text(timerInterval: state.start...state.end, countsDown: true)
         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
     }
@@ -109,6 +115,7 @@ struct LiveCourseWidget: Widget {
       }.padding(16).widgetURL(URL(string: "nexio-schedule://today"))
     } dynamicIsland: { context in
       let state = context.state
+      let clock = state.clock(at: Date(), stale: context.isStale)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           Label(state.title, systemImage: "book.fill").lineLimit(1).privacySensitive()
@@ -120,11 +127,21 @@ struct LiveCourseWidget: Widget {
           Text(state.detail).lineLimit(2).privacySensitive()
         }
       } compactLeading: {
-        slot(state.leftTimer == true ? nil : state.shortTitle, state: state, stale: context.isStale)
+        let label = state.leftTimer == true
+          ? (clock == .countdown ? nil : state.title) : state.shortTitle
+        slot(label, state: state, stale: context.isStale)
       } compactTrailing: {
-        slot(state.trailingTitle, state: state, stale: context.isStale)
+        slot(clock == .countdown ? state.trailingTitle : nil, state: state, stale: context.isStale)
       } minimal: {
-        Image(systemName: "book.fill").foregroundColor(accent(state))
+        switch clock {
+        case .countdown:
+          ProgressView(timerInterval: state.start...state.end, countsDown: true)
+            .progressViewStyle(.circular).tint(accent(state))
+        case .endsAt:
+          Image(systemName: "clock")
+        case .finished:
+          Image(systemName: "checkmark.circle")
+        }
       }.keylineTint(accent(state)).widgetURL(URL(string: "nexio-schedule://today"))
     }
   }

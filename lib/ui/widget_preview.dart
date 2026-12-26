@@ -22,19 +22,33 @@ class WidgetPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = switch (style.integer('theme')) {
-      1 => false,
-      2 => true,
-      _ => MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-    };
+    final night = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final photo = style.str(editing ? 'wallpaper' : 'image').isNotEmpty;
+    final hidden = photo && night && style.flag('hideDarkPhoto');
+    final dark =
+        hidden ||
+        switch (style.integer('theme')) {
+          1 => false,
+          2 => true,
+          _ => night,
+        };
     final opacity = style.real('opacity', .95).clamp(0.0, 1.0);
-    final backdrop = style.str(editing ? 'wallpaper' : 'image').isNotEmpty;
-    final panel = dark
+    final backdrop = photo && !hidden;
+    final panel = hidden
+        ? Colors.black
+        : dark
         ? const Color(0xff1c1d20)
         : kind == WidgetKind.upcoming
         ? Colors.white
         : const Color(0xfff8f8f8);
-    final ink = dark ? Colors.white : const Color(0xff1d1d21);
+    final custom = style.integer('ink');
+    final ink = hidden
+        ? Colors.white
+        : custom != 0
+        ? Color(custom)
+        : dark
+        ? Colors.white
+        : const Color(0xff1d1d21);
     final width = kind.square ? height : wide;
     final primary = switch (kind) {
       WidgetKind.upcoming => data.upcoming,
@@ -136,7 +150,7 @@ class _WidgetDay extends StatelessWidget {
     final wide = kind == WidgetKind.schedule;
     final rows = single || scale > (wide ? 1.28 : 1.1) ? 1 : 2;
     final extra = items.length - rows;
-    final muted = ink.withValues(alpha: .57);
+    final muted = ink.withValues(alpha: ink.a * .57);
     Widget heading(String text) => FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(

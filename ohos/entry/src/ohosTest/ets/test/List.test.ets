@@ -126,6 +126,27 @@ export default function testsuite(): void {
       expect(other.scale).assertEqual(1);
     });
 
+    it('hidingThePhotoAtNightPreservesTheDaytimeTintAndOtherCards', 0, () => {
+      const now = new Date(at(22, 8));
+      const data: DisplayData = {
+        events: [], widget: { faces: {
+          'compact': { theme: 1, image: 'photo', hideDarkPhoto: true, ink: 0x80112233 },
+          'pair': { image: 'other', ink: 0xff3288ee }
+        } }
+      };
+      const night = projectCard(data, 'CompactWidget', now, true).content;
+      expect(night.image).assertEqual('');
+      expect(night.hiddenPhoto).assertTrue();
+      expect(night.ink).assertEqual('#FFFFFF');
+      const pair = projectCard(data, 'TodayTomorrowWidget', now, true).content;
+      expect(pair.image).assertEqual('other');
+      expect(pair.ink).assertEqual('#ff3288ee');
+      const day = projectCard(data, 'CompactWidget', now).content;
+      expect(day.image).assertEqual('photo');
+      expect(day.hiddenPhoto).assertFalse();
+      expect(day.ink).assertEqual('#80112233');
+    });
+
     it('preferencesStayBoundedAndEmptyLabelsAreLocal', 0, () => {
       const data: DisplayData = {
         events: [], widget: { opacity: -0.5, scale: 4, labels: { today: 'Today', empty: 'Free' } }

@@ -48,6 +48,8 @@ Json widgetDisplay(Json settings) {
               'scale',
               'opacity',
               'image',
+              'hideDarkPhoto',
+              'ink',
             }.contains(entry.key))
               entry.key: entry.value,
         },

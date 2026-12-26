@@ -5,6 +5,7 @@ import 'package:xzitpocket/domain/widget_appearance.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/widget_editor.dart';
 import 'package:xzitpocket/ui/widget_preview.dart';
+import 'package:xzitpocket/ui/widget_preview_data.dart';
 import 'package:xzitpocket/ui/widget_wallpaper.dart';
 import 'package:xzitpocket/ui/widgets.dart';
 import 'support.dart';
@@ -25,6 +26,8 @@ void main() {
           'wallpaper': 'private.img',
           'image': 'thumbnail.png',
           'wallScale': 2.0,
+          'hideDarkPhoto': true,
+          'ink': 0x80112233,
           'opacity': 0,
         },
       );
@@ -33,7 +36,13 @@ void main() {
         'theme': 1,
         'agenda': false,
         'faces': {
-          'pair': {'theme': 2, 'image': 'thumbnail.png', 'opacity': 0},
+          'pair': {
+            'theme': 2,
+            'image': 'thumbnail.png',
+            'opacity': 0,
+            'hideDarkPhoto': true,
+            'ink': 0x80112233,
+          },
         },
       });
       expect(WidgetKind.schedule.appearance(widget)['theme'], 1);
@@ -82,6 +91,42 @@ void main() {
       }
     },
   );
+
+  testWidgets('desktop preview switches ink and photo with system brightness', (
+    t,
+  ) async {
+    setup(t, const Size(390, 830));
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    final m = fixture();
+    addTearDown(m.dispose);
+    const style = {
+      'theme': 1,
+      'image': 'widget-abcdef.png',
+      'ink': 0x80112233,
+      'hideDarkPhoto': true,
+    };
+    await show(
+      t,
+      m,
+      Builder(
+        builder: (c) =>
+            WidgetPreview(WidgetKind.pair, style, WidgetPreviewData(c)),
+      ),
+    );
+    Color? titleInk() => t.widget<Text>(find.text('早读')).style?.color;
+    expect(find.byType(WidgetWallpaper), findsOneWidget);
+    expect(titleInk(), const Color(0x80112233));
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await t.pumpAndSettle();
+    expect(find.byType(WidgetWallpaper), findsNothing);
+    expect(titleInk(), Colors.white);
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await t.pumpAndSettle();
+    expect(find.byType(WidgetWallpaper), findsOneWidget);
+    expect(titleInk(), const Color(0x80112233));
+    await close(t);
+  });
 
   testWidgets(
     'empty library previews all four examples without adding classes',

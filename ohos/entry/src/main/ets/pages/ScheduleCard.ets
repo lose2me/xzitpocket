@@ -22,14 +22,18 @@ struct ScheduleCard {
   @LocalStorageProp('theme') theme: number = 0;
   @LocalStorageProp('scale') fontScale: number = 1;
   @LocalStorageProp('image') photo: string = '';
+  @LocalStorageProp('ink') ink: string = '';
+  @LocalStorageProp('hiddenPhoto') hiddenPhoto: boolean = false;
   @LocalStorageProp('alpha') alpha: number = 0.95;
   @LocalStorageProp('ohos.extra.param.key.form_dimension') dimension: number = 0;
 
   private textColor(): ResourceColor {
+    if (this.ink.length > 0) return this.ink;
     return this.theme === 0 ? $r('app.color.card_foreground') : this.theme === 1 ? '#1D1D1F' : '#FFFFFF';
   }
 
   private cardBackground(): ResourceColor {
+    if (this.hiddenPhoto) return '#000000';
     return this.theme === 0 ? $r('app.color.card_background') : this.theme === 1 ? '#FFFFFF' : '#1C1D20';
   }
 
