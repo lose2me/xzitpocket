@@ -30,6 +30,7 @@ class MainActivity : FlutterActivity() {
     private val backupFolder by lazy { BackupFolder(applicationContext) }
     private val store by lazy { LocalStore(applicationContext) }
     private var picker: MethodChannel.Result? = null
+    private var afterPickerFocus: (() -> Unit)? = null
     private var permission: MethodChannel.Result? = null
     private var exportData: ByteArray? = null
     private lateinit var channel: MethodChannel
@@ -306,6 +307,14 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) return
+        val deliver = afterPickerFocus ?: return
+        afterPickerFocus = null
+        window.decorView.post { deliver() }
+    }
+
     override fun onActivityResult(code: Int, status: Int, data: Intent?) {
         super.onActivityResult(code, status, data)
         if (code !in 41..44) return
@@ -318,7 +327,12 @@ class MainActivity : FlutterActivity() {
             reply.success(null)
             return
         }
-        async(reply) {
+        // ACTION_OPEN_DOCUMENT may finish before Android serves our input
+        // connection again. Let the import dialog request focus after that.
+        async<Any>(reply, deliver = { value ->
+            if (code == 43 && !hasWindowFocus()) afterPickerFocus = { reply.success(value) }
+            else reply.success(value)
+        }) {
             when (code) {
                 41 -> {
                     val out = requireNotNull(contentResolver.openOutputStream(uri, "wt"))
@@ -327,12 +341,13 @@ class MainActivity : FlutterActivity() {
                 }
                 44 -> backupFolder.select(uri, data.flags)
                 42 -> contentResolver.boundedRead(uri, 24 * 1024 * 1024)
-                else -> String(contentResolver.boundedRead(uri, 8 * 1024 * 1024), Charsets.UTF_8)
+                else -> contentResolver.boundedRead(uri, 8 * 1024 * 1024).decodeToString(throwOnInvalidSequence = true)
             }
         }
     }
 
     override fun onDestroy() {
+        afterPickerFocus = null
         weather.cancel()
         watch.cancel()
         worker.execute { store.close() }

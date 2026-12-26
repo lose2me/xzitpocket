@@ -69,13 +69,14 @@ Future<void> confirmScheduleImport(
           summary: summary,
           children: [
             gap,
-            TextFormField(
+            NexioTextField(
+              inDialog: true,
+              label: c.tr('课表名称'),
               initialValue: initial,
               autofocus: true,
               maxLength: 80,
               textInputAction: TextInputAction.done,
               onChanged: (value) => update(() => name = value.trim()),
-              decoration: dialogFieldDecoration(c, '课表名称'),
             ),
             SheetActions(
               name.isEmpty
@@ -204,23 +205,20 @@ class _CodeState extends State<_CodeDialog> {
           : context.tr('输入好友分享的口令，过期后需重新获取'),
       children: [
         gap,
-        TextField(
+        NexioTextField(
+          label: context.tr(label),
+          inDialog: true,
           autofocus: true,
           controller: field,
           readOnly: busy,
           maxLength: 512,
           // A single-line field would silently concatenate a pasted caption
           // and its code, sending unrelated text to the share service.
-          minLines: 1,
           maxLines: 3,
-          keyboardType: TextInputType.text,
-          autocorrect: false,
+          keyboardType: TextInputType.multiline,
           enableSuggestions: false,
-          textInputAction: TextInputAction.done,
-          decoration: dialogFieldDecoration(context, label).copyWith(
-            errorText: error == null ? null : context.tr(error!),
-            errorMaxLines: 3,
-          ),
+          textInputAction: TextInputAction.newline,
+          errorText: error == null ? null : context.tr(error!),
         ),
         SheetActions(busy ? null : fetch, ok: busy ? '正在导入…' : '获取课表', top: 16),
       ],

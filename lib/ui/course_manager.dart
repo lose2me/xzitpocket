@@ -267,27 +267,15 @@ class _GroupDialogState extends State<_GroupDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Center(child: SheetTitle(widget.group == null ? '新建课程' : '编辑课程')),
-            TextFormField(
+            NexioTextField(
+              inDialog: true,
+              label: context.tr('课程名称'),
               autofocus: true,
               maxLength: 200,
               initialValue: widget.group?.name ?? '',
               onChanged: (v) => setState(() => name = v.trim()),
-              onFieldSubmitted: (_) => submit(),
-              decoration: InputDecoration(
-                hintText: context.tr('课程名称'),
-                counterText: '',
-                errorText: duplicate ? context.tr('已存在同名课程') : null,
-                filled: true,
-                fillColor: context.chip,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(color: context.accent, width: 2),
-                ),
-              ),
+              onSubmitted: (_) => submit(),
+              errorText: duplicate ? context.tr('已存在同名课程') : null,
             ),
             const SizedBox(height: 18),
             Text(context.tr('课程颜色'), style: heading),

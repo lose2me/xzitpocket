@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/physics.dart';
 import 'app_context.dart';
 
@@ -19,8 +18,8 @@ Future<T?> showCardOverlay<T>(
     barrierColor: nested
         ? Colors.black.withValues(alpha: .20)
         : context.dark
-        ? const Color(0x802c2c2c)
-        : Colors.black.withValues(alpha: .32),
+        ? Colors.black.withValues(alpha: .36)
+        : Colors.black.withValues(alpha: .18),
     transitionDuration: MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : duration,
@@ -43,11 +42,7 @@ Future<T?> showCardOverlay<T>(
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => Navigator.pop(panel),
-                    child: BackdropFilter(
-                      enabled: !nested && panel.glass != GlassMaterial.solid,
-                      filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                      child: const SizedBox.expand(),
-                    ),
+                    child: const SizedBox.expand(),
                   ),
                   Builder(builder: builder),
                 ],
@@ -87,11 +82,24 @@ class GlassDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final safe = MediaQuery.paddingOf(context);
     final keyboard = MediaQuery.viewInsetsOf(context);
-    final large = MediaQuery.sizeOf(context).shortestSide >= 600;
+    final size = MediaQuery.sizeOf(context);
+    final large = size.width >= 840 && size.height >= 480;
     final bottom = alignment == Alignment.bottomCenter && !large;
     final placement = large && alignment == Alignment.bottomCenter
         ? Alignment.center
         : alignment;
+    // Compact panels keep a navigation-bar gap above the IME. SafeArea
+    // already supplies it while the keyboard is hidden.
+    final outside = bottom
+        ? margin.copyWith(
+            bottom:
+                math.max(
+                  22.0,
+                  MediaQuery.viewPaddingOf(context).bottom + margin.bottom,
+                ) -
+                safe.bottom,
+          )
+        : margin;
     final surface = SoftGlass(
       radius: radius,
       material: context.glass,
@@ -108,7 +116,7 @@ class GlassDialog extends StatelessWidget {
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 180),
-        padding: keyboard + margin,
+        padding: keyboard + outside,
         curve: Curves.easeOut,
         child: Align(
           alignment: placement,

@@ -148,6 +148,8 @@ class DialogPanel extends StatelessWidget {
   Widget build(BuildContext context) => GlassDialog(
     alignment: Alignment.bottomCenter,
     margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+    maxWidth: 420,
+    radius: 42,
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: resizeContent(
@@ -158,7 +160,12 @@ class DialogPanel extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: heading.copyWith(fontSize: 18, color: context.ink),
+              style: heading.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0,
+                color: context.ink,
+              ),
             ),
             gap,
             if (summary != null)
@@ -168,6 +175,7 @@ class DialogPanel extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   height: 1.45,
+                  letterSpacing: 0,
                   color: context.ink.withValues(alpha: .82),
                 ),
               ),
@@ -178,23 +186,6 @@ class DialogPanel extends StatelessWidget {
     ),
   );
 }
-
-InputDecoration dialogFieldDecoration(BuildContext c, String? hint) =>
-    InputDecoration(
-      counterText: '',
-      focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: c.accent, width: 2),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      labelText: hint == null ? null : c.tr(hint),
-      floatingLabelStyle: TextStyle(color: c.secondary),
-      filled: true,
-      fillColor: c.chip,
-      border: OutlineInputBorder(
-        borderSide: BorderSide.none,
-        borderRadius: BorderRadius.circular(14),
-      ),
-    );
 
 Future<String?> editText(
   BuildContext context,
@@ -209,11 +200,11 @@ Future<String?> editText(
   TextInputType? keyboard,
   bool allowEmpty = false,
 }) async {
-  final field = GlobalKey<FormFieldState<String>>();
+  final form = GlobalKey<FormState>();
+  var input = value;
   return showCardOverlay<String>(context, (c) {
     void submit() {
-      final state = field.currentState!;
-      if (state.validate()) Navigator.pop(c, state.value!.trim());
+      if (form.currentState!.validate()) Navigator.pop(c, input.trim());
     }
 
     return DialogPanel(
@@ -221,23 +212,26 @@ Future<String?> editText(
       summary: description == null ? null : c.tr(description),
       children: [
         if (description != null) gap,
-        TextFormField(
-          key: field,
-          initialValue: value,
-          validator: (v) {
-            final text = (v ?? '').trim();
-            if (!allowEmpty && text.isEmpty) return c.tr('不能为空');
-            final error = validate?.call(text);
-            return error == null ? null : c.tr(error);
-          },
-          keyboardType: keyboard,
-          autofocus: true,
-          maxLength: limit,
-          minLines: 1,
-          maxLines: lines,
-          textInputAction: TextInputAction.done,
-          decoration: dialogFieldDecoration(c, hint),
-          onFieldSubmitted: (_) => submit(),
+        Form(
+          key: form,
+          child: NexioTextField(
+            inDialog: true,
+            label: hint == null ? '' : c.tr(hint),
+            onChanged: (text) => input = text,
+            initialValue: value,
+            validator: (v) {
+              final text = (v ?? '').trim();
+              if (!allowEmpty && text.isEmpty) return c.tr('不能为空');
+              final error = validate?.call(text);
+              return error == null ? null : c.tr(error);
+            },
+            keyboardType: keyboard,
+            autofocus: true,
+            maxLength: limit,
+            maxLines: lines,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => submit(),
+          ),
         ),
         SheetActions(submit, ok: ok, top: 12),
       ],
