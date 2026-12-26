@@ -62,10 +62,10 @@ void main() {
       final schedule = parse(
         'DTSTART;TZID=$zone:20260302T080000\nDURATION:PT40M',
       );
-      expect(
-        schedule.on(monday).single.start.toUtc(),
-        DateTime.utc(2026, 3, 2),
-      );
+      final instant = DateTime.utc(2026, 3, 2);
+      final localDate = instant.toLocal().date;
+      expect(schedule.courses.single.day, localDate.weekday);
+      expect(schedule.on(localDate).single.start.toUtc(), instant);
     }
     final schedule = parse(
       'DTSTART;TZID="Eastern Standard Time":20260302T100000\n'

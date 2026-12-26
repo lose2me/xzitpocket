@@ -3,7 +3,9 @@ part of 'calendar.dart';
 /// Keep the event's wall clock separate from its instant. In particular BYDAY
 /// refers to the source timezone and can be a different weekday on the device.
 class _CalendarTime {
-  _CalendarTime(this.wall, this.zone, this.allDay);
+  _CalendarTime(this.wall, this.zone, this.allDay, [this.embedded]);
+  final _VTimeZone? embedded;
+  String? get zoneName => zone?.name ?? embedded?.name;
 
   // UTC here is a carrier for calendar fields. It allows civil-date arithmetic
   // without the device's own daylight-saving transitions normalizing the input.
@@ -49,7 +51,11 @@ class _CalendarTime {
     return null;
   }
 
-  factory _CalendarTime.parse(String raw, [String? zone]) {
+  factory _CalendarTime.parse(
+    String raw, [
+    String? zone,
+    Map<String, _VTimeZone> zones = const {},
+  ]) {
     final m = _stamp.firstMatch(raw.trim());
     if (m == null) throw const FormatException('日历日期格式有误');
     int part(int i) => int.parse(m[i] ?? '0');
@@ -68,11 +74,24 @@ class _CalendarTime {
     if (m[7] != null) return _CalendarTime(wall, tz.UTC, false);
     if (zone == null) return _CalendarTime(wall, null, false);
     final location = _zone(zone);
-    if (location == null) throw const FormatException('无法识别日历时区');
-    return _CalendarTime(wall, location, false);
+    if (location != null) return _CalendarTime(wall, location, false);
+    final custom = zones[_VTimeZone.id(zone)];
+    if (custom == null) throw const FormatException('无法识别日历时区');
+    return _CalendarTime(wall, null, false, custom);
   }
 
   DateTime on(DateTime day) {
+    if (embedded case final custom?) {
+      final time = DateTime.utc(
+        day.year,
+        day.month,
+        day.day,
+        wall.hour,
+        wall.minute,
+        wall.second,
+      );
+      return time.subtract(custom.offsetAt(time)).toLocal();
+    }
     final location = zone;
     if (location == null) {
       return DateTime(
@@ -99,12 +118,22 @@ class _CalendarTime {
 
 typedef _DatedValue = ({String value, String? zone});
 
+Map<String, String> _ruleFields(String rule) {
+  final fields = <String, String>{};
+  for (final field in rule.toUpperCase().split(';')) {
+    final i = field.indexOf('=');
+    if (i > 0) fields[field.substring(0, i)] = field.substring(i + 1);
+  }
+  return fields;
+}
+
 class _UnsupportedRecurrence extends FormatException {
   const _UnsupportedRecurrence() : super('目前日历课程支持按日或按周重复');
 }
 
 class _CalendarSeries {
-  _CalendarSeries({required this.legacy});
+  _CalendarSeries({required this.legacy, required this.zones});
+  final Map<String, _VTimeZone> zones;
   final bool legacy;
   final Json fields = {};
   final extra = <_DatedValue>[];
@@ -149,7 +178,9 @@ class _CalendarSeries {
     ));
   }
 
-  late final start = _CalendarTime.parse(fields.str('DTSTART'), zone);
+  _CalendarTime _parse(String raw, String? zone) =>
+      _CalendarTime.parse(raw, zone, zones);
+  late final start = _parse(fields.str('DTSTART'), zone);
   late final duration = _length();
   late final custom = Span.parse(
     "${fields.str('X-NEXIO-CUSTOM-START')}-${fields.str('X-NEXIO-CUSTOM-END')}",
@@ -186,7 +217,7 @@ class _CalendarSeries {
     if (!fields.containsKey('DTEND')) {
       return master?.duration ?? const Duration(hours: 1);
     }
-    final end = _CalendarTime.parse(fields.str('DTEND'), endZone ?? zone);
+    final end = _parse(fields.str('DTEND'), endZone ?? sourceZone);
     if (start.allDay != end.allDay) {
       throw const FormatException('日历开始和结束时间的格式不一致');
     }
@@ -197,7 +228,7 @@ class _CalendarSeries {
     var last = end.local;
     if (!last.isAfter(start.local) &&
         end.wall.daysFrom(start.wall) == 0 &&
-        start.zone?.name == end.zone?.name) {
+        start.zoneName == end.zoneName) {
       // Older Nexio files repeat the start date for an overnight DTEND.
       last = end.on(end.wall.add(const Duration(days: 1)));
     }
@@ -231,10 +262,7 @@ class _CalendarSeries {
     final removed = <int>{};
     final dates = <String>{};
     for (final item in excluded) {
-      final exclusion = _CalendarTime.parse(
-        item.value,
-        item.zone ?? sourceZone,
-      );
+      final exclusion = _parse(item.value, item.zone ?? sourceZone);
       if (exclusion.allDay) {
         dates.add(exclusion.local.iso);
       } else {
@@ -252,7 +280,7 @@ class _CalendarSeries {
       if (include(time)) yield time;
     }
     for (final item in extra) {
-      final date = _CalendarTime.parse(item.value, item.zone ?? sourceZone);
+      final date = _parse(item.value, item.zone ?? sourceZone);
       if (include(date.local)) yield date.local;
     }
   }
@@ -267,10 +295,7 @@ class _CalendarSeries {
       yield start.local;
       return;
     }
-    final parts = <String, String>{
-      for (final f in rule.toUpperCase().split(';'))
-        if (f.contains('=')) f.split('=').first: f.split('=').last,
-    };
+    final parts = _ruleFields(rule);
     final frequency = parts['FREQ'];
     const supported = {'FREQ', 'COUNT', 'UNTIL', 'INTERVAL', 'BYDAY', 'WKST'};
     if (!['DAILY', 'WEEKLY'].contains(frequency) ||
@@ -284,7 +309,7 @@ class _CalendarSeries {
     if (byDay.contains(0)) throw const FormatException('重复星期有误');
     final until = parts['UNTIL'] == null
         ? null
-        : _CalendarTime.parse(parts['UNTIL']!, sourceZone);
+        : _parse(parts['UNTIL']!, sourceZone);
     final interval = int.tryParse(parts['INTERVAL'] ?? '1') ?? 0;
     final count = int.tryParse(parts['COUNT'] ?? '2147483647') ?? 0;
     if (count < 1 || count > 0x7fffffff) throw const FormatException('重复次数有误');
@@ -298,7 +323,7 @@ class _CalendarSeries {
     );
     // The local CalDAV window and the source date may be up to two days
     // apart. Filter exact device dates after converting each occurrence.
-    final margin = start.zone == null ? 0 : 2;
+    final margin = start.zoneName == null ? 0 : 2;
     final offset = from == null
         ? 0
         : (from.daysFrom(first) - margin).clamp(0, 4000000);

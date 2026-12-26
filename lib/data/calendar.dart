@@ -11,6 +11,7 @@ import 'calendar_export.dart';
 
 part 'calendar_dates.dart';
 part 'calendar_import.dart';
+part 'calendar_zone.dart';
 
 /// Calendar exchange uses civil dates. Write actual occurrences (including
 /// timetable changes and holidays), not an optimistic weekly recurrence.
@@ -168,6 +169,8 @@ class CalendarFormat {
     final meta = <String, dynamic>{};
     final events = <_CalendarSeries>[];
     _CalendarSeries? event;
+    var zones = <String, _VTimeZone>{};
+    _VTimeZone? definition;
     bool skip = false, legacy = false;
     for (final raw in const LineSplitter().convert(
       text.replaceAll(RegExp(r'\r?\n[ \t]'), ''),
@@ -177,8 +180,21 @@ class CalendarFormat {
       final parts = raw.substring(0, i).split(';');
       final key = parts.first.toUpperCase();
       final value = raw.substring(i + 1);
+      if (key == 'BEGIN' && value.toUpperCase() == 'VTIMEZONE') {
+        definition = _VTimeZone();
+        continue;
+      }
+      if (definition != null) {
+        if (key == 'END' && value.toUpperCase() == 'VTIMEZONE') {
+          zones[definition.name] = definition;
+          definition = null;
+        } else {
+          definition.add(key, value);
+        }
+        continue;
+      }
       if (key == 'BEGIN' && value.toUpperCase() == 'VEVENT') {
-        event = _CalendarSeries(legacy: legacy);
+        event = _CalendarSeries(legacy: legacy, zones: zones);
         skip = false;
         continue;
       }
@@ -198,6 +214,7 @@ class CalendarFormat {
       if (event == null) {
         if (key == 'BEGIN' && value.toUpperCase() == 'VCALENDAR') {
           legacy = false;
+          zones = {};
         }
         if (key == 'PRODID') legacy = value == _product;
         if (key.startsWith('X-')) meta[key] = _unescape(value);
