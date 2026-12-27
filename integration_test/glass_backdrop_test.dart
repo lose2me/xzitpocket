@@ -7,6 +7,65 @@ import 'package:xzitpocket/ui/kit.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
+    'an expanded card keeps a mirrored, blurred backdrop to its edges',
+    (t) async {
+      final backdrop = NexioMorphBackdrop();
+      final key = GlobalKey();
+      await t.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: RepaintBoundary(
+              key: key,
+              child: SizedBox(
+                width: 240,
+                height: 120,
+                child: backdrop.behind(
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: 72,
+                        child: ColoredBox(color: Colors.white),
+                      ),
+                      Expanded(child: ColoredBox(color: Colors.black)),
+                    ],
+                  ),
+                  dark: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final navigator = Navigator.of(key.currentContext!);
+      final route = PageRouteBuilder<void>(
+        opaque: false,
+        pageBuilder: (_, _, _) => const SizedBox.shrink(),
+      );
+      navigator.push(route);
+      backdrop.followCard(NexioCardMotion(route));
+      await t.pumpAndSettle();
+      final layer =
+          key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await layer.toImage();
+      final pixels = (await image.toByteData())!;
+      image.dispose();
+      int red(int x) => pixels.getUint8((60 * 240 + x) * 4);
+      expect(red(32), closeTo(255 * .68, 3));
+      expect(red(1), closeTo(red(32), 3));
+      // Scaling around the center moves the transition from 72 to 76.8.
+      expect(red(72), inInclusiveRange(97, 156));
+      expect(red(77), inInclusiveRange(65, 99));
+      expect(red(84), inInclusiveRange(5, 54));
+      expect(red(150), 0);
+      navigator.pop();
+      await t.pumpAndSettle();
+      await t.pumpWidget(const SizedBox.shrink());
+      backdrop.dispose();
+    },
+  );
+
+  testWidgets(
     'cached glass follows a scroll and a translating repaint boundary',
     (tester) async {
       expect(await GlassBackdrop.preload(), isNotNull);

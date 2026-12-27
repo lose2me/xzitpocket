@@ -108,6 +108,55 @@ void main() {
   );
 
   testWidgets(
+    'expanded courses stay centered above the add control and restore the source',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      m.schedule.courses
+        ..clear()
+        ..add(lesson);
+      await show(t, m, const Home());
+      final tile = find.byWidgetPredicate(
+        (w) => w is ScheduleCard && w.block.first.title == lesson.name,
+      );
+      final initial = t.getRect(tile);
+      final backdrop = find.byType(SnapshotWidget).first;
+      bool mirrored() =>
+          t.widget<SnapshotWidget>(backdrop).controller.allowSnapshotting;
+      await t.tap(tile);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 40));
+      expect(mirrored(), isFalse);
+      await t.pump(const Duration(milliseconds: 90));
+      expect(mirrored(), isTrue);
+      await t.pumpAndSettle();
+      expect(mirrored(), isTrue);
+      final editor = find.byType(NexioMorphTransition).first;
+      expect(t.getCenter(editor).dy, closeTo(780 / 2 - 30, .01));
+      final add = find.byTooltip('添加');
+      final lens = find.ancestor(of: add, matching: find.byType(SoftGlass));
+      expect(t.widget<SoftGlass>(lens).control, GlassControl.button);
+      expect(t.getCenter(add), const Offset(180, 696));
+      await t.binding.handlePopRoute();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(mirrored(), isTrue);
+      await t.pump(const Duration(milliseconds: 140));
+      expect(mirrored(), isFalse);
+      final fade = find.descendant(
+        of: tile,
+        matching: find.byType(FadeTransition),
+      );
+      expect(t.widget<FadeTransition>(fade.first).opacity.value, 1);
+      await t.pumpAndSettle();
+      expect(mirrored(), isFalse);
+      expect(t.getRect(tile), initial);
+      await close(t);
+    },
+  );
+
+  testWidgets(
     'overlap preserves the exam seat and finish time below the earlier course',
     (t) async {
       setup(t, const Size(360, 780));
@@ -179,7 +228,21 @@ void main() {
         );
       }
       await t.tap(find.byTooltip('更多').last);
+      await t.pump();
+      final turn = find.descendant(
+        of: find.byTooltip('添加'),
+        matching: find.byType(RotationTransition),
+      );
+      double angle() => t.widget<RotationTransition>(turn).turns.value;
+      expect(angle(), 0);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(angle(), inExclusiveRange(0, .25));
       await t.pumpAndSettle();
+      expect(angle(), .25);
+      final back = find.byTooltip('返回');
+      expect(t.getCenter(find.byTooltip('添加')).dx - t.getCenter(back).dx, 68);
+      final button = find.ancestor(of: back, matching: find.byType(SoftGlass));
+      expect(t.widget<SoftGlass>(button).control, GlassControl.button);
       expect(find.text('编辑'), findsNWidgets(2));
       final examInfo = find.text('04:55 - 06:45｜A101｜座位 15');
       expect(examInfo, findsOneWidget);

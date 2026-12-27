@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexio_ui/nexio_ui.dart' show NexioCardMotion;
 import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/domain/values.dart';
 import 'package:xzitpocket/ui/card_origins.dart';
@@ -69,7 +70,7 @@ void main() {
             pageBuilder: (_, _, _) => const SizedBox.shrink(),
           );
           navigator.push(route);
-          CardOrigins.expand(c, [item], route);
+          CardOrigins.expand(c, [item], NexioCardMotion(route));
         }
 
         double? opacity(Occurrence item) {

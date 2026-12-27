@@ -107,10 +107,8 @@ Future<EntryChoice?> showDetails(
       anchoredAt: anchor,
       longPress: longPress,
     ),
-    onPushed: (route) => CardOrigins.expand(context, events, route),
+    onExpand: (motion) => CardOrigins.expand(context, events, motion),
     anchorPoint: anchor?.center,
-    // Once the source has faded, let the moving cards composite directly.
-    fade: const Interval(0, .24, curve: Curves.easeOutQuad),
     duration: const Duration(milliseconds: 509),
   );
   if (!context.mounted || m.schedule != schedule) return null;

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:nexio_ui/nexio_ui.dart' show NexioCardMotion;
 import '../domain/schedule.dart';
 
 /// A week or day page only hides the items participating in this expansion.
@@ -10,9 +11,9 @@ class CardOrigins extends StatefulWidget {
   static void expand(
     BuildContext context,
     List<Occurrence> items,
-    TransitionRoute<void> route,
+    NexioCardMotion motion,
   ) {
-    context.findAncestorStateOfType<_CardOriginsState>()?.expand(items, route);
+    context.findAncestorStateOfType<_CardOriginsState>()?.expand(items, motion);
   }
 
   @override
@@ -29,11 +30,9 @@ _Origin _key(Occurrence item) =>
 class _CardOriginsState extends State<CardOrigins> {
   Map<_Origin, List<Animation<double>>> fades = const {};
 
-  void expand(List<Occurrence> items, TransitionRoute<void> route) {
+  void expand(List<Occurrence> items, NexioCardMotion motion) {
     final keys = items.map(_key).toSet();
-    final opacity = route.animation!
-        .drive(CurveTween(curve: const Interval(0, .16)))
-        .drive(Tween(begin: 1.0, end: 0.0));
+    final opacity = motion.sourceOpacity;
     setState(() {
       fades = {
         ...fades,
@@ -43,7 +42,7 @@ class _CardOriginsState extends State<CardOrigins> {
 
     // The next card can already be opening while this route reverses.
     // Release only this route's contribution, even on a repeated tap.
-    route.completed.then((_) {
+    motion.completed.then((_) {
       if (!mounted) return;
       final next = {...fades};
       for (final key in keys) {

@@ -159,7 +159,7 @@ class _DetailStageState extends State<_DetailStage>
                     hasSpread: _twoPages,
                     list: _list,
                     onBack: () => _switch(false),
-                    onTap: () => _list
+                    onTap: () => _swap.value >= .5
                         ? _act(widget.events.first, EntryAction.add)
                         : _switch(true),
                   ),
@@ -192,11 +192,7 @@ class _DetailStageState extends State<_DetailStage>
               curve: const Interval(.44, .87, curve: Curves.easeInOut),
             ),
           )
-        : route.drive(
-            CurveTween(
-              curve: const Interval(.12, .42, curve: Curves.easeInOut),
-            ),
-          );
+        : const AlwaysStoppedAnimation(1.0);
     final style = visibleScheduleStyle(context, context.model.style);
     Widget tile(int index) {
       final item = _group.ordered[index];
@@ -235,6 +231,9 @@ class _DetailStageState extends State<_DetailStage>
       );
     }
 
+    // ExpandOverlay centers an 80 dp top spacer and 140 dp bottom spacer
+    // with the cards. Release the extra space when the keyboard opens.
+    final top = keyboard == 0 ? math.max(pad.top, bottom + 4 - 60) : pad.top;
     return AnimatedPadding(
       duration: media.disableAnimations
           ? Duration.zero
@@ -242,7 +241,7 @@ class _DetailStageState extends State<_DetailStage>
       curve: Curves.easeOut,
       padding: EdgeInsets.fromLTRB(
         pad.left + 16,
-        pad.top,
+        top,
         pad.right + 16,
         keyboard + bottom + 4,
       ),
@@ -299,22 +298,38 @@ class _DetailControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = context.ink.withValues(alpha: .8);
+    // This pair sits over the dimmed page, not the live navigation bar.
+    final surface = context.glass == GlassMaterial.solid
+        ? null
+        : context.dark
+        ? context.card.withValues(alpha: .84)
+        : const Color(0xfffafafa).withValues(alpha: .76);
+    final add = NexioIcon(NexioSymbol.add, size: 26, color: ink);
+    final crossfade = animation.drive(
+      CurveTween(curve: const Interval(.38, .62)),
+    );
     final primary = SoftGlass(
       material: context.glass,
+      control: GlassControl.button,
+      tint: surface,
       radius: 28,
       child: _button(
         context,
-        AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 155),
-          child: NexioIcon(
-            list ? NexioSymbol.add : NexioSymbol.more,
-            key: ValueKey(list),
-            size: 26,
-            color: context.ink,
-          ),
-        ),
+        hasSpread
+            ? RotationTransition(
+                turns: animation.drive(Tween(begin: 0.0, end: .25)),
+                child: Stack(
+                  children: [
+                    FadeTransition(
+                      opacity: ReverseAnimation(crossfade),
+                      child: NexioIcon(NexioSymbol.more, size: 26, color: ink),
+                    ),
+                    FadeTransition(opacity: crossfade, child: add),
+                  ],
+                ),
+              )
+            : add,
         list ? '添加' : '更多',
         onTap,
       ),
@@ -337,13 +352,11 @@ class _DetailControls extends StatelessWidget {
                 source: AxisDirection.right,
                 neighbor: const Rect.fromLTWH(68, 0, 56, 56),
                 material: context.glass,
+                control: GlassControl.button,
+                baseTint: surface,
                 child: _button(
                   context,
-                  NexioIcon(
-                    NexioSymbol.chevronBackward,
-                    color: context.ink,
-                    size: 25,
-                  ),
+                  NexioIcon(NexioSymbol.chevronBackward, color: ink, size: 26),
                   '返回',
                   onBack,
                 ),

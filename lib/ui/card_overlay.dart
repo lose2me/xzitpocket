@@ -9,15 +9,22 @@ Future<T?> showCardOverlay<T>(
   ValueChanged<RawDialogRoute<T>>? onPushed,
   bool nested = false,
   bool blurBackground = false,
+  ValueChanged<NexioCardMotion>? onExpand,
   Offset? anchorPoint,
-  Curve fade = Curves.easeOutCubic,
   Duration duration = const Duration(milliseconds: 380),
 }) {
+  final backdrop = onExpand == null
+      ? null
+      : NexioMorphBackdrop.maybeOf(context);
+  final blur = blurBackground || (onExpand != null && backdrop == null);
+  late final Animation<double> opacity;
   final route = RawDialogRoute<T>(
     anchorPoint: anchorPoint,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: blurBackground
+    barrierColor: backdrop != null
+        ? Colors.transparent
+        : blur
         ? (context.dark ? const Color(0x992c2c2c) : const Color(0x52000000))
         : nested
         ? Colors.black.withValues(alpha: .20)
@@ -27,9 +34,9 @@ Future<T?> showCardOverlay<T>(
     transitionDuration: MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : duration,
-    transitionBuilder: (c, a, _, child) {
-      if (!blurBackground || c.glass == GlassMaterial.solid) return child;
-      final sigma = 6 * fade.transform(a.value);
+    transitionBuilder: (_, _, _, child) {
+      if (!blur) return child;
+      final sigma = 6 * opacity.value;
       return BackdropFilter(
         enabled: sigma > 0,
         filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
@@ -39,8 +46,8 @@ Future<T?> showCardOverlay<T>(
     // RawDialogRoute places this below DisplayFeatureSubScreen. Flutter
     // adjusts safe insets there, but MediaQuery.size can still be the entire
     // window. Use the actual constrained size for the dialog and its children.
-    pageBuilder: (route, a, _) => FadeTransition(
-      opacity: a.drive(CurveTween(curve: fade)),
+    pageBuilder: (_, _, _) => FadeTransition(
+      opacity: opacity,
       child: LayoutBuilder(
         builder: (panel, constraints) {
           final media = MediaQuery.of(panel);
@@ -66,6 +73,14 @@ Future<T?> showCardOverlay<T>(
     ),
   );
   final result = Navigator.of(context, rootNavigator: true).push(route);
+  if (onExpand != null) {
+    final motion = NexioCardMotion(route);
+    opacity = motion.overlayOpacity;
+    backdrop?.followCard(motion);
+    onExpand(motion);
+  } else {
+    opacity = route.animation!.drive(CurveTween(curve: Curves.easeOutCubic));
+  }
   onPushed?.call(route);
   return result;
 }
