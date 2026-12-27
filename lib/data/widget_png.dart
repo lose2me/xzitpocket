@@ -13,39 +13,46 @@ Future<Uint8List> encodeWidgetThumbnail(
   int height,
   int radius,
 ) => Isolate.run(() {
-  if (radius >= 2) _blur(rgba, width, height, radius);
-  return _png(rgba, width, height);
+  final blurred = radius >= 2;
+  if (blurred) _blur(Uint32List.sublistView(rgba), width, height, radius);
+  return _png(rgba, width, height, opaque: blurred);
 });
 
 /// Match nexio-native pixels::blur_in_place. Each sliding window clamps the
 /// edges, truncates RGB and writes an opaque pixel. Writing the transpose
 /// lets the vertical pass reuse the same contiguous reads as the horizontal.
-void _blur(Uint8List pixels, int width, int height, int radius) {
-  final temp = Uint8List(pixels.length);
+void _blur(Uint32List pixels, int width, int height, int radius) {
+  final temp = Uint32List(pixels.length);
   final count = 2 * radius + 1;
-  void pass(Uint8List src, Uint8List dst, int w, int h) {
+  // The largest widget radius is 34. Each sum fits in 16 bits, so red
+  // and blue can share a register without carrying across channels.
+  const redBlue = 0x00ff00ff;
+  const green = 0x0000ff00;
+  // For at most 69 samples the rounding error is <= 69*255/2^24,
+  // less than the smallest non-zero step (1/69) before truncation.
+  final reciprocal = ((1 << 24) + count - 1) ~/ count;
+  int mean(int sum) => (sum * reciprocal) >>> 24;
+
+  void pass(Uint32List src, Uint32List dst, int w, int h) {
     for (var y = 0; y < h; y++) {
-      final start = y * w * 4;
-      var r = (radius + 1) * src[start];
-      var g = (radius + 1) * src[start + 1];
-      var b = (radius + 1) * src[start + 2];
+      final start = y * w;
+      var rb = (radius + 1) * (src[start] & redBlue);
+      var g = (radius + 1) * (src[start] & green);
       for (var i = 1; i <= radius; i++) {
-        final pos = start + i * 4;
-        r += src[pos];
-        g += src[pos + 1];
-        b += src[pos + 2];
+        final pixel = src[start + i];
+        rb += pixel & redBlue;
+        g += pixel & green;
       }
       for (var x = 0; x < w; x++) {
-        final pos = (x * h + y) * 4;
-        dst[pos] = r ~/ count;
-        dst[pos + 1] = g ~/ count;
-        dst[pos + 2] = b ~/ count;
-        dst[pos + 3] = 255;
-        final left = start + 4 * math.max<int>(x - radius, 0);
-        final right = start + 4 * math.min<int>(x + radius + 1, w - 1);
-        r += src[right] - src[left];
-        g += src[right + 1] - src[left + 1];
-        b += src[right + 2] - src[left + 2];
+        dst[x * h + y] =
+            0xff000000 |
+            (mean(rb >>> 16) << 16) |
+            (mean(g >>> 8) << 8) |
+            mean(rb & 0xffff);
+        final left = src[start + math.max(x - radius, 0)];
+        final right = src[start + math.min(x + radius + 1, w - 1)];
+        rb += (right & redBlue) - (left & redBlue);
+        g += (right & green) - (left & green);
       }
     }
   }
@@ -56,18 +63,21 @@ void _blur(Uint8List pixels, int width, int height, int radius) {
   }
 }
 
-/// A single lossless RGBA8 image. Adjacent rows are similar after blur,
-/// so the PNG Up filter gives fast compression without trying every filter.
-Uint8List _png(Uint8List rgba, int width, int height) {
+/// Blurred images are opaque. Omit the constant alpha channel only for
+/// those images, keeping straight RGBA when the source can be transparent.
+Uint8List _png(Uint8List rgba, int width, int height, {required bool opaque}) {
   final stride = width * 4;
-  final scan = Uint8List((stride + 1) * height);
-  scan.setRange(1, stride + 1, rgba);
-  for (var y = 1; y < height; y++) {
-    final offset = y * stride;
-    final row = offset + y;
-    scan[row] = 2; // Up
-    for (var x = 0; x < stride; x++) {
-      scan[row + x + 1] = rgba[offset + x] - rgba[offset + x - stride];
+  final scan = Uint8List((width * (opaque ? 3 : 4) + 1) * height);
+  var dest = 0;
+  for (var y = 0; y < height; y++) {
+    scan[dest++] = 2; // PNG Up. The row before the first is all zeros.
+    final end = (y + 1) * stride;
+    for (var i = y * stride; i < end; i += 4) {
+      final prev = i - stride;
+      scan[dest++] = rgba[i] - (y == 0 ? 0 : rgba[prev]);
+      scan[dest++] = rgba[i + 1] - (y == 0 ? 0 : rgba[prev + 1]);
+      scan[dest++] = rgba[i + 2] - (y == 0 ? 0 : rgba[prev + 2]);
+      if (!opaque) scan[dest++] = rgba[i + 3] - (y == 0 ? 0 : rgba[prev + 3]);
     }
   }
 
@@ -87,7 +97,7 @@ Uint8List _png(Uint8List rgba, int width, int height) {
     ..setUint32(0, width)
     ..setUint32(4, height)
     ..setUint8(8, 8)
-    ..setUint8(9, 6);
+    ..setUint8(9, opaque ? 2 : 6);
   chunk('IHDR', header.buffer.asUint8List());
   chunk('IDAT', ZLibEncoder(level: 1).convert(scan));
   chunk('IEND', const []);

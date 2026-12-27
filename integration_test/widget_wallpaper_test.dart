@@ -109,6 +109,8 @@ void main() {
       final settings = object(model.prefs['widget']);
       final style = WidgetKind.schedule.appearance(settings);
       expect(style.real('wallY').abs(), greaterThan(.1));
+      expect(style.real('wallLuma'), greaterThan(128 / 255));
+      expect(style.integer('theme'), 1);
       final name = style.str('image');
       expect(WidgetKind.pair.appearance(settings)['image'], isNull);
       final file = File('${dir.path}/$name');
@@ -120,9 +122,27 @@ void main() {
       codec.dispose();
       await tap(find.text('自定义'));
       await tap(clear);
+      WidgetPreview editor() => tester.widget<WidgetPreview>(
+        find.byWidgetPredicate((w) => w is WidgetPreview && w.editing),
+      );
+      expect(editor().style.integer('theme'), 0);
       await tap(find.text('取消'));
       expect(object(model.prefs['widget']), settings);
       expect(await file.exists(), isTrue);
+      await tap(find.text('自定义'));
+      await tap(find.byKey(const ValueKey('自定义')));
+      await tap(find.text('深色模式'));
+      await tap(find.text('应用'));
+      await waitFor(find.byKey(const ValueKey('widget-gallery')));
+      final dark = WidgetKind.schedule.appearance(
+        object(model.prefs['widget']),
+      );
+      expect(dark.integer('theme'), 2);
+      expect(dark.str('image'), name);
+      await tap(find.text('自定义'));
+      await tap(clear);
+      expect(editor().style.integer('theme'), 2);
+      await tap(find.text('取消'));
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     },

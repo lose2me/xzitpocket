@@ -51,6 +51,32 @@ void main() {
   );
 
   test(
+    'reuse a widget thumbnail only when its pixels and source are unchanged',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('widget-reuse-');
+      addTearDown(() => dir.delete(recursive: true));
+      const saved = {'wallpaper': 'photo.img', 'image': 'rendered.png'};
+      Future<bool> reuse(Json changes) =>
+          canReuseWidgetImage(dir, saved, {...saved, ...changes});
+      expect(await reuse({}), isFalse);
+      final file = await File('${dir.path}/rendered.png').create();
+      expect(await reuse({'scale': 1.2, 'theme': 2, 'opacity': .5}), isTrue);
+      expect(await reuse({'wallBlur': 8, 'wallScale': 1}), isTrue);
+      for (final edit in [
+        {'wallpaper': 'other.img'},
+        {'wallScale': 1.1},
+        {'wallX': -.1},
+        {'wallY': .2},
+        {'wallBlur': 7},
+      ]) {
+        expect(await reuse(edit), isFalse, reason: '$edit');
+      }
+      await file.delete();
+      expect(await reuse({}), isFalse);
+    },
+  );
+
+  test(
     'widget export matches the Android box blur at the slider endpoints and default',
     () async {
       final dir = await Directory.systemTemp.createTemp('widget-edge-');
@@ -89,6 +115,8 @@ void main() {
           'wallAspect': 2.15,
           'wallBlur': entry.key,
         }, WidgetKind.schedule);
+        // PNG colour type 6 stores alpha, type 2 omits the opaque channel.
+        expect(bytes[25], entry.key == 1 ? 6 : 2);
         final codec = await ui.instantiateImageCodec(bytes);
         final image = (await codec.getNextFrame()).image;
         codec.dispose();

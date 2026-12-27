@@ -15,6 +15,22 @@ const _density = _width / WidgetKind.previewWidth;
 int _blurRadius(Json style) =>
     (style.real('wallBlur', 8).clamp(0, 24) * _density * .7).round();
 
+/// Each imported photo has an immutable, unique name. Colours, text size and
+/// opacity are applied by the launcher and never affect the rendered crop.
+Future<bool> canReuseWidgetImage(Directory dir, Json saved, Json draft) async {
+  final image = saved.str('image');
+  if (image.isEmpty || image != draft.str('image')) return false;
+  Object crop(Json style) => (
+    style.str('wallpaper'),
+    style.real('wallScale', 1),
+    style.real('wallX'),
+    style.real('wallY'),
+    _blurRadius(style),
+  );
+  return crop(saved) == crop(draft) &&
+      await File('${dir.path}/$image').exists();
+}
+
 /// Render once on Apply. Even an uncompressed wide background fits in
 /// 688 x 320 x 4 bytes. Every launcher size shares the same small bitmap.
 Future<Uint8List> widgetBackground(

@@ -54,7 +54,13 @@ class _EditorState extends State<WidgetEditor> {
     setState(() => busy = true);
     try {
       final data = await photos.pick(context.read, fromFiles: fromFiles);
-      if (mounted && data != null) change(data);
+      if (mounted && data != null) {
+        change({
+          ...data,
+          'theme': data.real('wallLuma') < 128 / 255 ? 2 : 1,
+          'wallAutoTheme': true,
+        });
+      }
     } on Exception {
       if (mounted) context.toast('无法载入图片，请选择 24 MB 以内的图片');
     } finally {
@@ -63,6 +69,7 @@ class _EditorState extends State<WidgetEditor> {
   }
 
   void clear() => setState(() {
+    if (draft.flag('wallAutoTheme')) draft['theme'] = 0;
     draft.removeWhere((key, _) => key.startsWith('wall') || key == 'image');
   });
 
@@ -72,12 +79,15 @@ class _EditorState extends State<WidgetEditor> {
     try {
       if (hasPhoto) {
         final dir = model.files!;
-        final source = File('${dir.path}/${draft.str('wallpaper')}');
-        final bytes = await widgetBackground(source, draft, widget.kind);
-        final name = 'widget-${newId()}.png';
-        await photos.save(dir, name, bytes);
+        final saved = widget.kind.appearance(settings);
+        if (!await canReuseWidgetImage(dir, saved, draft)) {
+          final source = File('${dir.path}/${draft.str('wallpaper')}');
+          final bytes = await widgetBackground(source, draft, widget.kind);
+          final name = 'widget-${newId()}.png';
+          await photos.save(dir, name, bytes);
+          draft['image'] = name;
+        }
         if (!mounted) return;
-        draft['image'] = name;
       }
       photos.retain(draft);
       model.put('widget', widget.kind.apply(settings, draft), sync: true);
@@ -136,7 +146,7 @@ class _EditorState extends State<WidgetEditor> {
       child: Semantics(
         selected: active,
         child: NexioPress(
-          onTap: () => change({'theme': value}),
+          onTap: () => change({'theme': value, 'wallAutoTheme': false}),
           child: AnimatedContainer(
             duration: motion,
             height: 38,
