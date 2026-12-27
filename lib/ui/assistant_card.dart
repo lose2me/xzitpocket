@@ -247,7 +247,7 @@ class _AssistantCardState extends State<_AssistantCard> {
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                height: 1.4,
+                height: 25 / 18,
               ),
             ),
             if (meta.isNotEmpty) ...[
@@ -256,7 +256,11 @@ class _AssistantCardState extends State<_AssistantCard> {
                 meta,
                 maxLines: exam ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: context.summaryColor),
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 18 / 13,
+                  color: context.summaryColor,
+                ),
               ),
             ],
             Padding(

@@ -69,7 +69,10 @@ class _DayTimelineState extends State<DayTimeline> {
     if (previous != null) return math.max(0, previous * hour + topInset);
     if (plan.current) {
       final now = (plan.now.hour + plan.now.minute / 60) * hour;
-      return math.max(0, now + topInset - center);
+      final scale = MediaQuery.devicePixelRatioOf(context);
+      // Match Android's integer-pixel scroll when the progress rule or
+      // header leaves an odd number of pixels for the timeline.
+      return math.max(0, ((now + topInset - center) * scale).round() / scale);
     }
     final lead = math.min(2 * hour, viewport * .26);
     return math.max(0, plan.firstVisibleStart * hour / 60 - lead);

@@ -313,6 +313,16 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(TimelineAxis), findsOneWidget);
       expect(t.widget<TimelineAxis>(find.byType(TimelineAxis)).rail, 36);
+      final tick = find.descendant(
+        of: find.byType(TimelineAxis),
+        matching: find.text('03:00'),
+      );
+      final label = t.widget<Text>(tick);
+      expect(label.style!.color, const Color(0x66000000));
+      expect(label.textAlign, TextAlign.end);
+      expect(label.textScaler, TextScaler.noScaling);
+      final axis = t.getTopLeft(find.byType(TimelineAxis));
+      expect(t.getTopRight(tick) - axis, const Offset(33, 217));
       expect(find.byType(TimelineNow), findsOneWidget);
       expect(find.byType(AgendaStripe), findsOneWidget);
       expect(find.text('座位 15'), findsOneWidget);

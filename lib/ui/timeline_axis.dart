@@ -19,8 +19,9 @@ class TimelineAxis extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = TextStyle(
       fontSize: 11,
-      height: 1.25,
-      color: ink.withValues(alpha: .46),
+      height: 1.1,
+      letterSpacing: -.15,
+      color: context.actionColor,
     );
     return IgnorePointer(
       child: CustomPaint(

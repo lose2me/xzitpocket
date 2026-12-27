@@ -115,10 +115,21 @@ void main() {
         await show(t, m, TodayBody(date: monday.date, now: time, bottom: 110));
         await t.pumpAndSettle();
         final marker = find.text(hm(minute));
-        final viewport = t.getRect(find.byKey(const ValueKey('day-timeline')));
-        // At midnight no empty hours are inserted.
-        final target = minute == 5 ? viewport.top + 8 : viewport.center.dy;
-        expect(t.getCenter(marker).dy, closeTo(target, .1));
+        final timeline = find.byKey(const ValueKey('day-timeline'));
+        final viewport = t.getRect(timeline);
+        final scroll = t.widget<SingleChildScrollView>(timeline).controller!;
+        final pixels = scroll.offset * t.view.devicePixelRatio;
+        expect(pixels, pixels.roundToDouble());
+        if (minute == 5) {
+          // Midnight is the top limit. Never insert empty hours above it.
+          expect(pixels, 0);
+          expect(t.getCenter(marker).dy, viewport.top + 8);
+        } else {
+          expect(
+            t.getCenter(marker).dy,
+            closeTo(viewport.center.dy, .5 / t.view.devicePixelRatio),
+          );
+        }
         t.view.physicalSize = const Size(740, 320);
         await t.pumpAndSettle();
         expect(t.getCenter(marker).dx, greaterThan(370));
