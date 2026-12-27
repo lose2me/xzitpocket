@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show ByteData, Uint8List, listEquals;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -40,9 +41,8 @@ void main() {
         source.dispose();
         picture.dispose();
         await file.writeAsBytes(png!.buffer.asUint8List());
-        final provider = WallpaperImage.provider(file, 2);
-
-        Future<void> load() async {
+        Future<ByteData> load({bool preview = false}) async {
+          final provider = WallpaperImage.provider(file, 2, preview: preview);
           final stream = provider.resolve(ImageConfiguration.empty);
           final frame = Completer<ImageInfo>();
           final listener = ImageStreamListener(
@@ -50,17 +50,16 @@ void main() {
             onError: frame.completeError,
           );
           stream.addListener(listener);
-          final info = await frame.future;
-          stream.removeListener(listener);
-          await provider.evict();
+          ImageInfo? info;
           try {
+            info = await frame.future;
             final image = info.image;
             expect((image.width, image.height), (1920, 960));
-            final bytes = await image.toByteData();
-            expect(bytes!.getUint32(4 * 120), 0xeb812bff);
-            expect(bytes.getUint32(4 * 1280), 0x128f57ff);
+            return (await image.toByteData())!;
           } finally {
-            info.dispose();
+            stream.removeListener(listener);
+            info?.dispose();
+            await provider.evict();
           }
         }
 
@@ -72,15 +71,28 @@ void main() {
           fail('Decoded wallpaper was not cached');
         }
 
-        await load();
+        // iOS interpolates the outermost row when resizing. Check the colors
+        // inside each block, then compare every byte, including the edges,
+        // against the platform's uncached ResizeImage result.
+        final reference = await load(preview: true);
+        expect(await pixels.exists(), isFalse);
+        expect(reference.getUint32(4 * (480 * 1920 + 120)), 0xeb812bff);
+        expect(reference.getUint32(4 * (480 * 1920 + 1280)), 0x128f57ff);
+        final expected = Uint8List.sublistView(reference);
+        Future<void> compare() async {
+          final bytes = Uint8List.sublistView(await load());
+          expect(listEquals(bytes, expected), isTrue, reason: 'RGBA changed');
+        }
+
+        await compare();
         await written();
         for (var i = 0; i < 4; i++) {
-          await load();
+          await compare();
         }
         await pixels.writeAsBytes([0, 0, 0]);
-        await load();
+        await compare();
         await written();
-        await load();
+        await compare();
       },
     );
 
