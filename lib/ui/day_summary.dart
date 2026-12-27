@@ -131,7 +131,11 @@ class _TimeLeftState extends State<_TimeLeft> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    enabled = TickerMode.valuesOf(context).enabled;
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && !enabled && !paused && !widget.preview) {
+      now = context.read.clock();
+    }
+    enabled = visible;
     schedule();
   }
 

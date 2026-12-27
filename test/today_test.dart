@@ -3,6 +3,7 @@ import 'package:xzitpocket/data/archive.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/day.dart';
 import 'package:xzitpocket/domain/schedule.dart';
+import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/today.dart';
 import 'support.dart';
@@ -108,6 +109,41 @@ void main() {
       );
       expect(dots, findsNothing);
       expect(find.text('正在上课').hitTestable(), findsOneWidget);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'last minute clock is current on the first frame back from the timetable',
+    (t) async {
+      setup(t, const Size(390, 844));
+      var now = date.at(524).add(const Duration(seconds: 15));
+      final model = AppModel(
+        clock: () => now,
+        persistent: false,
+        preferences: {'tab': 0, 'weather': false, 'onboarded': true},
+        data: Library(
+          schedules: [
+            Schedule(
+              start: date,
+              courses: [
+                Course(name: 'Math', day: 1, first: 1, last: 1, weeks: [1]),
+              ],
+            ),
+          ],
+        ),
+      );
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      expect(find.text('还剩 45 秒'), findsOneWidget);
+      await t.tap(find.text('课程表'));
+      await t.pumpAndSettle();
+      now = now.add(const Duration(seconds: 20));
+      await t.pump(const Duration(seconds: 20));
+      await t.tap(find.text('今日'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 80));
+      expect(find.text('还剩 25 秒'), findsOneWidget);
       await close(t);
     },
   );
