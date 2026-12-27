@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_color_utilities/material_color_utilities.dart'
+    show Hct;
 import 'package:xzitpocket/data/archive.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/reminders.dart';
@@ -55,6 +57,51 @@ void main() {
       }
     },
   );
+
+  testWidgets('Monet uses the three Android course seeds at tones 40 and 80', (
+    tester,
+  ) async {
+    final model = AppModel(persistent: false);
+    addTearDown(model.dispose);
+    const colors = {
+      'primary': 0xffae3b56,
+      'secondary': 0xff6933f1,
+      'tertiary': 0xffd67623,
+      'secondaryContainer': 0xff408947,
+      'tertiaryContainer': 0xff376ab1,
+    };
+    model.prefs.addAll({
+      'monet': true,
+      'systemColors': {'light': colors, 'dark': colors},
+    });
+    for (final brightness in Brightness.values) {
+      final theme = AppThemes.build(model.prefs, brightness);
+      final scheme = theme.colorScheme;
+      await tester.pumpWidget(
+        ModelScope(
+          model: model,
+          child: Theme(data: theme, child: const SizedBox.shrink()),
+        ),
+      );
+      final context = tester.element(find.byType(SizedBox));
+      for (final (course, role, ink) in [
+        (classes.first, 'primary', scheme.onPrimaryContainer),
+        (classes.last, 'secondaryContainer', scheme.onSecondaryContainer),
+        (classes[1], 'tertiaryContainer', scheme.onTertiaryContainer),
+      ]) {
+        final pair = systemCourseColors(context, course)!;
+        final result = Hct.fromInt(pair.tint.toARGB32());
+        expect(result.hue, closeTo(Hct.fromInt(colors[role]!).hue, 2));
+        expect(
+          result.tone,
+          closeTo(brightness == Brightness.dark ? 80 : 40, .5),
+        );
+        expect(pair.text, ink);
+        expect(systemCourseColors(context, course)!.tint, same(pair.tint));
+        expect(course.color, 0xff123456);
+      }
+    }
+  });
 
   test(
     'both brightness modes change together without overwriting the timetable',

@@ -1,11 +1,13 @@
 package live.xuda.xzitpocket
 
+import android.R.color
 import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.Chronometer
@@ -27,6 +29,42 @@ class WidgetIntegrationTest {
     private val context = instrumentation.targetContext
     private val day = LocalDate.of(2026, 12, 31)
     private val now = day.atTime(0, 10).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    @Test
+    fun systemPaletteResolvesTheRequestedModeIndependentlyOfDeviceBrightness() {
+        if (Build.VERSION.SDK_INT < 31) return
+        val light = SystemPalette(context, false).colors
+        val dark = SystemPalette(context, true).colors
+        fun check(role: String, lightId: Int, darkId: Int) {
+            assertEquals(context.getColor(lightId), light.getValue(role))
+            assertEquals(context.getColor(darkId), dark.getValue(role))
+        }
+        if (Build.VERSION.SDK_INT >= 34) {
+            check("primary", color.system_primary_light, color.system_primary_dark)
+            check(
+                "secondaryContainer",
+                color.system_secondary_container_light,
+                color.system_secondary_container_dark,
+            )
+            check(
+                "tertiaryContainer",
+                color.system_tertiary_container_light,
+                color.system_tertiary_container_dark,
+            )
+        } else {
+            check("primary", color.system_accent1_600, color.system_accent1_200)
+            check(
+                "secondaryContainer",
+                color.system_accent2_100,
+                color.system_accent2_700,
+            )
+            check(
+                "tertiaryContainer",
+                color.system_accent3_100,
+                color.system_accent3_700,
+            )
+        }
+    }
 
     private fun lesson(title: String, minutes: Int, agenda: Boolean = false): JSONObject {
         val start = now + minutes * 60000L

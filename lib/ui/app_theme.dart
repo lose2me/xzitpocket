@@ -1,3 +1,5 @@
+import 'package:material_color_utilities/material_color_utilities.dart'
+    show Hct;
 import '../domain/course.dart';
 import 'kit.dart';
 
@@ -47,6 +49,8 @@ class AppThemes {
       primary: color('primary'),
       secondary: color('secondary'),
       tertiary: color('tertiary'),
+      secondaryContainer: color('secondaryContainer'),
+      tertiaryContainer: color('tertiaryContainer'),
       onPrimary: color('onPrimary'),
       onPrimaryContainer: color('onPrimaryContainer'),
       onSecondaryContainer: color('onSecondaryContainer'),
@@ -62,14 +66,32 @@ class AppThemes {
 
 typedef CourseColors = ({Color tint, Color text});
 
+// Each Material scheme has only three course colors. Share the HCT conversion
+// across visible weeks and let the old scheme go when the system palette changes.
+final _coursePalettes = Expando<List<CourseColors>>();
+
+List<CourseColors> _coursePalette(ColorScheme scheme) {
+  final tone = scheme.brightness == Brightness.dark ? 80.0 : 40.0;
+  CourseColors pair(Color seed, Color foreground) {
+    final hct = Hct.fromInt(seed.toARGB32());
+    return (
+      tint: Color(Hct.from(hct.hue, hct.chroma, tone).toInt()),
+      text: foreground,
+    );
+  }
+
+  return [
+    pair(scheme.primary, scheme.onPrimaryContainer),
+    pair(scheme.secondaryContainer, scheme.onSecondaryContainer),
+    pair(scheme.tertiaryContainer, scheme.onTertiaryContainer),
+  ];
+}
+
 CourseColors? systemCourseColors(BuildContext context, CourseRecord? course) {
   if (course == null || !context.model.prefs.flag('monet')) return null;
   final scheme = Theme.of(context).colorScheme;
-  return switch (course.tone) {
-    0 => (tint: scheme.primary, text: scheme.onPrimaryContainer),
-    1 => (tint: scheme.secondary, text: scheme.onSecondaryContainer),
-    _ => (tint: scheme.tertiary, text: scheme.onTertiaryContainer),
-  };
+  final palette = _coursePalettes[scheme] ??= _coursePalette(scheme);
+  return palette[course.tone];
 }
 
 /// Adapted from NexioSchedule's ScheduleColors.kt.
