@@ -354,7 +354,12 @@ class _DayTimelineState extends State<DayTimeline> {
             onResize: (slot) => setState(() => selected = slot),
             onCreate: add,
           ),
-          if (current) TimelineNow(rail: 36, minute: now, y: now * hour / 60),
+          TimelineNow(
+            visible: current,
+            rail: 36,
+            minute: now,
+            y: now * hour / 60,
+          ),
         ],
       ),
     );

@@ -77,10 +77,12 @@ class _Grid extends CustomPainter {
 class TimelineNow extends StatelessWidget {
   const TimelineNow({
     super.key,
+    required this.visible,
     required this.rail,
     required this.minute,
     required this.y,
   });
+  final bool visible;
   final double rail, y;
   final int minute;
 
@@ -90,40 +92,50 @@ class TimelineNow extends StatelessWidget {
     left: 2,
     right: 0,
     height: 16,
-    child: IgnorePointer(
-      child: Stack(
-        children: [
-          Positioned(
-            left: rail - 2,
-            right: 2,
-            top: math.max(0, math.min(8, y) - .75),
-            height: 1.5,
-            child: ColoredBox(
-              color: context.scheduleAccent.withValues(alpha: .85),
+    child: TweenAnimationBuilder<double>(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 260),
+      curve: Curves.fastOutSlowIn,
+      tween: Tween(end: visible ? 1 : 0),
+      builder: (context, opacity, child) => opacity <= .01
+          ? const SizedBox.shrink()
+          : Opacity(opacity: opacity, child: child),
+      child: IgnorePointer(
+        child: Stack(
+          children: [
+            Positioned(
+              left: rail - 2,
+              right: 2,
+              top: math.max(0, math.min(8, y) - .75),
+              height: 1.5,
+              child: ColoredBox(
+                color: context.scheduleAccent.withValues(alpha: .85),
+              ),
             ),
-          ),
-          Container(
-            width: rail - 2,
-            height: 16,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: context.scheduleAccent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                hm(minute),
-                textScaler: TextScaler.noScaling,
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.1,
-                  color: Colors.white,
+            Container(
+              width: rail - 2,
+              height: 16,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: context.scheduleAccent,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  hm(minute),
+                  textScaler: TextScaler.noScaling,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.1,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/timeline_axis.dart';
 import 'package:xzitpocket/ui/week_labels.dart';
 
 import 'support.dart';
@@ -13,6 +14,87 @@ void main() {
   });
   Finder day(String label) =>
       find.descendant(of: weekdayRow, matching: find.text(label));
+
+  testWidgets('the clock stays in the teaching week when weekends are hidden', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final model = AppModel(
+      clock: () => monday.add(const Duration(days: 5)),
+      persistent: false,
+      preferences: {'onboarded': true, 'weather': false},
+    );
+    addTearDown(model.dispose);
+    model.schedule
+      ..start = monday.date
+      ..smartWeekend = true;
+    model.style['timeline'] = true;
+    await show(t, model, const Home());
+    final clock = find.descendant(
+      of: find.byType(TimelineNow),
+      matching: find.text('09:00'),
+    );
+    expect(find.text('第2周'), findsOneWidget);
+    expect(clock, findsNothing);
+    await t.drag(weekPages, const Offset(260, 0));
+    await t.pumpAndSettle();
+    expect(find.text('第1周'), findsOneWidget);
+    expect(day('周六'), findsNothing);
+    expect(clock, findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('the clock reverses its fade and respects reduced motion', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final model = fixture();
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    addTearDown(model.dispose);
+    await show(
+      t,
+      model,
+      ValueListenableBuilder(
+        valueListenable: visible,
+        builder: (_, showClock, _) => Stack(
+          children: [
+            TimelineNow(visible: showClock, rail: 36, minute: 515, y: 360),
+          ],
+        ),
+      ),
+    );
+    double alpha() => t
+        .widget<Opacity>(
+          find.descendant(
+            of: find.byType(TimelineNow),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .opacity;
+    expect(alpha(), 1);
+    visible.value = false;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 90));
+    final midpoint = alpha();
+    expect(midpoint, inExclusiveRange(0, 1));
+    visible.value = true;
+    await t.pump();
+    expect(alpha(), closeTo(midpoint, .001));
+    await t.pumpAndSettle();
+    expect(alpha(), 1);
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await t.pump();
+    visible.value = false;
+    await t.pump();
+    expect(find.text('08:35'), findsNothing);
+    visible.value = true;
+    await t.pump();
+    expect(alpha(), 1);
+    await close(t);
+  });
 
   testWidgets(
     'dates stay in the header and dragging them changes tabs, not weeks',

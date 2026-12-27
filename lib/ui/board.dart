@@ -311,6 +311,8 @@ class WeekBoardState extends State<WeekBoard>
     final daysOfWeek = dates.map(schedule.lessonsOn).toList();
     final now = widget.now;
     final minutes = now.hour * 60 + now.minute;
+    // The smart weekend can open next week while today is still in this one.
+    final currentWeek = timeline && week == schedule.weekAt(now);
     final activeDay = dates.indexOf(now.date);
     final focusDay = dates.indexOf(selected?.date ?? now.date);
     final railDay = focusDay < 0 ? 0 : focusDay;
@@ -345,7 +347,7 @@ class WeekBoardState extends State<WeekBoard>
         final axis = axes[railDay];
         final scroll = _controller ??= WeekScrollController(
           widget.viewport,
-          initialMinute: week == m.currentWeek ? minutes : 0,
+          initialMinute: currentWeek ? minutes : 0,
         );
         scroll
           ..axis = axis
@@ -490,8 +492,9 @@ class WeekBoardState extends State<WeekBoard>
               onResize: (slot) => setState(() => selected = slot),
               onCreate: create,
             ),
-            if (timeline && activeDay >= 0)
+            if (timeline)
               TimelineNow(
+                visible: currentWeek,
                 rail: rail,
                 minute: minutes,
                 y: axis.position(minutes),
