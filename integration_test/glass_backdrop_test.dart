@@ -178,6 +178,7 @@ void main() {
         double refraction = 5,
         Color? surround,
       }) async {
+        late bool loading;
         await tester.pumpWidget(
           MaterialApp(
             home: Center(
@@ -209,7 +210,12 @@ void main() {
                         tint: Colors.transparent,
                         shadow: false,
                         rim: false,
-                        child: const SizedBox(width: 145, height: 126),
+                        child: Builder(
+                          builder: (context) {
+                            loading = GlassBackdrop.isLoadingOf(context);
+                            return const SizedBox(width: 145, height: 126);
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -222,13 +228,13 @@ void main() {
           of: marker,
           matching: find.byType(BackdropFilter),
         );
-        for (
-          var i = 0;
-          i < 80 && tester.widget<BackdropFilter>(layer).enabled;
-          i++
-        ) {
+        // No frame should sample the live backdrop while the GPU prepares
+        // the wallpaper. A disabled filter alone does not imply readiness.
+        for (var i = 0; i < 80 && loading; i++) {
+          expect(tester.widget<BackdropFilter>(layer).enabled, isFalse);
           await tester.pump(const Duration(milliseconds: 25));
         }
+        expect(loading, isFalse);
         expect(tester.widget<BackdropFilter>(layer).enabled, isFalse);
         await tester.pumpAndSettle();
         final boundary = tester.renderObject<RenderRepaintBoundary>(marker);

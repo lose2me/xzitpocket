@@ -204,6 +204,49 @@ void main() {
     },
   );
 
+  testWidgets('an empty wallpaper does not activate stationary header blur', (
+    t,
+  ) async {
+    setup(t, const Size(390, 720));
+    final m = fixture()..style['wallpaper'] = 'wallpaper-9.img';
+    addTearDown(m.dispose);
+    final loading = ValueNotifier(true);
+    addTearDown(loading.dispose);
+    await show(
+      t,
+      m,
+      ValueListenableBuilder(
+        valueListenable: loading,
+        child: const Home(),
+        builder: (_, pending, page) => GlassBackdrop(
+          loading: pending,
+          enabled: false,
+          revision: 1,
+          background: const ColoredBox(color: Colors.blue),
+          child: page!,
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final shade = find.descendant(
+      of: find.byKey(const ValueKey('home-page-1')),
+      matching: find.byType(ScheduleBarShade),
+    );
+    final fade = find.descendant(
+      of: shade,
+      matching: find.byType(FadeTransition),
+    );
+    double opacity() => t.widget<FadeTransition>(fade).opacity.value;
+    expect(opacity(), 0);
+    loading.value = false;
+    await t.pump();
+    expect(opacity(), 1);
+    loading.value = true;
+    await t.pump();
+    expect(opacity(), 0);
+    await close(t);
+  });
+
   testWidgets('wallpaper headers use the selected blur or a scrolling mask', (
     t,
   ) async {

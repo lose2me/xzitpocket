@@ -177,9 +177,8 @@ class ScheduleBarShade extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final solid = context.glass == GlassMaterial.solid;
-    // A wallpaper is visible behind the title even at scroll offset zero.
-    // On a plain background, postpone sampling until content reaches the bar.
-    final fade = wallpaper && !solid
+    // An empty placeholder needs the same scroll treatment as a plain page.
+    final fade = wallpaper && !solid && !GlassBackdrop.isLoadingOf(context)
         ? kAlwaysCompleteAnimation
         : NexioTopBarMaterial.progressOf(context);
     final coui = !solid && context.model.prefs.flag('couiBlur');

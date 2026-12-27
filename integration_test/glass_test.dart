@@ -214,8 +214,9 @@ void main() {
         '$material samples its own lens depth at the edge and preserves the center (inset=$inset)',
         (tester) async {
           final program = await SoftGlass.preload();
-          if (ui.ImageFilter.isShaderFilterSupported)
+          if (ui.ImageFilter.isShaderFilterSupported) {
             expect(program, isNotNull);
+          }
           final key = GlobalKey();
           await tester.pumpWidget(
             MaterialApp(
