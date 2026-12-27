@@ -23,15 +23,8 @@ class AiImportPage extends StatefulWidget {
 class _AiImportState extends State<AiImportPage>
     with Operation, SingleTickerProviderStateMixin {
   final focus = FocusNode();
-  late final reveal = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 320),
-    reverseDuration: const Duration(milliseconds: 180),
-  );
-  late final height = CurvedAnimation(
-    parent: reveal,
-    curve: Curves.easeOutCubic,
-  );
+  late final AnimationController reveal;
+  late final height = reveal.drive(CurveTween(curve: Curves.easeOutCubic));
   late final original = context.read.schedule;
   PlainPreview? preview;
   Timer? timer;
@@ -41,17 +34,16 @@ class _AiImportState extends State<AiImportPage>
   @override
   void initState() {
     super.initState();
-    // Materialize the animation objects while the element is active. A
-    // lazy field initializer can otherwise try to read TickerMode from a
-    // deactivated context during dispose on slower renderers.
-    reveal;
-    height;
+    reveal = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+      reverseDuration: const Duration(milliseconds: 180),
+    );
   }
 
   @override
   void dispose() {
     timer?.cancel();
-    height.dispose();
     reveal.dispose();
     focus.dispose();
     super.dispose();

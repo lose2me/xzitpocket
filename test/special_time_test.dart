@@ -169,6 +169,12 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  Future<void> save(WidgetTester t) async {
+    // The pinned action stays visible while the timetable scrolls below it.
+    await t.tap(find.byTooltip('保存'));
+    await t.pumpAndSettle();
+  }
+
   testWidgets(
     'warning retains the draft, back cancels and only an explicit confirmation writes',
     (t) async {
@@ -177,12 +183,12 @@ void main() {
       });
       final m = await open(t, old);
       await t.enterText(find.byType(TextField), '改名');
-      await tap(t, find.byTooltip('保存'));
+      await save(t);
       expect(find.text('上午第1节 与 早读'), findsOneWidget);
       await tap(t, find.text('返回修改'));
       expect(m.schedule.routine, same(old));
       expect(find.text('改名'), findsOneWidget);
-      await tap(t, find.byTooltip('保存'));
+      await save(t);
       await tap(t, find.text('仍然保存'));
       expect(m.schedule.routine.data.str('name'), '改名');
       expect(m.schedule.routine.specialOverlaps(), hasLength(1));
@@ -204,12 +210,16 @@ void main() {
           .jumpToValue(9);
       await t.pumpAndSettle();
       await tap(t, find.text('确定'));
-      await tap(t, find.byTooltip('保存'));
+      final firstLesson = find.text('08:00-09:45');
+      expect(firstLesson.hitTestable(), findsOneWidget);
+      final position = t.getCenter(firstLesson);
+      await save(t);
       expect(find.textContaining('上午第1节 与 上午第2节'), findsOneWidget);
       expect(find.text('仍然保存'), findsNothing);
       await tap(t, find.text('完成'));
       expect(m.schedule.routine, same(old));
-      expect(find.text('08:00-09:45'), findsOneWidget);
+      expect(firstLesson.hitTestable(), findsOneWidget);
+      expect(t.getCenter(firstLesson), position);
       await close(t);
     },
   );
@@ -235,7 +245,7 @@ void main() {
       await tap(t, find.text('取消'));
       expect(find.text('晨跑'), findsNothing);
       expect(m.schedule.routine.data['specialBlocks'], isNull);
-      await tap(t, find.byTooltip('保存'));
+      await save(t);
       final item = Routine.sortedBlocks(m.schedule.routine.data).single;
       expect(item.blockTitle, '特殊课程');
       expect(objects(item['items']), isEmpty);
