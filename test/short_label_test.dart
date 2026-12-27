@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -78,36 +79,21 @@ void main() {
     expect(labels.course('🐾🏫Class🏫Class'), '🐾CC');
   });
 
-  final root = Platform.environment['XZ_NEXIO_SOURCE'] ?? '../NexioSchedule';
-  final fixture = File(
-    '$root/core/src/commonTest/kotlin/com/haooz/chedule/data/ClassroomLabelTest.kt',
-  );
-  test('known reference cases for labels in the sibling CMP project', () {
+  test('e0733a6 classroom and course abbreviations', () {
     final labels = ShortLabel({'scope': 3});
-    final source = fixture.readAsStringSync();
-    final rows = RegExp(
-      r'assertEquals\("([^"]*)", (shorten|shortenCourse|ClassroomLabel\.applyCourse)\("([^"]*)"(?:, regexRule)?\)\)',
-    ).allMatches(source);
-    final courseCases = source
-        .substring(source.indexOf('真实课表里的长课程名'))
-        .split('@Test')
-        .first;
-    final subjects = RegExp(r'"([^"]+)" to "([^"]+)"').allMatches(courseCases);
-    final diff = <String>[];
-    int checked = 0;
-    void compare(String raw, String expected, {bool room = false}) {
-      final value = room ? labels.room(raw) : labels.course(raw);
-      if (value != expected) diff.add('$raw -> $value (expected $expected)');
-      checked++;
+    // Distinct examples from ClassroomLabelTest, independent of Kotlin syntax.
+    final data =
+        jsonDecode(File('test/fixtures/e0733a6/labels.json').readAsStringSync())
+            as Map<String, dynamic>;
+    for (final (group, shorten, count) in [
+      ('rooms', labels.room, 42),
+      ('courses', labels.course, 30),
+    ]) {
+      final examples = (data[group] as Map).cast<String, String>();
+      expect(examples, hasLength(count));
+      for (final entry in examples.entries) {
+        expect(shorten(entry.key), entry.value, reason: entry.key);
+      }
     }
-
-    for (final row in rows) {
-      compare(row[3]!, row[1]!, room: row[2] == 'shorten');
-    }
-    for (final item in subjects) {
-      compare(item[1]!, item[2]!);
-    }
-    expect(diff, isEmpty, reason: '$checked cases');
-    expect(checked, greaterThanOrEqualTo(65));
-  }, skip: !fixture.existsSync());
+  });
 }

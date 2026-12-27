@@ -6,27 +6,40 @@ import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/domain/course.dart';
 
 void main() {
-  final upstream =
-      Platform.environment['XZ_NEXIO_SOURCE'] ?? '../NexioSchedule';
-  for (final file in ['backup_single_schedule', 'backup_full_export']) {
-    final source = File('$upstream/core/src/jvmTest/resources/$file.json');
-    test('read upstream $file and round trip', () {
-      final result = Archive.decode(source.readAsStringSync());
-      expect(result.library.schedules.length, result.single ? 1 : 5);
-      final decoded = Archive.decode(result.encode());
-      expect(
-        decoded.library.schedules.map((s) => s.courses.length),
-        result.library.schedules.map((s) => s.courses.length),
-      );
-      expect(decoded.library.active.name, result.library.active.name);
-      expect(
-        decoded.library.active.routine.lessons().length,
-        result.library.active.routine.count,
-      );
-      for (final s in decoded.library.schedules) {
-        expect(s.courses.map((c) => c.id).toSet().length, s.courses.length);
-      }
-    }, skip: !source.existsSync());
+  // Always exercise the anonymized e0733a6 examples, including in a
+  // standalone checkout. Optionally replay the complete upstream exports.
+  final root = Platform.environment['XZ_NEXIO_SOURCE'];
+  for (final (name, directory) in [
+    ('e0733a6', 'test/fixtures/e0733a6'),
+    if (root != null) ('upstream', '$root/core/src/jvmTest/resources'),
+  ]) {
+    for (final file in ['backup_single_schedule', 'backup_full_export']) {
+      final source = File('$directory/$file.json');
+      test('read $name $file and round trip', () {
+        final result = Archive.decode(source.readAsStringSync());
+        expect(result.single, file == 'backup_single_schedule');
+        expect(result.library.schedules.length, result.single ? 1 : 5);
+        if (name == 'e0733a6') {
+          expect(
+            result.library.schedules.map((s) => s.courses.length),
+            result.single ? [2] : [2, 3, 4, 3, 1],
+          );
+        }
+        final decoded = Archive.decode(result.encode());
+        expect(
+          decoded.library.schedules.map((s) => s.courses.length),
+          result.library.schedules.map((s) => s.courses.length),
+        );
+        expect(decoded.library.active.name, result.library.active.name);
+        expect(
+          decoded.library.active.routine.lessons().length,
+          result.library.active.routine.count,
+        );
+        for (final s in decoded.library.schedules) {
+          expect(s.courses.map((c) => c.id).toSet().length, s.courses.length);
+        }
+      });
+    }
   }
   test('PR 96 and #42: restore same name and section without overwrites', () {
     final c = Course(name: '数学', day: 1, weeks: [1, 3]);

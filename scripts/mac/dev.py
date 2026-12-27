@@ -571,7 +571,6 @@ def watch(platforms):
 
 def test(platforms, native=False):
     run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', ROOT/'scripts/mac')
-    os.environ.setdefault('XZ_NEXIO_SOURCE', str(ROOT.parent/'NexioSchedule'))
     if any(p != 'harmony' for p in platforms):
         flutter('android', 'pub', 'get')
         flutter('android', 'analyze', '--no-pub')
