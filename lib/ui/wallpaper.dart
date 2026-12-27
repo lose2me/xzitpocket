@@ -28,19 +28,22 @@ Future<({double aspect, double luma})> inspectWallpaper(Uint8List data) async {
     );
     image = (await codec.getNextFrame()).image;
     final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    if (pixels == null || pixels.lengthInBytes < 4) {
-      throw const FormatException();
+    if (pixels == null) throw const FormatException();
+    // Match NativePixels' 16×16 cell centres and RGB weights. rawRgba
+    // is premultiplied, like the Android bitmap passed to the Rust sampler.
+    final rgba = Uint8List.sublistView(pixels);
+    final width = image.width, height = image.height;
+    const side = 16;
+    var sum = 0;
+    for (var y = 0; y < side; y++) {
+      final row = (2 * y + 1) * height ~/ (2 * side) * width;
+      for (var x = 0; x < side; x++) {
+        final column = (2 * x + 1) * width ~/ (2 * side);
+        final i = (row + column) * 4;
+        sum += 299 * rgba[i] + 587 * rgba[i + 1] + 114 * rgba[i + 2];
+      }
     }
-    double sum = 0;
-    for (int i = 0; i < pixels.lengthInBytes; i += 4) {
-      sum +=
-          .2126 * pixels.getUint8(i) +
-          .7152 * pixels.getUint8(i + 1) +
-          .0722 * pixels.getUint8(i + 2) +
-          255 -
-          pixels.getUint8(i + 3);
-    }
-    return (aspect: ratio, luma: sum * 4 / (pixels.lengthInBytes * 255));
+    return (aspect: ratio, luma: sum / (side * side * 255000));
   } finally {
     image?.dispose();
     codec?.dispose();

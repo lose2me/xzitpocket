@@ -42,7 +42,7 @@ class ScheduleChrome {
         : level + (1 - level) * (brightness - 1);
     final mode = wall ? style.integer('wallTheme') : 1;
     final dark = switch (mode) {
-      0 => light < .53,
+      0 => light < 128 / 255,
       2 => false,
       3 => true,
       _ => context.dark,

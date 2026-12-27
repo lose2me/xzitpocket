@@ -57,7 +57,13 @@ void main() {
   test(
     'photo sample detects extreme light and dark images and rejects oversized data',
     () async {
-      for (final color in [Colors.black, Colors.white]) {
+      for (final (color, expected) in [
+        (Colors.black, 0.0),
+        (Colors.white, 1.0),
+        (const Color(0xff808080), 128 / 255),
+        (const Color(0xff00d000), .587 * 208 / 255),
+        (const Color(0x80ffffff), 128 / 255),
+      ]) {
         final recorder = ui.PictureRecorder();
         ui.Canvas(recorder).drawColor(color, BlendMode.src);
         final picture = recorder.endRecording();
@@ -67,7 +73,7 @@ void main() {
         picture.dispose();
         final sample = await inspectWallpaper(png!.buffer.asUint8List());
         expect(sample.aspect, 2);
-        expect(sample.luma, closeTo(color == Colors.black ? 0 : 1, .01));
+        expect(sample.luma, closeTo(expected, .0001));
       }
       await expectLater(inspectWallpaper(Uint8List(0)), throwsFormatException);
       await expectLater(
@@ -76,6 +82,24 @@ void main() {
       );
     },
   );
+
+  test('wallpaper brightness samples the centre of each grid cell', () async {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder)..drawColor(Colors.black, BlendMode.src);
+    final white = Paint()..color = Colors.white;
+    for (var y = 0; y < 16; y++) {
+      for (var x = 0; x < 16; x++) {
+        canvas.drawRect(Rect.fromLTWH(x * 4.0 + 2, y * 2.0 + 1, 1, 1), white);
+      }
+    }
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(64, 32);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    picture.dispose();
+    final info = await inspectWallpaper(png!.buffer.asUint8List());
+    expect(info.luma, 1);
+  });
 
   test(
     'wallpaper metadata stays local even with a syntactically valid name',
@@ -423,6 +447,11 @@ void main() {
         'wallLuma': .12,
       };
       expect(ScheduleChrome(c, style).dark, isTrue);
+      expect(ScheduleChrome(c, {...style, 'wallLuma': 127 / 255}).dark, isTrue);
+      expect(
+        ScheduleChrome(c, {...style, 'wallLuma': 128 / 255}).dark,
+        isFalse,
+      );
       expect(ScheduleChrome(c, {...style, 'brightness': 1.5}).dark, isFalse);
       expect(ScheduleChrome(c, {...style, 'wallTheme': 1}).dark, isFalse);
       expect(ScheduleChrome(c, {...style, 'wallTheme': 2}).dark, isFalse);
