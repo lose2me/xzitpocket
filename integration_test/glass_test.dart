@@ -208,10 +208,27 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
 
+  // A settings morph or a tab may repaint independently while its filter
+  // still receives the full screen. Also exercise local offscreen captures.
+  Widget capture(GlobalKey key, bool isolated, Widget child) => isolated
+      ? RepaintBoundary(
+          key: key,
+          child: Center(child: child),
+        )
+      : Center(
+          child: RepaintBoundary(key: key, child: child),
+        );
+  Widget layer(bool isolated, Widget child) =>
+      isolated ? RepaintBoundary(child: child) : child;
+
   for (final material in [GlassMaterial.soft, GlassMaterial.liquid]) {
-    for (final inset in [0.0, 56.0]) {
+    for (final (inset, isolated) in [
+      (0.0, false),
+      (56.0, false),
+      (56.0, true),
+    ]) {
       testWidgets(
-        '$material samples its own lens depth at the edge and preserves the center (inset=$inset)',
+        '$material samples its own lens depth at the edge and preserves the center (inset=$inset, isolated=$isolated)',
         (tester) async {
           final program = await SoftGlass.preload();
           if (ui.ImageFilter.isShaderFilterSupported) {
@@ -221,35 +238,35 @@ void main() {
           await tester.pumpWidget(
             MaterialApp(
               home: Scaffold(
-                body: Center(
-                  child: RepaintBoundary(
-                    key: key,
-                    child: Padding(
-                      padding: EdgeInsets.all(inset),
-                      child: SizedBox(
-                        width: 144,
-                        height: 112,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            const ColoredBox(color: Color(0xff0000ff)),
-                            for (final left in [0.0, 70.0])
-                              Positioned(
-                                left: left,
-                                top: 0,
-                                bottom: 0,
-                                width: 7,
-                                child: const ColoredBox(
-                                  color: Color(0xffff0000),
-                                ),
-                              ),
-                            const Positioned(
-                              left: 23,
-                              width: 25,
+                body: capture(
+                  key,
+                  isolated,
+                  Padding(
+                    padding: EdgeInsets.all(inset),
+                    child: SizedBox(
+                      width: 144,
+                      height: 112,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          const ColoredBox(color: Color(0xff0000ff)),
+                          for (final left in [0.0, 70.0])
+                            Positioned(
+                              left: left,
                               top: 0,
                               bottom: 0,
-                              child: ColoredBox(color: Color(0xff00ff00)),
+                              width: 7,
+                              child: const ColoredBox(color: Color(0xffff0000)),
                             ),
+                          const Positioned(
+                            left: 23,
+                            width: 25,
+                            top: 0,
+                            bottom: 0,
+                            child: ColoredBox(color: Color(0xff00ff00)),
+                          ),
+                          layer(
+                            isolated,
                             SoftGlass(
                               radius: 30,
                               blur: 0,
@@ -260,8 +277,8 @@ void main() {
                               material: material,
                               child: const SizedBox.expand(),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -272,17 +289,15 @@ void main() {
           await tester.pumpAndSettle();
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-          final image = await boundary.toImage(
-            pixelRatio: View.of(key.currentContext!).devicePixelRatio,
-          );
+          final ratio = View.of(key.currentContext!).devicePixelRatio;
+          final image = await boundary.toImage(pixelRatio: ratio);
           addTearDown(image.dispose);
           final raw = (await image.toByteData(
             format: ui.ImageByteFormat.rawRgba,
           ))!;
           int sample(double x, int channel) => raw.getUint8(
             ((image.height ~/ 2) * image.width +
-                        ((inset + x) * image.width / (144 + 2 * inset))
-                            .round()) *
+                        (image.width / 2 + (x - 72) * ratio).round()) *
                     4 +
                 channel,
           );
@@ -310,16 +325,17 @@ void main() {
     ProgressiveBlurStyle.coui,
     ProgressiveBlurStyle.radial,
   ]) {
-    for (final (horizontal, reverse, fadeStart, inset) in [
+    for (final (horizontal, reverse, fadeStart, inset, isolated) in [
       for (final x in [false, true])
-        for (final y in [false, true]) (x, y, 0.0, null),
-      (false, false, .7, null),
+        for (final y in [false, true]) (x, y, 0.0, null, false),
+      (false, false, .7, null, false),
       // A clipped header may receive the entire underlying render target.
-      (false, false, .0, 0.0),
-      (false, true, .0, 112.0),
+      (false, false, .0, 0.0, false),
+      (false, true, .0, 112.0, false),
+      (false, true, .0, 112.0, true),
     ]) {
       testWidgets(
-        '$style preserves the clear edge and orientation (reverse=$reverse, horizontal=$horizontal, fadeStart=$fadeStart, inset=$inset)',
+        '$style preserves the clear edge and orientation (reverse=$reverse, horizontal=$horizontal, fadeStart=$fadeStart, inset=$inset, isolated=$isolated)',
         (tester) async {
           final program = await ProgressiveBlur.preload(style: style);
           if (ui.ImageFilter.isShaderFilterSupported) {
@@ -349,25 +365,27 @@ void main() {
           await tester.pumpWidget(
             MaterialApp(
               home: Scaffold(
-                body: Center(
-                  child: RepaintBoundary(
-                    key: key,
-                    child: SizedBox(
-                      width: 192,
-                      height: height,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          const ColoredBox(color: Color(0xff00ff00)),
-                          strip(
-                            Column(
-                              children: [
-                                stripes(const Color(0xffff0000)),
-                                stripes(const Color(0xff0000ff)),
-                              ],
-                            ),
+                body: capture(
+                  key,
+                  isolated,
+                  SizedBox(
+                    width: 192,
+                    height: height,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const ColoredBox(color: Color(0xff00ff00)),
+                        strip(
+                          Column(
+                            children: [
+                              stripes(const Color(0xffff0000)),
+                              stripes(const Color(0xff0000ff)),
+                            ],
                           ),
-                          strip(
+                        ),
+                        strip(
+                          layer(
+                            isolated,
                             ProgressiveBlur(
                               style: style,
                               reverse: reverse,
@@ -379,8 +397,8 @@ void main() {
                               bands: 10,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -399,16 +417,17 @@ void main() {
           }
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-          final image = await boundary.toImage(
-            pixelRatio: View.of(key.currentContext!).devicePixelRatio,
-          );
+          final ratio = View.of(key.currentContext!).devicePixelRatio;
+          final image = await boundary.toImage(pixelRatio: ratio);
           addTearDown(image.dispose);
           final raw = (await image.toByteData(
             format: ui.ImageByteFormat.rawRgba,
           ))!;
           int channel(int x, int y, int c) {
-            final px = (x * image.width / 192).round();
-            final py = (((inset ?? 0) + y) * image.height / height).round();
+            final px = (image.width / 2 + (x - 96) * ratio).round();
+            final py =
+                (image.height / 2 + ((inset ?? 0) + y - height / 2) * ratio)
+                    .round();
             return raw.getUint8((py * image.width + px) * 4 + c);
           }
 
