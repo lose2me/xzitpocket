@@ -178,6 +178,79 @@ class Wallpaper extends StatelessWidget {
         !preview &&
         style.flag('cardGlass', true) &&
         context.glass != GlassMaterial.solid;
+    // Keep the same page mounted, including on a failed decode. A dark photo
+    // uses white text even while loading, so the fallback must be dark too.
+    final invert = MediaQuery.invertColorsOf(context);
+    Widget background(Widget picture) => ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ImageFiltered(
+            enabled: blur > 0,
+            imageFilter: ui.ImageFilter.blur(
+              sigmaX: blur,
+              sigmaY: blur,
+              tileMode: TileMode.clamp,
+            ),
+            child: LayoutBuilder(
+              builder: (context, box) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fromRect(
+                    rect: crop.frame(box.biggest),
+                    child: picture,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: top,
+            child: progressive
+                ? AppProgressiveBlur(color: tint, sigma: 5.4, tintOpacity: .2)
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          tint.withValues(alpha: .20),
+                          tint.withValues(alpha: .10),
+                          tint.withValues(alpha: 0),
+                        ],
+                        stops: const [0, .65, 1],
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+    final fallback = ColoredBox(color: tint);
+    Widget scene(Widget surface, int? frame) => GlassBackdrop(
+      loading: frame == null,
+      enabled: share && frame == 0,
+      motion: motion,
+      blur: frost,
+      revision: (
+        name,
+        crop.scale,
+        crop.x,
+        crop.y,
+        crop.aspect,
+        tone,
+        blur,
+        tint,
+        progressive,
+        top,
+        invert,
+      ),
+      background: surface,
+      child: child,
+    );
     return Image(
       excludeFromSemantics: true,
       image: ResizeImage(
@@ -193,80 +266,9 @@ class Wallpaper extends StatelessWidget {
               alpha: tone.abs(),
             ),
       colorBlendMode: BlendMode.srcOver,
-      errorBuilder: (_, _, _) => child,
-      // Keep the page mounted through decoding. Animation frames and the
-      // interactive crop preview need a live backdrop, never a stale photo.
-      frameBuilder: (context, picture, frame, _) => GlassBackdrop(
-        enabled: share && frame == 0,
-        motion: motion,
-        blur: frost,
-        revision: (
-          name,
-          crop.scale,
-          crop.x,
-          crop.y,
-          crop.aspect,
-          tone,
-          blur,
-          tint,
-          progressive,
-          top,
-          MediaQuery.invertColorsOf(context),
-        ),
-        background: ClipRect(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ImageFiltered(
-                enabled: blur > 0,
-                imageFilter: ui.ImageFilter.blur(
-                  sigmaX: blur,
-                  sigmaY: blur,
-                  tileMode: TileMode.clamp,
-                ),
-                child: LayoutBuilder(
-                  builder: (context, box) => Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Positioned.fromRect(
-                        rect: crop.frame(box.biggest),
-                        child: picture,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: top,
-                child: progressive
-                    ? AppProgressiveBlur(
-                        color: tint,
-                        sigma: 5.4,
-                        tintOpacity: .2,
-                      )
-                    : DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              tint.withValues(alpha: .20),
-                              tint.withValues(alpha: .10),
-                              tint.withValues(alpha: 0),
-                            ],
-                            stops: const [0, .65, 1],
-                          ),
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        ),
-        child: child,
-      ),
+      errorBuilder: (_, _, _) => scene(fallback, null),
+      frameBuilder: (_, picture, frame, _) =>
+          scene(frame == null ? fallback : background(picture), frame),
     );
   }
 }

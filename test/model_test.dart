@@ -50,6 +50,20 @@ class MemoryStore extends Device {
   }
 }
 
+class _OpeningStore extends MemoryStore {
+  final directoryReady = Completer<Directory>();
+  final reads = <bool>[];
+
+  @override
+  Future<Directory> files() => directoryReady.future;
+
+  @override
+  Future<String?> load({bool previous = false}) {
+    reads.add(previous);
+    return super.load(previous: previous);
+  }
+}
+
 void main() {
   final monday = DateTime(2026, 12, 21);
   late MemoryStore store;
@@ -63,6 +77,17 @@ void main() {
     );
   });
   tearDown(() => model.dispose());
+  test('cold open starts one snapshot read while resolving files', () async {
+    final device = _OpeningStore();
+    final opening = AppModel.open(device: device);
+    expect(device.reads, [false]);
+    device.directoryReady.complete(Directory.systemTemp);
+    final loaded = await opening;
+    addTearDown(loaded.dispose);
+    expect(loaded.files!.path, Directory.systemTemp.path);
+    expect(device.reads, [false]);
+  });
+
   test(
     'edits are serialized, burst writes coalesce, and the last edit wins',
     () async {

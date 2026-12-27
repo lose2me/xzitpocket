@@ -10,11 +10,10 @@ import 'ui/home.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  unawaited(SoftGlass.preload());
-  unawaited(GlassMelt.preload());
-  unawaited(ProgressiveBlur.preload(style: ProgressiveBlurStyle.radial));
   try {
-    final (model, _) = await (AppModel.open(), Strings.load()).wait;
+    final startup = (AppModel.open(), Strings.load()).wait;
+    unawaited(SoftGlass.preload());
+    final (model, _) = await startup;
     final handler = FlutterError.onError;
     FlutterError.onError = (details) {
       model.recordCrash(details.stack);
@@ -27,6 +26,10 @@ Future<void> main() async {
       return onError?.call(error, stack) ?? false;
     };
     runApp(NexioApp(model: model));
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
+      unawaited(GlassMelt.preload());
+      unawaited(ProgressiveBlur.preload(style: ProgressiveBlurStyle.radial));
+    });
   } catch (_) {
     final locale = languageFor(
       WidgetsBinding.instance.platformDispatcher.locale,

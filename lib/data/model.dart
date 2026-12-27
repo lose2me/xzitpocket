@@ -236,12 +236,10 @@ class AppModel extends ChangeNotifier {
   }
 
   static Future<AppModel> open({Device device = const Device()}) async {
-    final dir = await device.files();
+    final (dir, latest) = await (device.files(), device.load()).wait;
+    if (latest == null) return AppModel(device: device)..files = dir;
     for (final previous in [false, true]) {
-      final raw = await device.load(previous: previous);
-      if (raw == null && !previous) {
-        return AppModel(device: device)..files = dir;
-      }
+      final raw = previous ? await device.load(previous: true) : latest;
       if (raw == null) break;
       try {
         final snapshot = LocalSnapshot.decode(raw);

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,6 +127,51 @@ void main() {
         'edgeThickness': 1.5,
         'gridLines': true,
       });
+    },
+  );
+
+  testWidgets(
+    'a failed dark wallpaper keeps its editor and a readable backdrop',
+    (t) async {
+      final model = fixture()..files = Directory.systemTemp;
+      final name = 'wallpaper-${newId()}.img';
+      final provider = ResizeImage(
+        FileImage(File('${model.files!.path}/$name')),
+        width: 1920,
+        height: 1920,
+        policy: ResizeImagePolicy.fit,
+      );
+      final key = await provider.obtainKey(ImageConfiguration.empty);
+      final decoded = Completer<ImageInfo>();
+      imageCache.putIfAbsent(
+        key,
+        () => OneFrameImageStreamCompleter(decoded.future),
+      );
+      addTearDown(() => imageCache.evict(key));
+      final motion = ValueNotifier(0);
+      addTearDown(model.dispose);
+      addTearDown(motion.dispose);
+      await show(
+        t,
+        model,
+        Wallpaper(
+          style: {'wallpaper': name, 'wallLuma': .1},
+          motion: motion,
+          preview: false,
+          child: const Scaffold(body: TextField()),
+        ),
+      );
+      expect(t.widget<Image>(find.byType(Image)).image, provider);
+      final editor = t.state(find.byType(TextField));
+      await t.enterText(find.byType(TextField), '课程备注');
+      decoded.completeError(const FormatException('Invalid image'));
+      await t.pump();
+      final scene = t.widget<GlassBackdrop>(find.byType(GlassBackdrop));
+      expect(scene.loading, isTrue);
+      expect((scene.background as ColoredBox).color, Colors.black);
+      expect(t.state(find.byType(TextField)), same(editor));
+      expect(find.text('课程备注'), findsOneWidget);
+      await close(t);
     },
   );
 
