@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -33,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private var pageReady = false
     private val backupFolder by lazy { BackupFolder(applicationContext) }
     private val store by lazy { LocalStore(applicationContext) }
+    private lateinit var snapshots: SnapshotReader
     private var picker: MethodChannel.Result? = null
     private var afterDocumentFocus: (() -> Unit)? = null
     private var permission: MethodChannel.Result? = null
@@ -42,6 +44,12 @@ class MainActivity : FlutterActivity() {
     private val secrets by lazy { SecretStore(applicationContext) }
     private val updates by lazy { AppUpdates(applicationContext) }
     private val recents by lazy { TaskVisibility(this) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Overlap the first SQLite read with Flutter engine startup.
+        snapshots = SnapshotReader(worker) { store.load(it) }
+        super.onCreate(savedInstanceState)
+    }
 
     override fun onResume() {
         super.onResume()
@@ -152,12 +160,17 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "files" -> result.success(filesDir.absolutePath)
-                "load" -> async(result) { store.load(call.arguments == true) }
-                "save" ->
+                "load" -> snapshots.load(call.arguments == true).whenComplete { snapshot, error ->
+                    if (error == null) result.success(snapshot)
+                    else result.error("IO", error.localizedMessage, null)
+                }
+                "save" -> {
+                    snapshots.invalidate()
                     async(result) {
                         store.save(call.arguments as String)
                         null
                     }
+                }
                 "initialPage" -> {
                     pageReady = true
                     result.success(launchTarget(intent))

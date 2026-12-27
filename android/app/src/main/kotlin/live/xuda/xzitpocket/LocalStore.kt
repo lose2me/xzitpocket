@@ -5,6 +5,27 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
+
+/**
+ * Only the first request for the latest revision may reuse the startup query.
+ * Calls come from the platform thread. Reads share the serial executor with writes.
+ */
+internal class SnapshotReader(private val worker: Executor, private val read: (Boolean) -> String?) {
+    private fun query(previous: Boolean) = CompletableFuture.supplyAsync({ read(previous) }, worker)
+    private var initial: CompletableFuture<String?>? = query(false)
+
+    fun load(previous: Boolean): CompletableFuture<String?> {
+        val pending = initial
+        invalidate()
+        return if (!previous && pending != null) pending else query(previous)
+    }
+
+    fun invalidate() {
+        initial = null
+    }
+}
 
 /** One atomic transaction per revision. Chunks stay below CursorWindow limits. */
 class LocalStore(context: Context) : SQLiteOpenHelper(context, "nexio.db", null, 1) {
