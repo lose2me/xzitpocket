@@ -94,6 +94,43 @@ void main() {
     },
   );
 
+  test(
+    'split release stacks keep only the offsets needed by flutter symbolize',
+    () async {
+      await log.start('3.0.0', 3001);
+      final stack = StackTrace.fromString(
+        'pid: 12345, tid: 9999, name 1.ui\n'
+        'isolate_dso_base: 123456000, vm_dso_base: 0\n'
+        '    #00 abs 0000001234567890 virt 000000000093a5c7 _kDartSnapshotText+0x61a5c7\n'
+        '#01 abs abcdef _kDartIsolateSnapshotInstructions+0x2134\n'
+        '#02 abs abcdef virt 998877 /data/user/app/lib.so\n'
+        '#03 abs abcdef virt 112233 _kDartSnapshotText+0x2345?password=secret\n'
+        '#04 abs abcdef _kDartSnapshotText+0x1234 /private/name\n'
+        'https://example.invalid/#05 abs abcdef _kDartSnapshotText+0x2345\n',
+      );
+      await afterRecording(() => log.crash(stack));
+      expect((await content()).split('\n').skip(2), [
+        '#00 abs 0 virt 000000000093a5c7 _kDartSnapshotText+0x61a5c7',
+        '#01 abs 0 _kDartIsolateSnapshotInstructions+0x2134',
+        'end crash',
+        '',
+      ]);
+    },
+  );
+
+  test('a mixed debug and release trace shares the 30 frame limit', () async {
+    await log.start('3.0.0', 3001);
+    final stack = StackTrace.fromString(
+      'package:xzitpocket/main.dart:22:9\n'
+              '#01 abs abcdef _kDartIsolateSnapshotInstructions+0x1010\n' *
+          20,
+    );
+    await afterRecording(() => log.crash(stack));
+    final text = await content();
+    expect('package:xzitpocket/'.allMatches(text), hasLength(15));
+    expect('abs 0 '.allMatches(text), hasLength(15));
+  });
+
   test('recording is bounded by time and number of events', () async {
     await log.start('3.0.0', 3001);
     for (var i = 0; i < 800; i++) {

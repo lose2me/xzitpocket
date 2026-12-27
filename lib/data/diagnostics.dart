@@ -31,7 +31,7 @@ enum LogAction {
 
 enum RecordingEnd { manual, crash, interrupted, timeout }
 
-/// Only event names and app-owned Dart stack locations are recorded. This
+/// Only event names and Dart code locations are recorded. This
 /// never accepts free-form messages, API responses or form data.
 class DiagnosticLog extends ChangeNotifier {
   DiagnosticLog(this.directory, this.clock);
@@ -172,11 +172,22 @@ class DiagnosticLog extends ChangeNotifier {
     });
   }
 
+  // With split debug info, release builds report offsets instead of file
+  // names. flutter symbolize needs the virtual offset or the isolate symbol.
+  // Never persist process addresses, paths, arguments or arbitrary symbols.
+  static final _location = RegExp(
+    r'package:xzitpocket/[a-zA-Z0-9_/]+\.dart:\d+:\d+'
+    r'|^[ \t]*(#\d{1,3}) abs [0-9a-f]{1,16} '
+    r'((?:virt [0-9a-f]{1,16} )?_kDart(?:SnapshotText|IsolateSnapshotInstructions)\+0x[0-9a-f]{1,16})$',
+    multiLine: true,
+  );
+
   void crash(StackTrace? stack) {
     if (!active) return;
-    final location = RegExp(r'package:xzitpocket/[a-zA-Z0-9_/]+\.dart:\d+:\d+');
-    for (final match in location.allMatches(stack.toString()).take(30)) {
-      _buffer.writeln(match[0]);
+    for (final frame in _location.allMatches(stack.toString()).take(30)) {
+      _buffer.writeln(
+        frame[1] == null ? frame[0] : '${frame[1]} abs 0 ${frame[2]}',
+      );
     }
     unawaited(stop(RecordingEnd.crash));
   }
