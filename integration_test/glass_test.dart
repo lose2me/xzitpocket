@@ -208,6 +208,71 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets(
+    'floating controls apply the live material and outer shadow once',
+    (tester) async {
+      final program = await SoftGlass.preload();
+      final key = GlobalKey();
+      for (final (material, dark, color) in [
+        (GlassMaterial.soft, false, [255, 176, 160]),
+        (GlassMaterial.soft, true, [145, 53, 37]),
+        (GlassMaterial.liquid, false, [243, 179, 165]),
+        (GlassMaterial.liquid, true, [128, 58, 42]),
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: dark ? ThemeData.dark() : ThemeData.light(),
+            home: Center(
+              child: RepaintBoundary(
+                key: key,
+                child: ColoredBox(
+                  color: const Color(0xffda583c),
+                  child: Padding(
+                    padding: const EdgeInsets.all(36),
+                    child: SoftGlass(
+                      material: material,
+                      control: GlassControl.bar,
+                      child: const SizedBox(width: 152, height: 56),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(key),
+        );
+        final image = await boundary.toImage(
+          pixelRatio: View.of(key.currentContext!).devicePixelRatio,
+        );
+        try {
+          final raw = (await image.toByteData())!;
+          final center =
+              (image.height ~/ 2 * image.width + image.width ~/ 2) * 4;
+          expect(raw.getUint8(center + 3), 255);
+          // The centre is independent of the shape and blur on a flat field.
+          // A second tint or a shadow underneath the lens changes its colour.
+          if (program != null) {
+            for (int i = 0; i < 3; i++) {
+              expect(
+                raw.getUint8(center + i),
+                closeTo(color[i], 5),
+                reason: '$material dark=$dark channel=$i',
+              );
+            }
+          } else {
+            expect(raw.getUint8(center), greaterThan(raw.getUint8(center + 2)));
+          }
+        } finally {
+          image.dispose();
+        }
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   // A settings morph or a tab may repaint independently while its filter
   // still receives the full screen. Also exercise local offscreen captures.
   Widget capture(GlobalKey key, bool isolated, Widget child) => isolated

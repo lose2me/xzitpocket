@@ -78,7 +78,7 @@ class _CatalogBar extends StatelessWidget {
     return Positioned(
       left: insets.left,
       right: insets.right,
-      bottom: math.max(28, insets.bottom + 3),
+      bottom: floatingBarBottom(insets),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 500),

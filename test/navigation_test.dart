@@ -30,6 +30,28 @@ void main() {
   Finder page(int index) => find.byKey(ValueKey('home-page-$index'));
   final pill = find.byKey(const ValueKey('nav-selection'));
 
+  testWidgets('phone navigation clears the gesture area and system buttons', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final m = fixture();
+    addTearDown(m.dispose);
+    final bar = find.byKey(const ValueKey('phone-navigation'));
+    for (final (inset, expected) in [
+      (0.0, 22.0),
+      (16.0, 22.0),
+      (34.0, 36.0),
+      (48.0, 50.0),
+    ]) {
+      t.view.padding = FakeViewPadding(bottom: inset);
+      t.view.viewPadding = FakeViewPadding(bottom: inset);
+      await show(t, m, const Home());
+      await t.pumpAndSettle();
+      expect(780 - t.getBottomLeft(bar).dy, expected);
+    }
+    await close(t);
+  });
+
   testWidgets(
     'first raster warms the hidden tab and split screens show both immediately',
     (t) async {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'adaptive.dart';
 import 'card_overlay.dart';
 import 'card_reveal.dart';
 import 'operation.dart';

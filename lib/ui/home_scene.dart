@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'adaptive.dart';
 import 'catalog_route.dart';
 import 'chrome.dart';
 import 'drag_preview.dart';
@@ -46,13 +47,12 @@ class HomeScene extends StatelessWidget {
     BuildContext context,
     Animation<double> position,
     double width,
-    Color? tint,
   ) {
     final shift = context.model.comparing;
     final switches = SoftGlass(
       material: context.glass,
       radius: 32,
-      tint: tint,
+      control: GlassControl.bar,
       child: NexioBar(
         indicatorKey: const ValueKey('nav-selection'),
         position: shift ? null : position,
@@ -73,10 +73,18 @@ class HomeScene extends StatelessWidget {
       child: SoftGlass(
         material: context.glass,
         radius: 30,
-        tint: tint,
-        child: const SizedBox.square(
+        control: GlassControl.button,
+        child: SizedBox.square(
           dimension: 56,
-          child: Center(child: NexioIcon(NexioSymbol.settings, size: 28)),
+          child: Center(
+            child: NexioIcon(
+              NexioSymbol.settings,
+              size: 28,
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: .8),
+            ),
+          ),
         ),
       ),
     );
@@ -97,7 +105,7 @@ class HomeScene extends StatelessWidget {
     final tablet = layout.tablet;
     final immersive = layout.immersive;
     final wallpaper = style.str('wallpaper').isNotEmpty;
-    final bottom = math.max(28.0, padding.bottom + 3);
+    final bottom = floatingBarBottom(padding);
     final navWidth = (w * .21).clamp(67.0, 98.0);
     final docked = tablet && layout.topInset > 0;
     final sceneTop = docked ? layout.topInset + padding.top : 0.0;
@@ -226,12 +234,7 @@ class HomeScene extends StatelessWidget {
                         left: 0,
                         right: 0,
                         child: Center(
-                          child: _phoneBar(
-                            context,
-                            position,
-                            navWidth,
-                            wallpaper ? chrome.glassTint : null,
-                          ),
+                          child: _phoneBar(context, position, navWidth),
                         ),
                       ),
                     if (immersive && !layout.comparing)
@@ -241,6 +244,7 @@ class HomeScene extends StatelessWidget {
                         bottom: bottom,
                         child: SoftGlass(
                           material: context.glass,
+                          control: GlassControl.button,
                           child: PageAction(
                             NexioSymbol.replace,
                             '切换视图',

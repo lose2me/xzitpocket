@@ -1,4 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
+
+/// Keep floating controls clear of both touch gestures and system buttons.
+double floatingBarBottom(EdgeInsets safeArea) =>
+    math.max(22, safeArea.bottom + 2);
 
 /// Only physical obstructions or half-open folds divide the content. Camera
 /// cutouts and the system taskbar are handled by SafeArea.
