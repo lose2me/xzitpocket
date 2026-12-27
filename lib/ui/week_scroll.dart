@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
+import 'chrome.dart';
 import 'kit.dart';
 
 /// Two adjacent pages can be mounted at once. They have separate scroll
@@ -43,7 +44,10 @@ class WeekScrollController extends ScrollController {
     final focus = view._focus!;
     if (view.timeline) return focus - _pivot(height);
     if (previous == null || axis.row == previous.row) return focus;
-    return axis.reflowOffset(previous, focus);
+    // Only the lessons change height. Keep the space under the dates fixed.
+    const gap = WeekScrollView.weekdayGap;
+    if (focus <= gap) return focus;
+    return gap + axis.reflowOffset(previous, focus - gap);
   }
 
   @override

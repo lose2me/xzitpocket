@@ -238,8 +238,9 @@ class WeekScrollView extends StatelessWidget {
   static double weekdayHeight(bool wide) => wide ? 51 : 40;
 
   // The two dp gap belongs below the weekdays, outside the toolbar.
+  static const weekdayGap = 2.0;
   static double gridTop(double barHeight, bool wide) =>
-      barHeight + weekdayHeight(wide) + 2;
+      barHeight + weekdayHeight(wide) + weekdayGap;
 
   @override
   Widget build(BuildContext context) {
