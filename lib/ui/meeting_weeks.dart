@@ -61,7 +61,7 @@ class MeetingWeeks extends StatelessWidget {
             ? Duration.zero
             : const Duration(milliseconds: 150),
         child: NexioCard(
-          color: context.card.withValues(alpha: .75),
+          color: context.sheetCard,
           padding: const EdgeInsets.all(16),
           children: [
             Wrap(

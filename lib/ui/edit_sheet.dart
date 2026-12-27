@@ -16,16 +16,23 @@ class EditSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surface = context.dark
-        ? const Color(0xff151515)
-        : const Color(0xfff9f9f9);
+    final dark = context.dark;
+    final material = context.glass;
+    // A sheet blurs the page without a refracting rim. Flutter samples
+    // through the modal scrim, so lift the light surface to compensate.
+    final surface = material == GlassMaterial.solid
+        ? (dark ? const Color(0xff1e1e1e) : const Color(0xfff2f2f2))
+        : (dark ? const Color(0xcc1e1e1e) : const Color(0xc7ffffff));
     return SoftGlass(
       radius: 36,
       roundBottom: false,
-      blur: 20,
+      blur: 24,
+      refraction: 0,
+      rim: false,
+      trackPointer: false,
       shadow: false,
-      material: context.glass,
-      tint: surface.withValues(alpha: context.dark ? .81 : .72),
+      material: material,
+      tint: surface,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

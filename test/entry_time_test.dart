@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/domain/grid.dart';
 import 'package:xzitpocket/ui/editor.dart';
+import 'package:xzitpocket/ui/edit_sheet.dart';
 import 'package:xzitpocket/ui/card_reveal.dart';
 import 'package:xzitpocket/ui/agenda_reminder.dart';
 import 'package:xzitpocket/ui/course_palette.dart';
@@ -40,6 +41,25 @@ void main() {
   final wheels = find.byType(NexioNumberPicker);
   NexioPickerController controller(WidgetTester t, int index) =>
       t.widget<NexioNumberPicker>(wheels.at(index)).controller;
+
+  testWidgets(
+    'the course sheet keeps its top gap and grouped field spacing on resize',
+    (t) async {
+      await start(t, Slot(monday.date));
+      for (final height in [780.0, 1180.0]) {
+        t.view.physicalSize = Size(360, height);
+        await t.pumpAndSettle();
+        expect(t.getTopLeft(find.byType(EditSheet)).dy, 5);
+        final fields = find.byType(EntryField);
+        expect(fields, findsNWidgets(4));
+        expect(t.getTopLeft(fields.first).dy, 136);
+        for (var i = 1; i < 4; i++) {
+          final previous = t.getCenter(fields.at(i - 1));
+          expect(t.getCenter(fields.at(i)).dy - previous.dy, 53);
+        }
+      }
+    },
+  );
 
   test('section and timeline slots seed the two forms independently', () {
     final model = fixture();

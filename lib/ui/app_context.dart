@@ -47,6 +47,8 @@ extension AppContext on BuildContext {
   Color get summaryColor => NexioContentColors.of(this).summary;
   Color get actionColor => NexioContentColors.of(this).actions;
   Color get card => Theme.of(this).cardColor;
+  Color get sheetCard =>
+      dark ? const Color(0x80484848) : const Color(0xa6ffffff);
   Color get bg => Theme.of(this).scaffoldBackgroundColor;
   Color get chip => ink.withValues(alpha: dark ? .12 : .055);
   GlassMaterial get glass =>

@@ -1283,7 +1283,7 @@ extension _Observances on _Illustration {
       gradient(
         ui.Gradient.radial(Offset(c.dx, c.dy - r * 0.48), r * 0.8, [
           flame.withValues(alpha: 0.22),
-          _transparent,
+          flame.withValues(alpha: 0),
         ]),
       ),
     );

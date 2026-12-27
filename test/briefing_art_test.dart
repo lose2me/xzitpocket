@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/domain/day_calendar.dart';
@@ -16,6 +17,37 @@ void main() {
           active: active,
         ),
       );
+
+  testWidgets('the winter solstice halo fades to the wash without a dark rim', (
+    t,
+  ) async {
+    final key = GlobalKey();
+    await t.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(),
+        child: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: ColoredBox(
+              color: const Color(0xffffffff),
+              child: art([DayMotif.termDongzhi], active: false),
+            ),
+          ),
+        ),
+      ),
+    );
+    final layer = t.renderObject<RenderRepaintBoundary>(find.byKey(key));
+    await t.runAsync(() async {
+      final image = await layer.toImage();
+      final pixels = (await image.toByteData())!;
+      image.dispose();
+      // The accent blends over the warm white wash outside the bowl.
+      final offset = (18 * 144 + 76) * 4;
+      expect(pixels.getUint8(offset), closeTo(245, 3));
+      expect(pixels.getUint8(offset + 1), closeTo(226, 3));
+      expect(pixels.getUint8(offset + 2), closeTo(222, 3));
+    });
+  });
 
   testWidgets('all illustrations paint in both themes with a single phase', (
     t,

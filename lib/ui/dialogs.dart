@@ -12,7 +12,7 @@ Future<T?> sheet<T>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Colors.transparent,
-  barrierColor: Colors.black.withValues(alpha: .18),
+  barrierColor: Colors.black.withValues(alpha: full ? .20 : .18),
   useSafeArea: full,
   isDismissible: dismissible,
   enableDrag: dismissible,

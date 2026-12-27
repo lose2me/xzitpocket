@@ -13,7 +13,6 @@ part 'terms.dart';
 
 const _white = Color(0xffffffff);
 const _black = Color(0xff000000);
-const _transparent = Color(0x00000000);
 const _degree = pi / 180;
 
 class BriefingArt extends StatefulWidget {
@@ -124,7 +123,9 @@ class _Wash extends CustomPainter {
     canvas.drawRect(Offset.zero & size, paint);
     paint.shader = ui.Gradient.radial(center, r * 1.9, [
       p.accent.withValues(alpha: p.dark ? .30 : .24),
-      _transparent,
+      // Fade the accent itself. Interpolating to transparent black leaves
+      // a grey ring around the illustration on Impeller.
+      p.accent.withValues(alpha: 0),
     ]);
     canvas.drawCircle(center, r * 1.9, paint);
   }

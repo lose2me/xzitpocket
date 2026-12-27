@@ -147,6 +147,7 @@ class EntryField extends StatelessWidget {
     super.key,
     this.hint = '非必填',
     this.maxLength = 120,
+    this.minHeight = 54,
     this.obscure = false,
     this.focus = false,
     this.keyboard,
@@ -155,6 +156,7 @@ class EntryField extends StatelessWidget {
   });
   final String label, hint;
   final int maxLength;
+  final double minHeight;
   final bool obscure, focus;
   final TextInputType? keyboard;
   final TextEditingController controller;
@@ -166,7 +168,7 @@ class EntryField extends StatelessWidget {
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
+        constraints: BoxConstraints(minHeight: minHeight),
         child: Row(
           children: [
             ConstrainedBox(

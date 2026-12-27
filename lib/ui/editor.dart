@@ -223,11 +223,8 @@ class _EditorState extends State<EntryEditor>
     },
   );
 
-  Widget _card(List<Widget> children, {bool padded = false}) => NexioCard(
-    color: context.card.withValues(alpha: .75),
-    padding: padded ? const EdgeInsets.all(16) : EdgeInsets.zero,
-    children: children,
-  );
+  Widget _card(List<Widget> children, {EdgeInsets padding = EdgeInsets.zero}) =>
+      NexioCard(color: context.sheetCard, padding: padding, children: children);
 
   List<Widget> _course() => [
     _card([
@@ -257,7 +254,7 @@ class _EditorState extends State<EntryEditor>
         label: (i) => context.weekday(i, short: true),
         onChanged: (days) => setState(() => lesson.changeDays(days)),
       ),
-    ], padded: true),
+    ], padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17)),
     _card([
       NexioCardExpand(visible: lesson.custom, builder: (_) => _time()),
       NexioCardExpand(
@@ -323,20 +320,31 @@ class _EditorState extends State<EntryEditor>
     Navigator.pop(context, true);
   }
 
-  List<Widget> _cards() => [
-    _card([
+  Widget _info() {
+    Widget field(
+      String label,
+      TextEditingController controller, {
+      int maxLength = 120,
+      String hint = '非必填',
+    }) => EntryField(
+      label,
+      controller,
+      hint: hint,
+      minHeight: 53,
+      maxLength: maxLength,
+    );
+    return _card([
       if (widget.meeting == null)
-        EntryField(
-          kind.title,
-          draft.name,
-          hint: '必填',
-          maxLength: agenda ? 50 : 200,
-        ),
-      EntryField(kind.room, draft.room, maxLength: agenda ? 30 : 150),
-      if (agenda && plan.exam) EntryField('座位号', plan.seat),
-      if (!agenda) EntryField('教师', lesson.teacher),
-      EntryField('备注', draft.note, maxLength: 50),
-    ]),
+        field(kind.title, draft.name, hint: '必填', maxLength: agenda ? 50 : 200),
+      field(kind.room, draft.room, maxLength: agenda ? 30 : 150),
+      if (agenda && plan.exam) field('座位号', plan.seat),
+      if (!agenda) field('教师', lesson.teacher),
+      field('备注', draft.note, maxLength: 50),
+    ], padding: const EdgeInsets.symmetric(vertical: 3));
+  }
+
+  List<Widget> _cards() => [
+    _info(),
     if (agenda) ..._agenda() else ..._course(),
     if (widget.meeting == null)
       _card([
@@ -349,7 +357,7 @@ class _EditorState extends State<EntryEditor>
             onChanged: (value) => setState(() => draft.color = value),
           ),
         ),
-      ], padded: true),
+      ], padding: const EdgeInsets.all(16)),
     if (agenda && canSwitch)
       _card([
         ToggleTile(
@@ -376,8 +384,10 @@ class _EditorState extends State<EntryEditor>
   Widget build(BuildContext context) {
     final title = existing ? kind.edit : kind.create;
     final safe = MediaQuery.paddingOf(context).bottom;
-    return FractionallySizedBox(
-      heightFactor: widget.meeting == null ? .992 : .98,
+    // The modal already excludes the top safe area. Keep the same gap on
+    // a small phone, a tablet and a resized window with the keyboard up.
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
       child: EditSheet(
         title,
         onSave: submit,
@@ -386,7 +396,7 @@ class _EditorState extends State<EntryEditor>
             final pinned = space.maxHeight >= 240;
             final tabs = canSwitch
                 ? Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
                     child: Segments(
                       const ['课程', '日程'],
                       agenda ? 1 : 0,
