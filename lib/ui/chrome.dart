@@ -268,6 +268,7 @@ class WeekScrollView extends StatelessWidget {
 
 class ScheduleGlyph extends StatelessWidget {
   const ScheduleGlyph(this.symbol, {super.key, required this.chrome});
+  static const slot = 50.0; // 42 dp button and 4 dp on either side.
   final NexioSymbol symbol;
   final ScheduleChrome chrome;
 
@@ -286,7 +287,17 @@ class ScheduleGlyph extends StatelessWidget {
             child: const SizedBox.expand(),
           ),
         ),
-        Center(child: NexioIcon(symbol, size: 26, color: chrome.ink)),
+        Center(
+          child: NexioIcon(
+            symbol,
+            size: symbol == NexioSymbol.convertFile ? 27 : 23,
+            color: chrome.custom
+                ? chrome.ink
+                : (chrome.dark ? Colors.white : Colors.black).withValues(
+                    alpha: .85,
+                  ),
+          ),
+        ),
       ],
     ),
   );
@@ -297,6 +308,7 @@ class ScheduleHeader extends StatelessWidget {
     super.key,
     required this.title,
     required this.chrome,
+    required this.isWeek,
     required this.center,
     required this.actions,
     this.onTap,
@@ -305,7 +317,7 @@ class ScheduleHeader extends StatelessWidget {
   });
   final String title;
   final ScheduleChrome chrome;
-  final bool center, compact;
+  final bool isWeek, center, compact;
   static double extent(bool compact) => compact ? 47 : 54;
   final List<Widget> actions;
   final VoidCallback? onTap;
@@ -313,7 +325,8 @@ class ScheduleHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trailing = 10 + actions.length * 51.0;
+    const end = 12.0;
+    final trailing = end + actions.length * ScheduleGlyph.slot;
     // Reserve the same space on both sides even in comparison mode, where
     // the switch button is hidden but the weather alert stays on screen.
     final inset = leading == null ? trailing : max(112.0, trailing);
@@ -341,18 +354,21 @@ class ScheduleHeader extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           title,
-                          style: barTitle.copyWith(color: chrome.ink),
+                          style: barTitle.copyWith(
+                            color: chrome.ink,
+                            letterSpacing: 0,
+                          ),
                         ),
                       ),
                     ),
-                    SizedBox(
-                      width: 18,
-                      child: Center(
-                        child: NexioIcon(
-                          NexioSymbol.arrowUpDown,
-                          size: 14,
-                          color: chrome.muted,
-                        ),
+                    const SizedBox(width: 3),
+                    Align(
+                      // The 9 × 14 glyph is centered in a square icon path.
+                      widthFactor: 9 / 14,
+                      child: NexioIcon(
+                        NexioSymbol.arrowUpDown,
+                        size: 14,
+                        color: chrome.ink.withValues(alpha: isWeek ? .6 : .5),
                       ),
                     ),
                   ],
@@ -370,7 +386,10 @@ class ScheduleHeader extends StatelessWidget {
                 child: leading!,
               ),
             ),
-          Positioned(right: 10, child: Row(children: actions)),
+          Positioned(
+            right: end,
+            child: Row(children: actions),
+          ),
         ],
       ),
     );

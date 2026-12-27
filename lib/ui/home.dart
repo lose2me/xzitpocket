@@ -361,7 +361,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
     Widget glyph(NexioSymbol symbol, String label, VoidCallback tap) =>
         SizedBox(
-          width: 51,
+          width: ScheduleGlyph.slot,
           child: Center(
             child: NexioPress(
               label: context.tr(label),
@@ -385,6 +385,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return ScheduleHeader(
       title: title,
       chrome: chrome,
+      isWeek: isWeek,
       compact: layout.compact,
       center: center,
       onTap: () => pick(page),

@@ -19,6 +19,38 @@ void main() {
       .last
       .value;
 
+  testWidgets('home actions match Android spacing, tints and symbol sizes', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final model = fixture();
+    addTearDown(model.dispose);
+    await show(t, model, const Home());
+    Finder icon(NexioSymbol symbol) => find.byWidgetPredicate(
+      (widget) => widget is NexioIcon && widget.symbol == symbol,
+    );
+    void check(NexioSymbol action, double size, double alpha) {
+      final button = icon(action);
+      final more = icon(NexioSymbol.more);
+      final arrow = t.widget<NexioIcon>(icon(NexioSymbol.arrowUpDown));
+      expect(arrow.color, Colors.black.withValues(alpha: alpha));
+      expect(t.getSize(button), Size.square(size));
+      expect(t.getSize(more), const Size.square(23));
+      expect(t.getCenter(more).dx, 323);
+      expect(t.getCenter(button).dx, 273);
+      expect(
+        t.widget<NexioIcon>(button).color,
+        Colors.black.withValues(alpha: .85),
+      );
+    }
+
+    check(NexioSymbol.convertFile, 27, .6);
+    await t.tap(find.text('今日'));
+    await t.pumpAndSettle();
+    check(NexioSymbol.add, 23, .5);
+    await close(t);
+  });
+
   for (final dark in [false, true]) {
     final ink = dark ? const Color(0xff161616) : Colors.white;
     final expected = dark ? Brightness.dark : Brightness.light;

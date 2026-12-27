@@ -39,7 +39,7 @@ class ScheduleMenu extends StatelessWidget {
     Widget icon(NexioSymbol symbol) =>
         NexioIcon(symbol, size: 23, color: context.ink);
     return SizedBox(
-      width: 51,
+      width: ScheduleGlyph.slot,
       child: Center(
         child: NexioMorphMenu(
           controller: controller,

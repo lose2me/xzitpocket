@@ -61,7 +61,8 @@ class _DaySummary extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w500,
-                        height: 1.4,
+                        height: 25 / 18,
+                        letterSpacing: 0,
                       ),
                     ),
                     if (briefing.note.isNotEmpty) ...[
@@ -70,7 +71,8 @@ class _DaySummary extends StatelessWidget {
                         briefing.note,
                         style: TextStyle(
                           fontSize: 14,
-                          height: 1.45,
+                          height: 20 / 14,
+                          letterSpacing: 0,
                           color: context.summaryColor,
                         ),
                       ),
