@@ -262,23 +262,6 @@ class _SetupMetrics {
       short ? top + 6 : math.max(48, top + (language ? -14 : 7));
 }
 
-// These icons are self-contained JSON vectors. Keep the normal Lottie player
-// and cache the parsed assets without linking its ZIP and image loaders.
-class _SetupAnimation extends AssetLottie {
-  _SetupAnimation(String name) : super('assets/lottie/$name.json');
-
-  @override
-  Future<LottieComposition> load({BuildContext? context}) {
-    final assets = context == null
-        ? rootBundle
-        : DefaultAssetBundle.of(context);
-    return assets.loadStructuredBinaryData(
-      assetName,
-      (data) => LottieComposition.parseJsonBytes(Uint8List.sublistView(data)),
-    );
-  }
-}
-
 class _SetupLayout extends StatelessWidget {
   const _SetupLayout({
     required this.step,
@@ -336,7 +319,7 @@ class _SetupLayout extends StatelessWidget {
                                 height: 86,
                                 child: Center(
                                   child: LottieBuilder(
-                                    lottie: _SetupAnimation(asset),
+                                    lottie: BundledAnimation(asset),
                                     height: 70,
                                     width: 70,
                                     animate: !reduce,

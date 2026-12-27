@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 import '../../data/feedback.dart';
+import '../bundled_animation.dart';
 import '../kit.dart';
 import 'filter.dart';
 import 'history.dart';
@@ -160,8 +161,8 @@ class _FeedbackFormState extends State<FeedbackForm> {
             padding: const EdgeInsets.all(12),
             children: [
               Center(
-                child: Lottie.asset(
-                  'assets/lottie/feedback_success.json',
+                child: LottieBuilder(
+                  lottie: BundledAnimation('feedback_success'),
                   width: 120,
                   height: 120,
                   delegates: LottieDelegates(

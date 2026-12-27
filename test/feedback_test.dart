@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lottie/lottie.dart';
 import 'package:xzitpocket/data/feedback.dart';
 import 'package:xzitpocket/data/network.dart';
 import 'package:xzitpocket/ui/feedback/contact.dart';
@@ -221,7 +222,18 @@ void main() {
       expect(api.requests.single.body['locale'], 'zh-CN');
       expect(find.text('提交中…'), findsOneWidget);
       pending.complete({'id': '42'});
+      await t.pump();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      RawLottie check() => t.widget<RawLottie>(find.byType(RawLottie));
+      final clip = check().composition!;
+      expect(clip.durationFrames.round(), 121);
+      expect(clip.frameRate, 60);
+      expect(clip.images, isEmpty);
+      expect(clip.fonts, isEmpty);
+      expect(check().progress, inExclusiveRange(0, 1));
       await t.pumpAndSettle();
+      expect(check().progress, 1);
       expect(find.text('单号 42'), findsOneWidget);
       await t.tap(find.text('再写一条'));
       await t.pumpAndSettle();

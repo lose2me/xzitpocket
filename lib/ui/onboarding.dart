@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 import '../data/services.dart';
 import 'adaptive.dart';
+import 'bundled_animation.dart';
 import 'kit.dart';
 import 'page_morph.dart';
 import 'welcome/backdrop.dart';
