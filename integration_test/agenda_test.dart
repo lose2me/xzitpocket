@@ -395,6 +395,23 @@ void main() {
         t.getTopLeft(inToday(find.byType(TimelineNow))).dy,
         lessThan(current.dy - 30),
       );
+      final scroll = t.widget<SingleChildScrollView>(view).controller!;
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await t.pumpAndSettle();
+      final axis = onAxis(TimelineAxis);
+      final focus = t.getRect(axis).bottomCenter - const Offset(0, 72);
+      final left = await t.startGesture(focus - const Offset(50, 0));
+      final right = await t.startGesture(focus + const Offset(50, 0));
+      await t.pump();
+      await left.moveBy(const Offset(-30, 0));
+      await right.moveBy(const Offset(30, 0));
+      await t.pump();
+      await right.up();
+      await left.up();
+      await t.pumpAndSettle();
+      final scaled = t.widget<TimelineAxis>(axis).hour;
+      expect(scaled, closeTo(115.2, .01));
+      expect(t.getRect(axis).bottom - focus.dy, closeTo(scaled, 1));
       expect(find.byKey(const ValueKey('pending-slot')), findsNothing);
       await t.pumpWidget(const SizedBox.shrink());
     },

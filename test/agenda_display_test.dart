@@ -4,6 +4,7 @@ import 'package:xzitpocket/domain/agenda.dart';
 import 'package:xzitpocket/domain/day.dart';
 import 'package:xzitpocket/domain/grid.dart';
 import 'package:xzitpocket/ui/agenda_marks.dart';
+import 'package:xzitpocket/ui/day_pager.dart';
 import 'package:xzitpocket/ui/schedule_card.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/timeline_axis.dart';
@@ -73,6 +74,55 @@ void main() {
       expect(plan(1060).assistant, isEmpty);
     },
   );
+
+  for (final size in const [Size(390, 844), Size(800, 1000)]) {
+    testWidgets(
+      'a late pinch keeps the focal time during zoom, release and re-entry at $size',
+      (t) async {
+        setup(t, size);
+        final m = data()..style['dayTimeline'] = true;
+        final position = DayPosition();
+        Widget page() =>
+            TodayBody(date: day, now: day.at(700), position: position);
+        await show(t, m, page());
+        final view = find.byKey(const ValueKey('day-timeline'));
+        final axis = find.byType(TimelineAxis);
+        final scroll = t.widget<SingleChildScrollView>(view).controller!;
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await t.pump();
+        final focus = t.getRect(axis).bottomCenter - const Offset(0, 72);
+        double hour() =>
+            (focus.dy - t.getTopLeft(axis).dy) /
+            t.widget<TimelineAxis>(axis).hour;
+        expect(hour(), closeTo(23, .01));
+
+        Future<void> pinch(double from, double to, double height) async {
+          final a = await t.startGesture(focus - Offset(from, 0));
+          final b = await t.startGesture(focus + Offset(from, 0));
+          await t.pump();
+          // Both pointer updates can arrive before the next layout.
+          await a.moveTo(focus - Offset(to, 0));
+          await b.moveTo(focus + Offset(to, 0));
+          await t.pump();
+          expect(t.widget<TimelineAxis>(axis).hour, closeTo(height, .01));
+          expect(hour(), closeTo(23, .01));
+          await t.pump(const Duration(milliseconds: 32));
+          expect(hour(), closeTo(23, .01));
+          await b.up();
+          await a.up();
+          await t.pumpAndSettle();
+          expect(hour(), closeTo(23, .01));
+        }
+
+        await pinch(50, 80, 115.2);
+        await close(t);
+        await show(t, m, page());
+        expect(hour(), closeTo(23, .01));
+        await pinch(80, 50, 72);
+        await close(t);
+      },
+    );
+  }
 
   testWidgets(
     'the briefing has its final height before the first timeline scroll',

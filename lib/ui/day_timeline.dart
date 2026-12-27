@@ -39,7 +39,7 @@ class _DayTimelineState extends State<DayTimeline> {
   )..addListener(remember);
 
   void remember() {
-    if (widget.active && !scroll.position.outOfRange) {
+    if (widget.active && (pinchStart > 0 || !scroll.position.outOfRange)) {
       widget.position?.hour = (scroll.offset - topInset) / hour;
     }
   }
@@ -108,6 +108,7 @@ class _DayTimelineState extends State<DayTimeline> {
 
   double get distance => (touches.values.first - touches.values.last).distance;
   double get focus => (touches.values.first.dy + touches.values.last.dy) / 2;
+  double get contentHeight => hour * 24 + 20;
 
   void begin(PointerDownEvent event) {
     touches[event.pointer] = event.localPosition;
@@ -138,12 +139,10 @@ class _DayTimelineState extends State<DayTimeline> {
     touches[event.pointer] = event.localPosition;
     if (touches.length != 2 || pinchStart == 0 || !scroll.hasClients) return;
     setState(() => hour = (oldHour * distance / pinchStart).clamp(42, 156));
-    scroll.jumpTo(
-      (topInset + anchor * hour - focus).clamp(
-        0,
-        scroll.position.maxScrollExtent,
-      ),
-    );
+    // maxScrollExtent still describes the previous scale. At the new
+    // scale the bottom padding leaves half the viewport after midnight.
+    final end = math.max(0.0, topInset + contentHeight - viewport / 2);
+    scroll.jumpTo((topInset + anchor * hour - focus).clamp(0.0, end));
   }
 
   void add(Slot slot) {
@@ -297,7 +296,7 @@ class _DayTimelineState extends State<DayTimeline> {
         widget.style.str('wallpaper').isNotEmpty &&
         widget.style.flag('cardGlass', true);
     return SizedBox(
-      height: hour * 24 + 20,
+      height: contentHeight,
       child: Stack(
         children: [
           Positioned.fill(
