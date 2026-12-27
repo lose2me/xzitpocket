@@ -22,19 +22,21 @@ class WeekGridLayout {
   final List<Iterable<Block>> layers;
 
   static bool isWide(double width) => width >= 600;
+  static double railWidth(bool wide) => wide ? 56 : 36;
+  static double endInset(bool wide) => wide ? 0 : 2;
   bool get wide => isWide(width);
-  double get rail => wide ? 53 : 36;
-  double get cellWidth => (width - rail) / dates.length;
+  double get rail => railWidth(wide);
+  double get cellWidth => (width - rail - endInset(wide)) / dates.length;
   double get letter => wide
       ? 15
       : cellWidth < 39
       ? 12
-      : 13.5;
+      : 14;
   double left(int day) => rail + cellWidth * day;
   int _dayAt(double x) => ((x - rail) / cellWidth).floor();
 
   Rect bounds(int day, Block block) {
-    final gap = wide ? 5.0 : 3.0;
+    final gap = wide ? 5.0 : 4.0;
     return Rect.fromLTWH(
       left(day) + gap / 2,
       block.top + 2,
@@ -59,7 +61,7 @@ class WeekGridLayout {
   }
 
   Slot? hit(Offset point) {
-    if (point.dx < rail || point.dx >= width) return null;
+    if (point.dx < rail || point.dx >= width - endInset(wide)) return null;
     final day = _dayAt(point.dx);
     return axes[day].hit(dates[day], point.dy);
   }

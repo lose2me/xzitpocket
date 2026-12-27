@@ -1,0 +1,96 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/domain/course.dart';
+import 'package:xzitpocket/ui/home.dart';
+import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/week_labels.dart';
+
+import 'support.dart';
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await Strings.load();
+  });
+  Finder day(String label) =>
+      find.descendant(of: weekdayRow, matching: find.text(label));
+
+  testWidgets(
+    'dates stay in the header and dragging them changes tabs, not weeks',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      final wed = day('周三');
+      final cell = t.getCenter(wed);
+      expect(cell.dx, closeTo(151, .01));
+      final selected = t.widget<Text>(day('周一'));
+      expect(selected.style?.fontSize, 13);
+      expect(selected.style?.fontWeight, FontWeight.w700);
+      final next = t.widget<Text>(day('12/22'));
+      expect(next.style?.fontSize, 11);
+      expect(next.style?.color?.a, closeTo(.4, .001));
+      final drag = await t.startGesture(t.getCenter(weekPages));
+      await drag.moveBy(const Offset(-110, 0));
+      await t.pump();
+      expect(t.getCenter(wed), cell);
+      await drag.moveBy(const Offset(-150, 0));
+      await drag.up();
+      await t.pumpAndSettle();
+      expect(find.text('第2周'), findsOneWidget);
+      expect(day('12/30'), findsOneWidget);
+      expect(t.getCenter(wed), cell);
+      await t.dragFrom(cell, const Offset(245, 0));
+      await t.pumpAndSettle();
+      expect(weekdayRow, findsNothing);
+      await t.tap(find.text('课程表'));
+      await t.pumpAndSettle();
+      expect(find.text('第2周'), findsOneWidget);
+      await t.tap(wed);
+      await t.pumpAndSettle();
+      expect(find.text('12月30日 周三'), findsOneWidget);
+      await close(t);
+    },
+  );
+  for (final width in [360.0, 820.0]) {
+    testWidgets(
+      'smart weekend keeps exiting dates and can reverse mid-spring at $width',
+      (t) async {
+        setup(t, Size(width, 870));
+        final model = fixture();
+        addTearDown(model.dispose);
+        model.schedule.smartWeekend = true;
+        model.schedule.courses.add(Course(name: '晚读', day: 7, weeks: [1]));
+        await show(t, model, const Home());
+        final row = t.element(find.byType(WeekdayRow));
+        double x() => t.getCenter(day('周五')).dx;
+        final initial = x();
+        await t.drag(weekPages, Offset(-t.getSize(weekPages).width * .73, 0));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 40));
+        expect(t.element(find.byType(WeekdayRow)), same(row));
+        expect(day('周日'), findsOneWidget);
+        final moving = x();
+        expect(moving, greaterThan(initial));
+        await t.pumpAndSettle();
+        expect(day('周六'), findsNothing);
+        expect(day('周日'), findsNothing);
+        expect(x(), greaterThan(moving));
+        model.schedule.smartWeekend = false;
+        model.changed();
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 50));
+        expect(day('周六'), findsOneWidget);
+        final mid = x();
+        model.schedule.smartWeekend = true;
+        model.changed();
+        await t.pump();
+        expect(x(), closeTo(mid, .05));
+        await t.pumpAndSettle();
+        expect(day('周六'), findsNothing);
+        expect(x(), greaterThan(mid));
+        await close(t);
+      },
+    );
+  }
+}

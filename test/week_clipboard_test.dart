@@ -5,6 +5,7 @@ import 'package:xzitpocket/ui/drag_preview.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/schedule_card.dart';
+
 import 'support.dart';
 
 void main() {
@@ -78,8 +79,17 @@ void main() {
     expect(find.text('已复制'), findsOneWidget);
   }
 
-  Offset target(WidgetTester t, [int day = 5]) =>
-      Offset(36 + (360 - 36) * (day - .5) / 7, t.getTopLeft(src).dy + 26);
+  Offset target(WidgetTester t, [int day = 5]) => Offset(
+    t
+        .getCenter(
+          find.descendant(
+            of: weekdayRow,
+            matching: find.text(monday.add(Duration(days: day - 1)).shortDate),
+          ),
+        )
+        .dx,
+    t.getTopLeft(src).dy + 26,
+  );
 
   Future<void> paste(WidgetTester t, {int day = 5}) async {
     await t.longPressAt(target(t, day));

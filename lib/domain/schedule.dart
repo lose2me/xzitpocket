@@ -334,6 +334,13 @@ class Schedule {
     return results..sort((a, b) => a.span.start.compareTo(b.span.start));
   }
 
+  List<DateTime> visibleDates(int week, Iterable<Agenda> agenda) =>
+      List.generate(
+        dayCount(week, agenda: agenda),
+        (i) => dateOf(week, i + 1),
+        growable: false,
+      );
+
   int dayCount(int week, {Iterable<Agenda> agenda = const []}) {
     if (!smartWeekend) return 7;
     for (int day = 7; day >= 6; day--) {

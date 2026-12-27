@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show VelocityTracker;
+
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
 import 'actions.dart';
@@ -23,7 +25,6 @@ class WeekPager extends StatefulWidget {
     required this.style,
     required this.onChanged,
     required this.onMove,
-    required this.onDate,
     required this.onCreate,
     required this.dragging,
   });
@@ -33,7 +34,6 @@ class WeekPager extends StatefulWidget {
   final Json style;
   final ValueChanged<int> onChanged;
   final OnMove onMove;
-  final ValueChanged<DateTime> onDate;
   final ValueChanged<Slot> onCreate;
   final ValueNotifier<WeekDrag?> dragging;
 
@@ -294,7 +294,6 @@ class _WeekPagerState extends State<WeekPager> {
       now: widget.now,
       onCreate: (slot) => widget.onCreate(slot),
       onEvents: events,
-      onDate: (date) => widget.onDate(date),
       target: target,
       onLift: lift,
       onCancel: interrupt,

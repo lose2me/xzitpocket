@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show ValueListenable;
+
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
 import 'kit.dart';
@@ -32,7 +34,6 @@ class WeekBoard extends StatefulWidget {
     required this.onLift,
     required this.target,
     required this.onCancel,
-    required this.onDate,
   });
   final int week;
   final double barHeight;
@@ -44,7 +45,6 @@ class WeekBoard extends StatefulWidget {
   final void Function(Occurrence, Rect) onLift;
   final ValueListenable<CourseDrop?> target;
   final ValueChanged<Offset> onCancel;
-  final ValueChanged<DateTime> onDate;
   @override
   State<WeekBoard> createState() => WeekBoardState();
 }
@@ -290,10 +290,7 @@ class WeekBoardState extends State<WeekBoard>
     final schedule = m.schedule;
     final week = widget.week.clamp(1, schedule.weeks);
     final style = widget.style;
-    final dayCount = schedule.dayCount(week, agenda: m.library.agenda);
-    final dates = [
-      for (int i = 1; i <= dayCount; i++) schedule.dateOf(week, i),
-    ];
+    final dates = schedule.visibleDates(week, m.library.agenda);
     final entries = [
       for (final date in dates)
         schedule.on(
@@ -509,15 +506,13 @@ class WeekBoardState extends State<WeekBoard>
           scrollKey: ObjectKey(widget.viewport),
           controller: scroll,
           bottom: bottom,
-          weekdays: WeekdayRow(
-            dates: dates,
-            rail: rail,
-            letter: letter,
-            today: now.date,
-            labelColor: labelColor,
-            onDate: widget.onDate,
+          child: SizedBox(
+            height: axis.height,
+            child: Padding(
+              padding: EdgeInsets.only(right: WeekGridLayout.endInset(wide)),
+              child: grid,
+            ),
           ),
-          child: SizedBox(height: axis.height, child: grid),
         );
       },
     );

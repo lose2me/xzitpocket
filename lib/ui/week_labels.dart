@@ -1,3 +1,8 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/physics.dart';
+
+import 'week_grid_layout.dart';
 import '../domain/grid.dart';
 import 'chrome.dart';
 import 'kit.dart';
@@ -17,54 +22,148 @@ Widget _smallText(String str, double size, Color color, {bool bold = false}) =>
       ),
     );
 
-class WeekdayRow extends StatelessWidget {
+/// The date strip belongs to the main tab header. It stays still when the
+/// timetable below pages between weeks. Only a column count change moves it.
+class WeekdayRow extends StatefulWidget {
   const WeekdayRow({
     super.key,
     required this.dates,
-    required this.rail,
-    required this.letter,
+    required this.wide,
     required this.today,
     required this.labelColor,
     required this.onDate,
   });
   final List<DateTime> dates;
-  final double rail, letter;
+  final bool wide;
   final DateTime today;
   final Color labelColor;
   final ValueChanged<DateTime> onDate;
+
   @override
-  Widget build(BuildContext context) {
-    Widget weekday(int i) {
-      final day = dates[i];
-      final active = day == today;
-      final c = active ? context.scheduleAccent : labelColor;
-      final name = context.weekday(i + 1, short: Strings.of(context) == 3);
-      return Expanded(
-        child: NexioPress(
-          onTap: () => onDate(day),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 1),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _smallText(name, letter, c, bold: active),
-                _smallText(
-                  day.shortDate,
-                  letter - 2.5,
-                  c.withValues(alpha: active ? 1 : .5),
+  State<WeekdayRow> createState() => _WeekdayRowState();
+}
+
+class _WeekdayRowState extends State<WeekdayRow>
+    with SingleTickerProviderStateMixin {
+  late final columns = AnimationController.unbounded(
+    vsync: this,
+    value: widget.dates.length.toDouble(),
+  );
+  List<DateTime> leaving = const [];
+
+  @override
+  void didUpdateWidget(WeekdayRow old) {
+    super.didUpdateWidget(old);
+    final count = widget.dates.length;
+    if (count == old.dates.length) return;
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
+      columns.value = count.toDouble();
+      leaving = const [];
+      return;
+    }
+    leaving = [...old.dates, ...leaving].skip(count).toList();
+    columns
+        .animateWith(
+          SpringSimulation(
+            SpringDescription.withDampingRatio(mass: 1, stiffness: 900),
+            columns.value,
+            count.toDouble(),
+            columns.velocity,
+            snapToEnd: true,
+          ),
+        )
+        .then((_) {
+          if (mounted && leaving.isNotEmpty) setState(() => leaving = const []);
+        });
+  }
+
+  @override
+  void dispose() {
+    columns.dispose();
+    super.dispose();
+  }
+
+  Widget cell(int i, DateTime day) {
+    final today = day == widget.today;
+    final ink = today ? context.scheduleAccent : widget.labelColor;
+    final name = context.weekday(i + 1, short: Strings.of(context) == 3);
+    return NexioPress(
+      onTap: i < widget.dates.length ? () => widget.onDate(day) : null,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                name,
+                style: TextStyle(
+                  fontSize: widget.wide ? 15 : 13,
+                  height: 1.25,
+                  fontWeight: today ? FontWeight.w700 : FontWeight.w400,
+                  color: ink,
                 ),
-              ],
-            ),
+              ),
+              Text(
+                day.shortDate,
+                style: TextStyle(
+                  fontSize: widget.wide ? 12.5 : 11,
+                  height: 1.25,
+                  color: today ? ink : ink.withValues(alpha: .4),
+                ),
+              ),
+            ],
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
 
-    return Row(
-      children: [
-        SizedBox(width: rail),
-        for (int i = 0; i < dates.length; i++) weekday(i),
-      ],
+  @override
+  Widget build(BuildContext context) {
+    final days = [...widget.dates, ...leaving];
+    final cells = [for (final (i, day) in days.indexed) cell(i, day)];
+    return Padding(
+      padding: EdgeInsets.only(
+        left: WeekGridLayout.railWidth(widget.wide),
+        right: WeekGridLayout.endInset(widget.wide),
+      ),
+      child: LayoutBuilder(
+        builder: (_, box) => AnimatedBuilder(
+          animation: columns,
+          builder: (_, _) {
+            final width = box.maxWidth / columns.value;
+            Widget place(int i) {
+              final visible = (columns.value - i).clamp(0.0, 1.0);
+              final blur = (1 - visible) * 8;
+              return Positioned(
+                left: i * width,
+                width: width,
+                top: 0,
+                bottom: 0,
+                child: visible == 1
+                    ? cells[i]
+                    : Opacity(
+                        opacity: visible,
+                        child: ImageFiltered(
+                          imageFilter: ui.ImageFilter.blur(
+                            sigmaX: blur,
+                            sigmaY: blur,
+                            tileMode: TileMode.decal,
+                          ),
+                          child: cells[i],
+                        ),
+                      ),
+              );
+            }
+
+            return Stack(
+              children: [for (int i = 0; i < cells.length; i++) place(i)],
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -107,7 +206,7 @@ class SectionGuides extends StatelessWidget {
           minutes >= span.start &&
           minutes < span.end;
       final c = active ? context.scheduleAccent : labelColor;
-      final timeColor = c.withValues(alpha: active ? 1 : .5);
+      final timeColor = c.withValues(alpha: active ? 1 : .4);
       return Positioned(
         top: top + 2,
         height: height - 4,
@@ -120,8 +219,8 @@ class SectionGuides extends StatelessWidget {
             children: [
               if (name.isNotEmpty)
                 _smallText(name, extra ? 11 : letter, c, bold: active || extra),
-              _smallText(hm(span.start), letter - 3.5, timeColor),
-              _smallText(hm(span.end), letter - 3.5, timeColor),
+              _smallText(hm(span.start), letter - 4, timeColor),
+              _smallText(hm(span.end), letter - 4, timeColor),
             ],
           ),
         ),
@@ -219,8 +318,10 @@ class _WeekGrid extends CustomPainter {
     for (final y in lines) {
       canvas.drawLine(Offset(rail, y), Offset(size.width, y), paint);
     }
-    for (int i = 0; i < columns; i++) {
-      final x = rail + (size.width - rail) * i / columns;
+    for (int i = 0; i <= columns; i++) {
+      final x = i == columns
+          ? size.width - .5
+          : rail + (size.width - rail) * i / columns;
       double start = 0;
       for (final (top, bottom) in excluded) {
         canvas.drawLine(Offset(x, start), Offset(x, top), paint);

@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/services.dart';
+
 import '../domain/grid.dart';
 import '../domain/day.dart';
 import '../domain/schedule.dart';
@@ -16,6 +18,8 @@ import 'editor.dart';
 import 'today.dart';
 import 'day_pager.dart';
 import 'week_pager.dart';
+import 'week_labels.dart';
+import 'week_grid_layout.dart';
 import 'drag_preview.dart';
 import 'settings.dart';
 import 'reminders.dart';
@@ -382,7 +386,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final appearance = tools && width >= 520;
     final mode = isWeek ? 'timeline' : 'dayTimeline';
     final isTimeline = style.flag(mode);
-    return ScheduleHeader(
+    final header = ScheduleHeader(
       title: title,
       chrome: chrome,
       isWeek: isWeek,
@@ -430,6 +434,25 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ),
       ],
     );
+    if (!isWeek || context.model.comparing) return header;
+    final gridWide = WeekGridLayout.isWide(width);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        header,
+        SizedBox(
+          key: const ValueKey('weekday-row'),
+          height: WeekScrollView.weekdayHeight(gridWide),
+          child: WeekdayRow(
+            dates: schedule.visibleDates(week, context.model.library.agenda),
+            wide: gridWide,
+            today: now.date,
+            labelColor: chrome.ink,
+            onDate: (day) => changeTab(0, day: day),
+          ),
+        ),
+      ],
+    );
   }
 
   // Tab selection only moves the panes. Their descendants still subscribe
@@ -453,7 +476,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         onChanged: jump,
         onCreate: (slot) => editEntry(context, slot),
         onMove: (e, slot) => moveEntry(context, e, slot),
-        onDate: (d) => changeTab(0, day: d),
       ),
     );
   }

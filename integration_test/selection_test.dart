@@ -108,7 +108,7 @@ void main() {
       final week = find.byKey(const ValueKey('home-page-1'));
       final board = find.descendant(of: week, matching: find.byType(WeekBoard));
       final row = find.descendant(
-        of: board,
+        of: week,
         matching: find.byKey(const ValueKey('weekday-row')),
       );
       final shade = find.descendant(

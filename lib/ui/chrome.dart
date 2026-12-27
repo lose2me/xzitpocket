@@ -1,4 +1,5 @@
 import 'dart:math' show max;
+
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 
@@ -208,7 +209,7 @@ class WeekScrollView extends StatelessWidget {
     required this.barHeight,
     required this.wide,
     required this.bottom,
-    required this.weekdays,
+    this.weekdays,
     required this.child,
     this.controller,
     this.scrollKey,
@@ -216,7 +217,8 @@ class WeekScrollView extends StatelessWidget {
   final ScheduleChrome chrome;
   final bool wallpaper, wide;
   final double barHeight, bottom;
-  final Widget weekdays, child;
+  final Widget? weekdays;
+  final Widget child;
   final ScrollController? controller;
   final Key? scrollKey;
 
@@ -250,17 +252,18 @@ class WeekScrollView extends StatelessWidget {
             wallpaper: wallpaper,
           ),
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: barHeight,
-          height: daysHeight,
-          child: Listener(
-            key: const ValueKey('weekday-row'),
-            behavior: HitTestBehavior.opaque,
-            child: weekdays,
+        if (weekdays != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: barHeight,
+            height: daysHeight,
+            child: Listener(
+              key: const ValueKey('weekday-row'),
+              behavior: HitTestBehavior.opaque,
+              child: weekdays,
+            ),
           ),
-        ),
       ],
     );
   }
