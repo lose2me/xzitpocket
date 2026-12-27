@@ -362,6 +362,15 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          if (program != null) {
+            expect(
+              find.descendant(
+                of: find.byType(ProgressiveBlur),
+                matching: find.byType(BackdropFilter),
+              ),
+              findsOneWidget,
+            );
+          }
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final image = await boundary.toImage(
