@@ -211,17 +211,17 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/miuix_flutter"
-      ref: b1836d5130433aa9e99d89dbb9e546df68126924
-      resolved-ref: b1836d5130433aa9e99d89dbb9e546df68126924
+      ref: "7c7b11ea93757aedadcbd66181ad861ec9031392"
+      resolved-ref: "7c7b11ea93757aedadcbd66181ad861ec9031392"
       url: "https://github.com/lose2me/nexio-flutter.git"
     source: git
-    version: "0.8.1"
+    version: "0.8.2"
   nexio_ui:
     dependency: "direct main"
     description:
       path: "packages/nexio_ui"
-      ref: b1836d5130433aa9e99d89dbb9e546df68126924
-      resolved-ref: b1836d5130433aa9e99d89dbb9e546df68126924
+      ref: "7c7b11ea93757aedadcbd66181ad861ec9031392"
+      resolved-ref: "7c7b11ea93757aedadcbd66181ad861ec9031392"
       url: "https://github.com/lose2me/nexio-flutter.git"
     source: git
     version: "0.40.0"
@@ -298,8 +298,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/soft_glass"
-      ref: b1836d5130433aa9e99d89dbb9e546df68126924
-      resolved-ref: b1836d5130433aa9e99d89dbb9e546df68126924
+      ref: "7c7b11ea93757aedadcbd66181ad861ec9031392"
+      resolved-ref: "7c7b11ea93757aedadcbd66181ad861ec9031392"
       url: "https://github.com/lose2me/nexio-flutter.git"
     source: git
     version: "0.8.0"

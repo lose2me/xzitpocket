@@ -160,25 +160,30 @@ class _BarReveal extends CustomClipper<Rect> {
 }
 
 /// Draw the material above the scrolling content, below the text and controls.
-/// All layers in a pane use the same threshold, including jumpTo and restore.
+/// A stationary photo also needs blur. The buttons still follow the scroll.
 class ScheduleBarShade extends StatelessWidget {
   const ScheduleBarShade({
     super.key,
     required this.height,
     required this.chrome,
     required this.wallpaper,
-    this.fadeExtent,
+    this.week = false,
   });
   final double height;
-  final double? fadeExtent;
+  final bool week;
   final ScheduleChrome chrome;
   final bool wallpaper;
 
   @override
   Widget build(BuildContext context) {
     final solid = context.glass == GlassMaterial.solid;
-    final fade = NexioTopBarMaterial.progressOf(context);
-    final strip = height + (solid ? 0 : 26);
+    // A wallpaper is visible behind the title even at scroll offset zero.
+    // On a plain background, postpone sampling until content reaches the bar.
+    final fade = wallpaper && !solid
+        ? kAlwaysCompleteAnimation
+        : NexioTopBarMaterial.progressOf(context);
+    final coui = !solid && context.model.prefs.flag('couiBlur');
+    final strip = height + (week ? 26 : 18) - (coui ? 8 : 0);
     return IgnorePointer(
       child: SizedBox(
         height: strip,
@@ -186,12 +191,21 @@ class ScheduleBarShade extends StatelessWidget {
           clipper: solid ? null : _BarReveal(fade),
           child: FadeTransition(
             opacity: fade,
-            child: AppProgressiveBlur(
-              color: chrome.background,
-              fadeStart: 1 - (fadeExtent ?? strip) / strip,
-              // Wallpaper already carries a gradient over the status bar.
-              tintOpacity: wallpaper ? 0 : .2,
-            ),
+            child: solid
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0, .4, .7, 1],
+                        colors: [
+                          for (final alpha in const [.98, .92, .6, .0])
+                            chrome.background.withValues(alpha: alpha),
+                        ],
+                      ),
+                    ),
+                  )
+                : AppProgressiveBlur(color: chrome.background, tintOpacity: .2),
           ),
         ),
       ),
@@ -245,9 +259,7 @@ class WeekScrollView extends StatelessWidget {
           top: 0,
           child: ScheduleBarShade(
             height: header,
-            // Keep the course names behind the weekday row out of focus.
-            // Only the last 22 dp of the header and the 26 dp below it fade.
-            fadeExtent: 48,
+            week: true,
             chrome: chrome,
             wallpaper: wallpaper,
           ),

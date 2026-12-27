@@ -204,6 +204,49 @@ void main() {
     },
   );
 
+  testWidgets('wallpaper headers use the selected blur or a scrolling mask', (
+    t,
+  ) async {
+    setup(t, const Size(390, 720));
+    final m = fixture();
+    addTearDown(m.dispose);
+    m.library.appearance = {'wallpaper': 'wallpaper-9.img', 'rowHeight': 92.0};
+    await show(t, m, const Home());
+    await t.pumpAndSettle();
+    final week = find.byKey(const ValueKey('home-page-1'));
+    final shade = find.descendant(
+      of: week,
+      matching: find.byType(ScheduleBarShade),
+    );
+    final blur = find.descendant(
+      of: shade,
+      matching: find.byType(ProgressiveBlur),
+    );
+    final normal = t.getSize(shade).height;
+    expect(t.widget<ProgressiveBlur>(blur).style, ProgressiveBlurStyle.radial);
+    m.put('couiBlur', true);
+    await t.pumpAndSettle();
+    expect(t.widget<ProgressiveBlur>(blur).style, ProgressiveBlurStyle.coui);
+    expect(t.getSize(shade).height, normal - 8);
+    m.put('material', GlassMaterial.solid.index);
+    await t.pumpAndSettle();
+    expect(blur, findsNothing);
+    expect(
+      find.descendant(of: shade, matching: find.byType(BackdropFilter)),
+      findsNothing,
+    );
+    final alpha = t
+        .widget<FadeTransition>(
+          find.descendant(of: shade, matching: find.byType(FadeTransition)),
+        )
+        .opacity;
+    expect(alpha.value, 0);
+    await t.dragFrom(const Offset(295, 510), const Offset(0, -160));
+    await t.pumpAndSettle();
+    expect(alpha.value, 1);
+    await close(t);
+  });
+
   for (final wall in [false, true]) {
     testWidgets(
       'weekday names stay pinned while the grid scrolls under the shared glass (wallpaper=$wall)',
@@ -229,29 +272,26 @@ void main() {
         final blur = t.widget<ProgressiveBlur>(
           find.descendant(of: shade, matching: find.byType(ProgressiveBlur)),
         );
-        final strip = t.getSize(shade).height;
-        final row = t.getRect(weekdayRow);
-        final start = t.getTopLeft(shade).dy + strip * blur.fadeStart;
-        expect(start, closeTo(row.center.dy - 2, .1));
-        final motion = t.widget<FadeTransition>(fade).opacity;
-        expect(motion.value, 0);
+        expect(
+          t.getRect(shade).bottom,
+          closeTo(t.getRect(weekdayRow).bottom + 26, .1),
+        );
+        expect(blur.fadeStart, 0);
+        expect(blur.tintOpacity, .2);
+        final header = t.widget<FadeTransition>(fade).opacity;
         final glass = find.descendant(
           of: week,
           matching: find.byType(ScheduleGlyph),
         );
-        for (final icon in t.widgetList<ScheduleGlyph>(glass)) {
-          expect(
-            t
-                .widget<FadeTransition>(
-                  find.descendant(
-                    of: find.byWidget(icon),
-                    matching: find.byType(FadeTransition),
-                  ),
-                )
-                .opacity,
-            same(motion),
-          );
+        final buttons = t.widgetList<FadeTransition>(
+          find.descendant(of: glass, matching: find.byType(FadeTransition)),
+        );
+        final motion = buttons.first.opacity;
+        expect(motion.value, 0);
+        for (final button in buttons) {
+          expect(button.opacity, same(motion));
         }
+        expect(header, same(wall ? kAlwaysCompleteAnimation : motion));
         final viewport = find
             .descendant(of: week, matching: find.byType(SingleChildScrollView))
             .first;

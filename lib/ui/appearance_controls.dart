@@ -129,12 +129,6 @@ class AppearanceControls extends StatelessWidget {
         if (blur) slider('模糊程度', 'wallBlur', 12, 1, 48, unit: 'px'),
         toggle('深色模式隐藏壁纸', 'hideDarkPhoto', initial: false, enabled: wallpaper),
         toggle('卡片玻璃效果', 'cardGlass', enabled: wallpaper),
-        toggle(
-          '顶栏渐进模糊',
-          'progressiveBlur',
-          initial: false,
-          enabled: wallpaper && material != GlassMaterial.solid,
-        ),
         OptionTile('顶栏文字颜色', style.integer('ink'), const {
           0: '跟随主题',
           0xffffffff: '白色',

@@ -300,13 +300,16 @@ void main() {
     ProgressiveBlurStyle.coui,
     ProgressiveBlurStyle.radial,
   ]) {
-    for (final (horizontal, reverse, fadeStart) in [
+    for (final (horizontal, reverse, fadeStart, inset) in [
       for (final x in [false, true])
-        for (final y in [false, true]) (x, y, 0.0),
-      (false, false, .7),
+        for (final y in [false, true]) (x, y, 0.0, null),
+      (false, false, .7, null),
+      // A clipped header may receive the entire underlying render target.
+      (false, false, .0, 0.0),
+      (false, true, .0, 112.0),
     ]) {
       testWidgets(
-        '$style preserves the clear edge and orientation (reverse=$reverse, horizontal=$horizontal, fadeStart=$fadeStart)',
+        '$style preserves the clear edge and orientation (reverse=$reverse, horizontal=$horizontal, fadeStart=$fadeStart, inset=$inset)',
         (tester) async {
           final program = await ProgressiveBlur.preload(style: style);
           if (ui.ImageFilter.isShaderFilterSupported) {
@@ -325,6 +328,14 @@ void main() {
               ],
             ),
           );
+          final height = inset == null ? 160.0 : 420.0;
+          Widget strip(Widget child) => Positioned(
+            left: 0,
+            right: 0,
+            top: inset ?? 0,
+            height: 160,
+            child: child,
+          );
           await tester.pumpWidget(
             MaterialApp(
               home: Scaffold(
@@ -333,25 +344,30 @@ void main() {
                     key: key,
                     child: SizedBox(
                       width: 192,
-                      height: 160,
+                      height: height,
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          Column(
-                            children: [
-                              stripes(const Color(0xffff0000)),
-                              stripes(const Color(0xff0000ff)),
-                            ],
+                          const ColoredBox(color: Color(0xff00ff00)),
+                          strip(
+                            Column(
+                              children: [
+                                stripes(const Color(0xffff0000)),
+                                stripes(const Color(0xff0000ff)),
+                              ],
+                            ),
                           ),
-                          ProgressiveBlur(
-                            style: style,
-                            reverse: reverse,
-                            fadeStart: fadeStart,
-                            sigma: style == ProgressiveBlurStyle.radial
-                                ? 5.4
-                                : 6.2,
-                            tintOpacity: 0,
-                            bands: 10,
+                          strip(
+                            ProgressiveBlur(
+                              style: style,
+                              reverse: reverse,
+                              fadeStart: fadeStart,
+                              sigma: style == ProgressiveBlurStyle.radial
+                                  ? 5.4
+                                  : 6.2,
+                              tintOpacity: 0,
+                              bands: 10,
+                            ),
                           ),
                         ],
                       ),
@@ -382,7 +398,7 @@ void main() {
           ))!;
           int channel(int x, int y, int c) {
             final px = (x * image.width / 192).round();
-            final py = (y * image.height / 160).round();
+            final py = (((inset ?? 0) + y) * image.height / height).round();
             return raw.getUint8((py * image.width + px) * 4 + c);
           }
 

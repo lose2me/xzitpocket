@@ -173,9 +173,6 @@ class Wallpaper extends StatelessWidget {
     final frost =
         style.real('blur', 12) / MediaQuery.devicePixelRatioOf(context);
     final material = context.glass;
-    final progressive =
-        style.flag('progressiveBlur') && material != GlassMaterial.solid;
-    final top = MediaQuery.paddingOf(context).top + 142;
     final share =
         !preview &&
         style.flag('cardGlass', true) &&
@@ -183,52 +180,27 @@ class Wallpaper extends StatelessWidget {
     // Keep the same page mounted, including on a failed decode. A dark photo
     // uses white text even while loading, so the fallback must be dark too.
     final invert = MediaQuery.invertColorsOf(context);
+    // Keep the source free of header tint and blur. Cards sample this
+    // background while the top bar filters the composited page above it.
     Widget background(Widget picture) => ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ImageFiltered(
-            enabled: blur > 0,
-            imageFilter: ui.ImageFilter.blur(
-              sigmaX: blur,
-              sigmaY: blur,
-              tileMode: TileMode.clamp,
-            ),
-            child: LayoutBuilder(
-              builder: (context, box) => Stack(
-                fit: StackFit.expand,
-                children: [
-                  Positioned.fromRect(
-                    rect: crop.frame(box.biggest),
-                    child: picture,
-                  ),
-                ],
+      child: ImageFiltered(
+        enabled: blur > 0,
+        imageFilter: ui.ImageFilter.blur(
+          sigmaX: blur,
+          sigmaY: blur,
+          tileMode: TileMode.clamp,
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) => Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fromRect(
+                rect: crop.frame(box.biggest),
+                child: picture,
               ),
-            ),
+            ],
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: top,
-            child: progressive
-                ? AppProgressiveBlur(color: tint, sigma: 5.4, tintOpacity: .2)
-                : DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          tint.withValues(alpha: .20),
-                          tint.withValues(alpha: .10),
-                          tint.withValues(alpha: 0),
-                        ],
-                        stops: const [0, .65, 1],
-                      ),
-                    ),
-                  ),
-          ),
-        ],
+        ),
       ),
     );
     final fallback = ColoredBox(color: tint);
@@ -247,8 +219,6 @@ class Wallpaper extends StatelessWidget {
         tone,
         blur,
         tint,
-        progressive,
-        top,
         invert,
       ),
       background: surface,

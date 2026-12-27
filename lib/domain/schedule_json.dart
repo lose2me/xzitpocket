@@ -47,7 +47,6 @@ abstract final class ScheduleJson {
           'dividers',
           'realDuration',
           'cardGlass',
-          'progressiveBlur',
           'rim',
           'gridLines',
           'solidText',
