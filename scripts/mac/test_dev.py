@@ -121,14 +121,22 @@ class Files(TestCase):
                 self.assertIn('--no-pub', flutter.call_args.args)
 
     def test_compression_only_applies_to_requested_android_release_apks(self):
+        files = ('app-release.apk', 'app-arm64-v8a-release.apk',
+                 'app-armeabi-v7a-release.apk', 'app-x86_64-release.apk')
         with patch.object(dev, 'ROOT', self.root), patch.object(dev, 'flutter') as flutter:
             for compact in (True, False):
                 flutter.reset_mock()
-                dev.compile_app('android', release=True, compact=compact)
+                for name in files:
+                    self.put('build/app/outputs/flutter-apk/' + name, 'compact' if compact else 'standard')
+                apk = dev.compile_app('android', release=True, compact=compact)
+                self.assertEqual(apk.read_text(), 'compact' if compact else 'standard')
                 builds = [call.args for call in flutter.call_args_list if 'apk' in call.args]
                 self.assertEqual(len(builds), 2)
                 for args in builds:
                     self.assertEqual('--android-project-arg=xzCompactApk=true' in args, compact)
+                    self.assertEqual('/android/compact/' in args[-1], compact)
+        for name in files:
+            self.assertEqual((self.root/'build/android/compact'/name).read_text(), 'compact')
 
     def test_locked_build_uses_only_exact_cached_dependencies(self):
         self.put('bin/flutter')

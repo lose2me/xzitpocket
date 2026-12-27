@@ -474,17 +474,27 @@ def compile_app(platform, release=False, *, compact=False):
         return hap
     elif platform == 'android':
         flutter(platform, 'pub', 'get')
+        output = ROOT/'build/app/outputs/flutter-apk'
         if release:
             # Keep the universal APK for sideloading. Distribute a single
             # matching ABI so a phone only downloads one Flutter engine.
             args = ['build', 'apk', mode, plugins]
             if compact:
                 args.append('--android-project-arg=xzCompactApk=true')
+                symbols /= 'compact'
             flutter(platform, *args, f'--split-debug-info={symbols}/universal')
             flutter(platform, *args, '--split-per-abi', f'--split-debug-info={symbols}/abi')
+            if compact:
+                # Flutter reuses the same filenames on the next standard build.
+                saved = ROOT/'build/android/compact'
+                saved.mkdir(parents=True, exist_ok=True)
+                for abi in ('', 'arm64-v8a-', 'armeabi-v7a-', 'x86_64-'):
+                    shutil.copy2(output/f'app-{abi}release.apk', saved)
+                output = saved
+            print('APK', output)
         else:
             flutter(platform, 'build', 'apk', mode, plugins, '--target-platform=android-arm64')
-        return ROOT/'build/app/outputs/flutter-apk'/f'app-{mode[2:]}.apk'
+        return output/f'app-{mode[2:]}.apk'
     else:
         flutter(platform, 'pub', 'get')
         stage = stage_apple_release() if release else ROOT
