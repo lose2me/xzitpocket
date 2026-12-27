@@ -57,7 +57,7 @@ void main() {
   testWidgets(
     'navigation renders intermediate selection and page positions on device',
     (t) async {
-      final m = await timetable(t);
+      await timetable(t);
       final bar = find.byType(NexioBar);
       final indicator = find.byKey(const ValueKey('nav-selection'));
       final reduce = MediaQuery.disableAnimationsOf(t.element(bar));
