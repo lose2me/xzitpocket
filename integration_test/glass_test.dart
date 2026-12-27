@@ -252,6 +252,13 @@ void main() {
           final center =
               (image.height ~/ 2 * image.width + image.width ~/ 2) * 4;
           expect(raw.getUint8(center + 3), 255);
+          final scale = image.height / 128;
+          int backgroundRed(double y) => raw.getUint8(
+            ((y * scale).round() * image.width + image.width ~/ 2) * 4,
+          );
+          expect(backgroundRed(1), closeTo(218, 2));
+          expect(backgroundRed(33), lessThan(216));
+          expect(backgroundRed(95), lessThan(backgroundRed(33)));
           // The centre is independent of the shape and blur on a flat field.
           // A second tint or a shadow underneath the lens changes its colour.
           if (program != null) {
