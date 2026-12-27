@@ -209,92 +209,101 @@ void main() {
   });
 
   for (final material in [GlassMaterial.soft, GlassMaterial.liquid]) {
-    testWidgets(
-      '$material samples its own lens depth at the edge and preserves the center',
-      (tester) async {
-        final program = await SoftGlass.preload();
-        if (ui.ImageFilter.isShaderFilterSupported) expect(program, isNotNull);
-        final key = GlobalKey();
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: RepaintBoundary(
-                  key: key,
-                  child: SizedBox(
-                    width: 144,
-                    height: 112,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        const ColoredBox(color: Color(0xff0000ff)),
-                        for (final left in [0.0, 70.0])
-                          Positioned(
-                            left: left,
-                            top: 0,
-                            bottom: 0,
-                            width: 7,
-                            child: const ColoredBox(color: Color(0xffff0000)),
-                          ),
-                        const Positioned(
-                          left: 23,
-                          width: 25,
-                          top: 0,
-                          bottom: 0,
-                          child: ColoredBox(color: Color(0xff00ff00)),
+    for (final inset in [0.0, 56.0]) {
+      testWidgets(
+        '$material samples its own lens depth at the edge and preserves the center (inset=$inset)',
+        (tester) async {
+          final program = await SoftGlass.preload();
+          if (ui.ImageFilter.isShaderFilterSupported)
+            expect(program, isNotNull);
+          final key = GlobalKey();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Center(
+                  child: RepaintBoundary(
+                    key: key,
+                    child: Padding(
+                      padding: EdgeInsets.all(inset),
+                      child: SizedBox(
+                        width: 144,
+                        height: 112,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            const ColoredBox(color: Color(0xff0000ff)),
+                            for (final left in [0.0, 70.0])
+                              Positioned(
+                                left: left,
+                                top: 0,
+                                bottom: 0,
+                                width: 7,
+                                child: const ColoredBox(
+                                  color: Color(0xffff0000),
+                                ),
+                              ),
+                            const Positioned(
+                              left: 23,
+                              width: 25,
+                              top: 0,
+                              bottom: 0,
+                              child: ColoredBox(color: Color(0xff00ff00)),
+                            ),
+                            SoftGlass(
+                              radius: 30,
+                              blur: 0,
+                              refraction: 16,
+                              tint: Colors.transparent,
+                              rim: false,
+                              shadow: false,
+                              material: material,
+                              child: const SizedBox.expand(),
+                            ),
+                          ],
                         ),
-                        SoftGlass(
-                          radius: 30,
-                          blur: 0,
-                          refraction: 16,
-                          tint: Colors.transparent,
-                          rim: false,
-                          shadow: false,
-                          material: material,
-                          child: const SizedBox.expand(),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final boundary =
-            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final image = await boundary.toImage(
-          pixelRatio: View.of(key.currentContext!).devicePixelRatio,
-        );
-        addTearDown(image.dispose);
-        final raw = (await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
-        ))!;
-        int sample(double x, int channel) => raw.getUint8(
-          ((image.height ~/ 2) * image.width +
-                      (x * image.width / 144).round()) *
-                  4 +
-              channel,
-        );
-        expect(sample(73, 0), greaterThan(238));
-        expect(sample(83, 2), greaterThan(238));
-        expect(
-          sample(
-            2,
-            program == null
-                ? 0
-                : material == GlassMaterial.liquid
-                ? 1
-                : 2,
-          ),
-          greaterThan(200),
-          reason:
-              'edge channels for $material: ${[for (int c = 0; c < 3; c++) sample(2, c)]}',
-        );
-        await tester.pumpWidget(const SizedBox.shrink());
-      },
-    );
+          );
+          await tester.pumpAndSettle();
+          final boundary =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await boundary.toImage(
+            pixelRatio: View.of(key.currentContext!).devicePixelRatio,
+          );
+          addTearDown(image.dispose);
+          final raw = (await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          ))!;
+          int sample(double x, int channel) => raw.getUint8(
+            ((image.height ~/ 2) * image.width +
+                        ((inset + x) * image.width / (144 + 2 * inset))
+                            .round()) *
+                    4 +
+                channel,
+          );
+          expect(sample(73, 0), greaterThan(238));
+          expect(sample(83, 2), greaterThan(238));
+          expect(
+            sample(
+              2,
+              program == null
+                  ? 0
+                  : material == GlassMaterial.liquid
+                  ? 1
+                  : 2,
+            ),
+            greaterThan(200),
+            reason:
+                'edge channels for $material: ${[for (int c = 0; c < 3; c++) sample(2, c)]}',
+          );
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
   }
   for (final style in [
     ProgressiveBlurStyle.coui,
