@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/main.dart';
 import 'package:xzitpocket/ui/board.dart';
@@ -10,32 +12,48 @@ import 'package:xzitpocket/ui/kit.dart';
 
 import 'support.dart';
 
+// Widget tests have no raster thread. Control the engine's completion signal
+// separately from pump(), which only finishes the framework's frame.
+class _NavigationBinding extends AutomatedTestWidgetsFlutterBinding {
+  Completer<void>? raster;
+
+  @override
+  Future<void> get waitUntilFirstFrameRasterized =>
+      raster?.future ?? endOfFrame;
+}
+
 void main() {
+  final binding = _NavigationBinding();
   setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
     await Strings.load();
   });
   Finder page(int index) => find.byKey(ValueKey('home-page-$index'));
   final pill = find.byKey(const ValueKey('nav-selection'));
 
   testWidgets(
-    'first frame lays out only visible pages, next frame warms the other tab',
+    'first raster warms the hidden tab and split screens show both immediately',
     (t) async {
       setup(t, const Size(390, 844));
       final m = fixture();
       addTearDown(m.dispose);
+      addTearDown(() => binding.raster = null);
       final day = find.byType(DayPager, skipOffstage: false);
       final week = find.byType(WeekPager, skipOffstage: false);
       for (final tab in [0, 1]) {
+        final raster = binding.raster = Completer<void>();
         m.prefs['tab'] = tab;
         await t.pumpWidget(NexioApp(model: m));
+        await t.pump();
         expect(day, tab == 0 ? findsOneWidget : findsNothing);
         expect(week, tab == 1 ? findsOneWidget : findsNothing);
+        raster.complete();
+        await t.idle();
         await t.pump();
         expect(day, findsOneWidget);
         expect(week, findsOneWidget);
         await close(t);
       }
+      binding.raster = Completer<void>();
       t.view.physicalSize = const Size(1280, 800);
       await t.pumpWidget(NexioApp(model: m));
       expect(find.byType(DayPager), findsOneWidget);
@@ -43,6 +61,28 @@ void main() {
       await close(t);
     },
   );
+
+  testWidgets('a tab selected before the raster signal stays mounted', (
+    t,
+  ) async {
+    setup(t, const Size(390, 844));
+    final m = fixture();
+    addTearDown(m.dispose);
+    final raster = binding.raster = Completer<void>();
+    addTearDown(() => binding.raster = null);
+    await t.pumpWidget(NexioApp(model: m));
+    await t.tap(find.text('今日'));
+    await t.pumpAndSettle();
+    final day = find.byType(DayPager, skipOffstage: false);
+    final state = t.state(day);
+    await t.tap(find.text('课程表'));
+    await t.pumpAndSettle();
+    expect(t.state(day), same(state));
+    raster.complete();
+    await t.pumpAndSettle();
+    expect(t.state(day), same(state));
+    await close(t);
+  });
 
   testWidgets('phone slides both pages, titles and pill on the same clock', (
     t,

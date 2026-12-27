@@ -194,20 +194,26 @@ class _HomePaneState extends State<HomePane> {
   @override
   void initState() {
     super.initState();
-    // Give the first frame to the visible timetable, then prepare the other
-    // page before the first swipe. Both panes are visible on a split screen.
+    // A post-frame callback can still run while the GPU draws the timetable.
+    // Wait for rasterization before laying out the hidden tab.
     if (!_ready) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _ready = true);
+      WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
+        if (mounted && !_ready) setState(() => _ready = true);
       });
     }
+  }
+
+  @override
+  void didUpdateWidget(HomePane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _ready |= widget.split || widget.active == widget.page;
   }
 
   @override
   Widget build(BuildContext context) {
     final HomePane(:page, :active, :split, :wide, :position, :child) = widget;
     final enabled = active == page || split;
-    if (!_ready && !enabled) return const SizedBox.expand();
+    if (!_ready) return const SizedBox.expand();
     return AnimatedBuilder(
       animation: position,
       child: ExcludeFocus(
