@@ -141,7 +141,7 @@ class _BackdropState extends State<WelcomeBackdrop>
                         child: Align(
                           alignment: const Alignment(0, -.18),
                           child: Image.asset(
-                            'assets/images/nexio_wordmark_${widget.code}_logo.png',
+                            'assets/images/nexio_wordmark_${widget.code}_logo.webp',
                             color: const Color(0xff454367),
                             width: media.size.width >= 600 ? 380 : 330,
                             excludeFromSemantics: true,
@@ -208,8 +208,8 @@ class _Artwork {
         'assets/shaders/wordmark.frag',
       )).fragmentShader();
       final prefix = 'assets/images/nexio_wordmark_$code';
-      logo = await _image('${prefix}_logo.png');
-      distance = await _image('${prefix}_udf.png');
+      logo = await _image('${prefix}_logo.webp');
+      distance = await _image('${prefix}_udf.webp');
       stamp
         ..setImageSampler(1, logo)
         ..setImageSampler(2, distance);

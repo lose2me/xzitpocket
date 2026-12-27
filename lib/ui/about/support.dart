@@ -109,7 +109,7 @@ class _SupportHero extends StatelessWidget {
                 child: AspectRatio(
                   aspectRatio: 1,
                   child: Image.asset(
-                    'assets/images/zanshangma.png',
+                    'assets/images/zanshangma.webp',
                     semanticLabel: c.tr('赞赏码'),
                     fit: BoxFit.contain,
                   ),

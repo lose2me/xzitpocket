@@ -147,7 +147,7 @@ class _AboutState extends State<AboutPage> {
 
 void _repos(BuildContext c) {
   showCardOverlay<void>(c, (context) {
-    Widget link(String name, String url) => Flexible(
+    Widget link(String name, String icon, String url) => Flexible(
       child: NexioPress(
         onTap: () => _visit(context, url),
         child: Padding(
@@ -155,7 +155,7 @@ void _repos(BuildContext c) {
           child: Column(
             children: [
               Image.asset(
-                'assets/images/${name.toLowerCase()}.png',
+                'assets/images/$icon',
                 width: 48,
                 height: 48,
                 color: name == 'GitHub' ? context.ink : null,
@@ -174,8 +174,16 @@ void _repos(BuildContext c) {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            link('GitHub', 'https://github.com/lose2me/xzitpocket/tree/v3'),
-            link('Gitee', 'https://gitee.com/com_haooz_account/hyper_schedule'),
+            link(
+              'GitHub',
+              'github.webp',
+              'https://github.com/lose2me/xzitpocket/tree/v3',
+            ),
+            link(
+              'Gitee',
+              'gitee.png',
+              'https://gitee.com/com_haooz_account/hyper_schedule',
+            ),
           ],
         ),
         const SizedBox(height: 20),
