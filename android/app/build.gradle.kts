@@ -46,6 +46,12 @@ android {
         }
     }
 
+    // Sideload builds can trade a smaller download for extracted native
+    // libraries. Keep the default directly mappable on the device.
+    if (providers.gradleProperty("xzCompactApk").orNull == "true") {
+        packaging.jniLibs.useLegacyPackaging = true
+    }
+
     defaultConfig {
         applicationId = "live.xuda.xzitpocket"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

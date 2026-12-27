@@ -415,11 +415,11 @@ def flutter(platform, *args, cwd=ROOT, release=False):
     run(*command, '--offline', cwd=cwd, env=env)
 
 
-def build(platform, *, release=False, run_app=False):
+def build(platform, *, release=False, run_app=False, compact=False):
     # Gradle and Hvigor both mutate intermediate trees.
     with (LOG / f'{platform}.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        product = compile_app(platform, release)
+        product = compile_app(platform, release, compact=compact)
         if run_app:
             # Avoid running both the compiler and a cold emulator at once.
             serial = start(platform)
@@ -444,7 +444,7 @@ def verify_release_hap(product):
                 '鸿蒙发布包包含集成测试插件，请检查发布构建目录')
 
 
-def compile_app(platform, release=False):
+def compile_app(platform, release=False, *, compact=False):
     mode = '--release' if release else '--debug'
     # With --no-pub Flutter skips generating the release registrant and can
     # leave the test-only IntegrationTestPlugin in the Android/iOS app.
@@ -477,9 +477,11 @@ def compile_app(platform, release=False):
         if release:
             # Keep the universal APK for sideloading. Distribute a single
             # matching ABI so a phone only downloads one Flutter engine.
-            flutter(platform, 'build', 'apk', mode, plugins, f'--split-debug-info={symbols}/universal')
-            flutter(platform, 'build', 'apk', mode, plugins, '--split-per-abi',
-                    f'--split-debug-info={symbols}/abi')
+            args = ['build', 'apk', mode, plugins]
+            if compact:
+                args.append('--android-project-arg=xzCompactApk=true')
+            flutter(platform, *args, f'--split-debug-info={symbols}/universal')
+            flutter(platform, *args, '--split-per-abi', f'--split-debug-info={symbols}/abi')
         else:
             flutter(platform, 'build', 'apk', mode, plugins, '--target-platform=android-arm64')
         return ROOT/'build/app/outputs/flutter-apk'/f'app-{mode[2:]}.apk'
@@ -602,6 +604,8 @@ def main():
     parser.add_argument('action', choices=['doctor','start','stop','restart','open','build','run','watch','test'])
     parser.add_argument('platforms', nargs='*', metavar='android|ios|harmony')
     parser.add_argument('--release', action='store_true', help='构建发布包，iOS 不签名')
+    parser.add_argument('--compact', action='store_true',
+                        help='压缩 Android 发布 APK 的原生库，减少下载量，安装后占用更多空间')
     parser.add_argument('--integration', action='store_true', help='使用独立测试包运行模拟器集成测试')
     parser.add_argument('--native', action='store_true', help='额外运行 iOS 模拟器 XCTest')
     args = parser.parse_intermixed_args()
@@ -612,6 +616,8 @@ def main():
         parser.error('平台参数仅可使用 android、ios、harmony')
     if args.release and action != 'build':
         parser.error('--release 只适用于 build.sh')
+    if args.compact and (not args.release or platforms != ['android']):
+        parser.error('--compact 只适用于 build.sh android --release')
     if (args.native or args.integration) and action != 'test':
         parser.error('--native 和 --integration 只适用于 test.sh')
     if action == 'test':
@@ -646,7 +652,7 @@ def main():
             if action == 'open':
                 open_app(platform)
             if action in ('build', 'run'):
-                build(platform, release=args.release, run_app=action == 'run')
+                build(platform, release=args.release, run_app=action == 'run', compact=args.compact)
         except FAIL as e:
             print(f'{platform} 失败 {e}', file=sys.stderr)
             results.append(platform)
