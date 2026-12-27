@@ -66,6 +66,19 @@ void main() {
     expect(await store.read(name), isEmpty);
   });
 
+  testWidgets('native AI replies match the e0733a6 Rust and JVM vector', (
+    t,
+  ) async {
+    // ai_crypto.rs::aes_gcm_matches_server_vector and AiCryptoSessionTest
+    // use the same 11-byte message followed by its 16-byte authentication tag.
+    final plain = await const Device().call<Uint8List>('openAi', {
+      'key': Uint8List.fromList(List.generate(32, (i) => i)),
+      'iv': Uint8List.fromList(List.generate(12, (i) => 15 - i)),
+      'data': base64Decode('zFXdMDT3wcuTtt6Aiu55XIwjBB86w8JGrDmY'),
+    });
+    expect(plain, utf8.encode('hello nexio'));
+  });
+
   testWidgets(
     'native AI envelope authenticates both directions without network',
     (t) async {
