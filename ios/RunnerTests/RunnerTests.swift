@@ -21,7 +21,11 @@ final class RunnerTests: XCTestCase {
       XCTAssertTrue(host.view.bounds.contains(popover.sourceRect))
     }
     XCTAssertNil(DeviceBridge.shareSheet(text: "Test", png: Data(), in: host))
-    let logSheet = DeviceBridge.activitySheet([URL(fileURLWithPath: "/test-log.txt")], in: host)
+    let file = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString).appendingPathExtension("txt")
+    try Data("test log".utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    let logSheet = DeviceBridge.activitySheet([file], in: host)
     if UIDevice.current.userInterfaceIdiom == .pad {
       let popover = try XCTUnwrap(logSheet.popoverPresentationController)
       XCTAssertTrue(popover.sourceView === host.view)
