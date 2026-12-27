@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'chrome.dart';
 import 'kit.dart';
+import 'wallpaper_image.dart';
 
 /// Only decode a thumbnail when choosing the default foreground. Both the
 /// brightness sample and the photo itself stay in the app's private directory.
@@ -253,11 +254,10 @@ class Wallpaper extends StatelessWidget {
     );
     return Image(
       excludeFromSemantics: true,
-      image: ResizeImage(
-        FileImage(File('${dir.path}/$name')),
-        width: 1920,
-        height: 1920,
-        policy: ResizeImagePolicy.fit,
+      image: WallpaperImage.provider(
+        File('${dir.path}/$name'),
+        crop.aspect,
+        preview: preview,
       ),
       fit: BoxFit.cover,
       color: tone == 0

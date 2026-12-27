@@ -25,6 +25,7 @@ import 'calendar.dart';
 import 'network.dart';
 import 'mcp/host.dart';
 import 'import_target.dart';
+import 'local_images.dart';
 import 'local_snapshot.dart';
 import 'services.dart';
 import 'diagnostics.dart';
@@ -211,9 +212,6 @@ class AppModel extends ChangeNotifier {
   };
   late Set<String> _savedImages;
   Set<String> _previousImages = {};
-  static final _ownedImage = RegExp(
-    r'^(?:wallpaper|widget)-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.(?:img|png)$',
-  );
 
   Future<void> _writeSnapshot() async {
     final images = _images;
@@ -226,13 +224,7 @@ class AppModel extends ChangeNotifier {
     final dir = files;
     if (dir == null || retired.isEmpty) return;
     retired.removeAll(_images);
-    for (final name in retired.where(_ownedImage.hasMatch)) {
-      try {
-        await File('${dir.path}/$name').delete();
-      } on FileSystemException {
-        // Cleanup must never turn a committed database write into an error.
-      }
-    }
+    await LocalImages.retire(dir, retired);
   }
 
   static Future<AppModel> open({Device device = const Device()}) async {

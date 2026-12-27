@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/archive.dart';
+import 'package:xzitpocket/data/local_images.dart';
 import 'package:xzitpocket/data/model.dart';
 import 'package:xzitpocket/data/transfer.dart';
 import 'package:xzitpocket/domain/agenda.dart';
@@ -216,6 +217,11 @@ void main() {
       File photo(String name) => File('${dir.path}/$name');
       await photo(old).writeAsString('a');
       await photo(next).writeAsString('b');
+      final cache = LocalImages.pixels(photo(old));
+      await LocalImages.cache(photo(old), Uint8List(4));
+      addTearDown(() async {
+        if (await cache.exists()) await cache.delete();
+      });
       model.style['wallpaper'] = old;
       model.changed();
       await model.saved;
@@ -230,10 +236,12 @@ void main() {
       await reopened.saved;
       expect(reopened.saveError, isNotNull);
       expect(await photo(old).exists(), isTrue);
+      expect(await cache.exists(), isTrue);
       store.readOnly = false;
       reopened.changed();
       await reopened.saved;
       expect(await photo(old).exists(), isFalse);
+      expect(await cache.exists(), isFalse);
       expect(await photo(next).exists(), isTrue);
       reopened.style.remove('wallpaper');
       reopened.changed();
