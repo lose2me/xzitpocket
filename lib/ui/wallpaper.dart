@@ -172,13 +172,14 @@ class Wallpaper extends StatelessWidget {
     final tone = style.real('brightness', 1).clamp(0.0, 1.5) - 1;
     final frost =
         style.real('blur', 12) / MediaQuery.devicePixelRatioOf(context);
+    final material = context.glass;
     final progressive =
-        style.flag('progressiveBlur') && context.glass != GlassMaterial.solid;
+        style.flag('progressiveBlur') && material != GlassMaterial.solid;
     final top = MediaQuery.paddingOf(context).top + 142;
     final share =
         !preview &&
         style.flag('cardGlass', true) &&
-        context.glass != GlassMaterial.solid;
+        material != GlassMaterial.solid;
     // Keep the same page mounted, including on a failed decode. A dark photo
     // uses white text even while loading, so the fallback must be dark too.
     final invert = MediaQuery.invertColorsOf(context);
@@ -234,6 +235,7 @@ class Wallpaper extends StatelessWidget {
     Widget scene(Widget surface, int? frame) => GlassBackdrop(
       loading: frame == null,
       enabled: share && frame == 0,
+      usePyramid: material.refracts,
       motion: motion,
       blur: frost,
       revision: (
