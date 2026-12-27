@@ -3,6 +3,25 @@ import 'dart:ui' as ui;
 import 'package:flutter/physics.dart';
 import 'app_context.dart';
 
+class _CardRoute<T> extends RawDialogRoute<T> {
+  _CardRoute({
+    required this.expand,
+    required super.pageBuilder,
+    required super.transitionBuilder,
+    required super.transitionDuration,
+    required super.barrierColor,
+    required super.barrierLabel,
+    required super.anchorPoint,
+  });
+
+  final bool expand;
+
+  @override
+  Duration get reverseTransitionDuration => expand
+      ? NexioCardMotion.returnDuration(transitionDuration)
+      : transitionDuration;
+}
+
 Future<T?> showCardOverlay<T>(
   BuildContext context,
   WidgetBuilder builder, {
@@ -18,9 +37,9 @@ Future<T?> showCardOverlay<T>(
       : NexioMorphBackdrop.maybeOf(context);
   final blur = blurBackground || (onExpand != null && backdrop == null);
   late final Animation<double> opacity;
-  final route = RawDialogRoute<T>(
+  final route = _CardRoute<T>(
+    expand: onExpand != null,
     anchorPoint: anchorPoint,
-    barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: backdrop != null
         ? Colors.transparent

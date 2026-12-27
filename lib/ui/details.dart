@@ -99,15 +99,20 @@ Future<EntryChoice?> showDetails(
     }
     return (event: selected, action: action);
   }
+  late final Animation<double> flight;
   final result = await showCardOverlay<EntryChoice>(
     context,
     (c) => _DetailStage(
+      flight: flight,
       events: events,
       drafts: notes,
       anchoredAt: anchor,
       longPress: longPress,
     ),
-    onExpand: (motion) => CardOrigins.expand(context, events, motion),
+    onExpand: (motion) {
+      flight = motion.flight;
+      CardOrigins.expand(context, events, motion);
+    },
     anchorPoint: anchor?.center,
     duration: const Duration(milliseconds: 509),
   );

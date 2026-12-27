@@ -4,11 +4,13 @@ part of 'details.dart';
 /// editable fields after the user actually opens the list.
 class _DetailStage extends StatefulWidget {
   const _DetailStage({
+    required this.flight,
     required this.events,
     required this.drafts,
     required this.anchoredAt,
     required this.longPress,
   });
+  final Animation<double> flight;
   final List<Occurrence> events;
   final Map<Occurrence, _Notes> drafts;
   final Rect? anchoredAt;
@@ -97,7 +99,7 @@ class _DetailStageState extends State<_DetailStage>
 
   @override
   Widget build(BuildContext context) {
-    final route = ModalRoute.of(context)!.animation!;
+    final route = widget.flight;
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom;
     final bottom = math.max(56.0, media.viewPadding.bottom + 8);

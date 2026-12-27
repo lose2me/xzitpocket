@@ -132,8 +132,8 @@ void main() {
       expect(mirrored(), isTrue);
       await t.pumpAndSettle();
       expect(mirrored(), isTrue);
-      final editor = find.byType(NexioMorphTransition).first;
-      expect(t.getCenter(editor).dy, closeTo(780 / 2 - 30, .01));
+      final editor = find.byType(NexioMorphTransition);
+      expect(t.getCenter(editor.first).dy, closeTo(780 / 2 - 30, .01));
       final add = find.byTooltip('添加');
       final lens = find.ancestor(of: add, matching: find.byType(SoftGlass));
       expect(t.widget<SoftGlass>(lens).control, GlassControl.button);
@@ -148,7 +148,10 @@ void main() {
         of: tile,
         matching: find.byType(FadeTransition),
       );
-      expect(t.widget<FadeTransition>(fade.first).opacity.value, 1);
+      await t.pump();
+      expect(editor, findsNothing);
+      expect(fade, findsNothing);
+      expect(tile.hitTestable(), findsOneWidget);
       await t.pumpAndSettle();
       expect(mirrored(), isFalse);
       expect(t.getRect(tile), initial);
