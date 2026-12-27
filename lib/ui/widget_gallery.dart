@@ -92,7 +92,9 @@ class _WidgetGalleryState extends State<WidgetGallery> {
     children: [
       LayoutBuilder(
         builder: (context, box) {
-          final height = math.min(WidgetPreview.wide, box.maxWidth) / 2.15;
+          final height =
+              math.min(WidgetPreview.wide, box.maxWidth) /
+              WidgetKind.wideAspect;
           return SizedBox(
             height: height + 11,
             child: Padding(

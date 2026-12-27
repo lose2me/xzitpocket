@@ -51,6 +51,65 @@ void main() {
   );
 
   test(
+    'widget export matches the Android box blur at the slider endpoints and default',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('widget-edge-');
+      addTearDown(() => dir.delete(recursive: true));
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      // Orthogonal red and green steps exercise both blur directions.
+      for (var y = 0; y < 2; y++) {
+        for (var x = 0; x < 2; x++) {
+          canvas.drawRect(
+            Rect.fromLTWH(344.0 * x, 160.0 * y, 344, 160),
+            Paint()..color = Color.fromARGB(255, 255 * x, 255 * y, 0),
+          );
+        }
+      }
+      final picture = recorder.endRecording();
+      final input = await picture.toImage(688, 320);
+      picture.dispose();
+      final file = File('${dir.path}/step.png');
+      await file.writeAsBytes(
+        (await input.toByteData(
+          format: ui.ImageByteFormat.png,
+        ))!.buffer.asUint8List(),
+      );
+      input.dispose();
+      // e0733a6 pixels::blur_in_place, two passes with edge clamping and
+      // integer truncation. At this density 1 dp stays below radius 2.
+      const offsets = [-23, -16, -11, -7, -3, -1, 0, 2, 6, 10, 15, 22];
+      const samples = {
+        1: [0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255],
+        8: [0, 13, 37, 65, 100, 121, 132, 153, 189, 217, 241, 255],
+        24: [57, 76, 91, 104, 117, 125, 128, 136, 149, 162, 177, 196],
+      };
+      for (final entry in samples.entries) {
+        final bytes = await widgetBackground(file, {
+          'wallAspect': 2.15,
+          'wallBlur': entry.key,
+        }, WidgetKind.schedule);
+        final codec = await ui.instantiateImageCodec(bytes);
+        final image = (await codec.getNextFrame()).image;
+        codec.dispose();
+        final pixels = (await image.toByteData())!;
+        image.dispose();
+        for (final (i, offset) in offsets.indexed) {
+          final p = ((160 + offset) * 688 + 344 + offset) * 4;
+          for (final channel in [0, 1]) {
+            expect(
+              pixels.getUint8(p + channel),
+              closeTo(entry.value[i], 1),
+              reason: '${entry.key} dp at $offset, channel $channel',
+            );
+          }
+          expect(pixels.getUint8(p + 3), 255);
+        }
+      }
+    },
+  );
+
+  test(
     'wide and square backgrounds retain the selected crop and fit the system image limit',
     () async {
       final dir = await Directory.systemTemp.createTemp('widget-crop-');

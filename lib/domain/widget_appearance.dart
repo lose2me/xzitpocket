@@ -11,6 +11,7 @@ enum WidgetKind {
   const WidgetKind(this.title);
   final String title;
   static const pages = [schedule, pair, upcoming, compact];
+  static const wideAspect = 2.15, previewWidth = 340.0;
   bool get square => this == compact || this == upcoming;
 
   Json appearance(Json settings) => {

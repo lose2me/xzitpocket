@@ -62,7 +62,8 @@ const _small = [
 /// The same faces are used in the carousel, the flight and the editor.
 class WidgetPreview extends StatelessWidget {
   const WidgetPreview(this.kind, this.style, {this.editing = false, super.key});
-  static const wide = 340.0, height = wide / 2.15;
+  static const wide = WidgetKind.previewWidth,
+      height = wide / WidgetKind.wideAspect;
   final WidgetKind kind;
   final Json style;
   final bool editing;

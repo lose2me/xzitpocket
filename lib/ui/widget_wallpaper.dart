@@ -3,9 +3,17 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
+import '../data/widget_png.dart';
 import '../domain/widget_appearance.dart';
 import 'kit.dart';
 import 'wallpaper.dart';
+
+const _height = 320.0, _width = _height * WidgetKind.wideAspect;
+const _density = _width / WidgetKind.previewWidth;
+
+// WidgetWallpaperRender scales the two box filters by 0.7 on Android.
+int _blurRadius(Json style) =>
+    (style.real('wallBlur', 8).clamp(0, 24) * _density * .7).round();
 
 /// Render once on Apply. Even an uncompressed wide background fits in
 /// 688 x 320 x 4 bytes. Every launcher size shares the same small bitmap.
@@ -32,37 +40,38 @@ Future<Uint8List> widgetBackground(
     codec.dispose();
   }
   final image = frame.image;
-  final size = Size(kind.square ? 320 : 688, 320);
+  final size = Size(kind.square ? _height : _width, _height);
   final crop = WallpaperCrop.from(style);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
-  final bounds = Offset.zero & size;
-  final blur = style.real('wallBlur', 8) * 320 / (340 / 2.15);
-  if (blur > 0) {
-    canvas.saveLayer(
-      bounds,
-      Paint()
-        ..imageFilter = ui.ImageFilter.blur(
-          sigmaX: blur,
-          sigmaY: blur,
-          tileMode: TileMode.clamp,
-        ),
-    );
-  }
+  final radius = _blurRadius(style);
   canvas.drawImageRect(
     image,
     Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
     crop.frame(size),
     Paint()..filterQuality = FilterQuality.medium,
   );
-  if (blur > 0) canvas.restore();
   final picture = recorder.endRecording();
-  final bitmap = await picture.toImage(size.width.toInt(), size.height.toInt());
+  final width = size.width.round(), height = size.height.round();
+  final bitmap = picture.toImageSync(width, height);
   picture.dispose();
   image.dispose();
-  final png = await bitmap.toByteData(format: ui.ImageByteFormat.png);
-  bitmap.dispose();
-  return png!.buffer.asUint8List();
+  final ByteData? pixels;
+  try {
+    pixels = await bitmap.toByteData(
+      format: radius < 2
+          ? ui.ImageByteFormat.rawStraightRgba
+          : ui.ImageByteFormat.rawRgba,
+    );
+  } finally {
+    bitmap.dispose();
+  }
+  return encodeWidgetThumbnail(
+    Uint8List.sublistView(pixels!),
+    width,
+    height,
+    radius,
+  );
 }
 
 /// Use the cropped thumbnail in the gallery. The editor displays the
@@ -91,10 +100,13 @@ class WidgetWallpaper extends StatelessWidget {
     );
     if (!editing) return image;
     final crop = WallpaperCrop.from(style);
-    final blur = style.real('wallBlur', 8);
+    final radius = _blurRadius(style);
+    // Match the variance of two discrete boxes while dragging. The exact
+    // integer filter only runs once, when the user applies the edit.
+    final blur = math.sqrt(2 * radius * (radius + 1) / 3) / _density;
     return ClipRect(
       child: ImageFiltered(
-        enabled: blur > 0,
+        enabled: radius >= 2,
         imageFilter: ui.ImageFilter.blur(
           sigmaX: blur,
           sigmaY: blur,

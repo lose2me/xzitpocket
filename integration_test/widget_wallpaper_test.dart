@@ -8,6 +8,7 @@ import 'package:xzitpocket/platform/device.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/widget_editor.dart';
 import 'package:xzitpocket/ui/widget_preview.dart';
+import 'package:xzitpocket/ui/widget_wallpaper.dart';
 import 'package:xzitpocket/ui/widgets.dart';
 
 class _Photo extends Device {
@@ -20,6 +21,51 @@ class _Photo extends Device {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets(
+    'widget export preserves alpha and matches the Android blur edge',
+    (tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      final dir = await Directory.systemTemp.createTemp('widget-alpha-');
+      addTearDown(() => dir.delete(recursive: true));
+      final source = File('${dir.path}/edge.png');
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawRect(
+        const Rect.fromLTWH(160, 0, 160, 320),
+        Paint()..color = const Color(0x80ff0000),
+      );
+      final picture = recorder.endRecording();
+      final input = await picture.toImage(320, 320);
+      picture.dispose();
+      final png = await input.toByteData(format: ui.ImageByteFormat.png);
+      input.dispose();
+      await source.writeAsBytes(Uint8List.sublistView(png!));
+      Future<ByteData> render(int blur) async {
+        final bytes = await widgetBackground(source, {
+          'wallBlur': blur,
+        }, WidgetKind.compact);
+        final codec = await ui.instantiateImageCodec(bytes);
+        final image = (await codec.getNextFrame()).image;
+        codec.dispose();
+        final pixels = await image.toByteData(
+          format: ui.ImageByteFormat.rawStraightRgba,
+        );
+        image.dispose();
+        return pixels!;
+      }
+
+      final edge = (160 * 320 + 160) * 4;
+      final clear = await render(0);
+      expect(clear.getUint8(edge - 1), 0);
+      expect(clear.getUint8(edge), closeTo(255, 1));
+      expect(clear.getUint8(edge + 3), closeTo(128, 1));
+      // Two integer box filters over premultiplied red at radius 11.
+      final blurred = await render(8);
+      expect(blurred.getUint8(edge - 4), closeTo(60, 1));
+      expect(blurred.getUint8(edge), closeTo(66, 1));
+      expect(blurred.getUint8(edge + 3), 255);
+    },
+  );
+
   testWidgets(
     'a wallpaper is cropped on device, survives a cancelled edit and belongs to a single widget',
     (tester) async {
