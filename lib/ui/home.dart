@@ -506,16 +506,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
     final body = Theme(
       data: wallpaper
-          ? theme.copyWith(
-              hintColor: base.ink.withValues(alpha: .74),
-              colorScheme: theme.colorScheme.copyWith(
-                primary: Color.lerp(
-                  theme.colorScheme.primary,
-                  base.dark ? Colors.white : Colors.black,
-                  base.dark ? .5 : .34,
-                ),
-              ),
-            )
+          ? theme.copyWith(hintColor: base.ink.withValues(alpha: .74))
           : theme,
       child: Builder(
         builder: (context) {

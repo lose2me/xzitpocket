@@ -3,7 +3,7 @@ import 'kit.dart';
 
 extension ScheduleItemDisplay on Occurrence {
   Color tintOf(BuildContext context) =>
-      agenda?.color == 0 ? context.accent : Color(color);
+      agenda?.color == 0 ? context.scheduleAccent : Color(color);
 
   String seatOf(BuildContext context) {
     final seat = agenda?.seat?.trim() ?? '';

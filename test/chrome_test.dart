@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/main.dart';
 import 'package:xzitpocket/ui/appearance.dart';
 import 'package:xzitpocket/ui/chrome.dart';
 import 'package:xzitpocket/ui/home.dart';
@@ -54,6 +55,47 @@ void main() {
   for (final dark in [false, true]) {
     final ink = dark ? const Color(0xff161616) : Colors.white;
     final expected = dark ? Brightness.dark : Brightness.light;
+    testWidgets(
+      'wallpaper leaves the date and live outline at the schedule accent (dark = $dark)',
+      (t) async {
+        setup(t, const Size(360, 780));
+        final model = fixture();
+        addTearDown(model.dispose);
+        final live = model.schedule.courses.first.copy(last: 2);
+        model.schedule.courses
+          ..clear()
+          ..add(live);
+        model.library.appearance = {
+          'wallpaper': 'wallpaper-ab.img',
+          'wallLuma': dark ? .1 : .9,
+        };
+        await t.pumpWidget(NexioApp(model: model));
+        await t.pumpAndSettle();
+        void check(Color accent) {
+          final day = find.descendant(
+            of: weekdayRow,
+            matching: find.text('周一'),
+          );
+          expect(t.widget<Text>(day).style?.color, accent);
+          final box = t.widget<DecoratedBox>(
+            find.byKey(ValueKey('live-${live.id}')),
+          );
+          final shape = (box.decoration as ShapeDecoration).shape;
+          expect((shape as RoundedSuperellipseBorder).side.color, accent);
+        }
+
+        check(nexioBlue);
+        model.prefs['systemColors'] = {
+          'light': {'primary': 0xff356375},
+          'dark': {'primary': 0xffa6cbee},
+        };
+        model.put('monet', true);
+        await t.pumpAndSettle();
+        check(dark ? const Color(0xffa6cbee) : const Color(0xff356375));
+        await close(t);
+      },
+    );
+
     testWidgets(
       'custom ink and tinted buttons match the preview on tablets (dark = $dark)',
       (t) async {

@@ -98,14 +98,16 @@ class TimelineNow extends StatelessWidget {
             right: 2,
             top: math.max(0, math.min(8, y) - .75),
             height: 1.5,
-            child: ColoredBox(color: context.accent.withValues(alpha: .85)),
+            child: ColoredBox(
+              color: context.scheduleAccent.withValues(alpha: .85),
+            ),
           ),
           Container(
             width: rail - 2,
             height: 16,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: context.accent,
+              color: context.scheduleAccent,
               borderRadius: BorderRadius.circular(8),
             ),
             child: FittedBox(

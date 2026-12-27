@@ -3,7 +3,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:miuix_flutter/miuix_flutter.dart';
-import 'package:nexio_ui/nexio_ui.dart' show NexioContentColors;
+import 'package:nexio_ui/nexio_ui.dart' show NexioContentColors, nexioBlue;
 import 'package:soft_glass/soft_glass.dart';
 import '../data/model.dart';
 import '../platform/device.dart';
@@ -41,6 +41,8 @@ extension AppContext on BuildContext {
   bool get dark => Theme.of(this).brightness == Brightness.dark;
   Color get ink => Theme.of(this).colorScheme.onSurface;
   Color get accent => Theme.of(this).colorScheme.primary;
+  // ScheduleColors.kt keeps the same highlight in both brightness modes.
+  Color get scheduleAccent => model.prefs.flag('monet') ? accent : nexioBlue;
   Color get secondary => Theme.of(this).hintColor;
   Color get summaryColor => NexioContentColors.of(this).summary;
   Color get actionColor => NexioContentColors.of(this).actions;

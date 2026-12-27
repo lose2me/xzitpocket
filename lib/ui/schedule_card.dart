@@ -159,7 +159,7 @@ class ScheduleCard extends StatelessWidget {
                     shape: RoundedSuperellipseBorder(
                       borderRadius: BorderRadius.circular(radius),
                       side: BorderSide(
-                        color: context.accent.withValues(alpha: alpha),
+                        color: context.scheduleAccent.withValues(alpha: alpha),
                         width: 2,
                         strokeAlign: BorderSide.strokeAlignOutside,
                       ),

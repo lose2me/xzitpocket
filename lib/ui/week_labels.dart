@@ -37,7 +37,7 @@ class WeekdayRow extends StatelessWidget {
     Widget weekday(int i) {
       final day = dates[i];
       final active = day == today;
-      final c = active ? context.accent : labelColor;
+      final c = active ? context.scheduleAccent : labelColor;
       final name = context.weekday(i + 1, short: Strings.of(context) == 3);
       return Expanded(
         child: NexioPress(
@@ -106,7 +106,7 @@ class SectionGuides extends StatelessWidget {
           minutes != null &&
           minutes >= span.start &&
           minutes < span.end;
-      final c = active ? context.accent : labelColor;
+      final c = active ? context.scheduleAccent : labelColor;
       final timeColor = c.withValues(alpha: active ? 1 : .5);
       return Positioned(
         top: top + 2,
