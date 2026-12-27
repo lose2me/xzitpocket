@@ -3,7 +3,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:miuix_flutter/miuix_flutter.dart';
-import 'package:nexio_ui/nexio_ui.dart' show NexioContentColors, nexioBlue;
+import 'package:nexio_ui/nexio_ui.dart'
+    show NexioContentColors, NexioMenuPanel, nexioBlue;
 import 'package:soft_glass/soft_glass.dart';
 import '../data/model.dart';
 import '../platform/device.dart';
@@ -78,16 +79,17 @@ extension AppContext on BuildContext {
 
 const gap = SizedBox(height: 12);
 
-Widget glassMenuSurface(BuildContext context, double radius, Widget child) =>
-    SoftGlass(
-      radius: radius,
-      material: context.glass,
-      tint: context.glass.refracts
-          ? (context.dark ? const Color(0x73353535) : const Color(0x8CFFFFFF))
-          : context.card.withValues(alpha: context.dark ? .84 : .76),
-      blur: context.glass.refracts ? 6 : 12,
-      child: child,
-    );
+Widget glassMenuSurface(
+  BuildContext context,
+  double radius,
+  NexioMenuPanel panel,
+) => SoftGlass(
+  radius: radius,
+  material: context.glass,
+  control: GlassControl.menu,
+  menuProgress: panel.progress,
+  child: panel,
+);
 
 const smallGap = SizedBox(height: 8);
 const heading = TextStyle(

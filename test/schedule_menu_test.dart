@@ -23,6 +23,13 @@ void main() {
         await show(t, m, const Home());
         final anchor = t.getTopRight(menu);
         await tap(t, menu);
+        final lens = t.widget<SoftGlass>(
+          find.byWidgetPredicate(
+            (w) => w is SoftGlass && w.control == GlassControl.menu,
+          ),
+        );
+        expect(lens.menuProgress, 1);
+        expect(lens.effectiveBlur, 12);
         expect(
           t.getTopRight(
             find

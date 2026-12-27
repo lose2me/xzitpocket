@@ -211,6 +211,7 @@ class _TodayListState extends State<_TodayList> {
         style: TextStyle(
           fontWeight: FontWeight.w500,
           height: 19 / 14,
+          letterSpacing: 0,
           color: style.str('wallpaper').isEmpty
               ? const Color(0xff8f9cae)
               : context.ink.withValues(alpha: context.dark ? .6 : .5),
@@ -414,7 +415,8 @@ class _TodayEvent extends StatelessWidget {
       style: const TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.w500,
-        height: 24 / 17,
+        height: 25 / 17,
+        letterSpacing: 0,
       ),
     );
     final name = Column(
@@ -435,14 +437,23 @@ class _TodayEvent extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             meta,
-            style: TextStyle(fontSize: 14, color: context.summaryColor),
+            style: TextStyle(
+              fontSize: 14,
+              height: 19 / 14,
+              letterSpacing: 0,
+              color: context.summaryColor,
+            ),
           ),
         ],
         if (e.note.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
             e.note,
-            style: TextStyle(fontSize: 13, color: context.accent),
+            style: TextStyle(
+              fontSize: 13,
+              letterSpacing: 0,
+              color: context.accent,
+            ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -451,7 +462,12 @@ class _TodayEvent extends StatelessWidget {
     );
     final duration = Text(
       context.timeSpan(e.span),
-      style: TextStyle(fontSize: 15, color: context.accent),
+      style: TextStyle(
+        fontSize: 15,
+        height: 18 / 15,
+        letterSpacing: 0,
+        color: context.accent,
+      ),
     );
     final status = Text(
       context.tr(
@@ -463,6 +479,8 @@ class _TodayEvent extends StatelessWidget {
       ),
       style: TextStyle(
         fontSize: 14,
+        height: 20 / 14,
+        letterSpacing: 0,
         color: active ? context.accent : context.actionColor,
       ),
     );

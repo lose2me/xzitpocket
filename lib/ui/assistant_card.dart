@@ -248,6 +248,7 @@ class _AssistantCardState extends State<_AssistantCard> {
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 height: 25 / 18,
+                letterSpacing: 0,
               ),
             ),
             if (meta.isNotEmpty) ...[
@@ -259,6 +260,7 @@ class _AssistantCardState extends State<_AssistantCard> {
                 style: TextStyle(
                   fontSize: 13,
                   height: 18 / 13,
+                  letterSpacing: 0,
                   color: context.summaryColor,
                 ),
               ),

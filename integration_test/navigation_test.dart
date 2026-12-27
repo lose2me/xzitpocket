@@ -6,23 +6,58 @@ import 'package:xzitpocket/ui/kit.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(Strings.load);
+
+  Future<AppModel> timetable(WidgetTester t) async {
+    final m = AppModel(
+      persistent: false,
+      clock: () => DateTime(2026, 12, 22, 8),
+      preferences: {
+        'onboarded': true,
+        'language': 0,
+        'weather': false,
+        'haptic': false,
+      },
+    );
+    addTearDown(m.dispose);
+    await t.pumpWidget(NexioApp(model: m));
+    await t.pumpAndSettle();
+    return m;
+  }
+
+  testWidgets(
+    'a cancelled menu slide keeps the view and a release changes it once',
+    (t) async {
+      final model = await timetable(t);
+      await t.tap(find.byType(NexioMorphMenu).hitTestable());
+      await t.pumpAndSettle();
+      await t.tap(find.text('切换视图'));
+      await t.pumpAndSettle();
+      final week = find.text('周视图').hitTestable().last;
+      final timeline = find.text('时间轴视图');
+      for (final cancelled in [true, false]) {
+        final slide = await t.startGesture(t.getCenter(week));
+        await slide.moveTo(t.getCenter(timeline));
+        await t.pump(const Duration(milliseconds: 85));
+        expect(model.style.flag('timeline'), isFalse);
+        if (cancelled) {
+          await slide.cancel();
+        } else {
+          await slide.up();
+        }
+        await t.pumpAndSettle();
+        expect(model.style.flag('timeline'), !cancelled);
+        expect(model.style.flag('dayTimeline'), isFalse);
+        expect(timeline, cancelled ? findsOneWidget : findsNothing);
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'navigation renders intermediate selection and page positions on device',
     (t) async {
-      final m = AppModel(
-        persistent: false,
-        clock: () => DateTime(2026, 12, 22, 8),
-        preferences: {
-          'onboarded': true,
-          'language': 0,
-          'weather': false,
-          'haptic': false,
-        },
-      );
-      await Strings.load();
-      await t.pumpWidget(NexioApp(model: m));
-      await t.pumpAndSettle();
+      final m = await timetable(t);
       final bar = find.byType(NexioBar);
       final indicator = find.byKey(const ValueKey('nav-selection'));
       final reduce = MediaQuery.disableAnimationsOf(t.element(bar));
@@ -118,7 +153,6 @@ void main() {
         );
       }
       await t.pumpWidget(const SizedBox.shrink());
-      m.dispose();
     },
   );
 }

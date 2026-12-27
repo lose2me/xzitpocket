@@ -50,7 +50,7 @@ class _DaySummary extends StatelessWidget {
                   16,
                   16,
                   decorated ? BriefingArt.reserve : 16,
-                  16,
+                  15,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -61,7 +61,7 @@ class _DaySummary extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w500,
-                        height: 25 / 18,
+                        height: 26 / 18,
                         letterSpacing: 0,
                       ),
                     ),

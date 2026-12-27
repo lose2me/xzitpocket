@@ -189,10 +189,14 @@ class _ShortcutPanel<T> extends StatelessWidget {
     final insets = media.padding + media.viewInsets;
     final rect = _localAnchor(context);
     final prefs = context.model.prefs;
-    final bar = glassMenuSurface(
-      context,
-      20,
-      IconTheme(
+    final bar = SoftGlass(
+      radius: 20,
+      material: context.glass,
+      tint: context.glass.refracts
+          ? (context.dark ? const Color(0x73353535) : const Color(0x8CFFFFFF))
+          : context.card.withValues(alpha: context.dark ? .84 : .76),
+      blur: context.glass.refracts ? 6 : 12,
+      child: IconTheme(
         data: IconThemeData(color: context.ink),
         child: NexioShortcutBar(
           haptics: prefs.flag('haptic', true),
