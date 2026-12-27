@@ -39,6 +39,16 @@ class _AiImportState extends State<AiImportPage>
   bool waiting = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Materialize the animation objects while the element is active. A
+    // lazy field initializer can otherwise try to read TickerMode from a
+    // deactivated context during dispose on slower renderers.
+    reveal;
+    height;
+  }
+
+  @override
   void dispose() {
     timer?.cancel();
     height.dispose();
