@@ -273,6 +273,60 @@ void main() {
     },
   );
 
+  for (final scale in [1.0, 1.5]) {
+    testWidgets(
+      'the blue return button keeps its fill after springing up (scale=$scale)',
+      (tester) async {
+        await SoftGlass.preload();
+        final key = GlobalKey();
+        Widget page(bool visible) => MaterialApp(
+          home: RepaintBoundary(
+            key: key,
+            child: ColoredBox(
+              color: Colors.white,
+              child: Center(
+                child: Transform.scale(
+                  scale: scale,
+                  child: GlassBud(
+                    visible: visible,
+                    material: GlassMaterial.liquid,
+                    size: const Size(76, 44),
+                    accent: const Color(0xff0066ff),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpWidget(page(false));
+        await tester.pumpWidget(page(true));
+        await tester.pumpAndSettle(const Duration(milliseconds: 16));
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(key),
+        );
+        final ratio = View.of(key.currentContext!).devicePixelRatio;
+        final image = await boundary.toImage(pixelRatio: ratio);
+        try {
+          final raw = (await image.toByteData())!;
+          // A retained filter can keep using the small, low entry position even
+          // after its label has settled. Sample both halves of the resting lens.
+          for (final offset in [-12, 12]) {
+            final y = image.height ~/ 2 + (ratio * offset * scale).round();
+            final pixel = (y * image.width + image.width ~/ 2) * 4;
+            expect(
+              raw.getUint8(pixel + 2) - raw.getUint8(pixel),
+              greaterThan(100),
+            );
+          }
+        } finally {
+          image.dispose();
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
   // A settings morph or a tab may repaint independently while its filter
   // still receives the full screen. Also exercise local offscreen captures.
   Widget capture(GlobalKey key, bool isolated, Widget child) => isolated

@@ -274,9 +274,10 @@ class ReturnToNow extends StatelessWidget {
     final textSize = MediaQuery.textScalerOf(
       context,
     ).scale(20).clamp(18.0, 30.0);
+    const lineHeight = 1.45;
     final size = Size(
       56 + (badge.length > 1 ? 2.2 : 1.0) * textSize,
-      16 + 1.4 * textSize,
+      16 + lineHeight * textSize,
     );
     final bar = navWidth;
     final shift = Directionality.of(context) == TextDirection.rtl
@@ -309,9 +310,10 @@ class ReturnToNow extends StatelessWidget {
                 maxLines: 1,
                 style: TextStyle(
                   fontSize: textSize,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   color: Colors.white,
-                  height: 1.4,
+                  height: lineHeight,
+                  leadingDistribution: TextLeadingDistribution.even,
                 ),
               ),
             ),

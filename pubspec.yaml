@@ -20,17 +20,17 @@ dependencies:
     git:
       url: https://github.com/lose2me/nexio-flutter.git
       path: packages/nexio_ui
-      ref: 10c4b8d721de8e11f82c06fa50014646fa90f1ae
+      ref: ccd8c36957535b49eb80ea95807ce22c5f2a2842
   soft_glass:
     git:
       url: https://github.com/lose2me/nexio-flutter.git
       path: packages/soft_glass
-      ref: 10c4b8d721de8e11f82c06fa50014646fa90f1ae
+      ref: ccd8c36957535b49eb80ea95807ce22c5f2a2842
   miuix_flutter:
     git:
       url: https://github.com/lose2me/nexio-flutter.git
       path: packages/miuix_flutter
-      ref: 10c4b8d721de8e11f82c06fa50014646fa90f1ae
+      ref: ccd8c36957535b49eb80ea95807ce22c5f2a2842
   timezone: ^0.11.2
   flutter_staggered_grid_view: ^0.8.0
   pinyin_pro_flutter: ^1.1.0

@@ -296,17 +296,32 @@ void main() {
     await tap(find.text('开始使用'));
     expect(find.byType(Home), findsOneWidget);
     expect(find.text('第1周'), findsOneWidget);
-    await tester.drag(
-      find.descendant(
-        of: find.byKey(const ValueKey('home-page-1')),
-        matching: find.byType(PageView),
-      ),
-      const Offset(-1000, 0),
+    final weekPages = find.descendant(
+      of: find.byKey(const ValueKey('home-page-1')),
+      matching: find.byType(PageView),
     );
+    await tester.drag(weekPages, const Offset(-1000, 0));
     await settle();
     expect(find.text('第1周'), findsNothing);
     await tap(find.text('课程表'));
     expect(find.text('第1周'), findsOneWidget);
+    final dock = find.byKey(const ValueKey('phone-navigation'));
+    if (dock.evaluate().isNotEmpty) {
+      await tester.drag(weekPages, const Offset(-1000, 0));
+      await settle();
+      final now = find.byTooltip('回到本周');
+      final lens = find.ancestor(of: now, matching: find.byType(SoftGlass));
+      expect(tester.getCenter(lens).dx, closeTo(tester.getCenter(dock).dx, .1));
+      expect(tester.getTopLeft(dock).dy - tester.getBottomLeft(lens).dy, 12);
+      expect(tester.widget<SoftGlass>(lens).shadow, isFalse);
+      expect(
+        find.descendant(of: lens, matching: find.byType(ImageFiltered)),
+        findsNothing,
+      );
+      await tap(now);
+      expect(find.text('第1周'), findsOneWidget);
+      expect(now, findsNothing);
+    }
     await tap(find.text('今日'));
     await tap(press('添加'));
     final editor = find.byType(EntryEditor);
