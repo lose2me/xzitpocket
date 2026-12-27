@@ -12,6 +12,7 @@ void main() {
     (t) async {
       final m = AppModel(
         persistent: false,
+        clock: () => DateTime(2026, 12, 22, 8),
         preferences: {
           'onboarded': true,
           'language': 0,
@@ -27,6 +28,16 @@ void main() {
       final reduce = MediaQuery.disableAnimationsOf(t.element(bar));
       final pager = t.widget<HomeMotion>(find.byType(HomeMotion));
       final clock = t.widget<NexioBar>(bar).position!;
+      // The solstice illustration animates indefinitely. Only the tab
+      // transition needs to settle, including after a rapid reversal.
+      Future<void> finishTab(int target) async {
+        await t.pump();
+        for (var i = 0; i < 80 && clock.value != target; i++) {
+          await t.pump(const Duration(milliseconds: 24));
+        }
+        expect(clock.value, target);
+      }
+
       expect(clock.value, 1);
       final start = t.getCenter(indicator);
       for (final target in [0, 1]) {
@@ -59,12 +70,11 @@ void main() {
               matching: find.text(target == 0 ? '今日' : '课程表'),
             ),
           );
-          await t.pumpAndSettle(const Duration(milliseconds: 24));
+          await finishTab(target);
         } finally {
           clock.removeListener(collect);
         }
         final after = t.getCenter(indicator);
-        expect(clock.value, target);
         expect(
           pill.attached,
           isTrue,
@@ -96,9 +106,8 @@ void main() {
         await t.tap(find.descendant(of: bar, matching: find.text(name)));
         await t.pump(const Duration(milliseconds: 46));
       }
-      await t.pumpAndSettle(const Duration(milliseconds: 24));
+      await finishTab(1);
       expect(t.widget<HomeMotion>(find.byType(HomeMotion)).tab, 1);
-      expect(clock.value, 1);
       expect((t.getCenter(indicator) - start).distance, lessThan(.1));
       if (!pager.wide) {
         final active = t.getRect(find.byKey(const ValueKey('home-page-1')));
