@@ -15,6 +15,24 @@ void main() {
   Finder day(String label) =>
       find.descendant(of: weekdayRow, matching: find.text(label));
 
+  testWidgets('large dates keep a gutter and full day hit targets at 320 dp', (
+    t,
+  ) async {
+    setup(t, const Size(320, 680));
+    final model = fixture();
+    addTearDown(model.dispose);
+    await show(t, model, const Home(), scale: 1.35);
+    final monday = day('12/21');
+    final tuesday = day('12/22');
+    final step = t.getCenter(tuesday).dx - t.getCenter(monday).dx;
+    final gap = t.getTopLeft(tuesday).dx - t.getTopRight(monday).dx;
+    expect(gap, greaterThanOrEqualTo(5.99));
+    await t.tapAt(t.getCenter(tuesday) - Offset(step / 2 - 1, 0));
+    await finishDaySwipe(t);
+    expect(find.text('12月22日 周二'), findsOneWidget);
+    await close(t);
+  });
+
   testWidgets('the clock stays in the teaching week when weekends are hidden', (
     t,
   ) async {

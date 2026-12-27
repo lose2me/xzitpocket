@@ -90,7 +90,8 @@ class _WeekdayRowState extends State<WeekdayRow>
     final name = context.weekday(i + 1, short: Strings.of(context) == 3);
     return NexioPress(
       onTap: i < widget.dates.length ? () => widget.onDate(day) : null,
-      child: Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Column(
