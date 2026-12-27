@@ -524,10 +524,7 @@ void main() {
         await show(t, model, const Home());
         final nav = find.byType(NexioBar);
         final bar = t.element(nav);
-        final scale = find
-            .ancestor(of: pill, matching: find.byType(AnimatedScale))
-            .first;
-        final capsule = t.state(scale);
+        final capsule = t.element(pill);
         final indicator = t.renderObject<RenderBox>(pill);
         final clock = t.widget<NexioBar>(nav).position!;
         final hints = find.byKey(const ValueKey('weekly-drag-hints'));
@@ -538,7 +535,7 @@ void main() {
           await t.pump();
           await t.pump(const Duration(milliseconds: 155));
           expect(t.element(nav), same(bar));
-          expect(t.state(scale), same(capsule));
+          expect(t.element(pill), same(capsule));
           expect(indicator.attached, isTrue);
           expect(t.renderObject<RenderBox>(pill), same(indicator));
           expect(clock.value, inExclusiveRange(.01, .99));
