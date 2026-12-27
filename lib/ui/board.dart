@@ -324,8 +324,7 @@ class WeekBoardState extends State<WeekBoard>
     return LayoutBuilder(
       builder: (context, box) {
         final wide = WeekGridLayout.isWide(box.maxWidth);
-        final daysHeight = WeekScrollView.weekdayHeight(wide);
-        final header = _header = widget.barHeight + daysHeight;
+        final header = _header = WeekScrollView.gridTop(widget.barHeight, wide);
         final reserved = MediaQuery.paddingOf(context).bottom + (wide ? 8 : 98);
         final bands = lessons.map((e) => e.period).toSet().length;
         final separators = style.flag('dividers', true) ? (bands - 1) * 24 : 0;

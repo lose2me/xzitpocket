@@ -237,10 +237,14 @@ class WeekScrollView extends StatelessWidget {
 
   static double weekdayHeight(bool wide) => wide ? 51 : 40;
 
+  // The two dp gap belongs below the weekdays, outside the toolbar.
+  static double gridTop(double barHeight, bool wide) =>
+      barHeight + weekdayHeight(wide) + 2;
+
   @override
   Widget build(BuildContext context) {
     final daysHeight = weekdayHeight(wide);
-    final header = barHeight + daysHeight;
+    final header = gridTop(barHeight, wide);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -296,6 +300,7 @@ class ScheduleGlyph extends StatelessWidget {
           opacity: NexioTopBarMaterial.progressOf(context),
           child: SoftGlass(
             radius: 24,
+            control: GlassControl.toolbar,
             tint: chrome.glassTint,
             material: context.glass,
             child: const SizedBox.expand(),
@@ -332,7 +337,7 @@ class ScheduleHeader extends StatelessWidget {
   final String title;
   final ScheduleChrome chrome;
   final bool isWeek, center, compact;
-  static double extent(bool compact) => compact ? 47 : 54;
+  static double extent(bool compact) => compact ? 47 : 52;
   final List<Widget> actions;
   final VoidCallback? onTap;
   final Widget? leading;
@@ -366,11 +371,15 @@ class ScheduleHeader extends StatelessWidget {
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          title,
-                          style: barTitle.copyWith(
-                            color: chrome.ink,
-                            letterSpacing: 0,
+                        child: Padding(
+                          // Align the text baseline with the Android title.
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            title,
+                            style: barTitle.copyWith(
+                              color: chrome.ink,
+                              letterSpacing: 0,
+                            ),
                           ),
                         ),
                       ),

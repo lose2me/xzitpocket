@@ -234,7 +234,7 @@ class _DayTimelineState extends State<DayTimeline> {
   Widget _summary(Widget header, double limit) => ConstrainedBox(
     constraints: BoxConstraints(maxHeight: limit),
     child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: header,
     ),
   );

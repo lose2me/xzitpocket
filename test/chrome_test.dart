@@ -37,8 +37,19 @@ void main() {
       expect(arrow.color, Colors.black.withValues(alpha: alpha));
       expect(t.getSize(button), Size.square(size));
       expect(t.getSize(more), const Size.square(23));
-      expect(t.getCenter(more).dx, 323);
-      expect(t.getCenter(button).dx, 273);
+      expect(t.getCenter(more), const Offset(324, 26));
+      expect(t.getCenter(button), const Offset(273, 26));
+      final controls = t.widgetList<SoftGlass>(
+        find.descendant(
+          of: find.byType(ScheduleGlyph),
+          matching: find.byType(SoftGlass),
+        ),
+      );
+      expect(controls.length, 2);
+      for (final glass in controls) {
+        expect(glass.control, GlassControl.toolbar);
+        expect(glass.blur, 6);
+      }
       expect(
         t.widget<NexioIcon>(button).color,
         Colors.black.withValues(alpha: .85),
@@ -46,6 +57,19 @@ void main() {
     }
 
     check(NexioSymbol.convertFile, 27, .6);
+    expect(t.getRect(weekdayRow).top, 52);
+    final grid = find.descendant(
+      of: find.byType(WeekScrollView),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(
+      t
+          .widget<SingleChildScrollView>(grid)
+          .padding!
+          .resolve(TextDirection.ltr)
+          .top,
+      t.getRect(weekdayRow).bottom + 2,
+    );
     await t.tap(find.text('今日'));
     await t.pumpAndSettle();
     check(NexioSymbol.add, 23, .5);
@@ -317,7 +341,7 @@ void main() {
         );
         expect(
           t.getRect(shade).bottom,
-          closeTo(t.getRect(weekdayRow).bottom + 26, .1),
+          closeTo(t.getRect(weekdayRow).bottom + 28, .1),
         );
         expect(blur.fadeStart, 0);
         expect(blur.tintOpacity, .2);

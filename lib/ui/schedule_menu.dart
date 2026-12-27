@@ -40,7 +40,10 @@ class ScheduleMenu extends StatelessWidget {
         NexioIcon(symbol, size: 23, color: context.ink);
     return SizedBox(
       width: ScheduleGlyph.slot,
-      child: Center(
+      // The floating menu ends 15 dp from the edge. Keep the anchor and
+      // the visible trigger together as the menu grows.
+      child: Padding(
+        padding: const EdgeInsets.only(left: 5, right: 3),
         child: NexioMorphMenu(
           controller: controller,
           width: Strings.of(context) == 4 ? 258 : 200,

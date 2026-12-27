@@ -225,7 +225,7 @@ class _TodayListState extends State<_TodayList> {
       physics: bounce,
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(16, 14 + widget.barHeight, 16, 12),
+          padding: EdgeInsets.fromLTRB(16, 16 + widget.barHeight, 16, 12),
           sliver: SliverList.list(
             children: [
               ?header,

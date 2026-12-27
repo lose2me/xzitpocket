@@ -280,6 +280,51 @@ void main() {
     },
   );
 
+  testWidgets('toolbar shadows stay centered outside the 42 dp button', (
+    tester,
+  ) async {
+    final key = GlobalKey();
+    await SoftGlass.preload();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: const ColoredBox(
+              color: Colors.white,
+              child: Padding(
+                padding: EdgeInsets.all(36),
+                child: SoftGlass(
+                  control: GlassControl.toolbar,
+                  radius: 24,
+                  child: SizedBox.square(dimension: 42),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(key),
+    );
+    final image = await boundary.toImage(pixelRatio: 2);
+    try {
+      final data = (await image.toByteData())!;
+      int red(int x, int y) => data.getUint8((y * image.width + x) * 4);
+      final center = image.width ~/ 2;
+      final near = red(center, 65);
+      expect(near, inInclusiveRange(240, 249));
+      expect(red(center, image.height - 66), closeTo(near, 1));
+      expect(red(65, center), closeTo(near, 1));
+      expect(red(image.width - 66, center), closeTo(near, 1));
+      expect(red(center, 3), 255);
+    } finally {
+      image.dispose();
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   for (final scale in [1.0, 1.5]) {
     testWidgets(
       'the blue return button keeps its fill after springing up (scale=$scale)',
@@ -531,7 +576,7 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
+          // A preloaded filter must be active on this very first frame.
           if (program != null) {
             expect(
               find.descendant(
@@ -541,6 +586,7 @@ void main() {
               findsOneWidget,
             );
           }
+          await tester.pumpAndSettle();
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final ratio = View.of(key.currentContext!).devicePixelRatio;
