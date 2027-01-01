@@ -56,6 +56,11 @@ extension AppContext on BuildContext {
       GlassMaterial.values[model.prefs
           .integer('material')
           .clamp(0, GlassMaterial.values.length - 1)];
+  bool usesWallpaperGlass(Json style) =>
+      style.str('wallpaper').isNotEmpty &&
+      style.flag('cardGlass', true) &&
+      glass != GlassMaterial.solid;
+
   void toast(String message, {bool brief = false}) {
     if (!mounted) return;
     if (brief && Device.android) {

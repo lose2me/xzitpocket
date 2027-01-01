@@ -316,8 +316,7 @@ class WeekBoardState extends State<WeekBoard>
     final lessons = daysOfWeek[railDay];
     final chrome = ScheduleChrome(context, style);
     final labelColor = chrome.ink;
-    final useGlass =
-        style.str('wallpaper').isNotEmpty && style.flag('cardGlass', true);
+    final useGlass = context.usesWallpaperGlass(style);
     return LayoutBuilder(
       builder: (context, box) {
         final wide = WeekGridLayout.isWide(box.maxWidth);

@@ -30,8 +30,7 @@ class SlotSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chrome = ScheduleChrome(context, style);
-    final glass =
-        style.str('wallpaper').isNotEmpty && style.flag('cardGlass', true);
+    final glass = context.usesWallpaperGlass(style);
     final dynamicColor = context.model.prefs.flag('monet');
     const grey = Color(0xff9e9e9e);
     final foreground = glass

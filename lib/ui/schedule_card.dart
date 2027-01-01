@@ -23,8 +23,7 @@ class ScheduleCardPaint {
     context,
     item,
     style,
-    wallpaper:
-        style.str('wallpaper').isNotEmpty && style.flag('cardGlass', true),
+    wallpaper: context.usesWallpaperGlass(style),
     expanded: true,
   );
 
@@ -52,7 +51,7 @@ class ScheduleCardPaint {
     final color = base.withValues(alpha: muted ? alpha * .7 : alpha);
     final backing = solid || style.str('wallpaper').isEmpty
         ? chrome.background
-        : chrome.surface(style);
+        : chrome.courseSurface(style);
     final surface = Color.alphaBlend(color, backing);
     Color foreground() {
       if (muted) {

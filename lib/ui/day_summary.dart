@@ -31,6 +31,7 @@ class _DaySummary extends StatelessWidget {
       children: [
         _DayCard(
           pinned: pinned,
+          highlight: true,
           style: style,
           padding: EdgeInsets.zero,
           child: Stack(

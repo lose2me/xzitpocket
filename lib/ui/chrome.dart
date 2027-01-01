@@ -81,13 +81,21 @@ class ScheduleChrome {
       : dark
       ? const Color(0x66121212)
       : const Color(0x66fafafa);
+  Color _film(double alpha) => (dark ? Colors.black : Colors.white).withValues(
+    alpha: alpha.clamp(0.0, 1.0),
+  );
+
+  // The schedule applies the liquid adjustment after darkening. Today
+  // applies it before darkening and boosts only the two header cards.
+  Color courseSurface(Json style) {
+    final base = style.real('opacity', .34) * (dark ? .8 : 1);
+    return _film(base - .15 - (liquid ? .04 : 0));
+  }
+
   Color surface(Json style, {bool highlight = false}) {
     final base = style.real('opacity', .34) - (liquid ? .04 : 0);
     final opacity = base.clamp(0.0, 1.0) * (dark ? .8 : 1);
-    final alpha = opacity + (highlight ? .15 : -.15);
-    return (dark ? Colors.black : Colors.white).withValues(
-      alpha: alpha.clamp(.0, 1.0),
-    );
+    return _film(opacity + (highlight ? .15 : 0));
   }
 
   Color courseInk(Color tint, {required bool glass, required bool muted}) {

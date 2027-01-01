@@ -8,6 +8,7 @@ import 'schedule_card.dart';
 import 'editor.dart';
 import 'pending_card.dart';
 import 'kit.dart';
+import 'tablet_navigation.dart';
 import 'timeline_axis.dart';
 import 'day_pager.dart';
 
@@ -294,7 +295,10 @@ class _DayTimelineState extends State<DayTimeline> {
   }
 
   Widget _content(double available) {
-    final width = math.max(1.0, available - 52);
+    const rail = 36.0;
+    const inset = 2.0;
+    final end = TabletLayout.of(context).tablet ? 24.0 : 16.0;
+    final width = math.max(1.0, available - rail - end);
     final axis = GridAxis(
       plan.timetable.lessons,
       plan.events,
@@ -305,20 +309,18 @@ class _DayTimelineState extends State<DayTimeline> {
     final current = plan.current;
     final now = plan.now.hour * 60 + plan.now.minute;
     final style = {...widget.style, 'timeline': true};
-    final glass =
-        widget.style.str('wallpaper').isNotEmpty &&
-        widget.style.flag('cardGlass', true);
+    final glass = context.usesWallpaperGlass(style);
     return SizedBox(
       height: contentHeight,
       child: Stack(
         children: [
           Positioned.fill(
+            left: rail,
+            right: end,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) {
-                if (d.localPosition.dx < 36 || pinchStart != 0) {
-                  return;
-                }
+                if (pinchStart != 0) return;
                 final slot = axis.hit(plan.date, d.localPosition.dy);
                 if (slot == null) return;
                 setState(() {
@@ -329,11 +331,11 @@ class _DayTimelineState extends State<DayTimeline> {
           ),
           Positioned(
             left: 0,
-            right: 16,
+            right: end,
             top: 0,
             height: hour * 24,
             child: TimelineAxis(
-              rail: 36,
+              rail: rail,
               hour: hour,
               ink: context.ink,
               dark: context.dark,
@@ -341,10 +343,13 @@ class _DayTimelineState extends State<DayTimeline> {
           ),
           for (final row in columns)
             Positioned(
-              top: math.min(hour * 24 - 28, row.start * hour / 60) + 2,
-              left: 38 + row.index * width / row.count,
-              width: math.max(1, width / row.count - 3),
-              height: math.max(28, (row.end - row.start) * hour / 60 - 4),
+              top: math.min(hour * 24 - 28, row.start * hour / 60) + inset,
+              left: rail + inset + row.index * width / row.count,
+              width: math.max(1, width / row.count - 2 * inset),
+              height: math.max(
+                28,
+                (row.end - row.start) * hour / 60 - 2 * inset,
+              ),
               child: Builder(
                 builder: (card) => ScheduleCard(
                   block: Block(
@@ -363,7 +368,7 @@ class _DayTimelineState extends State<DayTimeline> {
             key: const ValueKey('day-add'),
             axis: axis,
             slot: selected,
-            left: 36,
+            left: rail,
             width: width,
             style: widget.style,
             onResize: (slot) => setState(() => selected = slot),
@@ -371,7 +376,7 @@ class _DayTimelineState extends State<DayTimeline> {
           ),
           TimelineNow(
             visible: current,
-            rail: 36,
+            rail: rail,
             minute: now,
             y: now * hour / 60,
           ),

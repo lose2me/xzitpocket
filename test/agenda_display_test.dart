@@ -241,6 +241,101 @@ void main() {
     },
   );
 
+  for (final (size, count, inset) in [
+    (const Size(360, 780), 2, 16.0),
+    (const Size(800, 1000), 3, 24.0),
+  ]) {
+    testWidgets('timeline fits $count lanes and excludes the outer margin', (
+      t,
+    ) async {
+      setup(t, size);
+      final m = data()..style['dayTimeline'] = true;
+      m.schedule.courses.clear();
+      m.library.agenda
+        ..clear()
+        ..addAll([
+          for (var i = 0; i < count; i++)
+            Agenda(title: '日程$i', date: day, span: const Span(600, 660)),
+        ]);
+      await show(
+        t,
+        m,
+        Scaffold(
+          body: TodayBody(date: day, now: day.at(620)),
+        ),
+      );
+      final area = t.getRect(find.byKey(const ValueKey('day-timeline')));
+      final cards = find.byType(ScheduleCard);
+      expect(cards, findsNWidgets(count));
+      final boxes = [for (var i = 0; i < count; i++) t.getRect(cards.at(i))]
+        ..sort((a, b) => a.left.compareTo(b.left));
+      expect(boxes.first.left - area.left, closeTo(38, .01));
+      for (var i = 1; i < count; i++) {
+        expect(boxes[i].left - boxes[i - 1].right, closeTo(4, .01));
+      }
+      expect(area.right - boxes.last.right, closeTo(inset + 2, .01));
+      final pending = find.byKey(const ValueKey('pending-slot'));
+      await t.tapAt(Offset(area.right - 5, area.center.dy));
+      await t.pumpAndSettle();
+      expect(pending, findsNothing);
+      await t.tapAt(Offset(area.right - inset - 1, area.center.dy));
+      await t.pumpAndSettle();
+      expect(pending, findsOneWidget);
+      await close(t);
+    });
+  }
+
+  for (final mode in GlassMaterial.values) {
+    testWidgets('Today uses distinct header, period and event fills in $mode', (
+      t,
+    ) async {
+      setup(t, const Size(390, 980));
+      final m = data();
+      m.prefs['material'] = mode.index;
+      m.style['wallpaper'] = 'wallpaper-af.img';
+      await show(
+        t,
+        m,
+        Scaffold(
+          body: TodayBody(date: day, now: day.at(700)),
+        ),
+      );
+
+      final assistant = find.byKey(const ValueKey('assistant-tint'));
+      final fill =
+          t.widget<AnimatedContainer>(assistant).decoration as BoxDecoration;
+      final gradient = fill.gradient as LinearGradient;
+      final glass = mode != GlassMaterial.solid;
+      expect(gradient.colors.last.a, closeTo(glass ? .24 : .1, .001));
+      final period = find.text('上午课程');
+      final item = find.text('读书会');
+      Finder lenses(Finder child) =>
+          find.ancestor(of: child, matching: find.byType(SoftGlass));
+      if (glass) {
+        double opacity(Finder child) =>
+            t.widget<SoftGlass>(lenses(child).first).tint!.a;
+        final base = mode == GlassMaterial.liquid ? .30 : .34;
+        expect(opacity(assistant), closeTo(base + .15, .001));
+        expect(opacity(period), closeTo(base, .001));
+        expect(opacity(item), closeTo(base, .001));
+      } else {
+        for (final child in [assistant, period, item]) {
+          expect(lenses(child), findsNothing);
+        }
+        expect(t.widget<Text>(period).style!.color, const Color(0xff8f9cae));
+        final background = find.ancestor(
+          of: period,
+          matching: find.byType(ColoredBox),
+        );
+        expect(
+          t.widget<ColoredBox>(background.first).color,
+          Colors.white.withValues(alpha: .8),
+        );
+      }
+      await close(t);
+    });
+  }
+
   testWidgets(
     'the assistant uses one ticket, exam metadata and tint during an exam',
     (t) async {

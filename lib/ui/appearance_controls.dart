@@ -40,7 +40,7 @@ class AppearanceControls extends StatelessWidget {
     final wallpaper = style.str('wallpaper').isNotEmpty;
     final card = wallpaper && style.flag('cardGlass', true);
     final material = context.glass;
-    final glass = card && material != GlassMaterial.solid;
+    final glass = context.usesWallpaperGlass(style);
     final reason = material == GlassMaterial.solid
         ? '无材质'
         : !wallpaper

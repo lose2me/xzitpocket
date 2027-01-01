@@ -55,19 +55,18 @@ class _AssistantCardState extends State<_AssistantCard> {
   @override
   Widget build(BuildContext context) {
     final selected = events.isEmpty ? null : events[index];
-    final wall =
-        widget.style.str('wallpaper').isNotEmpty &&
-        widget.style.flag('cardGlass', true);
+    final glass = context.usesWallpaperGlass(widget.style);
     final tint = selected == null
         ? Colors.transparent
         : Color.lerp(
             selected.tintOf(context),
             Colors.white,
             context.dark ? .4 : .55,
-          )!.withValues(alpha: wall ? .24 : .1);
+          )!.withValues(alpha: glass ? .24 : .1);
     final multi = events.length > 1;
     return _DayCard(
       pinned: widget.pinned,
+      highlight: true,
       style: widget.style,
       padding: EdgeInsets.zero,
       child: AnimatedContainer(

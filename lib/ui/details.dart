@@ -78,6 +78,7 @@ Future<EntryChoice?> showDetails(
   final selected = events.first;
   final quick = longPress && events.length == 1 && notes.containsKey(selected);
   if (quick) {
+    final style = visibleScheduleStyle(context, m.style);
     final action = await quickActions(
       context,
       anchor: anchor,
@@ -86,10 +87,8 @@ Future<EntryChoice?> showDetails(
       measured: m.style.flag('timeline') || selected.course?.custom != null,
       preview: ScheduleCard(
         block: Block([selected], 0, anchor?.height ?? 0),
-        style: visibleScheduleStyle(context, m.style),
-        wallpaper:
-            m.style.str('wallpaper').isNotEmpty &&
-            m.style.flag('cardGlass', true),
+        style: style,
+        wallpaper: context.usesWallpaperGlass(style),
         floating: true,
         textScale: MediaQuery.sizeOf(context).width >= 680 ? 1.12 : 1,
       ),

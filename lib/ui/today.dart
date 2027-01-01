@@ -202,9 +202,11 @@ class _TodayListState extends State<_TodayList> {
     final empty = holiday != null && !holiday.workday
         ? (plan.current ? '今天是假期，好好休息吧！' : '这天是假期')
         : (plan.current ? '今天没有课程，好好休息吧！' : '这天没有课程');
+    final glass = context.usesWallpaperGlass(style);
     Widget pill(String label) => _DayCard(
       style: style,
       radius: 24,
+      background: Colors.white.withValues(alpha: context.dark ? .1 : .8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Text(
         context.tr(label),
@@ -212,9 +214,11 @@ class _TodayListState extends State<_TodayList> {
           fontWeight: FontWeight.w500,
           height: 19 / 14,
           letterSpacing: 0,
-          color: style.str('wallpaper').isEmpty
+          color: !glass
               ? const Color(0xff8f9cae)
-              : context.ink.withValues(alpha: context.dark ? .6 : .5),
+              : context.dark
+              ? Colors.white.withValues(alpha: .6)
+              : Colors.black.withValues(alpha: .5),
           fontSize: 14,
         ),
       ),
@@ -287,45 +291,38 @@ class _DayCard extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     this.radius = 22,
     this.pinned = false,
+    this.highlight = false,
+    this.background,
     this.stripe,
   });
   final Json style;
   final Widget child;
   final EdgeInsets padding;
   final double radius;
-  final bool pinned;
-  final Color? stripe;
+  final bool pinned, highlight;
+  final Color? background, stripe;
 
   @override
   Widget build(BuildContext context) {
-    final wall = style.str('wallpaper').isNotEmpty;
     final live = pinned && context.glass != GlassMaterial.solid;
-    final tint = wall || live
-        ? ScheduleChrome(context, style).surface(style, highlight: true)
-        : context.card;
     Widget content = Padding(padding: padding, child: child);
     if (stripe != null) content = AgendaStripe(color: stripe!, child: content);
-    if (live) {
+    if (live || context.usesWallpaperGlass(style)) {
       // The pinned summary samples the live timeline, not the cached wallpaper.
       return ScheduleGlass(
         style: style,
         radius: radius,
-        shared: false,
-        tint: tint,
-        child: content,
-      );
-    }
-    if (wall && style.flag('cardGlass', true)) {
-      return ScheduleGlass(
-        style: style,
-        radius: radius,
-        tint: tint,
+        shared: !live,
+        tint: ScheduleChrome(
+          context,
+          style,
+        ).surface(style, highlight: highlight),
         child: content,
       );
     }
     return ClipRSuperellipse(
       borderRadius: BorderRadius.circular(radius),
-      child: ColoredBox(color: tint, child: content),
+      child: ColoredBox(color: background ?? context.card, child: content),
     );
   }
 }
