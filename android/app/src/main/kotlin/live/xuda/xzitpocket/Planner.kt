@@ -41,7 +41,7 @@ internal object Planner {
                     LiveClock.UPDATE -> synchronized(this) {
                         LiveClock.refresh(c, intent)
                     }
-                    FocusAction.TOGGLE -> replan(c, action = intent)
+                    FocusAction.TOGGLE, Intent.ACTION_BOOT_COMPLETED -> replan(c, action = intent)
                     else -> replan(c)
                 }
             } finally {
@@ -105,8 +105,17 @@ internal object Planner {
         val enabled = settings.optBoolean("enabled")
         val labels = root.optJSONObject("widget")?.optJSONObject("labels") ?: JSONObject()
         val dnd = enabled && settings.optBoolean("dnd")
+        val manager = c.getSystemService(NotificationManager::class.java)
         val activeIds = mutableSetOf<String>()
         val previous = prefs.getStringSet("live", emptySet()).orEmpty()
+        // A foreground sync may edit a visible class, but shouldn't undo a dismissal.
+        // On boot the OS has cleared notifications while the plan survives.
+        val refresh =
+            when {
+                action?.action == Intent.ACTION_BOOT_COMPLETED -> previous
+                supplied == null || previous.isEmpty() -> emptySet()
+                else -> manager.activeNotifications.mapTo(mutableSetOf()) { it.id.toString() }
+            }
         val alarms = root.optJSONArray("alarms") ?: JSONArray()
         val events = root.optJSONArray("events") ?: JSONArray()
         val shared = CourseProvider.enabled(c)
@@ -148,7 +157,7 @@ internal object Planner {
         ): Boolean {
             val id = CourseNotifications.key(alarm, window.phase, demo).toString()
             next = minOf(next, window.until)
-            val changed = if (demo) test != null else supplied != null
+            val changed = if (demo) test != null else id in refresh
             if (changed || id !in previous) {
                 val appearance =
                     if (demo) CourseNotifications.style(c, alarm, alarm.optBoolean("activity", true))
@@ -199,7 +208,6 @@ internal object Planner {
                 CourseNotifications.show(c, alarm, labels = labels)
             }
         }
-        val manager = c.getSystemService(NotificationManager::class.java)
         (previous - activeIds).forEach { it.toIntOrNull()?.let(manager::cancel) }
         editor.putLong("delivered", now).putStringSet("live", activeIds).apply()
         val tick = Intent(c, ScheduleReceiver::class.java).setAction(TICK)
