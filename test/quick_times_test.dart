@@ -5,6 +5,50 @@ import 'package:xzitpocket/ui/routines.dart';
 import 'support.dart';
 
 void main() {
+  test('empty manual periods keep the original clock until Apply', () {
+    final r = Routine({
+      'quickTimeEnabled': false,
+      'longBreakEnabled': false,
+      'sectionTimes': <String, String>{},
+    });
+    expect(r.lessons().map((lesson) => lesson.span.toString()), [
+      '08:00-08:45',
+      '08:55-09:40',
+      '10:00-10:45',
+      '10:55-11:40',
+      '14:00-14:45',
+      '14:55-15:40',
+      '16:00-16:45',
+      '16:55-17:40',
+      '18:30-19:15',
+      '19:25-20:10',
+      '20:30-21:15',
+      '21:25-22:10',
+    ]);
+    r.applyQuickTimes();
+    expect(r.lessons()[2].span.toString(), '09:50-10:35');
+    expect(Routine(r.toJson()).lessons()[2].span.toString(), '09:50-10:35');
+  });
+
+  test('an empty seasonal clock inherits manual times by period', () {
+    final r = Routine({
+      'quickTimeEnabled': false,
+      'classDuration': 35,
+      'morningSections': 2,
+      'longBreakEnabled': false,
+      'sectionTimes': {'afternoon_1': '13:15-13:55'},
+      'routines': [
+        {'effectiveMonth': 1, 'sectionTimes': <String, String>{}},
+      ],
+    });
+    for (final clock in [r, Routine(r.toJson())]) {
+      final lessons = clock.lessons(monday);
+      expect(lessons[1].span.toString(), '08:55-09:40');
+      expect(lessons[2].span.toString(), '13:15-13:55');
+      expect(lessons[8].span.toString(), '20:30-21:15');
+    }
+  });
+
   test(
     'explicit Apply replaces only the base times, preserves weekday overrides and accepts zero breaks',
     () {

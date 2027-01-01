@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/data/calendar.dart';
+import 'package:xzitpocket/data/calendar_export.dart';
 import 'package:xzitpocket/domain/agenda.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/reminders.dart';
+import 'package:xzitpocket/domain/routine.dart';
 import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/domain/values.dart';
 
@@ -52,6 +55,43 @@ void main() {
     agenda: agenda,
   ).build(daysAhead: days);
   List<Json> alarms(Json data) => objects(data['alarms']);
+
+  test(
+    'the third section agrees across reminders, widgets and calendar exports',
+    () {
+      final schedule = Schedule(
+        start: start,
+        routine: Routine({
+          'quickTimeEnabled': false,
+          'longBreakEnabled': false,
+          'sectionTimes': <String, String>{},
+        }),
+        courses: [
+          Course(name: '高等数学', day: 1, weeks: [1], first: 3, last: 3),
+        ],
+      );
+      final data = ReminderPlan(
+        schedule: schedule,
+        settings: {'enabled': true, 'period': 10},
+        widget: const {},
+        now: start,
+      ).build(daysAhead: 1);
+      final next = alarms(data).singleWhere((alarm) => alarm['kind'] == 'next');
+      expect(next['time'], start.at(580).millisecondsSinceEpoch);
+      final calendar = object(
+        jsonDecode(CalendarEvent.native((schedule, null))),
+      );
+      for (final plan in [data, calendar]) {
+        final event = objects(plan['events']).single;
+        expect(event['begin'], start.at(600).millisecondsSinceEpoch);
+        expect(event['end'], start.at(645).millisecondsSinceEpoch);
+      }
+      expect(
+        CalendarFormat.encode(schedule),
+        contains('DTSTART:20261221T100000'),
+      );
+    },
+  );
 
   test('class focus keeps prior modes and sends only classes to the rule', () {
     expect(ClassFocusMode.read({}), ClassFocusMode.silent);

@@ -44,12 +44,18 @@ class Routine {
       (e) => order(e) <= date.month * 100 + date.day,
       orElse: () => list.last,
     );
-    return {
-      ...data,
-      ...current,
-      'weekdayTimes': current['weekdayTimes'] ?? <String, dynamic>{},
-    };
+    return _effective(current);
   }
+
+  // An empty season inherits the base slots. Weekday overrides are local
+  // to the season, so they never leak from the previous timetable.
+  Json _effective(Json plan) => {
+    ...data,
+    ...plan,
+    if (plan['sectionTimes'] case Map times when times.isEmpty)
+      'sectionTimes': data['sectionTimes'],
+    'weekdayTimes': plan['weekdayTimes'] ?? const <String, dynamic>{},
+  };
 
   List<Lesson> lessons([DateTime? date, int? weekday]) =>
       _lessons(forDate(date ?? DateTime.now()), weekday ?? date?.weekday);
@@ -65,8 +71,6 @@ class Routine {
 
   List<Lesson> _lessons(Json source, int? weekday) {
     final quick = source.flag('quickTimeEnabled');
-    final duration = source.integer('classDuration', 45).clamp(1, 240);
-    final longBreak = source.flag('longBreakEnabled', !quick);
     final names = object(source['sectionNames']),
         slots = quick
             ? const <String, dynamic>{}
@@ -77,14 +81,26 @@ class Routine {
     final all = <Lesson>[];
     final amount = counts;
     for (int i = 0; i < 3; i++) {
+      if (amount[i] == 0) continue;
       final p = periodKeys[i], cap = p[0].toUpperCase() + p.substring(1);
-      final large = source.flag('longBreak${cap}Enabled', longBreak);
+      // CMP keeps the quick editor's draft in manual mode. A period
+      // without saved slots uses the built-in times until Apply is pressed.
+      final defaults =
+          source['quickTimeEnabled'] == false &&
+          !slots.keys.any((key) => key.startsWith('${p}_'));
+      final clock = defaults ? const <String, dynamic>{} : source;
+      final duration = clock.integer('classDuration', 45).clamp(1, 240);
+      final large = clock.flag(
+        'longBreak${cap}Enabled',
+        clock.flag('longBreakEnabled', !quick),
+      );
       var next =
-          source.integer('${p}StartHour', const [8, 14, 18][i]) * 60 +
-          source.integer('${p}StartMinute', i == 2 ? 30 : 0);
-      final longAfter = large && amount[i] > 1
-          ? source.integer('longBreak${cap}Section', 2).clamp(1, amount[i] - 1)
-          : 0;
+          clock.integer('${p}StartHour', const [8, 14, 18][i]) * 60 +
+          clock.integer('${p}StartMinute', i == 2 ? 30 : 0);
+      final after = clock.integer('longBreak${cap}Section', 2);
+      final longAfter = quick && amount[i] > 1
+          ? after.clamp(1, amount[i] - 1)
+          : after;
       for (int j = 1; j <= amount[i]; j++) {
         final key = '${p}_$j';
         final custom = _time(slots.str(key));
@@ -92,9 +108,9 @@ class Routine {
           throw const FormatException('作息时间超出当日范围');
         }
         final span = custom ?? Span(next, next + duration);
-        final gap = j == longAfter
-            ? source.integer('longBreak$cap', 20)
-            : source.integer('shortBreak', 10);
+        final gap = large && j == longAfter
+            ? clock.integer('longBreak$cap', 20)
+            : clock.integer('shortBreak', 10);
         next = span.end + gap.clamp(0, 60);
         final selected = overrides.containsKey(key)
             ? _time(overrides.str(key))
@@ -111,7 +127,7 @@ class Routine {
   void validate() {
     if (count == 0) throw const FormatException('至少保留一个节次');
     for (final item in [data, ...seasons]) {
-      final source = {...data, ...item};
+      final source = item == data ? data : _effective(item);
       final overrides = object(item['weekdayTimes']);
       for (int d = 0; d <= 7; d++) {
         if (d > 0 && !overrides.containsKey('$d')) continue;
@@ -166,7 +182,7 @@ class Routine {
   List<Json> _freezeSeasons(Json cleaned) {
     final plans = cleaned['routines'] as List<Json>? ?? const <Json>[];
     for (final plan in plans) {
-      plan['sectionTimes'] ??= _timesFor({...data, ...plan});
+      plan['sectionTimes'] ??= _timesFor(_effective(plan));
     }
     return plans;
   }
