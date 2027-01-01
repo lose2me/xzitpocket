@@ -18,7 +18,6 @@ extension on BackupDestination {
     BackupDestination.local => '本机',
     BackupDestination.cloud => '云端',
     BackupDestination.both => '两者都',
-    BackupDestination.other => '选择其他位置',
   };
 }
 
@@ -43,9 +42,11 @@ class _BackupState extends State<BackupPage> with Operation {
     super.dispose();
   }
 
-  FolderBackups? folder;
+  FolderBackups? folder, downloads;
+  Backups? get localTarget => folder ?? downloads ?? local;
   bool folderSupported = false, folderUnavailable = false;
-  List<String> localFiles = [], folderFiles = [], remoteFiles = [];
+  List<(String, Backups)> localFiles = [];
+  List<String> remoteFiles = [];
   BackupDestination destination = BackupDestination.local;
   bool single = false;
   Schedule? target;
@@ -70,6 +71,7 @@ class _BackupState extends State<BackupPage> with Operation {
           setState(() {
             folderSupported = state.supported;
             folder = state.folder;
+            downloads = state.downloads;
           });
           await refreshLocal();
           if (!mounted || !m.persistent) return;
@@ -81,27 +83,28 @@ class _BackupState extends State<BackupPage> with Operation {
   }
 
   Future<void> refreshLocal() async {
-    final files = await local?.list() ?? [];
-    if (!mounted) return;
-    setState(() => localFiles = files);
-    try {
-      final external = await folder?.list() ?? [];
-      if (mounted) {
-        setState(() {
-          folderFiles = external;
-          folderUnavailable = false;
-        });
-      }
-    } on Exception {
-      // A provider may be offline or the grant may have been revoked.
-      // Keep private snapshots and WebDAV history accessible.
-      if (mounted) {
-        setState(() {
-          folderFiles = [];
-          folderUnavailable = true;
-        });
+    final snapshots = await local?.list() ?? [];
+    final external = <String, FolderBackups>{};
+    var unavailable = false;
+    // A user may grant access to the default download folder. Prefer that
+    // grant for matching names and keep the private restore snapshots.
+    for (final source in [downloads, folder].nonNulls) {
+      try {
+        for (final name in await source.list()) {
+          external[name] = source;
+        }
+      } on Exception {
+        if (source == localTarget) unavailable = true;
       }
     }
+    if (!mounted) return;
+    setState(() {
+      localFiles = [
+        for (final name in snapshots) (name, local!),
+        for (final file in external.entries) (file.key, file.value),
+      ];
+      folderUnavailable = unavailable;
+    });
   }
 
   Future<void> refresh() async {
@@ -157,7 +160,11 @@ class _BackupState extends State<BackupPage> with Operation {
         if (!await confirm(
               context,
               '停止使用此文件夹',
-              '保留文件夹内的所有备份。之后的本机备份将保存在应用内。',
+              downloads == null
+                  ? '保留文件夹内的所有备份。之后的本机备份将保存在应用内。'
+                  : context.fmt('保留文件夹内的所有备份。之后的本机备份将保存到 %s。', [
+                      downloads!.label,
+                    ]),
               ok: '确定',
             ) ||
             !mounted) {
@@ -167,9 +174,9 @@ class _BackupState extends State<BackupPage> with Operation {
         if (!mounted) return;
         setState(() {
           folder = null;
-          folderFiles = [];
           folderUnavailable = false;
         });
+        await refreshLocal();
         return;
       }
     }
@@ -183,7 +190,6 @@ class _BackupState extends State<BackupPage> with Operation {
     if (next == null || !mounted) return;
     setState(() {
       folder = next;
-      folderFiles = [];
       folderUnavailable = false;
     });
     setDestination(BackupDestination.local);
@@ -234,7 +240,7 @@ class _BackupState extends State<BackupPage> with Operation {
     final archive = singleMode
         ? Archive(Library(schedules: [s]), single: true)
         : Archive(m.library);
-    if (exportOnly || destination == BackupDestination.other) {
+    if (exportOnly) {
       if (!await m.device.exportText(
         backupName(m.clock(), archive),
         archive.encode(),
@@ -242,15 +248,12 @@ class _BackupState extends State<BackupPage> with Operation {
         return;
       }
     } else {
-      final saved = await destination.save(
-        archive,
-        local: folder ?? local,
-        cloud: dav,
-      );
+      final store = localTarget;
+      final saved = await destination.save(archive, local: store, cloud: dav);
       if (!mounted) return;
       setState(() {
         if (saved.local != null) {
-          (folder == null ? localFiles : folderFiles).insert(0, saved.local!);
+          localFiles.insert(0, (saved.local!, store!));
           folderUnavailable = false;
         }
         if (saved.cloud != null) {
@@ -317,21 +320,38 @@ class _BackupState extends State<BackupPage> with Operation {
     }
   }
 
+  String folderSummary(bool harmony) {
+    if (folderUnavailable) return context.tr('请重新选择备份文件夹');
+    if (folder case final selected?) return selected.label;
+    if (downloads case final directory?) {
+      return context.fmt('默认保存到 %s，重装后需授权此文件夹才能自动读取', [directory.label]);
+    }
+    return context.tr(
+      harmony
+          ? '在上级目录右上角选择「多选」，再勾选子文件夹。可通过「另存为文件」新建文件夹。'
+          : '应用内备份随卸载清除，可选择系统文件夹长期保存',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = context.model;
     final harmony = Platform.operatingSystem == 'ohos';
     final current = m.library.schedules.contains(target) ? target! : m.schedule;
-    final all = [
-      for (final name in localFiles) (name, local!),
-      for (final name in folderFiles) (name, folder!),
-      for (final name in remoteFiles) (name, dav!),
-    ]..sort((a, b) => Backups.newestFirst(a.$1, b.$1));
+    final all = [...localFiles, for (final name in remoteFiles) (name, dav!)]
+      ..sort((a, b) => Backups.newestFirst(a.$1, b.$1));
+    final path = folder == null ? downloads?.label : null;
     final hint = switch (destination) {
+      BackupDestination.local when path != null => context.fmt('将保存到 %s', [
+        path,
+      ]),
+      BackupDestination.both when path != null => context.fmt(
+        '将同时保存到 %s 和 WebDAV',
+        [path],
+      ),
       BackupDestination.local => '将写入本机存储',
       BackupDestination.cloud => '将上传到 WebDAV',
       BackupDestination.both => '将同时写入本机和 WebDAV',
-      BackupDestination.other => '选择保存位置',
     };
     return PageShell(
       '备份与同步',
@@ -344,7 +364,7 @@ class _BackupState extends State<BackupPage> with Operation {
       children: [
         BackupStatus(
           latest: all.firstOrNull?.$1,
-          local: localFiles.length + folderFiles.length,
+          local: localFiles.length,
           cloud: remoteFiles.length,
           refresh: () => perform(refresh),
         ),
@@ -401,14 +421,7 @@ class _BackupState extends State<BackupPage> with Operation {
             if (folderSupported)
               NexioTile(
                 context.tr('备份文件夹'),
-                subtitle: folderUnavailable
-                    ? context.tr('请重新选择备份文件夹')
-                    : folder?.label ??
-                          (harmony
-                              ? context.tr(
-                                  '在上级目录右上角选择「多选」，再勾选子文件夹。可通过「另存为文件」新建文件夹。',
-                                )
-                              : context.tr('应用内备份随卸载清除，可选择系统文件夹长期保存')),
+                subtitle: folderSummary(harmony),
                 onTap: () => perform(configureFolder),
               ),
             if (!folderSupported || harmony)

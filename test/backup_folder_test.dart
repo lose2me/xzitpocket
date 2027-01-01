@@ -18,6 +18,8 @@ class _Host extends Device {
   String? selected;
   bool granted = false, cancelled = false, revoked = false, supported = true;
   final entries = <String, Uint8List>{};
+  final public = <String, Uint8List>{};
+  bool downloads = false;
   final actions = <String>[];
 
   @override
@@ -45,21 +47,29 @@ class _Host extends Device {
       revoked = false;
     }
     if (action == 'status' || action == 'choose' || action == 'confirm') {
-      return (granted
-              ? {'id': 'id$generation', 'label': 'Archive $generation'}
-              : {})
+      return {
+            if (downloads) 'downloads': 'Download/Neixo_Schedule',
+            if (granted) ...{
+              'id': 'id$generation',
+              'label': 'Archive $generation',
+            },
+          }
           as T;
     }
-    if (!granted || data['id'] != 'id$generation') {
-      throw PlatformException(code: 'STALE');
+    final isPublic = downloads && data['id'] == 'downloads';
+    if (!isPublic) {
+      if (!granted || data['id'] != 'id$generation') {
+        throw PlatformException(code: 'STALE');
+      }
+      if (action == 'forget') {
+        granted = false;
+        return true as T;
+      }
+      if (revoked) {
+        throw PlatformException(code: 'DENIED', message: 'private/content/uri');
+      }
     }
-    if (action == 'forget') {
-      granted = false;
-      return true as T;
-    }
-    if (revoked) {
-      throw PlatformException(code: 'DENIED', message: 'private/content/uri');
-    }
+    final entries = isPublic ? public : this.entries;
     if (action == 'list') return entries.keys.toList() as T;
     final name = data['name'] as String;
     if (action == 'read') return entries[name] as T?;
@@ -227,6 +237,67 @@ void main() {
       );
     },
   );
+
+  testWidgets('manual backups use Downloads until a custom folder is chosen', (
+    t,
+  ) async {
+    setup(t, const Size(650, 1260));
+    final host = _Host()..downloads = true;
+    final m = AppModel(device: host, persistent: false);
+    addTearDown(m.dispose);
+    await show(t, m, const BackupPage());
+    await t.pumpAndSettle();
+    Future<void> tap(String label) async {
+      final row = find.text(label).last;
+      await t.ensureVisible(row);
+      await t.pumpAndSettle();
+      await t.tap(row);
+      await t.pumpAndSettle();
+    }
+
+    expect(host.public, isEmpty);
+    expect(find.textContaining('Download/Neixo_Schedule'), findsWidgets);
+    await tap('备份到');
+    expect(find.text('云端'), findsOneWidget);
+    expect(find.text('两者都'), findsOneWidget);
+    expect(find.text('选择其他位置'), findsNothing);
+    await tap('本机');
+    await tap('立即备份');
+    expect(host.public, hasLength(1));
+    expect(host.entries, isEmpty);
+    await tap('备份文件夹');
+    expect(find.textContaining('1 张课表 本机'), findsOneWidget);
+    await tap('立即备份');
+    expect(host.entries, hasLength(1));
+    expect(host.public, hasLength(1));
+    await tap('备份文件夹');
+    await tap('停止使用此文件夹');
+    expect(find.textContaining('Download/Neixo_Schedule'), findsWidgets);
+    await tap('确定');
+    await tap('立即备份');
+    expect(host.entries, hasLength(1));
+    expect(host.public, hasLength(2));
+    await close(t);
+  });
+
+  testWidgets('a revoked grant never redirects a write to Downloads', (
+    t,
+  ) async {
+    setup(t, const Size(630, 1100));
+    final host = _Host()..downloads = true;
+    await FolderBackups.choose(host);
+    host.revoked = true;
+    final m = AppModel(device: host, persistent: false);
+    addTearDown(m.dispose);
+    await show(t, m, const BackupPage());
+    await t.pumpAndSettle();
+    await t.tap(find.text('立即备份'));
+    await t.pumpAndSettle();
+    expect(host.public, isEmpty);
+    expect(host.entries, isEmpty);
+    expect(find.text('请重新选择备份文件夹'), findsWidgets);
+    await close(t);
+  });
 
   testWidgets(
     'choose without writing, then save, cancel replacement, disconnect without deletion',

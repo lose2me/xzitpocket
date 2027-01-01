@@ -58,7 +58,7 @@ BackupHint? backupHint(String name) {
 String backupLabel(String name) {
   final m = _name.firstMatch(name) ?? _legacy.firstMatch(name);
   if (m == null) return name;
-  return '${m[1]}/${m[2]}/${m[3]} ${m[4]}:${m[5]}:${m[6]}';
+  return '${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}';
 }
 
 abstract class Backups {
@@ -81,8 +81,7 @@ abstract class Backups {
 enum BackupDestination {
   local,
   cloud,
-  both,
-  other;
+  both;
 
   bool get usesCloud => this == cloud || this == both;
 
@@ -93,7 +92,7 @@ enum BackupDestination {
     Backups? local,
     Backups? cloud,
   }) async {
-    if (this == other || (usesCloud && data.single)) {
+    if (usesCloud && data.single) {
       throw ArgumentError('Invalid backup mode');
     }
     Exception? failure;

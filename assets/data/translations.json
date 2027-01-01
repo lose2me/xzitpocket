@@ -2249,6 +2249,12 @@
     "カレンダーに予定と試験を残す",
     "Keep events and exams in the calendar"
   ],
+  "保留文件夹内的所有备份。之后的本机备份将保存到 %s。": [
+    "保留資料夾內的所有備份。之後的本機備份將儲存至 %s。",
+    "保留資料夾內的所有備份。之後的本機備份將儲存至 %s。",
+    "このフォルダのバックアップはすべて残ります。今後の端末内バックアップは %s に保存されます。",
+    "Existing backups will stay in this folder. Future local backups will be saved to %s."
+  ],
   "保留文件夹内的所有备份。之后的本机备份将保存在应用内。": [
     "保留資料夾內的所有備份。之後的本機備份將儲存在應用內。",
     "保留文件夾內的所有備份。之後的本機備份將保存在應用內。",
@@ -4733,6 +4739,12 @@
     "WebDAV にアップロードします",
     "Will be uploaded to WebDAV"
   ],
+  "将保存到 %s": [
+    "將儲存至 %s",
+    "將儲存至 %s",
+    "%s に保存します",
+    "Save to %s"
+  ],
   "将写入 %d 门课程（%d 条日程）": [
     "將寫入 %d 門課程（%d 條日程）",
     "將寫入 %d 門課程（%d 條日程）",
@@ -4756,6 +4768,12 @@
     "將前一週到截止日的課程與後一週剩餘的課程拼成一個教學週，中間暫停上課。",
     "指定日までの週の前半と、別の週の後半を1つの授業週にまとめ、間の期間は休講にします。",
     "Join the first week through the chosen day with the remaining days of the second week. Classes pause in between."
+  ],
+  "将同时保存到 %s 和 WebDAV": [
+    "將同時儲存至 %s 和 WebDAV",
+    "將同時儲存至 %s 和 WebDAV",
+    "%s と WebDAV に保存します",
+    "Save to %s and WebDAV"
   ],
   "将同时写入本机和 WebDAV": [
     "將同時寫入本機和 WebDAV",
@@ -11219,12 +11237,6 @@
     "授業",
     "Class"
   ],
-  "课程、日程、课表外观及设置保存在设备的应用目录。卸载前请先导出需要保留的数据。": [
-    "課程、日程、課表外觀及設定儲存在設備的應用目錄。卸載前請先匯出需要保留的資料。",
-    "課程、日程、課表外觀及設定保存在設備的應用目錄。卸載前請先導出需要保留的數據。",
-    "授業、予定、時間割の外観と設定はこの端末のアプリ用フォルダに保存されます。アンインストールする前に必要なデータを書き出してください。",
-    "Classes, events, appearance and preferences are stored in the app’s folder on this device. Export any data you want to keep before uninstalling."
-  ],
   "课程与日程提醒": [
     "課程與日程提醒",
     "課程與日程提醒",
@@ -11338,6 +11350,12 @@
     "課程顏色",
     "授業の色",
     "Course Color"
+  ],
+  "课表、日程和设置保存在应用目录。卸载前请备份。Android 10 及以上版本的手动本机备份默认保存在下载目录，卸载后仍会保留。你可以改选文件夹。": [
+    "課表、日程和設定儲存在應用程式目錄。解除安裝前請備份。Android 10 以上版本的手動本機備份預設儲存在下載目錄，解除安裝後仍會保留。你可以改選資料夾。",
+    "課表、行程和設定儲存在應用程式目錄。解除安裝前請備份。Android 10 以上版本的手動本機備份預設儲存在下載目錄，解除安裝後仍會保留。你可以改選資料夾。",
+    "時間割、予定、設定はアプリ内に保存されます。アンインストール前にバックアップしてください。Android 10 以降では、手動で作成した端末内バックアップは既定でダウンロードフォルダに残ります。別のフォルダも選択できます。",
+    "Timetables, events and settings are stored in the app. Back them up before uninstalling. On Android 10 and later, manual local backups go to Downloads by default and remain after uninstalling. You can choose a different folder."
   ],
   "课表一直免费，服务器和域名不是。你的每一份支持，都会变成下一次更新。": [
     "課表一直免費，伺服器和域名不是。你的每一份支援，都會變成下一次更新。",
@@ -12071,12 +12089,6 @@
     "保存先を選択",
     "Choose where to save"
   ],
-  "选择其他位置": [
-    "選擇其他位置",
-    "選擇其他位置",
-    "別の場所を選択",
-    "Choose another location"
-  ],
   "选择原上课日期": [
     "選擇原上課日期",
     "選擇原上課日期",
@@ -12808,6 +12820,12 @@
     "預設作息",
     "デフォルトの時間設定",
     "Default routine"
+  ],
+  "默认保存到 %s，重装后需授权此文件夹才能自动读取": [
+    "預設儲存至 %s，重新安裝後請授權此資料夾，才能自動讀取",
+    "預設儲存至 %s，重新安裝後請授權此資料夾，才能自動讀取",
+    "既定の保存先は %s です。再インストール後に自動で読み込むには、このフォルダへのアクセスを許可してください。",
+    "Backups go to %s by default. After reinstalling, grant access to this folder to see them in your history."
   ],
   "默认可读取当前课表的课程名、地点、上课时间和作息。日程与考试不对外开放。每次修改都要在这里确认。": [
     "預設可讀取當前課表的課程名、地點、上課時間和作息。日程與考試不對外開放。每次修改都要在這裡確認。",

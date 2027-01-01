@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import io.flutter.plugin.common.MethodCall
@@ -25,16 +26,25 @@ internal fun ContentResolver.boundedRead(uri: Uri, max: Int): ByteArray {
     return output.toByteArray()
 }
 
+internal interface BackupDirectory {
+    fun files(): Map<String, Uri>
+    fun save(name: String, bytes: ByteArray): Boolean
+    fun remove(uri: Uri): Boolean
+}
+
 /** Runs on the device channel's serial I/O worker. Only the provider knows document IDs. */
-internal class BackupFolder(context: Context) {
+internal class BackupFolder(private val context: Context) {
     private val resolver = context.contentResolver
     private val prefs = context.getSharedPreferences("backup.folder", Context.MODE_PRIVATE)
     private val current: Uri?
         get() = prefs.getString("uri", null)?.let(Uri::parse)
 
-    private fun status(): Map<String, String> {
-        val id = prefs.getString("id", null) ?: return emptyMap()
-        return mapOf("id" to id, "label" to requireNotNull(prefs.getString("label", null)))
+    private fun status(): Map<String, String> = buildMap {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) put("downloads", DownloadBackups.path)
+        prefs.getString("id", null)?.let {
+            put("id", it)
+            put("label", requireNotNull(prefs.getString("label", null)))
+        }
     }
 
     private fun root(tree: Uri): Uri =
@@ -79,71 +89,84 @@ internal class BackupFolder(context: Context) {
         return status()
     }
 
-    private fun children(tree: Uri): Map<String, Uri> {
-        val result = mutableMapOf<String, Uri>()
-        val duplicates = mutableSetOf<String>()
-        val parent = DocumentsContract.getTreeDocumentId(tree)
-        val rows = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
-        val fields =
-            arrayOf(
-                Document.COLUMN_DISPLAY_NAME,
-                Document.COLUMN_DOCUMENT_ID,
-                Document.COLUMN_MIME_TYPE,
-            )
-        requireNotNull(resolver.query(rows, fields, null, null, null)).use { cursor ->
-            while (cursor.moveToNext()) {
-                val name = cursor.getString(0) ?: continue
-                val id = cursor.getString(1) ?: continue
-                if (
-                    id == parent ||
-                        cursor.getString(2) == Document.MIME_TYPE_DIR ||
-                        !recognized(name)
+    private inner class GrantedFolder(private val tree: Uri) : BackupDirectory {
+        override fun files(): Map<String, Uri> {
+            val result = mutableMapOf<String, Uri>()
+            val duplicates = mutableSetOf<String>()
+            val parent = DocumentsContract.getTreeDocumentId(tree)
+            val rows = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
+            val fields =
+                arrayOf(
+                    Document.COLUMN_DISPLAY_NAME,
+                    Document.COLUMN_DOCUMENT_ID,
+                    Document.COLUMN_MIME_TYPE,
                 )
-                    continue
-                // Providers can expose multiple IDs with one display name. Never guess which to
-                // delete.
-                if (result.containsKey(name)) duplicates.add(name)
-                result[name] = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+            requireNotNull(resolver.query(rows, fields, null, null, null)).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(0) ?: continue
+                    val id = cursor.getString(1) ?: continue
+                    if (
+                        id == parent ||
+                            cursor.getString(2) == Document.MIME_TYPE_DIR ||
+                            !recognized(name)
+                    )
+                        continue
+                    // Providers can expose multiple IDs with one display name. Never guess which to
+                    // delete.
+                    if (result.containsKey(name)) duplicates.add(name)
+                    result[name] = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                }
             }
+            return result - duplicates
         }
-        return result - duplicates
-    }
 
-    private fun save(tree: Uri, name: String, bytes: ByteArray): Boolean {
-        require(modern.matches(name) && bytes.size in 1..LIMIT)
-        val created =
-            requireNotNull(
-                DocumentsContract.createDocument(resolver, root(tree), "application/json", name)
-            )
-        try {
-            check(label(created) == name)
-            requireNotNull(resolver.openOutputStream(created, "wt")).use { it.write(bytes) }
-        } catch (failure: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, created) }
-            throw failure
+        override fun save(name: String, bytes: ByteArray): Boolean {
+            val created =
+                requireNotNull(
+                    DocumentsContract.createDocument(resolver, root(tree), "application/json", name)
+                )
+            try {
+                check(label(created) == name)
+                requireNotNull(resolver.openOutputStream(created, "wt")).use { it.write(bytes) }
+            } catch (failure: Exception) {
+                runCatching { DocumentsContract.deleteDocument(resolver, created) }
+                throw failure
+            }
+            return true
         }
-        return true
+
+        override fun remove(uri: Uri) = DocumentsContract.deleteDocument(resolver, uri)
     }
 
     fun handle(call: MethodCall): Any {
         val action = call.argument<String>("action")
         if (action == "status") return status()
-        val tree = requireNotNull(current)
-        require(prefs.getString("id", null) == requireNotNull(call.argument<String>("id")))
-        if (action == "forget") {
-            check(prefs.edit().clear().commit())
-            release(tree)
-            return true
+        val id = requireNotNull(call.argument<String>("id"))
+        val directory =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && id == "downloads") {
+                DownloadBackups(context)
+            } else {
+                require(prefs.getString("id", null) == id)
+                val tree = requireNotNull(current)
+                if (action == "forget") {
+                    check(prefs.edit().clear().commit())
+                    release(tree)
+                    return true
+                }
+                GrantedFolder(tree)
+            }
+        if (action == "write") {
+            val name = requireNotNull(call.argument<String>("name"))
+            val bytes = requireNotNull(call.argument<ByteArray>("bytes"))
+            require(modern.matches(name) && bytes.size in 1..LIMIT)
+            return directory.save(name, bytes)
         }
-        if (action == "list") return children(tree).keys.toList()
-        val name = requireNotNull(call.argument<String>("name"))
-        require(recognized(name))
-        if (action == "write")
-            return save(tree, name, requireNotNull(call.argument<ByteArray>("bytes")))
-        val uri = requireNotNull(children(tree)[name])
+        val files = directory.files()
+        if (action == "list") return files.keys.toList()
+        val uri = requireNotNull(files[call.argument<String>("name")])
         return when (action) {
             "read" -> resolver.boundedRead(uri, LIMIT)
-            "remove" -> DocumentsContract.deleteDocument(resolver, uri)
+            "remove" -> directory.remove(uri)
             else -> throw IllegalArgumentException()
         }
     }

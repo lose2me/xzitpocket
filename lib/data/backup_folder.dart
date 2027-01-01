@@ -6,6 +6,12 @@ import '../platform/device.dart';
 import 'archive.dart';
 import 'backups.dart';
 
+typedef BackupFolders = ({
+  bool supported,
+  FolderBackups? folder,
+  FolderBackups? downloads,
+});
+
 /// The opaque grant stays on the host. Its generation prevents a stale
 /// history row from acting on a same-named file after changing folders.
 class FolderBackups implements Backups {
@@ -13,6 +19,8 @@ class FolderBackups implements Backups {
   final Device _device;
   final String _id;
   final String label;
+  static const _downloads = 'downloads';
+  bool get isDownloads => _id == _downloads;
 
   static FolderBackups _parse(Device device, Map info) {
     final id = info['id'], label = info['label'];
@@ -25,17 +33,21 @@ class FolderBackups implements Backups {
     return FolderBackups._(device, id, label);
   }
 
-  static Future<({bool supported, FolderBackups? folder})> status(
-    Device device,
-  ) async {
+  static Future<BackupFolders> status(Device device) async {
     try {
       final info = await device.call<Map>('backupFolder', {'action': 'status'});
+      final path = info?[_downloads];
       return (
+        downloads: path is String
+            ? FolderBackups._(device, _downloads, path)
+            : null,
         supported: info != null,
-        folder: info == null || info.isEmpty ? null : _parse(device, info),
+        folder: info == null || info['id'] == null
+            ? null
+            : _parse(device, info),
       );
     } on MissingPluginException {
-      return (supported: false, folder: null);
+      return (supported: false, folder: null, downloads: null);
     }
   }
 

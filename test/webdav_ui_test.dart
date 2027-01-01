@@ -129,7 +129,7 @@ void main() {
       await tap(t, find.text('立即恢复'));
       expect(net.requests.map((r) => r.method), ['PROPFIND', 'GET']);
       expect(net.requests.last.url.path, '$root$latest');
-      expect(find.textContaining('2026/12/21 12:45:05'), findsOneWidget);
+      expect(find.textContaining('2026-12-21 12:45:05'), findsOneWidget);
       expect(find.textContaining('云端新学期'), findsOneWidget);
       await tap(t, find.text('取消'));
       expect(app.library, same(before));

@@ -122,7 +122,7 @@ class _BackupHistoryState extends State<BackupHistory> {
       if (hint?.count case final count?) context.fmt('%s 张课表', [count]),
       switch (store) {
         WebDavBackups() => context.tr('WebDAV 云端'),
-        FolderBackups(:final label) => label,
+        FolderBackups(isDownloads: false, :final label) => label,
         _ => context.tr('本机'),
       },
     ].join(' ');

@@ -88,7 +88,7 @@ void main() {
       expect(await dav.connect(), isFalse);
       expect(client.requests, ['PROPFIND', 'PROPFIND']);
       expect(await dav.list(), [name, 'backup_20261001_120000.json']);
-      expect(backupLabel(name), '2026/12/01 15:00:00');
+      expect(backupLabel(name), '2026-12-01 15:00:00');
       final file = await dav.create(Archive(Library()));
       expect(client.requests, contains('MKCOL'));
       expect(client.contents.keys.single, '$folder$file');
