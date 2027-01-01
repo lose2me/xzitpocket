@@ -19,15 +19,18 @@ enum WidgetGuide {
       ? ios
       : android;
 
-  Future<void> open(BuildContext context, {bool unavailable = false}) =>
-      showCardOverlay<void>(context, (c) {
-        final style = TextStyle(
-          fontSize: 14,
-          height: 24 / 14,
-          letterSpacing: 0,
-          color: c.actionColor,
-        );
-        return DialogPanel(
+  Future<void> open(BuildContext context, {bool unavailable = false}) {
+    final source = BackdropGroup.of(context)?.backdropKey;
+    return showCardOverlay<void>(context, (c) {
+      final style = TextStyle(
+        fontSize: 14,
+        height: 24 / 14,
+        letterSpacing: 0,
+        color: c.actionColor,
+      );
+      return BackdropGroup(
+        backdropKey: source,
+        child: DialogPanel(
           title: c.tr('添加桌面小部件'),
           children: [
             if (unavailable) ...[
@@ -43,8 +46,10 @@ enum WidgetGuide {
               onPressed: c.withHaptic(Haptic.confirm, () => Navigator.pop(c)),
             ),
           ],
-        );
-      });
+        ),
+      );
+    });
+  }
 }
 
 class WidgetPinTile extends StatefulWidget {

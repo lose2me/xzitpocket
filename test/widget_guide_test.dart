@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/domain/widget_appearance.dart';
 import 'package:xzitpocket/platform/device.dart';
 import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/widget_editor.dart';
 import 'package:xzitpocket/ui/widget_guide.dart';
 import 'package:xzitpocket/ui/widgets.dart';
 import 'support.dart';
@@ -50,6 +51,58 @@ Future<void> press(WidgetTester t, String label) async {
 }
 
 void main() {
+  testWidgets(
+    'the guide shares the action backdrop only within its own route',
+    (t) async {
+      setup(t, const Size(800, 1024));
+      final model = fixture();
+      addTearDown(model.dispose);
+      Iterable<BackdropKey> groups() => t
+          .widgetList<SoftGlass>(find.byType(SoftGlass))
+          .map((s) => s.backdropGroupKey)
+          .whereType<BackdropKey>();
+      await show(t, model, const WidgetsPage());
+      await t.pumpAndSettle();
+      final origin = groups().single;
+      await press(t, '添加到桌面');
+      expect(groups(), [origin, origin]);
+      t.view.physicalSize = const Size(360, 780);
+      await t.pumpAndSettle();
+      expect(groups(), [origin, origin]);
+      await press(t, '完成');
+      expect(groups().single, same(origin));
+      await close(t);
+      await show(t, model, const WidgetsPage());
+      await t.pumpAndSettle();
+      expect(groups().single, isNot(same(origin)));
+      await close(t);
+    },
+  );
+  for (final (size, scale, padding) in [
+    (const Size(320, 568), 1.7, const FakeViewPadding(top: 24, bottom: 48)),
+    (const Size(780, 360), 1.35, const FakeViewPadding(top: 24, right: 48)),
+  ]) {
+    testWidgets(
+      'the setup action stays above three-button navigation at $size',
+      (t) async {
+        setup(t, size);
+        final model = fixture();
+        addTearDown(model.dispose);
+        t.view.padding = t.view.viewPadding = padding;
+        await show(t, model, const WidgetsPage(), scale: scale);
+        await t.pumpAndSettle();
+        final action = find.text('添加到桌面').hitTestable();
+        final pos = t.getRect(action);
+        expect(pos.bottom, lessThan(size.height - padding.bottom));
+        expect(pos.right, lessThan(size.width - padding.right));
+        await t.dragFrom(const Offset(180, 135), const Offset(0, -250));
+        await t.pumpAndSettle();
+        expect(t.getRect(action), pos);
+        await close(t);
+      },
+    );
+  }
+
   for (final embedded in [false, true]) {
     testWidgets(
       'the gallery keeps its page when switching to default options (embedded $embedded)',
@@ -92,24 +145,47 @@ void main() {
   );
 
   testWidgets(
-    'in a short window the setup action scrolls with the gallery and leaves Customize tappable',
+    'rotating a gallery keeps the selected preview and opens the matching editor',
     (t) async {
-      setup(t, const Size(768, 352));
+      setup(t, const Size(360, 780));
       final model = fixture();
       addTearDown(model.dispose);
-      await show(t, model, const WidgetsPage());
-      expect(find.text('自定义').hitTestable(), findsOneWidget);
-      final button = find.text('添加到桌面');
-      await t.ensureVisible(button);
+      await show(t, model, const WidgetsPage(), scale: 1.35);
+      await t.tap(find.byTooltip('今明课程'));
       await t.pumpAndSettle();
-      expect(t.getRect(button).overlaps(t.getRect(find.text('自定义'))), isFalse);
-      await t.tap(button.hitTestable());
+      t.view.physicalSize = const Size(780, 360);
       await t.pumpAndSettle();
-      expect(find.text('添加桌面小部件'), findsOneWidget);
-      await press(t, '完成');
+      expect(find.textContaining('明天 / '), findsOneWidget);
+      expect(find.text('添加到桌面').hitTestable(), findsOneWidget);
+      await t.tap(find.text('自定义').hitTestable());
+      await t.pumpAndSettle();
+      expect(
+        t.widget<WidgetEditor>(find.byType(WidgetEditor)).kind,
+        WidgetKind.pair,
+      );
+      expect(t.takeException(), isNull);
       await close(t);
     },
   );
+
+  testWidgets('in a short window the setup action leaves Customize tappable', (
+    t,
+  ) async {
+    setup(t, const Size(768, 352));
+    final model = fixture();
+    addTearDown(model.dispose);
+    await show(t, model, const WidgetsPage());
+    expect(find.text('自定义').hitTestable(), findsOneWidget);
+    final button = find.text('添加到桌面');
+    await t.ensureVisible(button);
+    await t.pumpAndSettle();
+    expect(t.getRect(button).overlaps(t.getRect(find.text('自定义'))), isFalse);
+    await t.tap(button.hitTestable());
+    await t.pumpAndSettle();
+    expect(find.text('添加桌面小部件'), findsOneWidget);
+    await press(t, '完成');
+    await close(t);
+  });
 
   for (final guide in WidgetGuide.values) {
     testWidgets(

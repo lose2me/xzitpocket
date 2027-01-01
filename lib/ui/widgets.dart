@@ -19,6 +19,7 @@ class WidgetsPage extends StatefulWidget {
 }
 
 class _WidgetsState extends State<WidgetsPage> {
+  final _guideBackdrop = BackdropKey();
   WidgetKind kind = WidgetKind.schedule;
   late bool options = widget.showOptions;
   final Json draft = {};
@@ -38,13 +39,21 @@ class _WidgetsState extends State<WidgetsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // The guide samples the same background as its action. Keep the ends
+      // of the button visible on a wide screen without tinting the guide.
+      BackdropGroup(
+        backdropKey: _guideBackdrop,
+        child: Builder(builder: _content),
+      );
+
+  Widget _content(BuildContext context) {
     final m = context.model;
     final data = {...object(m.prefs['widget']), ...draft};
     final compact =
         MediaQuery.sizeOf(context).height -
             MediaQuery.viewPaddingOf(context).vertical <
-        500;
+        320;
     final add = NexioButton(
       context.tr('添加到桌面'),
       onPressed: context.withHaptic(
@@ -69,18 +78,7 @@ class _WidgetsState extends State<WidgetsPage> {
           ),
         ),
       ],
-      bottom: compact
-          ? null
-          : Builder(
-              // Keep the floating action out of the glass panel's sampled background.
-              builder: (context) => AnimatedOpacity(
-                opacity: ModalRoute.isCurrentOf(context) == false ? 0 : 1,
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 150),
-                child: add,
-              ),
-            ),
+      bottom: compact ? null : add,
       // The introduction reserves 120 dp including system navigation.
       contentBottom: compact
           ? null

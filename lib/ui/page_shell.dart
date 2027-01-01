@@ -262,6 +262,9 @@ class PageShell extends StatelessWidget {
                           children: [
                             Positioned.fill(
                               child: SoftGlass(
+                                backdropGroupKey: BackdropGroup.of(
+                                  context,
+                                )?.backdropKey,
                                 radius: 28,
                                 material: context.glass,
                                 blur: 10,

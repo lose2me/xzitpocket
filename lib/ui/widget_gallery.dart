@@ -87,70 +87,95 @@ class _WidgetGalleryState extends State<WidgetGallery> {
     );
   }
 
+  Widget _indicator() => AnimatedBuilder(
+    animation: paging,
+    builder: (_, _) => NexioPageIndicator(
+      position: page,
+      labels: [for (final kind in pages) context.tr(kind.title)],
+      haptics: context.model.prefs.flag('haptic', true),
+      onSelected: select,
+    ),
+  );
+
+  Widget _customize(BuildContext context) => NexioPreferenceFocus.mark(
+    context,
+    context.tr('自定义'),
+    NexioPress(
+      onTap: context.withHaptic(
+        Haptic.tap,
+        () => WidgetEditor.open(context, widget.kind),
+      ),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: context.ink.withValues(alpha: .052),
+          shape: const StadiumBorder(),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const NexioIcon(NexioSymbol.gridView, size: 16),
+              const SizedBox(width: 6),
+              Text(
+                context.tr('自定义'),
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      LayoutBuilder(
-        builder: (context, box) {
-          final height =
-              math.min(WidgetPreview.wide, box.maxWidth) /
-              WidgetKind.wideAspect;
-          return SizedBox(
-            height: height + 11,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 11),
-              child: PageView.builder(
-                key: const ValueKey('widget-gallery'),
-                controller: paging,
-                clipBehavior: Clip.none,
-                dragStartBehavior: DragStartBehavior.down,
-                itemCount: pages.length,
-                onPageChanged: (i) => widget.onChanged(pages[i]),
-                itemBuilder: card,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      // Keep the preview centred when its controls would fall under the
+      // floating button in a short landscape window.
+      final beside =
+          box.maxWidth >= 520 && MediaQuery.sizeOf(context).height < 440;
+      final side = beside
+          ? math.max(136.0, (box.maxWidth - WidgetPreview.wide) / 2)
+          : 0.0;
+      final width = box.maxWidth - 2 * side;
+      final height =
+          math.min(WidgetPreview.wide, width) / WidgetKind.wideAspect;
+      return Padding(
+        padding: EdgeInsetsDirectional.only(start: side),
+        child: Flex(
+          direction: beside ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: width,
+              height: height + 11,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 11),
+                child: PageView.builder(
+                  key: const ValueKey('widget-gallery'),
+                  controller: paging,
+                  clipBehavior: beside ? Clip.hardEdge : Clip.none,
+                  dragStartBehavior: DragStartBehavior.down,
+                  itemCount: pages.length,
+                  onPageChanged: (i) => widget.onChanged(pages[i]),
+                  itemBuilder: card,
+                ),
               ),
             ),
-          );
-        },
-      ),
-      AnimatedBuilder(
-        animation: paging,
-        builder: (_, _) => NexioPageIndicator(
-          position: page,
-          labels: [for (final kind in pages) context.tr(kind.title)],
-          haptics: context.model.prefs.flag('haptic', true),
-          onSelected: select,
-        ),
-      ),
-      NexioPreferenceFocus.mark(
-        context,
-        context.tr('自定义'),
-        NexioPress(
-          onTap: context.withHaptic(
-            Haptic.tap,
-            () => WidgetEditor.open(context, widget.kind),
-          ),
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: context.ink.withValues(alpha: .052),
-              shape: const StadiumBorder(),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const NexioIcon(NexioSymbol.gridView, size: 16),
-                  const SizedBox(width: 6),
-                  Text(
-                    context.tr('自定义'),
-                    style: const TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                ],
+            SizedBox(
+              width: beside ? side : width,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [_indicator(), _customize(context)],
+                ),
               ),
             ),
-          ),
+          ],
         ),
-      ),
-    ],
+      );
+    },
   );
 }

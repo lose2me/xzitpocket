@@ -156,6 +156,7 @@ class GlassDialog extends StatelessWidget {
           )
         : margin;
     final surface = SoftGlass(
+      backdropGroupKey: BackdropGroup.of(context)?.backdropKey,
       radius: radius,
       material: context.glass,
       tint: tint ?? context.card.withValues(alpha: context.dark ? .80 : .72),
