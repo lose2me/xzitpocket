@@ -1,18 +1,29 @@
 import 'dart:convert';
+import '../domain/messages.dart';
 import '../domain/schedule.dart';
 import '../domain/values.dart';
 import 'archive.dart';
 import 'calendar.dart';
 import 'import_target.dart';
 import 'share.dart';
+import 'third_party.dart';
+
+enum ScheduleProvider { wakeUp, starLink }
 
 /// A document never selects its own overwrite target. The dialog supplies
 /// the exact schedule the user saw when they confirmed the name.
 class ScheduleDocument {
-  const ScheduleDocument(this.preview, {this.calendar, this.json});
+  const ScheduleDocument(this.preview, {this.calendar})
+    : json = null,
+      provider = null;
+  ScheduleDocument._exchange(Json data, Schedule current, {this.provider})
+    : preview = ShareFormat.decode(data, current),
+      json = data,
+      calendar = null;
   final Schedule preview;
   final String? calendar;
   final Json? json;
+  final ScheduleProvider? provider;
 
   factory ScheduleDocument.shared(
     String source,
@@ -26,22 +37,49 @@ class ScheduleDocument {
     if (raw.str('schedule_name').trim().isEmpty) {
       raw['schedule_name'] = fallbackName;
     }
-    return ScheduleDocument(ShareFormat.decode(raw, current), json: raw);
+    return ScheduleDocument._exchange(raw, current);
   }
 
-  factory ScheduleDocument.parse(String source, Schedule current) {
+  factory ScheduleDocument.starLink(
+    String source,
+    Schedule current, {
+    Messages labels = const Messages(),
+  }) => ScheduleDocument._exchange(
+    ThirdParty.starLink(source, labels: labels),
+    current,
+    provider: ScheduleProvider.starLink,
+  );
+
+  factory ScheduleDocument.parse(
+    String source,
+    Schedule current, {
+    bool wakeUpOnly = false,
+  }) {
     final text = source.trim();
     if (text.startsWith('{')) {
-      final raw = Archive.read(text);
-      return ScheduleDocument(ShareFormat.decode(raw, current), json: raw);
+      // WakeUp exports five JSON records, one per line. A normal JSON
+      // document may use pretty printing, so a newline alone is ambiguous.
+      final lines = LineSplitter.split(text).take(5).toList();
+      if (lines.length == 5 &&
+          lines[0].trimRight().endsWith('}') &&
+          lines[1].trimLeft().startsWith('[') &&
+          lines[2].trimLeft().startsWith('{')) {
+        Archive.checkSize(source);
+        return ScheduleDocument._exchange(
+          ThirdParty.wakeUp(lines),
+          current,
+          provider: ScheduleProvider.wakeUp,
+        );
+      }
+      if (!wakeUpOnly) {
+        return ScheduleDocument._exchange(Archive.read(source), current);
+      }
     }
+    if (wakeUpOnly) throw const FormatException('请选择 WakeUp 课表文件');
     if (!RegExp('^BEGIN:VCALENDAR', caseSensitive: false).hasMatch(text)) {
-      throw const FormatException('请选择 JSON 或 ICS 课表文件');
+      throw const FormatException('请选择 JSON、ICS 或 WakeUp 课表文件');
     }
-    if (text.length > Archive.limit ||
-        utf8.encode(text).length > Archive.limit) {
-      throw const FormatException('文件不能超过 8 MB');
-    }
+    Archive.checkSize(source);
     return ScheduleDocument(_calendar(text, current, false), calendar: text);
   }
 

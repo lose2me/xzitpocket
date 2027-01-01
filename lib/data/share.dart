@@ -76,7 +76,7 @@ class ShareFormat {
       throw const FormatException('这是备份文件，请使用「本地备份」恢复');
     }
     if (data.containsKey('config') && !data.containsKey('settings')) {
-      return decode(_shiguang(data), current);
+      return decode(fromTimeSlots(data), current);
     }
     if (data.containsKey('settings') && data['settings'] is! Json) {
       throw const FormatException('课表设置无效');
@@ -219,7 +219,9 @@ class ShareFormat {
     };
   }
 
-  static Json _shiguang(Json data) {
+  /// Normalize the slot-based format without filling in the destination's
+  /// semester or bell times until the user chooses a timetable.
+  static Json fromTimeSlots(Json data, {String name = '拾光课程表导入'}) {
     final config = object(data['config']);
     final slots = <int, Span>{};
     for (final item in objects(data['timeSlots'])) {
@@ -266,7 +268,7 @@ class ShareFormat {
       });
     }
     return {
-      'schedule_name': '拾光课程表导入',
+      'schedule_name': name,
       'settings': {
         if (config['semesterStartDate'] != null)
           'class_start_time': config['semesterStartDate'],

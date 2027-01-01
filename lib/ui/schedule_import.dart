@@ -10,13 +10,13 @@ import 'card_overlay.dart';
 import 'kit.dart';
 import 'operation.dart';
 
-ScheduleDocument _parse((String, Schedule) input) =>
-    ScheduleDocument.parse(input.$1, input.$2);
+ScheduleDocument _parse((String, Schedule, bool) input) =>
+    ScheduleDocument.parse(input.$1, input.$2, wakeUpOnly: input.$3);
 
 ScheduleDocument _fromCode((String, Schedule, bool, Messages) input) {
   final (raw, base, star, labels) = input;
   return star
-      ? ScheduleDocument(ThirdParty.starLink(raw, base, labels: labels))
+      ? ScheduleDocument.starLink(raw, base, labels: labels)
       : ScheduleDocument.shared(raw, base, fallbackName: labels.tr('分享的课表'));
 }
 
@@ -26,16 +26,15 @@ Schedule importDefaults(Schedule current) => Schedule(
   routine: current.routine,
 );
 
-Future<ScheduleDocument> _readDocument(BuildContext context, String text) =>
-    compute(_parse, (
-      text,
-      importDefaults(context.read.schedule),
-    ), debugLabel: 'Parse timetable');
-
-Future<void> openScheduleDocument(BuildContext context, String text) async {
-  final document = await _readDocument(context, text);
-  if (context.mounted) await confirmScheduleImport(context, document);
-}
+Future<ScheduleDocument> readScheduleDocument(
+  BuildContext context,
+  String text, {
+  bool wakeUpOnly = false,
+}) => compute(_parse, (
+  text,
+  importDefaults(context.read.schedule),
+  wakeUpOnly,
+), debugLabel: 'Parse timetable');
 
 bool canShowHomePrompt(BuildContext context) {
   final model = context.read;
@@ -68,7 +67,7 @@ class IncomingSchedulePrompt {
         _requested = false;
         final raw = await context.read.device.takeScheduleDocument();
         if (raw == null || !context.mounted) return;
-        final document = await _readDocument(context, raw);
+        final document = await readScheduleDocument(context, raw);
         // A more recent selection supersedes this preview.
         if (_requested) return;
         _preview = document;
@@ -89,10 +88,14 @@ typedef _Destination = ({String name, ImportTarget? overwrite});
 
 Future<void> confirmScheduleImport(
   BuildContext context,
-  ScheduleDocument document, {
-  String? source,
-}) async {
+  ScheduleDocument document,
+) async {
   final app = context.read;
+  final source = switch (document.provider) {
+    ScheduleProvider.wakeUp => 'WakeUp 课表文件导入',
+    ScheduleProvider.starLink => '星链课表分享码导入',
+    null => null,
+  };
   final initial = document.calendar != null
       ? context.tr('ICS导入课表')
       : source != null &&
@@ -179,11 +182,7 @@ Future<void> importByCode(
     (_) => _CodeDialog(star: star, transport: transport),
   );
   if (result != null && context.mounted) {
-    await confirmScheduleImport(
-      context,
-      result,
-      source: star ? '星链课表分享码导入' : null,
-    );
+    await confirmScheduleImport(context, result);
   }
 }
 

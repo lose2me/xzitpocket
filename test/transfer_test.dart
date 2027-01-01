@@ -311,7 +311,7 @@ void main() {
         'StarLink 应用名 输入：Ab-345（分享课表）',
         client: api,
       );
-      final s = ThirdParty.starLink(raw, sample());
+      final s = ScheduleDocument.starLink(raw, sample()).preview;
       expect(s.courses.first.room, 'E3');
       expect(s.courses.first.weeks, {1, 3});
       expect(api.to!.pathSegments.last, 'Ab-345');
@@ -350,7 +350,7 @@ void main() {
           ],
         },
       });
-      final s = ThirdParty.starLink(raw, sample());
+      final s = ScheduleDocument.starLink(raw, sample()).preview;
       expect(s.courses, hasLength(5));
       final course = s.courses.first;
       expect(course.name, '物理');
@@ -397,10 +397,17 @@ void main() {
             'courses': [ok, invalid],
           },
         });
-        expect(() => ThirdParty.starLink(raw, sample()), throwsFormatException);
+        expect(
+          () => ScheduleDocument.starLink(raw, sample()),
+          throwsFormatException,
+        );
       }
       expect(
-        () => Transfer.decode('音乐|||1|1|2|1-2', sample(), wakeUpOnly: true),
+        () => ScheduleDocument.parse(
+          '音乐|||1|1|2|1-2',
+          sample(),
+          wakeUpOnly: true,
+        ),
         throwsFormatException,
       );
     },
@@ -434,7 +441,7 @@ void main() {
           own('11:00', '11:50', 1),
         ],
       ].map(jsonEncode).join('\n');
-      final s = Transfer.decode(raw, sample(), wakeUpOnly: true);
+      final s = ScheduleDocument.parse(raw, sample(), wakeUpOnly: true).preview;
       expect(s.name, '春季');
       expect(s.courses, hasLength(2));
       expect(s.courses.first.weeks, {1, 2});

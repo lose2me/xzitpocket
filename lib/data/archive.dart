@@ -159,10 +159,14 @@ class Archive {
   final Library library;
   final bool single;
   static const limit = 8 * 1024 * 1024;
-  static Json read(String text) {
+  static void checkSize(String text) {
     if (text.length > limit || utf8.encode(text).length > limit) {
       throw const FormatException('文件不能超过 8 MB');
     }
+  }
+
+  static Json read(String text) {
+    checkSize(text);
     final value = decodeJson(text.trim());
     if (value is! Json) throw const FormatException('备份格式不正确');
     return value;

@@ -10937,11 +10937,11 @@
     "時間割名を入力してください",
     "Please enter a schedule name"
   ],
-  "请选择 JSON 或 ICS 课表文件": [
-    "請選取 JSON 或 ICS 課表檔案",
-    "請選擇 JSON 或 ICS 課表檔案",
-    "JSON または ICS の時間割ファイルを選択してください",
-    "Choose a JSON or ICS schedule file"
+  "请选择 JSON、ICS 或 WakeUp 课表文件": [
+    "請選取 JSON、ICS 或 WakeUp 課表檔案",
+    "請選擇 JSON、ICS 或 WakeUp 課表檔案",
+    "JSON、ICS または WakeUp の時間割ファイルを選択してください",
+    "Choose a JSON, ICS or WakeUp schedule file"
   ],
   "请选择 WakeUp 课表文件": [
     "請選取 WakeUp 課表檔案",
@@ -11993,11 +11993,11 @@
     "時刻を選択",
     "Select time"
   ],
-  "选择本地导出的课表文件": [
-    "選擇本機匯出的課表檔案",
-    "選擇本地導出的課表文件",
-    "端末に書き出した時間割を選択",
-    "Choose an exported schedule file on this device"
+  "选择 WakeUp 导出的课表文件，日历文件请用 ICS 导入": [
+    "選取 WakeUp 匯出的課表檔案，行事曆檔案請用 ICS 匯入",
+    "選擇 WakeUp 導出的課表文件，日曆文件請用 ICS 導入",
+    "WakeUp から書き出した時間割を選択。カレンダーは ICS で読み込めます",
+    "Choose a WakeUp timetable export. For calendars, use ICS import."
   ],
   "选择课程名和地点，预览简称后应用": [
     "選擇課程名和地點，預覽簡稱後應用",

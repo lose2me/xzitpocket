@@ -2,7 +2,7 @@ import 'dart:convert';
 import '../domain/schedule.dart';
 import 'archive.dart';
 import 'calendar.dart';
-import 'third_party.dart';
+import 'schedule_document.dart';
 import 'plain.dart';
 import 'share.dart';
 
@@ -28,27 +28,12 @@ enum FileFormat {
 enum ImportMode { create, append, replace }
 
 class Transfer {
-  static Schedule decode(
-    String source,
-    Schedule current, {
-    bool wakeUpOnly = false,
-  }) {
-    if (source.length > Archive.limit ||
-        utf8.encode(source).length > Archive.limit) {
-      throw const FormatException('文件不能超过 8 MB');
-    }
+  static Schedule decode(String source, Schedule current) {
     final text = source.trim();
     if (text.startsWith('{')) {
-      final lines = const LineSplitter().convert(text);
-      if (lines.length >= 5 &&
-          lines[0].trimRight().endsWith('}') &&
-          lines[1].trimLeft().startsWith('[') &&
-          lines[2].trimLeft().startsWith('{')) {
-        return ThirdParty.wakeUp(lines, current);
-      }
-      if (!wakeUpOnly) return ShareFormat.decode(Archive.read(text), current);
+      return ScheduleDocument.parse(source, current).preview;
     }
-    if (wakeUpOnly) throw const FormatException('请选择 WakeUp 课表文件');
+    Archive.checkSize(source);
     if (text.startsWith('BEGIN:VCALENDAR')) {
       return CalendarFormat.decode(text, current);
     }

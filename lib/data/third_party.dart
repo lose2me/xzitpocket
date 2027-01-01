@@ -1,5 +1,4 @@
 import '../domain/messages.dart';
-import '../domain/schedule.dart';
 import '../domain/values.dart';
 import 'archive.dart';
 import 'network.dart';
@@ -18,7 +17,7 @@ abstract final class ThirdParty {
     return rows.cast<Json>();
   }
 
-  static Schedule wakeUp(List<String> lines, Schedule current) {
+  static Json wakeUp(List<String> lines) {
     final slots = _rows(decodeJson(lines[1]));
     final meta = Archive.read(lines[2]);
     final names = {
@@ -28,10 +27,11 @@ abstract final class ThirdParty {
     final date = meta.str('startDate').split('T').first;
     final start = parseDate(date);
     final title = limited(meta.str('tableName'), 80);
-    return ShareFormat.decode({
+    return ShareFormat.fromTimeSlots({
       'config': {
         if (start != null) 'semesterStartDate': start.iso,
-        'semesterTotalWeeks': meta.integer('maxWeek', current.weeks),
+        if (meta['maxWeek'] != null)
+          'semesterTotalWeeks': meta.integer('maxWeek'),
       },
       'courses': _merge([
         for (final d in details)
@@ -56,7 +56,7 @@ abstract final class ThirdParty {
               slot.integer('node') <= meta.integer('nodes', 36))
             {...slot, 'number': slot['node']},
       ],
-    }, current)..name = title.isEmpty ? 'WakeUp导入课表' : title;
+    }, name: title.isEmpty ? 'WakeUp导入课表' : title);
   }
 
   static List<int> _wakeWeeks(Json data) {
@@ -89,11 +89,7 @@ abstract final class ThirdParty {
     );
   }
 
-  static Schedule starLink(
-    String source,
-    Schedule current, {
-    Messages labels = const Messages(),
-  }) {
+  static Json starLink(String source, {Messages labels = const Messages()}) {
     String named(String text, String fallback) =>
         text.trim().isEmpty ? labels.tr(fallback) : text;
     final response = Archive.read(source);
@@ -116,10 +112,11 @@ abstract final class ThirdParty {
         'endTime': hm(values.last),
       });
     }
-    return ShareFormat.decode({
+    return ShareFormat.fromTimeSlots({
       'config': {
         if (date.length >= 10) 'semesterStartDate': date.substring(0, 10),
-        'semesterTotalWeeks': data.integer('totalWeeks', current.weeks),
+        if (data['totalWeeks'] != null)
+          'semesterTotalWeeks': data.integer('totalWeeks'),
       },
       'courses': _merge([
         for (final c in _rows(data['courses']))
@@ -143,7 +140,7 @@ abstract final class ThirdParty {
           },
       ]),
       'timeSlots': slots,
-    }, current)..name = '星链导入课表';
+    }, name: '星链导入课表');
   }
 
   /// First combine consecutive periods for identical week sets. Only then

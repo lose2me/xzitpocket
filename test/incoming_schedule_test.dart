@@ -100,6 +100,30 @@ void main() {
   );
 
   testWidgets(
+    'a WakeUp JSON file opened through the system waits for confirmation',
+    (t) async {
+      await open(t);
+      final active = model.schedule;
+      final shown = inbox.present(home);
+      files.next.complete('''{}
+[]
+{"tableName":"春季"}
+[{"courseName":"统计学","id":3}]
+[{"id":3,"day":2,"startWeek":1,"endWeek":2}]''');
+      await wait(t, () => find.text('确定导入').evaluate().isNotEmpty);
+      expect(find.textContaining('WakeUp 课表文件导入'), findsOneWidget);
+      expect(find.text('春季'), findsOneWidget);
+      await t.tap(find.text('取消'));
+      await t.pumpAndSettle();
+      await shown;
+      expect(model.schedule, same(active));
+      expect(model.library.schedules, hasLength(1));
+      expect(inbox.pending, isFalse);
+      await close(t);
+    },
+  );
+
+  testWidgets(
     'a pushed editor delays the preview but does not consume a second grant',
     (t) async {
       await open(t);

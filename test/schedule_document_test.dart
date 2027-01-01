@@ -60,6 +60,71 @@ END:VCALENDAR''';
     },
   );
   test(
+    'WakeUp and StarLink use the named timetable when the file omits a term or clock',
+    () {
+      final wake = [
+        {},
+        [],
+        {'tableName': '春季'},
+        [
+          {'courseName': '力学', 'id': 2},
+        ],
+        [
+          {'id': 2, 'day': 2, 'startWeek': 1, 'endWeek': 1},
+        ],
+      ].map(jsonEncode).join('\r\n');
+      final star = jsonEncode({
+        'data': {
+          'courses': [
+            {
+              'name': '力学',
+              'weekday': 2,
+              'startSection': 1,
+              'weeks': [1],
+            },
+          ],
+        },
+      });
+      final docs = [
+        ScheduleDocument.parse('\ufeff$wake', active),
+        ScheduleDocument.starLink(star, active),
+      ];
+      expect(docs.first.provider, ScheduleProvider.wakeUp);
+      expect(docs.first.preview.name, '春季');
+      expect(docs.last.provider, ScheduleProvider.starLink);
+      for (final doc in docs) {
+        final old = Schedule(
+          name: '春季',
+          start: start.addDays(14),
+          weeks: 5,
+          routine: Routine({'morningStartHour': 7}),
+          folder: '课程',
+          options: {'before': 4},
+          smartWeekend: true,
+          showInactive: false,
+          holidays: [Holiday(start, start, '假日')],
+        );
+        final lib = Library(schedules: [active, old]);
+        final target = ImportTarget(old);
+        final result = doc.prepare(target);
+        expect(lib.active, same(active));
+        expect(result.start, old.start);
+        expect(result.weeks, old.weeks);
+        expect(result.routine.lessons().first.span.start, 420);
+        expect(result.smartWeekend, isTrue);
+        expect(result.showInactive, isFalse);
+        expect(result.options, old.options);
+        expect(result.holidays, old.holidays);
+        expect(result.courses.single.name, '力学');
+        expect(doc.preview.start, active.start);
+        expect(doc.preview.routine.lessons().first.span.start, 480);
+        ScheduleDocument.install(lib, old.name, target, result);
+        expect(lib.active.folder, old.folder);
+        expect(lib.schedules.first, same(active));
+      }
+    },
+  );
+  test(
     'overwrite maps to the named inactive term, preserves non-Monday semester and excludes outside events',
     () {
       final previous = Schedule(

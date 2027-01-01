@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'ai/import.dart';
 import '../data/calendar_export.dart';
-import '../data/schedule_document.dart';
 import 'schedule_import.dart';
 import '../data/transfer.dart';
 import '../domain/schedule.dart';
@@ -18,9 +17,6 @@ import 'share_card.dart';
 
 Schedule _parse((String, Schedule) input) =>
     Transfer.decode(input.$1, input.$2);
-
-Schedule _parseWakeUp((String, Schedule) input) =>
-    Transfer.decode(input.$1, input.$2, wakeUpOnly: true);
 
 class TransferPage extends StatefulWidget {
   const TransferPage({
@@ -49,21 +45,12 @@ class _TransferState extends State<TransferPage> with Operation {
   void file({bool wakeUp = false}) => perform(() async {
     final raw = await context.read.device.pickText();
     if (raw == null || !mounted) return;
-    if (wakeUp) {
-      final data = await compute(_parseWakeUp, (
-        raw,
-        importDefaults(context.read.schedule),
-      ));
-      if (mounted) {
-        await confirmScheduleImport(
-          context,
-          ScheduleDocument(data),
-          source: 'WakeUp 课表文件导入',
-        );
-      }
-    } else {
-      await openScheduleDocument(context, raw);
-    }
+    final document = await readScheduleDocument(
+      context,
+      raw,
+      wakeUpOnly: wakeUp,
+    );
+    if (mounted) await confirmScheduleImport(context, document);
   });
 
   void paste() => perform(() async {
@@ -166,7 +153,11 @@ class _TransferState extends State<TransferPage> with Operation {
               children: [
                 tile('JSON 文件导入', '支持拾光课程表/Nexio课程表', file),
                 tile('ICS 文件导入', '从日程文件导入课程', file),
-                tile('WakeUp 课表文件导入', '选择本地导出的课表文件', () => file(wakeUp: true)),
+                tile(
+                  'WakeUp 课表文件导入',
+                  '选择 WakeUp 导出的课表文件，日历文件请用 ICS 导入',
+                  () => file(wakeUp: true),
+                ),
                 tile('粘贴课表数据', '支持 JSON、ICS 和纯文本', paste),
               ],
             ),
