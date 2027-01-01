@@ -9,9 +9,10 @@ class GroupedRow extends StatelessWidget {
     required this.last,
     required this.child,
     this.indent = 16,
+    this.endIndent = 16,
   });
   final bool first, last;
-  final double indent;
+  final double indent, endIndent;
   final Widget child;
   @override
   Widget build(BuildContext context) {
@@ -29,7 +30,7 @@ class GroupedRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!first) Divider(height: .5, indent: indent, endIndent: 16),
+          if (!first) Divider(height: .5, indent: indent, endIndent: endIndent),
           child,
         ],
       ),

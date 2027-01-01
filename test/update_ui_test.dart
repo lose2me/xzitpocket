@@ -51,6 +51,43 @@ void main() {
     },
   );
 
+  for (final scale in [1.0, 1.6]) {
+    testWidgets('change notes align at 22sp and fold on a body tap at $scale', (
+      t,
+    ) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const ChangeHistoryPage(), scale: scale);
+      await t.pumpAndSettle();
+      final entry = ReleaseHistory.loaded!.first;
+      final first = find.text(entry.changes(0).first);
+      final title = find.text(entry.tag);
+      expect(
+        t.getTopLeft(first).dx - t.getTopLeft(title).dx,
+        closeTo(8 * scale - 2, .1),
+      );
+      final line = 22 * scale;
+      final height = t.getSize(first).height;
+      expect(height, closeTo((height / line).round() * line, 1));
+      await t.tap(first);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      final arrow = t.widget<AnimatedRotation>(
+        find.byType(AnimatedRotation).first,
+      );
+      expect(arrow.turns, -.25);
+      expect(arrow.duration, const Duration(milliseconds: 200));
+      expect(arrow.curve, Curves.fastOutSlowIn);
+      await t.pumpAndSettle();
+      expect(first, findsNothing);
+      await t.tap(title);
+      await t.pumpAndSettle();
+      expect(first, findsOneWidget);
+      await close(t);
+    });
+  }
+
   testWidgets(
     'flip the version card, collapse the latest changes and return without losing the update state',
     (t) async {
