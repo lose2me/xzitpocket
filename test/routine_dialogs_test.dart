@@ -53,6 +53,50 @@ void main() {
   );
 
   testWidgets(
+    'a seasonal plan uses the delete icon and still asks before removal',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final m = fixture();
+      addTearDown(m.dispose);
+      final base = m.schedule.routine.plans.single;
+      m.schedule.routine = Routine({
+        'routines': [
+          base,
+          {...base, 'id': 2, 'name': '夏季作息', 'effectiveMonth': 5},
+        ],
+      });
+      await show(t, m, const RoutinesPage());
+      await tap(t, '夏季作息');
+      final label = find.text('删除作息');
+      await t.scrollUntilVisible(
+        label,
+        360,
+        scrollable: find
+            .ancestor(
+              of: find.byTooltip('保存'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await t.pumpAndSettle();
+      final button = find
+          .ancestor(of: label, matching: find.byType(NexioPress))
+          .first;
+      final icon = find.descendant(
+        of: button,
+        matching: find.byType(NexioIcon),
+      );
+      expect(t.widget<NexioIcon>(icon).symbol, NexioSymbol.delete);
+      await t.tap(label);
+      await t.pumpAndSettle();
+      expect(find.textContaining('确定要删除作息'), findsOneWidget);
+      await tap(t, '取消');
+      expect(m.schedule.routine.plans, hasLength(2));
+      await close(t);
+    },
+  );
+
+  testWidgets(
     'copy protects all numbered courses, selecting a sufficient schedule enables confirmation',
     (t) async {
       setup(t, const Size(390, 844));

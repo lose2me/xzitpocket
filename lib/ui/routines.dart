@@ -6,6 +6,7 @@ import 'kit.dart';
 import 'lesson_time.dart';
 import 'operation.dart';
 import 'page_morph.dart';
+import 'edit_sheet.dart';
 import 'quick_times.dart';
 import 'routine_dialogs.dart';
 import 'routine_overlap.dart';
@@ -392,11 +393,9 @@ class _EditorState extends State<_PlanEditor> {
         ),
         if (seasonal) ...[
           gap,
-          NexioButton(
-            context.tr('删除作息'),
-            primary: false,
-            foregroundColor: const Color(0xfff44336),
-            onPressed: () async {
+          DeleteButton(
+            '删除作息',
+            () async {
               if (await confirm(
                     context,
                     '删除作息',
@@ -408,6 +407,7 @@ class _EditorState extends State<_PlanEditor> {
                 Navigator.pop(context, <String, dynamic>{});
               }
             },
+            background: context.ink.withValues(alpha: context.dark ? .1 : .06),
           ),
         ],
       ],

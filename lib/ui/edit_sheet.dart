@@ -126,7 +126,8 @@ class DeleteAction extends StatelessWidget {
 }
 
 class DeleteButton extends StatelessWidget {
-  const DeleteButton(this.label, this.onTap, {super.key});
+  const DeleteButton(this.label, this.onTap, {super.key, this.background});
+  final Color? background;
   final String label;
   final VoidCallback onTap;
 
@@ -138,7 +139,7 @@ class DeleteButton extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 50),
         decoration: ShapeDecoration(
-          color: context.ink.withValues(alpha: .04),
+          color: background ?? context.ink.withValues(alpha: .04),
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(16),
           ),

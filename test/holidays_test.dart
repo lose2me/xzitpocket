@@ -32,6 +32,18 @@ void main() {
     matching: find.text('$number'),
   );
 
+  testWidgets('the empty annual page uses body weight for the import action', (
+    t,
+  ) async {
+    setup(t, const Size(390, 844));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, const HolidaysPage());
+    final action = find.textContaining('年法定节假日');
+    expect(t.widget<Text>(action).style!.fontWeight, FontWeight.normal);
+    await close(t);
+  });
+
   testWidgets(
     'select a holiday across New Year, save, reopen and delete with confirmation',
     (t) async {

@@ -156,6 +156,7 @@ class _HolidaysState extends State<HolidaysPage> with Operation {
                 busy ? context.tr('同步中…') : context.fmt('导入 %s 年法定节假日', [year]),
                 flat: true,
                 primary: false,
+                fontWeight: FontWeight.normal,
                 onPressed: busy ? null : () => perform(importYear),
               ),
             )
