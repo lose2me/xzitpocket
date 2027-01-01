@@ -58,10 +58,23 @@ class _SettingsState extends State<SettingsPage> {
     }
   }
 
+  // The Android search slot travels 43.5 dp at the default 30 sp title size.
+  double get titleTravel =>
+      MediaQuery.textScalerOf(context).scale(pageTitle.fontSize!) * 1.45;
+
   void _focus() {
     if (!focus.hasFocus || searching) return;
+    final folded = titleTravel;
     listOffset = scroll.offset;
-    scroll.jumpTo(0);
+    if (listOffset >= folded || MediaQuery.disableAnimationsOf(context)) {
+      scroll.jumpTo(folded);
+    } else {
+      scroll.animateTo(
+        folded,
+        duration: const Duration(milliseconds: 300),
+        curve: const Cubic(.18, 0, .18, 1),
+      );
+    }
     setState(() => searching = true);
   }
 
@@ -71,7 +84,9 @@ class _SettingsState extends State<SettingsPage> {
     setState(() => searching = false);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !searching) {
-        scroll.jumpTo(listOffset.clamp(0.0, scroll.position.maxScrollExtent));
+        final folded = titleTravel;
+        final target = listOffset < folded ? folded : listOffset;
+        scroll.jumpTo(target.clamp(0.0, scroll.position.maxScrollExtent));
       }
     });
   }
@@ -220,7 +235,8 @@ class _SettingsState extends State<SettingsPage> {
         list: (wide) => PageShell(
           '设置',
           inPanel: wide,
-          large: !searching,
+          collapseExtent: m.comparing ? null : titleTravel,
+          backgroundOffset: searching ? listOffset : 0,
           scrollController: scroll,
           pinnedSliver: m.comparing
               ? null
@@ -230,7 +246,8 @@ class _SettingsState extends State<SettingsPage> {
                   focus: focus,
                   onCancel: cancelSearch,
                   onChanged: (_) {
-                    if (scroll.offset > 0) scroll.jumpTo(0);
+                    final folded = titleTravel;
+                    if (scroll.offset > folded) scroll.jumpTo(folded);
                     setState(() {});
                   },
                 ),
@@ -238,7 +255,7 @@ class _SettingsState extends State<SettingsPage> {
             AnimatedSwitcher(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
-                  : const Duration(milliseconds: 150),
+                  : const Duration(milliseconds: 180),
               layoutBuilder: (current, previous) => Stack(
                 alignment: Alignment.topCenter,
                 children: [...previous, ?current],

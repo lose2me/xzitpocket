@@ -26,11 +26,14 @@ class PageShell extends StatelessWidget {
     this.literalTitle = false,
     this.contentSliver,
     this.pinnedSliver,
+    this.collapseExtent,
+    this.backgroundOffset = 0,
     this.scrollController,
     this.background,
     this.foreground,
     this.close = false,
   });
+  static const toolbarHeight = 52.0;
   final String title;
   final List<Widget> children, actions;
   final PageTabs? tabs;
@@ -38,16 +41,19 @@ class PageShell extends StatelessWidget {
   final ScrollController? scrollController;
   final bool literalTitle;
   final bool embedded, large, close, inPanel, floatingBottom, bottomGlass;
-  final double maxWidth;
+  final double maxWidth, backgroundOffset;
   final double? contentTop, contentBottom;
 
+  /// An explicit title travel keeps short pages scrollable to the compact bar.
+  final double? collapseExtent;
+
   double _expandedHeight(BuildContext context) {
-    if (!large) return 52;
+    if (!large) return toolbarHeight;
     // The Android bar reserves 45 dp for a 30 sp heading. Scale the heading
     // independently so nonlinear system scaling keeps the actions in place.
     final size = MediaQuery.textScalerOf(context).scale(pageTitle.fontSize!);
-    final toolbar = embedded && actions.isEmpty ? 23.0 : 52.0;
-    return toolbar + size * 1.5;
+    final toolbar = embedded && actions.isEmpty ? 23.0 : toolbarHeight;
+    return toolbar + (collapseExtent ?? size * 1.5);
   }
 
   SliverAppBar _header(
@@ -61,7 +67,7 @@ class PageShell extends StatelessWidget {
     primary: !embedded || actions.isNotEmpty,
     bottom: strip,
     automaticallyImplyLeading: false,
-    toolbarHeight: 52,
+    toolbarHeight: toolbarHeight,
     leadingWidth: 74,
     leading: embedded
         ? null
@@ -70,7 +76,6 @@ class PageShell extends StatelessWidget {
             close ? '关闭' : '返回',
             () => Navigator.maybePop(context),
             size: close ? 24 : 25,
-            raised: !large && pinnedSliver != null,
           ),
     title: large ? null : Text(name),
     actions: [...actions, const SizedBox(width: 12)],
@@ -134,6 +139,19 @@ class PageShell extends StatelessWidget {
           ),
         ?pinnedSliver,
         _content(context, children),
+        // Short result lists must still have enough travel to fold the title.
+        if (collapseExtent case final travel?)
+          SliverLayoutBuilder(
+            builder: (context, box) {
+              final remaining =
+                  box.viewportMainAxisExtent +
+                  travel -
+                  box.precedingScrollExtent;
+              return SliverToBoxAdapter(
+                child: SizedBox(height: remaining > 0 ? remaining : 0),
+              );
+            },
+          ),
       ],
     );
   }
@@ -160,6 +178,8 @@ class PageShell extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: NexioTopBarMaterial(
+                  threshold: (collapseExtent ?? 0) + 10,
+                  backgroundOffset: backgroundOffset,
                   child: NexioTopBarScroll(child: _scroll(context, name)),
                 ),
               ),

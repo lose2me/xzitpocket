@@ -95,21 +95,21 @@ class SettingTopic {
     SettingsSymbol.transfer => [
       const SettingTopic('AI 文本导入', '导入方式'),
       const SettingTopic('CalDAV 导入', '导入方式', '连接 CalDAV 服务器导入或定时同步'),
-      const SettingTopic('分享口令导入', '文件与口令'),
-      const SettingTopic('WakeUp 课表文件导入', '文件与口令'),
-      const SettingTopic('星链课表分享码导入', '文件与口令'),
-      const SettingTopic('JSON 文件导入', '文件与口令'),
-      const SettingTopic('ICS 文件导入', '文件与口令'),
-      const SettingTopic('粘贴课表数据', '文件与口令'),
+      const SettingTopic('分享口令导入', '口令'),
+      const SettingTopic('WakeUp 课表文件导入', '文件'),
+      const SettingTopic('星链课表分享码导入', '口令'),
+      const SettingTopic('JSON 文件导入', '文件'),
+      const SettingTopic('ICS 文件导入', '文件'),
+      const SettingTopic('粘贴课表数据', '文件'),
       const SettingTopic.output('选择课表', '导出课表'),
       const SettingTopic.output('JSON 格式导出', '导出格式', '导出 JSON'),
       const SettingTopic.output('ICS 格式导出', '导出格式', '导出 ICS'),
-      const SettingTopic.output('口令分享导出', '导出格式', '生成分享口令 分享课表'),
-      const SettingTopic.output('同步到日历', '导出格式', '系统日历'),
-      const SettingTopic.output('同步日程与考试', '导出格式', '系统日历'),
+      const SettingTopic.output('口令分享导出', '导出课表', '生成分享口令 分享课表'),
+      const SettingTopic.output('同步到日历', '导出课表', '系统日历'),
+      const SettingTopic.output('同步日程与考试', '导出课表', '系统日历'),
       if (androidApi > 0) ...[
-        const SettingTopic.output('导出到手环', '导出格式', '小米运动健康 打包JSON并推送到手表/手环'),
-        const SettingTopic.output('导出到安卓手表', '导出格式', '发送到手表 蓝牙'),
+        const SettingTopic.output('导出到手环', '导出课表', '小米运动健康 打包JSON并推送到手表/手环'),
+        const SettingTopic.output('导出到安卓手表', '导出课表', '发送到手表 蓝牙'),
       ],
       const SettingTopic.output('复制课表数据', '其他操作'),
       const SettingTopic.output('日历提醒', '其他操作'),
@@ -220,9 +220,31 @@ class SettingsResults extends StatelessWidget {
       );
       results.add(gap);
     }
-    return results.isEmpty
-        ? const PageEmptyState(NexioSymbol.search, '未找到相关设置', '试试更短的关键词')
-        : Column(mainAxisSize: MainAxisSize.min, children: results);
+    const inset = 4.0;
+    if (results.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: inset),
+        child: Column(mainAxisSize: MainAxisSize.min, children: results),
+      );
+    }
+    // Anchor the illustration to the window, independent of keyboard height.
+    // A minimum rather than a fixed height lets large text grow and scroll.
+    final top =
+        MediaQuery.paddingOf(context).top +
+        PageShell.toolbarHeight +
+        SettingsSearchHeader.padding.vertical +
+        NexioSearch.heightOf(context) +
+        inset;
+    final offset = MediaQuery.sizeOf(context).height * .46 - top;
+    return Padding(
+      padding: const EdgeInsets.only(top: inset),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: offset > 0 ? 2 * offset : 0),
+        child: const Center(
+          child: PageEmptyState(NexioSymbol.search, '未找到相关设置', '试试更短的关键词'),
+        ),
+      ),
+    );
   }
 }
 
@@ -240,23 +262,21 @@ class _Hit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final match = title.toLowerCase().indexOf(term);
-    final label = match < 0
-        ? TextSpan(text: title)
-        : TextSpan(
-            children: [
-              TextSpan(text: title.substring(0, match)),
-              TextSpan(
-                text: title.substring(match, match + term.length),
-                style: TextStyle(color: context.accent),
-              ),
-              TextSpan(text: title.substring(match + term.length)),
-            ],
-          );
+    final accent = TextStyle(color: context.accent);
+    final spans = <TextSpan>[];
+    var start = 0;
+    for (final match in term.allMatches(title.toLowerCase())) {
+      spans.add(TextSpan(text: title.substring(start, match.start)));
+      spans.add(
+        TextSpan(text: title.substring(match.start, match.end), style: accent),
+      );
+      start = match.end;
+    }
+    spans.add(TextSpan(text: title.substring(start)));
     return NexioPress(
       onTap: open,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 9),
         child: Row(
           children: [
             if (icon != null) ...[
@@ -269,7 +289,7 @@ class _Hit extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text.rich(
-                    label,
+                    TextSpan(children: spans),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -309,6 +329,7 @@ class SettingsSearchHeader extends StatelessWidget {
     required this.onCancel,
   });
 
+  static const padding = EdgeInsets.fromLTRB(16, 8, 16, 18);
   final bool expanded;
   final TextEditingController controller;
   final FocusNode focus;
@@ -317,84 +338,96 @@ class SettingsSearchHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final clear = controller.text.isNotEmpty;
-    return SliverLayoutBuilder(
-      builder: (c, box) {
-        final raised = expanded || box.overlap > 0;
-        return PinnedHeaderSliver(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              expanded ? 3 : 7,
-              16,
-              expanded ? 20 : 16,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (raised)
-                        Positioned.fill(
-                          child: SoftGlass(
-                            radius: 32,
-                            material: context.glass,
-                            tint: context.card.withValues(
-                              alpha: context.dark ? .7 : .58,
-                            ),
-                            blur: 10,
-                            child: const SizedBox.expand(),
-                          ),
-                        ),
-                      NexioSearch(
-                        key: const ValueKey('settings-search'),
-                        hint: expanded ? '' : context.tr('搜索设置项'),
-                        fillColor: raised ? Colors.transparent : null,
-                        controller: controller,
-                        focusNode: focus,
-                        onChanged: onChanged,
-                        onSubmitted: (_) => focus.unfocus(),
-                        clearLabel: context.tr('清除搜索内容'),
-                        onClear: clear
-                            ? () {
-                                controller.clear();
-                                onChanged('');
-                                focus.requestFocus();
-                              }
-                            : null,
-                      ),
-                    ],
+    final material = context.glass;
+    final solid = material == GlassMaterial.solid;
+    final surface = context.dark
+        ? const Color(0xff242424)
+        : const Color(0xfffafafa);
+    final fill = solid
+        ? surface
+        : Theme.of(context).colorScheme.surfaceContainerHigh;
+    final progress = NexioTopBarMaterial.progressOf(context);
+    final height = NexioSearch.heightOf(context);
+    final field = NexioSearch(
+      key: const ValueKey('settings-search'),
+      hint: expanded ? '' : context.tr('搜索设置项'),
+      fillColor: Colors.transparent,
+      controller: controller,
+      focusNode: focus,
+      onChanged: onChanged,
+      onSubmitted: (_) => focus.unfocus(),
+      clearLabel: context.tr('清除搜索内容'),
+      onClear: controller.text.isNotEmpty
+          ? () {
+              controller.clear();
+              onChanged('');
+              focus.requestFocus();
+            }
+          : null,
+    );
+    Widget surfaceLayer(BuildContext context, Widget? child) {
+      final alpha = solid ? 0.0 : progress.value;
+      return GlassBud.trailing(
+        visible: expanded,
+        size: Size.square(height),
+        spacing: const EdgeInsetsDirectional.only(start: 10, end: 2),
+        material: alpha == 0 ? GlassMaterial.solid : material,
+        control: GlassControl.button,
+        baseTint: alpha == 0 ? fill : null,
+        panel: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (alpha > 0)
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: progress,
+                  child: SoftGlass(
+                    radius: height / 2,
+                    material: material,
+                    control: GlassControl.bar,
+                    tint: material.refracts
+                        ? null
+                        : surface.withValues(alpha: context.dark ? .84 : .76),
+                    child: const SizedBox.expand(),
                   ),
                 ),
-                resizeContent(
-                  context,
-                  child: expanded
-                      ? Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 10),
-                          child: SoftGlass(
-                            radius: 23,
-                            material: context.glass,
-                            tint: context.card.withValues(alpha: .55),
-                            child: SizedBox.square(
-                              dimension: 46,
-                              child: PageAction(
-                                NexioSymbol.close,
-                                '取消',
-                                onCancel,
-                                size: 23,
-                                color: context.ink.withValues(alpha: .6),
-                              ),
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+              ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: const StadiumBorder(),
+                  color: fill.withValues(alpha: 1 - alpha),
                 ),
-              ],
+              ),
+            ),
+            child!,
+          ],
+        ),
+        child: Tooltip(
+          message: context.tr('取消'),
+          child: NexioPress(
+            onTap: onCancel,
+            child: Center(
+              child: NexioIcon(
+                NexioSymbol.close,
+                size: 23,
+                color: context.ink.withValues(alpha: .6),
+              ),
             ),
           ),
-        );
-      },
+        ),
+      );
+    }
+
+    return PinnedHeaderSliver(
+      child: Padding(
+        padding: padding,
+        child: AnimatedBuilder(
+          animation: progress,
+          builder: surfaceLayer,
+          child: SizedBox(height: height, child: field),
+        ),
+      ),
     );
   }
 }

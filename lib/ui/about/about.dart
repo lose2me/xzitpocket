@@ -64,9 +64,13 @@ class _AboutState extends State<AboutPage> {
   Widget build(BuildContext context) {
     final model = context.model;
     final glass = context.glass != GlassMaterial.solid;
-    final surface = context.card.withValues(
-      alpha: glass ? (context.dark ? .62 : .71) : 1,
-    );
+    // The background is already diffuse. Let its hue show through without
+    // resampling the full moving layer once for each card.
+    final surface = !glass
+        ? context.card
+        : context.dark
+        ? const Color(0x1ac2caff)
+        : const Color(0xaaffffff);
     final label = context.tr('关于应用');
     return PageShell(
       title ? label : '',

@@ -86,7 +86,7 @@ class _BackdropState extends State<AboutBackdrop>
         style: TextStyle(
           fontSize: 35,
           fontWeight: FontWeight.bold,
-          height: 1.27,
+          height: 1.18,
           color: context.glass == GlassMaterial.solid
               ? context.ink
               : context.dark
@@ -104,52 +104,67 @@ class _BackdropState extends State<AboutBackdrop>
     );
     final pad = MediaQuery.paddingOf(context);
     final tablet = MediaQuery.sizeOf(context).shortestSide >= 600;
+    final flow = NexioFlowBackground.os3(
+      seconds: clock,
+      dark: context.dark,
+      tablet: tablet,
+      base: context.bg,
+    );
+    final top = pad.top + 144;
     return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: widget.scroll,
-        child: NexioFlowBackground.os3(
-          seconds: clock,
-          dark: context.dark,
-          tablet: tablet,
-          base: context.bg,
-        ),
-        builder: (c, background) {
-          final p = progress;
-          Widget fade(double from, Widget child) {
-            final f = ((p - from) / .15).clamp(0.0, 1.0);
-            return Opacity(
-              opacity: 1 - f,
-              child: Transform.scale(scale: 1 - .05 * f, child: child),
-            );
-          }
+      child: LayoutBuilder(
+        builder: (context, box) => AnimatedBuilder(
+          animation: widget.scroll,
+          child: flow,
+          builder: (c, background) {
+            final p = progress;
+            Widget fade(double from, Widget child) {
+              final f = ((p - from) / .15).clamp(0.0, 1.0);
+              return Opacity(
+                opacity: 1 - f,
+                child: Transform.scale(scale: 1 - .05 * f, child: child),
+              );
+            }
 
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Opacity(opacity: 1 - p, child: background),
-              Positioned(
-                top: pad.top + 144,
-                left: 24,
-                right: 24,
-                child: Column(
-                  children: [
-                    fade(
-                      .35,
-                      SizedBox.square(
-                        dimension: 100,
-                        child: Center(child: logo),
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Opacity(opacity: 1 - p, child: background),
+                Positioned(
+                  top: top,
+                  left: 24,
+                  right: 24,
+                  child: Column(
+                    children: [
+                      fade(
+                        .35,
+                        SizedBox.square(
+                          dimension: 100,
+                          child: Center(child: logo),
+                        ),
                       ),
-                    ),
-                    gap,
-                    fade(.20, name),
-                    const SizedBox(height: 5),
-                    fade(.05, version),
-                  ],
+                      gap,
+                      fade(
+                        .20,
+                        context.glass == GlassMaterial.solid || p >= .35
+                            ? name
+                            : NexioFlowInk(
+                                background: flow,
+                                viewport: box.biggest,
+                                topCenter: Offset(box.maxWidth / 2, top + 112),
+                                dark: context.dark,
+                                child: name,
+                              ),
+                      ),
+                      const SizedBox(height: 5),
+                      fade(.05, version),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

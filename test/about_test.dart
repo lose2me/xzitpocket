@@ -40,6 +40,8 @@ void main() {
       final clock = t
           .widget<NexioFlowBackground>(find.byType(NexioFlowBackground))
           .seconds;
+      final title = find.byType(NexioFlowInk);
+      expect(t.widget<NexioFlowInk>(title).background.seconds, same(clock));
       final at = clock.value;
       await t.pump(const Duration(milliseconds: 100));
       expect(clock.value, greaterThan(at));
@@ -50,6 +52,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('关于应用'), findsOneWidget);
       expect(find.text('SoftGlass'), findsOneWidget);
+      expect(title, findsNothing);
       final hidden = clock.value;
       await t.pump(const Duration(seconds: 3));
       expect(clock.value, hidden);
@@ -59,6 +62,7 @@ void main() {
       scroll.jumpTo(0);
       await finishDaySwipe(t);
       expect(clock.value, greaterThan(hidden));
+      expect(t.widget<NexioFlowInk>(title).background.seconds, same(clock));
       await t.tap(find.text('项目仓库'));
       await finishDaySwipe(t);
       expect(find.text('GitHub'), findsOneWidget);
@@ -72,6 +76,18 @@ void main() {
       await close(t);
     },
   );
+
+  testWidgets('solid mode keeps the title readable without a shader', (
+    t,
+  ) async {
+    setup(t, const Size(320, 720));
+    final m = model()..prefs['material'] = GlassMaterial.solid.index;
+    await show(t, m, const AboutPage(), scale: 1.7);
+    await t.pump(const Duration(milliseconds: 250));
+    expect(find.text('Nexio Schedule'), findsOneWidget);
+    expect(find.byType(NexioFlowInk), findsNothing);
+    await close(t);
+  });
 
   testWidgets(
     'policy and revoke are separate targets, cancellation leaves the session open',

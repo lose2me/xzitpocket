@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/ui/ai.dart';
+import 'package:xzitpocket/ui/empty_state.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/settings.dart';
 import 'package:xzitpocket/ui/settings_icon.dart';
@@ -92,6 +93,129 @@ void main() {
   }
 
   testWidgets(
+    'entering search folds the title smoothly and cancel leaves it folded',
+    (t) async {
+      await start(t, const Size(360, 780));
+      final y = t.getCenter(field).dy;
+      await t.tap(field);
+      await t.pump();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(y - t.getCenter(field).dy, inInclusiveRange(20, 33));
+      expect(find.byType(AppProgressiveBlur), findsNothing);
+      await t.pumpAndSettle();
+      final top = t.getCenter(field).dy;
+      expect(y - top, closeTo(43.5, .5));
+      expect(find.byType(AppProgressiveBlur), findsNothing);
+      await t.tap(find.byTooltip('取消'));
+      await t.pumpAndSettle();
+      expect(t.getCenter(field).dy, top);
+      final header = find.byType(SettingsSearchHeader);
+      expect(
+        find.descendant(of: header, matching: find.byType(SoftGlass)),
+        findsNothing,
+      );
+      await t.drag(find.byType(CustomScrollView).first, const Offset(0, 140));
+      await t.pumpAndSettle();
+      expect(t.getCenter(field).dy, y);
+      await close(t);
+    },
+  );
+
+  testWidgets('paths, search gaps and empty state follow the visible header', (
+    t,
+  ) async {
+    await start(t, const Size(360, 780));
+    double gapToCard() =>
+        t.getTopLeft(find.byType(NexioCard).first).dy -
+        t.getBottomLeft(field).dy;
+    expect(gapToCard(), closeTo(18, .1));
+    await type(t, 'ICS');
+    expect(gapToCard(), closeTo(22, .1));
+    expect(find.text('导入导出/文件/ICS 文件导入'), findsOneWidget);
+    await type(t, '口令');
+    expect(find.text('导入导出/口令/分享口令导入'), findsOneWidget);
+    expect(find.text('导入导出/导出课表/口令分享导出'), findsOneWidget);
+    await type(t, 'qqqxyz');
+    expect(t.getCenter(find.byType(PageEmptyState)).dy, closeTo(780 * .46, 1));
+    await close(t);
+  });
+
+  testWidgets('search highlights every match and preserves original case', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final model = fixture();
+    addTearDown(model.dispose);
+    await show(
+      t,
+      model,
+      Scaffold(
+        body: SettingsResults(
+          query: 'ai',
+          androidApi: 0,
+          pages: const {SettingsSymbol.about: 'AI and Ai'},
+          onOpen: (_, _) {},
+        ),
+      ),
+    );
+    final label = t.widget<Text>(find.text('AI and Ai')).textSpan! as TextSpan;
+    final spans = label.children!.whereType<TextSpan>();
+    expect(spans.where((s) => s.style?.color == nexioBlue).map((s) => s.text), [
+      'AI',
+      'Ai',
+    ]);
+    await close(t);
+  });
+
+  testWidgets('quickly reversing the search keeps typing in the same field', (
+    t,
+  ) async {
+    await start(t, const Size(350, 800));
+    final width = t.getSize(field).width;
+    final editor = t.state<EditableTextState>(find.byType(EditableText));
+    await t.tap(field);
+    await t.pump();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.getSize(field).width, inExclusiveRange(width - 57, width));
+    await t.binding.handlePopRoute();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 45));
+    expect(find.byTooltip('取消').hitTestable(), findsNothing);
+    await t.tap(field);
+    await type(t, 'ICS');
+    expect(t.state<EditableTextState>(find.byType(EditableText)), same(editor));
+    expect(editor.widget.focusNode.hasFocus, isTrue);
+    expect(t.getSize(field).width, closeTo(width - 57, .5));
+    await t.tap(find.byTooltip('取消'));
+    await t.pumpAndSettle();
+    expect(t.getSize(field).width, width);
+    expect(editor.widget.focusNode.hasFocus, isFalse);
+    expect(editor.widget.controller.text, isEmpty);
+    await close(t);
+  });
+
+  testWidgets('large type leaves room for cancel and clear on a narrow phone', (
+    t,
+  ) async {
+    setup(t, const Size(320, 760));
+    final model = fixture();
+    addTearDown(model.dispose);
+    await show(t, model, const SettingsPage(), scale: 1.8);
+    await type(t, 'ICS');
+    final cancel = find.byTooltip('取消');
+    expect(cancel.hitTestable(), findsOneWidget);
+    expect(find.byTooltip('清除搜索内容').hitTestable(), findsOneWidget);
+    expect(t.getRect(field).right, lessThan(t.getRect(cancel).left));
+    expect(t.getSize(cancel).height, closeTo(t.getSize(field).height, 2));
+    await t.tap(cancel);
+    await t.pumpAndSettle();
+    expect(cancel, findsNothing);
+    await close(t);
+  });
+
+  testWidgets(
     'grouped AI matches preserve both paths and restore the query on return',
     (t) async {
       await start(t, const Size(390, 910));
@@ -136,11 +260,23 @@ void main() {
     (t) async {
       await start(t, const Size(320, 476));
       final scroll = find.byType(CustomScrollView).first;
+      final lens = find.descendant(
+        of: find.byType(SettingsSearchHeader),
+        matching: find.byType(SoftGlass),
+      );
+      expect(lens, findsNothing);
       await t.drag(scroll, const Offset(0, -500));
       await t.pumpAndSettle();
       expect(field.hitTestable(), findsOneWidget);
+      expect(t.widget<SoftGlass>(lens).control, GlassControl.bar);
       final offset = t.getTopLeft(find.text('关于应用')).dy;
+      final searchTop = t.getTopLeft(field).dy;
       await type(t, 'ICS');
+      expect(t.getTopLeft(field).dy, searchTop);
+      final bar = t
+          .widgetList<SoftGlass>(lens)
+          .singleWhere((glass) => glass.control == GlassControl.bar);
+      expect(bar.material, isNot(GlassMaterial.solid));
       expect(find.text('导入导出/导出格式/ICS 格式导出'), findsOneWidget);
       await t.tap(find.text('ICS 格式导出'));
       await t.pumpAndSettle();

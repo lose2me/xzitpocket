@@ -89,6 +89,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('捐赠支持'), findsWidgets);
       expect(find.text('支持原作者 HaoZai000'), findsOneWidget);
+      final update = t.widget<Text>(find.text('持续更新'));
+      expect(update.textAlign, TextAlign.end);
       expect(find.text('虚位以待'), findsNWidgets(2));
       expect(find.text('匿名'), findsOneWidget);
       expect(find.text('名单暂时没拉下来'), findsOneWidget);

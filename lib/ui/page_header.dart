@@ -49,7 +49,10 @@ class _PageHeader extends StatelessWidget {
             1.0,
           )
         : 0.0;
-    final scrolled = settings.isScrolledUnder == true || (extent > 0 && t < 1);
+    // Until the title folds, a plain page has no content behind the toolbar.
+    final scrolled =
+        settings.isScrolledUnder == true ||
+        (hasBackground && extent > 0 && t < 1);
     final solid = context.glass == GlassMaterial.solid;
     final smooth = !solid && context.model.prefs.flag('couiBlur');
     return IgnorePointer(
@@ -69,7 +72,7 @@ class _PageHeader extends StatelessWidget {
             ),
           if (title != null)
             Positioned.fill(
-              top: settings.minExtent - stripHeight - 52,
+              top: settings.minExtent - stripHeight - PageShell.toolbarHeight,
               bottom: stripHeight,
               child: NexioCollapsibleTitle(
                 title!,

@@ -33,7 +33,7 @@ class _SupportState extends State<SupportPage> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(child: NexioSection(context.tr('最近支持'), top: 24)),
-              Flexible(
+              Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(right: 12, bottom: 8),
                   child: Text(
