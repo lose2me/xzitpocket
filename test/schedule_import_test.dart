@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/network.dart';
 import 'package:xzitpocket/data/schedule_document.dart';
@@ -10,6 +11,7 @@ import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/schedule_import.dart';
+import 'package:xzitpocket/ui/transfer.dart';
 
 import 'support.dart';
 
@@ -95,6 +97,37 @@ void main() {
     await t.pumpAndSettle();
     expect(ready(), isTrue);
   }
+
+  testWidgets('WakeUp between the two code providers only opens a local file', (
+    t,
+  ) async {
+    setup(t, const Size(390, 844));
+    final model = fixture();
+    addTearDown(model.dispose);
+    final active = model.schedule;
+    const device = MethodChannel('live.xuda.xzitpocket/device');
+    final messenger = t.binding.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(device, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(device, null));
+    await show(t, model, const TransferPage());
+    final local = find.text('WakeUp 课表文件导入');
+    final y = t.getCenter(local).dy;
+    expect(t.getCenter(find.text('分享口令导入')).dy, lessThan(y));
+    expect(t.getCenter(find.text('星链课表分享码导入')).dy, greaterThan(y));
+    await t.ensureVisible(local);
+    await t.pumpAndSettle();
+    calls.clear();
+    await t.tap(local);
+    await t.pumpAndSettle();
+    expect(calls, contains('readText'));
+    expect(model.schedule, same(active));
+    expect(find.byType(Dialog), findsNothing);
+    await close(t);
+  });
 
   testWidgets(
     'rename selects another existing schedule, cancellation and empty name never write',

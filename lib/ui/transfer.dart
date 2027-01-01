@@ -145,6 +145,11 @@ class _TransferState extends State<TransferPage> with Operation {
             NexioCard(
               children: [
                 tile('分享口令导入', '输入好友分享的口令导入课表', () => code()),
+                tile(
+                  'WakeUp 课表文件导入',
+                  '选择 WakeUp 导出的课表文件，日历文件请用 ICS 导入',
+                  () => file(wakeUp: true),
+                ),
                 tile('星链课表分享码导入', '输入星链课表分享码即可获取', () => code(star: true)),
               ],
             ),
@@ -153,11 +158,6 @@ class _TransferState extends State<TransferPage> with Operation {
               children: [
                 tile('JSON 文件导入', '支持拾光课程表/Nexio课程表', file),
                 tile('ICS 文件导入', '从日程文件导入课程', file),
-                tile(
-                  'WakeUp 课表文件导入',
-                  '选择 WakeUp 导出的课表文件，日历文件请用 ICS 导入',
-                  () => file(wakeUp: true),
-                ),
                 tile('粘贴课表数据', '支持 JSON、ICS 和纯文本', paste),
               ],
             ),
