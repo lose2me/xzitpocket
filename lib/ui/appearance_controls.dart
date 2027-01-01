@@ -41,7 +41,6 @@ class AppearanceControls extends StatelessWidget {
     final card = wallpaper && style.flag('cardGlass', true);
     final material = context.glass;
     final glass = card && material != GlassMaterial.solid;
-    final lens = card && material.refracts;
     final reason = material == GlassMaterial.solid
         ? '无材质'
         : !wallpaper
@@ -109,7 +108,7 @@ class AppearanceControls extends StatelessWidget {
           2,
           0,
           4,
-          enabled: lens,
+          enabled: glass,
           disabledText: reason,
           levels: {0: '关闭', 3.75: '较弱', 5: '默认', 6.25: '较强', 7.5: '最强'},
         ),
@@ -119,7 +118,7 @@ class AppearanceControls extends StatelessWidget {
           1,
           0,
           3,
-          enabled: lens,
+          enabled: glass,
           disabledText: reason,
           levels: {.8: '较小', 1: '默认', 1.2: '较大', 1.5: '最大'},
         ),

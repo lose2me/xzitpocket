@@ -131,7 +131,11 @@ class ScheduleGlass extends StatelessWidget {
     card: true,
     trackPointer: false,
     useSharedBackdrop: shared,
-    material: context.glass,
+    // Frost changes floating controls. Schedule cards keep their soft lens.
+    material: switch (context.glass) {
+      GlassMaterial.frost => GlassMaterial.soft,
+      final mode => mode,
+    },
     tint: tint,
     blur: style.real('blur', 12) / MediaQuery.devicePixelRatioOf(context),
     rim: style.flag('rim', true),

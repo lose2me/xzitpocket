@@ -207,7 +207,7 @@ class Wallpaper extends StatelessWidget {
     Widget scene(Widget surface, int? frame) => GlassBackdrop(
       loading: frame == null,
       enabled: share && frame == 0,
-      usePyramid: share && material.refracts,
+      usePyramid: share,
       motion: motion,
       blur: frost,
       revision: (

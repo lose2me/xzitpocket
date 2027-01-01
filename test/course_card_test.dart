@@ -28,6 +28,68 @@ void main() {
   final original = Schedule(start: day, courses: [lesson]);
   final event = original.on(day).single;
 
+  testWidgets('frosted chrome keeps the wallpaper lens on course cards', (
+    t,
+  ) async {
+    final m = fixture();
+    addTearDown(m.dispose);
+    m.prefs['material'] = GlassMaterial.frost.index;
+    const style = {'wallpaper': 'wallpaper-ab.img', 'wallLuma': .9};
+    await show(
+      t,
+      m,
+      Builder(
+        builder: (context) => ScheduleCardPaint.expanded(
+          context,
+          event,
+          style,
+        ).wrap(style, 10, const SizedBox.square(dimension: 100)),
+      ),
+    );
+    expect(
+      t.widget<SoftGlass>(find.byType(SoftGlass)).material,
+      GlassMaterial.soft,
+    );
+    expect(m.prefs['material'], GlassMaterial.frost.index);
+    await close(t);
+  });
+
+  testWidgets('solid course cards keep the page backing even over wallpaper', (
+    t,
+  ) async {
+    final m = fixture();
+    addTearDown(m.dispose);
+    m.prefs['material'] = GlassMaterial.solid.index;
+    await show(
+      t,
+      m,
+      Builder(
+        builder: (context) {
+          for (final dark in [false, true]) {
+            final style = {
+              'wallpaper': 'wallpaper-ab.img',
+              'wallLuma': dark ? .1 : .9,
+              'opacity': .84,
+            };
+            final expected = Color.alphaBlend(
+              Color(lesson.color).withValues(alpha: .12),
+              dark ? Colors.black : const Color(0xfff7f7f7),
+            );
+            for (final paint in [
+              ScheduleCardPaint(context, event, style, wallpaper: true),
+              ScheduleCardPaint.expanded(context, event, style),
+            ]) {
+              expect(paint.surface, expected);
+              expect(paint.glass, isFalse);
+            }
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+    await close(t);
+  });
+
   testWidgets('contrast changes only affect the visible card palette', (
     t,
   ) async {

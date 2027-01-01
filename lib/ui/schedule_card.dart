@@ -36,7 +36,8 @@ class ScheduleCardPaint {
     bool expanded = false,
   }) {
     final muted = e.inactive || e.cancelled;
-    final glass = wallpaper && context.glass != GlassMaterial.solid;
+    final solid = context.glass == GlassMaterial.solid;
+    final glass = wallpaper && !solid;
     final dynamicColors = muted ? null : systemCourseColors(context, e.course);
     final original = dynamicColors?.tint ?? e.tintOf(context);
     final inactive = context.model.prefs.flag('monet')
@@ -49,9 +50,10 @@ class ScheduleCardPaint {
       1.0,
     );
     final color = base.withValues(alpha: muted ? alpha * .7 : alpha);
-    final tint = style.str('wallpaper').isEmpty
-        ? color
-        : Color.alphaBlend(color, chrome.surface(style));
+    final backing = solid || style.str('wallpaper').isEmpty
+        ? chrome.background
+        : chrome.surface(style);
+    final surface = Color.alphaBlend(color, backing);
     Color foreground() {
       if (muted) {
         if (expanded) {
@@ -73,13 +75,10 @@ class ScheduleCardPaint {
       }
       return readableCourseText(
         dynamicColors.text,
-        Color.alphaBlend(tint, chrome.background),
+        Color.alphaBlend(surface, chrome.background),
       );
     }
 
-    final surface = !wallpaper && style.str('wallpaper').isEmpty
-        ? Color.alphaBlend(color, chrome.background)
-        : tint;
     final ink = foreground();
     if (MediaQuery.highContrastOf(context)) {
       // A photograph can change luminance inside a single glyph. Give the
@@ -88,7 +87,7 @@ class ScheduleCardPaint {
       final text = readableCourseText(Color.alphaBlend(ink, opaque), opaque);
       return ScheduleCardPaint._(original, text, opaque, false);
     }
-    return ScheduleCardPaint._(original, ink, surface, wallpaper);
+    return ScheduleCardPaint._(original, ink, surface, glass);
   }
 
   Widget wrap(Json style, double radius, Widget child) {

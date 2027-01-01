@@ -431,8 +431,26 @@ void main() {
     await close(t);
   });
 
+  testWidgets('the frosted preset retains wallpaper card controls', (t) async {
+    setup(t, const Size(1280, 1150));
+    final m = fixture();
+    addTearDown(m.dispose);
+    m.prefs['material'] = GlassMaterial.frost.index;
+    m.library.appearance = {'wallpaper': 'wallpaper-ab.img'};
+    await show(t, m, const AppearancePage(week: 1));
+    await tap(t, press('效果'));
+    for (final key in ['blur', 'refraction', 'edgeThickness']) {
+      expect(
+        t.widget<MiuixSlider>(find.byKey(ValueKey(key))).onChanged,
+        isNotNull,
+        reason: key,
+      );
+    }
+    await close(t);
+  });
+
   testWidgets(
-    'wallpaper brightness is signed and rim works on solid surfaces',
+    'wallpaper brightness is signed and the rim preference survives solid mode',
     (t) async {
       setup(t, const Size(1280, 1150));
       final m = fixture();
