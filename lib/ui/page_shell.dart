@@ -47,18 +47,22 @@ class PageShell extends StatelessWidget {
   /// An explicit title travel keeps short pages scrollable to the compact bar.
   final double? collapseExtent;
 
-  double _expandedHeight(BuildContext context) {
-    if (!large) return toolbarHeight;
+  double _titleTravel(BuildContext context) {
+    if (!large || (embedded && actions.isEmpty && tabs == null)) return 0;
     // The Android bar reserves 45 dp for a 30 sp heading. Scale the heading
     // independently so nonlinear system scaling keeps the actions in place.
     final size = MediaQuery.textScalerOf(context).scale(pageTitle.fontSize!);
-    final toolbar = embedded && actions.isEmpty ? 23.0 : toolbarHeight;
-    return toolbar + (collapseExtent ?? size * 1.5);
+    final travel = collapseExtent ?? size * 1.5;
+    if (embedded && actions.isEmpty) {
+      return (travel + 23 - toolbarHeight).clamp(0.0, travel);
+    }
+    return travel;
   }
 
   SliverAppBar _header(
     BuildContext context,
-    String name, [
+    String name,
+    double travel, [
     PreferredSizeWidget? strip,
     bool scrolled = false,
   ]) => SliverAppBar(
@@ -79,8 +83,7 @@ class PageShell extends StatelessWidget {
           ),
     title: large ? null : Text(name),
     actions: [...actions, const SizedBox(width: 12)],
-    expandedHeight:
-        _expandedHeight(context) + (strip?.preferredSize.height ?? 0),
+    expandedHeight: toolbarHeight + travel + (strip?.preferredSize.height ?? 0),
     forceMaterialTransparency: true,
     flexibleSpace: _PageHeader(
       title: large ? name : null,
@@ -114,50 +117,68 @@ class PageShell extends StatelessWidget {
               )),
   );
 
-  Widget _scroll(BuildContext context, String name) {
+  Widget _scroll(BuildContext context, String name, double travel) {
     final pages = tabs;
+    final parent = pages == null ? MiuixBounce.fromDown : bounce;
+    final physics = travel == 0
+        ? parent
+        : NexioCollapsiblePhysics(
+            extent: travel,
+            reduceMotion: MediaQuery.disableAnimationsOf(context),
+            parent: parent,
+          );
+    // ScrollBehavior also updates an existing viewport when only the
+    // title height or the system's reduced-motion preference changes.
+    final behavior = ScrollConfiguration.of(
+      context,
+    ).copyWith(physics: physics, scrollbars: pages == null);
     if (pages != null) {
       return pages.build(
         context,
-        header: (strip, scrolled) => _header(context, name, strip, scrolled),
+        behavior: behavior,
+        header: (strip, scrolled) =>
+            _header(context, name, travel, strip, scrolled),
         content: _content,
       );
     }
-    return CustomScrollView(
-      controller: scrollController,
-      dragStartBehavior: DragStartBehavior.down,
-      physics: MiuixBounce.fromDown,
-      slivers: [
-        if (!embedded || actions.isNotEmpty || !large)
-          _header(context, name)
-        else
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(28, 20, 20, 12),
-              child: Text(name, style: pageTitle),
+    return NexioTopBarScroll(
+      child: CustomScrollView(
+        controller: scrollController,
+        dragStartBehavior: DragStartBehavior.down,
+        scrollBehavior: behavior,
+        slivers: [
+          if (!embedded || actions.isNotEmpty || !large)
+            _header(context, name, travel)
+          else
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 20, 20, 12),
+                child: Text(name, style: pageTitle),
+              ),
             ),
-          ),
-        ?pinnedSliver,
-        _content(context, children),
-        // Short result lists must still have enough travel to fold the title.
-        if (collapseExtent case final travel?)
-          SliverLayoutBuilder(
-            builder: (context, box) {
-              final remaining =
-                  box.viewportMainAxisExtent +
-                  travel -
-                  box.precedingScrollExtent;
-              return SliverToBoxAdapter(
-                child: SizedBox(height: remaining > 0 ? remaining : 0),
-              );
-            },
-          ),
-      ],
+          ?pinnedSliver,
+          _content(context, children),
+          // Short result lists must still have enough travel to fold the title.
+          if (travel > 0)
+            SliverLayoutBuilder(
+              builder: (context, box) {
+                final remaining =
+                    box.viewportMainAxisExtent +
+                    travel -
+                    box.precedingScrollExtent;
+                return SliverToBoxAdapter(
+                  child: SizedBox(height: remaining > 0 ? remaining : 0),
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final travel = _titleTravel(context);
     final name = literalTitle ? title : context.tr(title);
     Widget withBackground(Widget child) =>
         background == null && foreground == null
@@ -178,9 +199,11 @@ class PageShell extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: NexioTopBarMaterial(
-                  threshold: (collapseExtent ?? 0) + 10,
+                  // A nested tab reports only the list offset, after the outer
+                  // viewport has consumed the entire title travel.
+                  threshold: (tabs == null ? travel : 0) + 10,
                   backgroundOffset: backgroundOffset,
-                  child: NexioTopBarScroll(child: _scroll(context, name)),
+                  child: _scroll(context, name, travel),
                 ),
               ),
             ),

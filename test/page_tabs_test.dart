@@ -10,6 +10,172 @@ void main() {
     await Strings.load();
   });
 
+  double glass(WidgetTester t) => NexioTopBarMaterial.progressOf(
+    t.element(find.byType(PageAction).first),
+  ).value;
+
+  for (final tabbed in [false, true]) {
+    testWidgets('live text scaling updates title travel with tabs=$tabbed', (
+      t,
+    ) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final scale = ValueNotifier(1.0);
+      addTearDown(scale.dispose);
+      await show(
+        t,
+        m,
+        ValueListenableBuilder(
+          valueListenable: scale,
+          builder: (context, factor, page) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(factor)),
+            child: page!,
+          ),
+          child: PageShell(
+            '设置',
+            scrollController: tabbed ? null : scroll,
+            tabs: tabbed
+                ? PageTabs(
+                    ['甲', '乙'],
+                    0,
+                    (_) {},
+                    (_) => const [SizedBox(height: 120)],
+                  )
+                : null,
+            children: const [SizedBox(height: 120)],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final controller = tabbed
+          ? t
+                .state<NestedScrollViewState>(find.byType(NestedScrollView))
+                .outerController
+          : scroll;
+      for (final factor in [1.0, 1.6, 1.0]) {
+        scale.value = factor;
+        await t.pumpAndSettle();
+        controller.jumpTo(40);
+        await t.pumpAndSettle();
+        expect(controller.offset, closeTo(45 * factor, .01));
+      }
+      await close(t);
+    });
+  }
+
+  for (final scale in [1.0, 1.6]) {
+    testWidgets('short pages settle on a complete title at $scale', (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await show(
+        t,
+        m,
+        PageShell(
+          '问题反馈',
+          scrollController: controller,
+          children: const [SizedBox(height: 180)],
+        ),
+        scale: scale,
+      );
+      await t.pumpAndSettle();
+      final travel = 45 * scale;
+      expect(controller.position.maxScrollExtent, closeTo(travel, .01));
+      controller.jumpTo(.38 * travel);
+      await t.pumpAndSettle();
+      expect(controller.offset, closeTo(0, .01));
+      controller.jumpTo(.72 * travel);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 65));
+      expect(controller.offset, inExclusiveRange(.72 * travel, travel));
+      await t.pumpAndSettle();
+      expect(controller.offset, closeTo(travel, .01));
+      expect(glass(t), 0);
+      await close(t);
+    });
+  }
+
+  testWidgets(
+    'glass follows content after the title folds and leaves flings free',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final m = fixture();
+      addTearDown(m.dispose);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await show(
+        t,
+        m,
+        PageShell(
+          '更新日志',
+          scrollController: controller,
+          children: const [SizedBox(height: 2600)],
+        ),
+      );
+      await t.pumpAndSettle();
+      for (final distance in [45.0, 55.0, 57.0, 0.0]) {
+        controller.jumpTo(distance);
+        await t.pumpAndSettle();
+        expect(glass(t), distance > 55 ? 1 : 0, reason: 'at $distance');
+      }
+      await t.flingFrom(const Offset(160, 635), const Offset(0, -140), 1000);
+      await t.pumpAndSettle();
+      expect(controller.offset, greaterThan(160));
+      expect(glass(t), 1);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'a tab earns its own button background after passing the pinned strip',
+    (t) async {
+      setup(t, const Size(360, 600));
+      final m = fixture();
+      addTearDown(m.dispose);
+      var tab = 0;
+      await show(
+        t,
+        m,
+        StatefulBuilder(
+          builder: (context, refresh) => PageShell(
+            '导入导出',
+            tabs: PageTabs(
+              ['导入', '导出'],
+              tab,
+              (next) => refresh(() => tab = next),
+              (n) => [SizedBox(height: n == 0 ? 2200 : 180)],
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final scroll = t.state<NestedScrollViewState>(
+        find.byType(NestedScrollView),
+      );
+      scroll.outerController.jumpTo(34);
+      await t.pumpAndSettle();
+      expect(scroll.outerController.offset, closeTo(45, .01));
+      expect(glass(t), 0);
+      await t.dragFrom(const Offset(145, 447), const Offset(0, -150));
+      await t.pumpAndSettle();
+      expect(glass(t), 1);
+      await t.tap(find.text('导出'));
+      await t.pumpAndSettle();
+      expect(glass(t), 0);
+      await t.tap(find.text('导入'));
+      await t.pumpAndSettle();
+      expect(glass(t), 1);
+      await close(t);
+    },
+  );
+
   testWidgets('the back icon shifts 2 dp inside a full page action', (t) async {
     setup(t, const Size(360, 780));
     for (final dark in [false, true]) {

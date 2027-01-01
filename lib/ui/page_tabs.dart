@@ -18,13 +18,14 @@ class PageTabs {
 
   Widget build(
     BuildContext context, {
+    required ScrollBehavior behavior,
     required Widget Function(PreferredSizeWidget, bool) header,
     required Widget Function(BuildContext, List<Widget>) content,
   }) {
     final height = NexioSegmentedControl.heightOf(context) + 8;
     return NestedScrollView(
       dragStartBehavior: DragStartBehavior.down,
-      physics: bounce,
+      scrollBehavior: behavior,
       headerSliverBuilder: (context, scrolled) => [
         SliverOverlapAbsorber(
           handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
@@ -66,17 +67,22 @@ class PageTabs {
         count: labels.length,
         index: index,
         onChanged: onChanged,
-        builder: (context, page) => CustomScrollView(
-          key: PageStorageKey(page),
-          primary: true,
-          dragStartBehavior: DragStartBehavior.down,
-          physics: bounce,
-          slivers: [
-            SliverOverlapInjector(
-              handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-            ),
-            content(context, rows(page)),
-          ],
+        builder: (context, page) => NexioTopBarScroll(
+          active: page == index,
+          child: CustomScrollView(
+            key: PageStorageKey(page),
+            primary: true,
+            dragStartBehavior: DragStartBehavior.down,
+            physics: bounce,
+            slivers: [
+              SliverOverlapInjector(
+                handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                  context,
+                ),
+              ),
+              content(context, rows(page)),
+            ],
+          ),
         ),
       ),
     );
