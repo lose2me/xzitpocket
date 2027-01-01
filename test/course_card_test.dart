@@ -27,6 +27,63 @@ void main() {
   );
   final original = Schedule(start: day, courses: [lesson]);
   final event = original.on(day).single;
+
+  testWidgets('contrast changes only affect the visible card palette', (
+    t,
+  ) async {
+    final m = fixture();
+    addTearDown(m.dispose);
+    final dispatcher = t.platformDispatcher;
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    final faded = original.on(day.addDays(7), preview: true).single;
+    final cards = <ScheduleCardPaint>[];
+    await show(
+      t,
+      m,
+      Builder(
+        builder: (context) {
+          cards.clear();
+          for (final dark in [false, true]) {
+            final style = {
+              'wallpaper': 'background.img',
+              'wallLuma': dark ? .1 : .9,
+              'cardInk': dark ? 0xff121212 : 0xffeeeeee,
+            };
+            for (final item in [event, faded]) {
+              cards.add(
+                ScheduleCardPaint(context, item, style, wallpaper: true),
+              );
+              cards.add(ScheduleCardPaint.expanded(context, item, style));
+            }
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+    expect(cards.first.ink, const Color(0xffeeeeee));
+    expect(cards.first.glass, isTrue);
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      highContrast: true,
+    );
+    await t.pump();
+    for (final card in cards) {
+      final ink = card.ink.computeLuminance() + .05;
+      final surface = card.surface.computeLuminance() + .05;
+      expect(card.ink.a, 1);
+      expect(card.surface.a, 1);
+      expect(
+        ink > surface ? ink / surface : surface / ink,
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(card.tint, Color(lesson.color));
+    }
+    dispatcher.clearAccessibilityFeaturesTestValue();
+    await t.pump();
+    expect(cards.first.ink, const Color(0xffeeeeee));
+    expect(cards.first.glass, isTrue);
+    await close(t);
+  });
+
   Widget card(
     Occurrence item, {
     bool active = false,

@@ -1,4 +1,5 @@
 import '../domain/schedule.dart';
+import 'app_theme.dart';
 import 'kit.dart';
 
 extension ScheduleItemDisplay on Occurrence {
@@ -50,10 +51,11 @@ class ExamTicket extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final paper = tint.withValues(alpha: 1);
+    final contrast = MediaQuery.highContrastOf(context);
     return ClipPath(
       clipper: const _TicketShape(),
       // Limit the cutout to this small ticket, not the card below it.
-      clipBehavior: Clip.antiAliasWithSaveLayer,
+      clipBehavior: contrast ? Clip.antiAlias : Clip.antiAliasWithSaveLayer,
       child: ColoredBox(
         color: paper,
         child: Container(
@@ -68,7 +70,12 @@ class ExamTicket extends StatelessWidget {
               style: TextStyle(
                 fontSize: compact ? 9.5 : 11,
                 height: 1.15,
-                foreground: Paint()..blendMode = BlendMode.dstOut,
+                color: contrast
+                    ? readableCourseText(Colors.white, paper)
+                    : null,
+                foreground: contrast
+                    ? null
+                    : (Paint()..blendMode = BlendMode.dstOut),
                 fontWeight: FontWeight.w800,
                 letterSpacing: .5,
               ),

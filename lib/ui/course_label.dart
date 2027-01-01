@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import '../domain/grid.dart';
 import 'kit.dart';
 import 'agenda_marks.dart';
+import 'app_theme.dart';
 import 'course_lines.dart';
 
 Alignment courseAlignment(Json style) => const [
@@ -34,31 +35,34 @@ class CourseLabel extends StatelessWidget {
 
   Widget _badge(BuildContext context, String text, {bool count = false}) {
     final accented = count || block.first.adjusted && !block.muted;
-    final useTheme = context.model.prefs.flag('monet');
     final ink = context.dark ? Colors.white : Colors.black;
+    final Color fill, label;
+    if (MediaQuery.highContrastOf(context)) {
+      fill = (accented ? tint : ink).withValues(alpha: 1);
+      label = readableCourseText(Colors.white, fill);
+    } else if (accented) {
+      fill = tint.withValues(alpha: .32);
+      label = context.model.prefs.flag('monet')
+          ? foreground
+          : Colors.white.withValues(alpha: context.dark ? .8 : 1);
+    } else {
+      fill = ink.withValues(alpha: context.dark ? .1 : .08);
+      label = ink.withValues(alpha: .4);
+    }
     final circle = !count && text.length == 1;
     final size = textScale > 1 ? 15.0 : 14.0;
     return Container(
       width: circle ? size : null,
       height: count ? 11 : size,
       padding: circle ? null : const EdgeInsets.symmetric(horizontal: 3.5),
-      decoration: ShapeDecoration(
-        shape: const StadiumBorder(),
-        color: accented
-            ? tint.withValues(alpha: .32)
-            : ink.withValues(alpha: context.dark ? .1 : .08),
-      ),
+      decoration: ShapeDecoration(shape: const StadiumBorder(), color: fill),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
           text,
           maxLines: 1,
           style: TextStyle(
-            color: !accented
-                ? ink.withValues(alpha: .4)
-                : useTheme
-                ? foreground
-                : Colors.white.withValues(alpha: context.dark ? .8 : 1),
+            color: label,
             fontSize: 9,
             height: 1.1,
             fontWeight: FontWeight.w500,

@@ -18,6 +18,24 @@ void main() {
   });
 
   final day = monday.date;
+  testWidgets('exam labels stay legible over pale tickets in high contrast', (
+    t,
+  ) async {
+    final m = fixture();
+    addTearDown(m.dispose);
+    final dispatcher = t.platformDispatcher;
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    await show(t, m, const Center(child: ExamTicket(tint: Color(0xffffde50))));
+    TextStyle label() => t.widget<Text>(find.text('考试')).style!;
+    expect(label().foreground?.blendMode, BlendMode.dstOut);
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      highContrast: true,
+    );
+    await t.pump();
+    expect(label().foreground, isNull);
+    expect(label().color, Colors.black);
+    await close(t);
+  });
   const green = 0xff00b180;
   final reading = Agenda(
     title: '读书会',

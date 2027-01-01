@@ -80,7 +80,15 @@ class ScheduleCardPaint {
     final surface = !wallpaper && style.str('wallpaper').isEmpty
         ? Color.alphaBlend(color, chrome.background)
         : tint;
-    return ScheduleCardPaint._(original, foreground(), surface, wallpaper);
+    final ink = foreground();
+    if (MediaQuery.highContrastOf(context)) {
+      // A photograph can change luminance inside a single glyph. Give the
+      // card a known backing without mutating the selected photo or ink.
+      final opaque = Color.alphaBlend(surface, chrome.background);
+      final text = readableCourseText(Color.alphaBlend(ink, opaque), opaque);
+      return ScheduleCardPaint._(original, text, opaque, false);
+    }
+    return ScheduleCardPaint._(original, ink, surface, wallpaper);
   }
 
   Widget wrap(Json style, double radius, Widget child) {
