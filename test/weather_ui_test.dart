@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/weather.dart';
@@ -24,12 +26,14 @@ class _Location extends Device {
 class _Forecast extends WeatherService {
   final calls = <WeatherPlace>[];
   bool fail = false;
+  Completer<void>? pending;
   @override
   Future<Json> fetch(
     WeatherPlace place, {
     WeatherSource source = WeatherSource.openMeteo,
   }) async {
     calls.add(place);
+    await pending?.future;
     if (fail) throw const FormatException();
     return {
       ...sampleWeather(),
@@ -435,9 +439,11 @@ void main() {
       await tap(t, '确定');
       expect(device.calls, 1);
       expect(m.weather.place, isNull);
-      expect(find.text('天气服务暂不可用'), findsOneWidget);
+      expect(find.text('天气没拿到'), findsOneWidget);
+      expect(find.text('网络或数据源抽风了，再试一次'), findsOneWidget);
+      expect(find.text('暂无天气数据'), findsNothing);
       api.fail = false;
-      await tap(t, '重试');
+      await tap(t, '网络或数据源抽风了，再试一次');
       expect(device.calls, 1);
       expect(api.calls, hasLength(2));
       expect(api.calls.first, same(api.calls.last));
@@ -446,6 +452,98 @@ void main() {
       await close(t);
     },
   );
+
+  testWidgets(
+    'an expired area keeps one full-width status card throughout a retry',
+    (t) async {
+      final api = _Forecast()..pending = Completer<void>();
+      final device = _Location();
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        device: device,
+        weatherService: api,
+        preferences: {
+          'forecast': {...sampleWeather(), 'fetched': 0},
+        },
+      );
+      addTearDown(m.dispose);
+      await setupPage(
+        t,
+        m,
+        size: const Size(320, 640),
+        scale: 1.65,
+        fromHome: true,
+      );
+      expect(find.text('正在获取天气…'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tap(t, '正在获取天气…');
+      expect(api.calls, hasLength(1));
+      api.fail = true;
+      api.pending!.complete();
+      await t.pumpAndSettle();
+      final title = find.text('天气没拿到');
+      expect(title, findsOneWidget);
+      final hint = find.text('网络或数据源抽风了，再试一次');
+      expect(
+        t.getTopLeft(hint).dy - t.getBottomLeft(title).dy,
+        closeTo(6, .01),
+      );
+      expect(t.getCenter(title).dx, closeTo(160, .01));
+      expect(t.takeException(), isNull);
+      api.fail = false;
+      // The padding on the far side of the card retries as well.
+      await t.tapAt(Offset(289, t.getCenter(title).dy));
+      await t.pumpAndSettle();
+      expect(api.calls, hasLength(2));
+      expect(device.calls, 0);
+      expect(title, findsNothing);
+      expect(m.weather.current, isNotEmpty);
+      await close(t);
+    },
+  );
+
+  testWidgets('a previous network error cannot leave a retry without a city', (
+    t,
+  ) async {
+    final m = AppModel(
+      clock: () => date,
+      persistent: false,
+      weatherService: _Forecast(),
+    );
+    addTearDown(m.dispose);
+    m.weather.report(WeatherIssue.network);
+    await setupPage(t, m);
+    expect(find.text('天气没拿到'), findsNothing);
+    await tap(t, '暂无天气数据');
+    expect(find.byType(EditableText), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('a failed refresh keeps the cached forecast and its actions', (
+    t,
+  ) async {
+    final api = _Forecast()..fail = true;
+    final m = AppModel(
+      clock: () => date,
+      persistent: false,
+      weatherService: api,
+      preferences: {'forecast': sampleWeather()},
+    );
+    addTearDown(m.dispose);
+    await setupPage(t, m, fromHome: true);
+    await t.tap(find.byTooltip('刷新'));
+    await t.pumpAndSettle();
+    expect(find.text('天气服务暂不可用，已保留上次结果'), findsOneWidget);
+    expect(find.text('天气没拿到'), findsNothing);
+    expect(m.weather.current, isNotEmpty);
+    api.fail = false;
+    await t.tap(find.byTooltip('刷新'));
+    await t.pumpAndSettle();
+    expect(api.calls, hasLength(2));
+    expect(find.text('天气服务暂不可用，已保留上次结果'), findsNothing);
+    await close(t);
+  });
 
   testWidgets(
     'changing services needs agreement before an existing area is reused',

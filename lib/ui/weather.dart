@@ -318,17 +318,16 @@ class _WeatherState extends State<WeatherPage>
       };
     } on Exception {
       if (!mounted) return;
-      if (place == null && choice == _Choice.nearby) {
+      // The feed records a failed forecast. Keep its area for a retry,
+      // even if the first lookup never made it into the cache.
+      if (place != null) {
+        _retry = feed.current.isEmpty ? place : null;
+      } else if (choice == _Choice.nearby) {
         feed.report(WeatherIssue.location);
+        _error = '无法获取大致位置，请手动选择城市';
+      } else {
+        _error = '未找到城市，请检查城市名和网络';
       }
-      _retry = feed.current.isEmpty ? place : null;
-      _error = place != null
-          ? feed.current.isEmpty
-                ? '天气服务暂不可用'
-                : '天气服务暂不可用，已保留上次结果'
-          : choice == _Choice.nearby
-          ? '无法获取大致位置，请手动选择城市'
-          : '未找到城市，请检查城市名和网络';
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -362,7 +361,10 @@ class _WeatherState extends State<WeatherPage>
     final indices = objects(p['indices']);
     final manage = !widget.fromHome || !hasData;
     final failed =
-        _error.isEmpty && m.weather.issue == WeatherIssue.network && !_busy;
+        !_busy &&
+        _error.isEmpty &&
+        m.weather.issue == WeatherIssue.network &&
+        (_retry != null || m.weather.place != null);
     final search = _busy ? null : () => _lookup(_Choice.city);
     final refresh = _busy ? null : () => _lookup(_Choice.refresh);
     final sky = _Sky(view, c.dark);
@@ -392,7 +394,7 @@ class _WeatherState extends State<WeatherPage>
             )
           : null,
       actions: [
-        if (_busy && (ModalRoute.isCurrentOf(c) ?? true))
+        if (hasData && _busy && (ModalRoute.isCurrentOf(c) ?? true))
           const Padding(
             padding: EdgeInsets.all(14),
             child: SizedBox.square(
@@ -405,45 +407,27 @@ class _WeatherState extends State<WeatherPage>
       ],
       children: [
         if (hasData) const SizedBox(height: 1),
-        if (_error.isNotEmpty || failed)
+        if (_error.isNotEmpty || (failed && hasData))
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 16),
             child: Semantics(
               liveRegion: true,
-              child: Text(
-                c.tr(
-                  failed
-                      ? (hasData ? '天气服务暂不可用，已保留上次结果' : '天气离线中 点击重试')
-                      : _error,
-                ),
+              child: Text(c.tr(failed ? '天气服务暂不可用，已保留上次结果' : _error)),
+            ),
+          ),
+        if (!hasData && _error.isEmpty) ...[
+          if (_busy || failed)
+            _WeatherStatus(retry: failed ? refresh : null)
+          else
+            _SkyCard(
+              PageEmptyState(
+                NexioSymbol.cloudFill,
+                '暂无天气数据',
+                m.weather.place == null ? '点按选择城市，或使用大致位置' : '点按刷新',
               ),
+              padding: EdgeInsets.zero,
+              onTap: m.weather.place == null ? search : refresh,
             ),
-          ),
-        if (!hasData && _busy)
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Center(child: Text(c.tr('正在获取天气…'))),
-          ),
-        if (!hasData && !_busy && _error.isEmpty && !failed) ...[
-          NexioPress(
-            onTap: m.weather.place == null ? search : refresh,
-            child: NexioCard(
-              children: [
-                PageEmptyState(
-                  NexioSymbol.cloudFill,
-                  '暂无天气数据',
-                  m.weather.place == null ? '点按选择城市，或使用大致位置' : '点按刷新',
-                ),
-              ],
-            ),
-          ),
-          gap,
-        ],
-        if (!hasData &&
-            !_busy &&
-            (_error.isNotEmpty || failed) &&
-            (m.weather.place != null || _retry != null)) ...[
-          NexioButton(c.tr('重试'), onPressed: refresh),
           gap,
         ],
         if (hasData) ...[
@@ -520,6 +504,38 @@ class _WeatherState extends State<WeatherPage>
       ],
     );
   }
+}
+
+class _WeatherStatus extends StatelessWidget {
+  const _WeatherStatus({this.retry});
+  final VoidCallback? retry;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    hint: retry == null ? null : context.tr('重试'),
+    child: _SkyCard(
+      Column(
+        children: [
+          Text(
+            context.tr(retry == null ? '正在获取天气…' : '天气没拿到'),
+            style: TextStyle(fontSize: 15, color: context.ink),
+            textAlign: TextAlign.center,
+          ),
+          if (retry != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              context.tr('网络或数据源抽风了，再试一次'),
+              style: _muted(context),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
+      onTap: retry,
+    ),
+  );
 }
 
 class _SkyCard extends StatelessWidget {
