@@ -14,6 +14,7 @@ import 'timeline_axis.dart';
 import '../domain/special.dart';
 import 'special_band.dart';
 import 'week_labels.dart';
+import 'week_tiles.dart';
 import 'week_grid_layout.dart';
 import 'week_scroll.dart';
 
@@ -197,6 +198,7 @@ class WeekBoardState extends State<WeekBoard>
   Widget _card(
     Block block,
     Rect rect, {
+    required Json style,
     required bool glass,
     required bool activeDay,
     required bool haptic,
@@ -209,7 +211,6 @@ class WeekBoardState extends State<WeekBoard>
         block.items.length == 1;
     final now = widget.now;
     final scale = _layout.wide ? 1.12 : 1.0;
-    final style = widget.style;
     void open(bool hold) {
       clearSelection();
       widget.onEvents(hold ? block.items : block.details, hold, _global(rect));
@@ -289,7 +290,7 @@ class WeekBoardState extends State<WeekBoard>
     final m = context.model;
     final schedule = m.schedule;
     final week = widget.week.clamp(1, schedule.weeks);
-    final style = widget.style;
+    final appearance = widget.style;
     final dates = schedule.visibleDates(week, m.library.agenda);
     final days = dates.map(schedule.day).toList();
     final entries = [
@@ -314,12 +315,17 @@ class WeekBoardState extends State<WeekBoard>
     final focusDay = dates.indexOf(selected?.date ?? now.date);
     final railDay = focusDay < 0 ? 0 : focusDay;
     final lessons = daysOfWeek[railDay];
-    final chrome = ScheduleChrome(context, style);
+    final chrome = ScheduleChrome(context, appearance);
     final labelColor = chrome.ink;
-    final useGlass = context.usesWallpaperGlass(style);
+    final useGlass = context.usesWallpaperGlass(appearance);
     return LayoutBuilder(
       builder: (context, box) {
         final wide = WeekGridLayout.isWide(box.maxWidth);
+        final style = wide
+            ? {...appearance, 'radius': appearance.real('radius', 10) * 1.3}
+            : appearance;
+        final railWidth = WeekGridLayout.railWidth(wide);
+        final inset = WeekGridLayout.startInset(wide);
         final header = _header = WeekScrollView.gridTop(widget.barHeight, wide);
         final reserved = MediaQuery.paddingOf(context).bottom + (wide ? 8 : 98);
         final bands = lessons.map((e) => e.period).toSet().length;
@@ -365,6 +371,7 @@ class WeekBoardState extends State<WeekBoard>
         Widget card(int i, Block block, Rect box) => _card(
           block,
           box,
+          style: style,
           glass: useGlass,
           activeDay: activeDay == i,
           haptic: haptic,
@@ -373,7 +380,7 @@ class WeekBoardState extends State<WeekBoard>
             ? null
             : layout.bounds(day, dropped);
         final source = landing?.source;
-        Widget course(int i, Block block) {
+        WeekTile course(int i, Block block) {
           final rect = layout.bounds(i, block);
           final item = block.first;
           final reveal =
@@ -384,9 +391,9 @@ class WeekBoardState extends State<WeekBoard>
               item.span.end == source.span.end &&
               block.items.any((e) => e.id != source.id);
           final child = card(i, block, rect);
-          return Positioned.fromRect(
-            key: ValueKey((i, item.span.start, item.span.end)),
+          return WeekTile(
             rect: rect,
+            inactive: item.inactive,
             child: LandingRipple(
               clock: destination == null ? null : _impact,
               paste: landing?.paste ?? false,
@@ -422,15 +429,16 @@ class WeekBoardState extends State<WeekBoard>
                     letter: letter,
                     chrome: chrome,
                     style: style,
-                    glass: useGlass,
+                    wide: wide,
                     minute: activeDay == railDay ? minutes : null,
                   ),
                 ),
               ),
             ] else
               Positioned.fill(
+                left: inset,
                 child: TimelineAxis(
-                  rail: rail,
+                  rail: railWidth,
                   hour: hourHeight,
                   ink: labelColor,
                   dark: chrome.dark,
@@ -443,29 +451,50 @@ class WeekBoardState extends State<WeekBoard>
                 onLongPressStart: (d) => holdEmpty(d.localPosition),
               ),
             ),
-            for (int i = 0; i < dates.length; i++)
-              for (final b in layers[i])
-                if (b != dropped) course(i, b),
-            for (final band in axis.layout.bands)
-              Positioned(
-                top: band.row.top,
-                height: band.row.height,
-                left: rail + 2,
-                right: 4,
-                child: SpecialBand(
-                  block: band.block,
-                  days: columnDays,
-                  ink: labelColor,
-                  onChanged: (items) {
-                    band.block['items'] = items;
-                    schedule.routine = schedule.routine.withBlocks(
-                      planDate,
-                      activities,
-                    );
-                    m.changed();
-                  },
-                ),
+            Positioned.fill(
+              child: WeekTiles(
+                key: ValueKey((schedule, planDate, timeline)),
+                settling: landing != null,
+                tiles: {
+                  for (int i = 0; i < dates.length; i++)
+                    for (final b in layers[i])
+                      if (b != dropped)
+                        ValueKey((i, b.first.course != null, b.first.id)):
+                            course(i, b),
+                  for (final band in axis.layout.bands)
+                    ValueKey((
+                      band.block['id'],
+                      band.row.span.start,
+                      band.row.span.end,
+                    )): WeekTile(
+                      rect: Rect.fromLTWH(
+                        rail,
+                        band.row.top,
+                        cellWidth * dates.length,
+                        band.row.height,
+                      ),
+                      fadeOnly: true,
+                      child: SpecialBand(
+                        block: band.block,
+                        days: columnDays,
+                        style: style,
+                        chrome: chrome,
+                        active:
+                            minutes >= band.row.span.start &&
+                            minutes < band.row.span.end,
+                        onChanged: (items) {
+                          band.block['items'] = items;
+                          schedule.routine = schedule.routine.withBlocks(
+                            planDate,
+                            activities,
+                          );
+                          m.changed();
+                        },
+                      ),
+                    ),
+                },
               ),
+            ),
             if (dropped != null && landing != null && destination != null)
               SettlingCourse(
                 key: ValueKey(landing),
@@ -490,7 +519,8 @@ class WeekBoardState extends State<WeekBoard>
             if (timeline)
               TimelineNow(
                 visible: currentWeek,
-                rail: rail,
+                rail: railWidth,
+                inset: inset,
                 minute: minutes,
                 y: axis.position(minutes),
               ),

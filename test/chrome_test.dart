@@ -121,6 +121,58 @@ void main() {
     );
 
     testWidgets(
+      'automatic wallpaper uses page tones for text, actions and dates (dark=$dark)',
+      (t) async {
+        setup(t, const Size(360, 780));
+        final model = fixture(dark: dark);
+        addTearDown(model.dispose);
+        model.library.appearance = {
+          'wallpaper': 'wallpaper-ab.img',
+          'wallLuma': dark ? .9 : .1,
+        };
+        await show(t, model, const Home());
+        void colors(Color main, Color detail) {
+          expect(t.widget<Text>(find.text('第1周').first).style?.color, main);
+          final day = find.descendant(
+            of: weekdayRow,
+            matching: find.text('周二'),
+          );
+          expect(t.widget<Text>(day).style?.color, main);
+          final date = find.descendant(
+            of: weekdayRow,
+            matching: find.text('12/22'),
+          );
+          expect(t.widget<Text>(date).style?.color, detail);
+          final icon = t.widget<NexioIcon>(
+            find.byWidgetPredicate(
+              (w) => w is NexioIcon && w.symbol == NexioSymbol.convertFile,
+            ),
+          );
+          expect(
+            icon.color,
+            (dark ? Colors.black : Colors.white).withValues(alpha: .85),
+          );
+        }
+
+        colors(
+          dark ? Colors.black : const Color(0xfff2f2f2),
+          (dark ? Colors.black : Colors.white).withValues(alpha: .4),
+        );
+        model.prefs['systemColors'] = {
+          dark ? 'light' : 'dark': {
+            'primary': 0xff6587ed,
+            'onSurface': 0xff338877,
+            'onSurfaceVariant': 0xff613769,
+          },
+        };
+        model.put('monet', true);
+        await t.pumpAndSettle();
+        colors(const Color(0xff338877), const Color(0xff613769));
+        await close(t);
+      },
+    );
+
+    testWidgets(
       'custom ink and tinted buttons match the preview on tablets (dark = $dark)',
       (t) async {
         setup(t, const Size(1080, 800));

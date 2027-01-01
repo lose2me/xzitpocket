@@ -23,9 +23,11 @@ class WeekGridLayout {
 
   static bool isWide(double width) => width >= 600;
   static double railWidth(bool wide) => wide ? 56 : 36;
-  static double endInset(bool wide) => wide ? 0 : 2;
+  static double startInset(bool wide) => wide ? 24 : 0;
+  static double endInset(bool wide) => wide ? 24 : 2;
+  static double firstColumn(bool wide) => startInset(wide) + railWidth(wide);
   bool get wide => isWide(width);
-  double get rail => railWidth(wide);
+  double get rail => firstColumn(wide);
   double get cellWidth => (width - rail - endInset(wide)) / dates.length;
   double get letter => wide
       ? 15
@@ -36,7 +38,7 @@ class WeekGridLayout {
   int _dayAt(double x) => ((x - rail) / cellWidth).floor();
 
   Rect bounds(int day, Block block) {
-    final gap = wide ? 5.0 : 4.0;
+    const gap = 4.0;
     return Rect.fromLTWH(
       left(day) + gap / 2,
       block.top + 2,

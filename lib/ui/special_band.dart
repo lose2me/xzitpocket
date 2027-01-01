@@ -1,23 +1,56 @@
 import '../domain/special.dart';
 import 'kit.dart';
 import 'card_overlay.dart';
+import 'chrome.dart';
 
 class SpecialBand extends StatelessWidget {
   const SpecialBand({
     super.key,
     required this.block,
     required this.days,
-    required this.ink,
+    required this.style,
+    required this.chrome,
+    required this.active,
     required this.onChanged,
   });
   final Json block;
   final List<int> days;
-  final Color ink;
+  final Json style;
+  final ScheduleChrome chrome;
+  final bool active;
   final ValueChanged<List<Json>> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final items = objects(block['items']);
+    final radius = style.real('radius', 10).clamp(0.0, 48.0);
+    final ink = chrome.dark ? Colors.white : Colors.black;
+    final strength = style.real('colorStrength', .12) / .12;
+    Color fill(Color color, double alpha) =>
+        color.withValues(alpha: (alpha * strength).clamp(0.0, 1.0));
+    final tint = active
+        ? fill(context.scheduleAccent, .16)
+        : fill(ink, chrome.dark ? .06 : .04);
+    final surface = style.str('wallpaper').isEmpty
+        ? tint
+        : Color.alphaBlend(chrome.courseSurface(style), tint);
+    final itemColor = fill(ink, .06);
+    final itemShape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(radius * .8),
+    );
+    Widget name(String value) => Text(
+      value,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: ink.withValues(
+          alpha: chrome.dark && items.isNotEmpty ? .78 : .74,
+        ),
+      ),
+    );
     final columns = [
       for (final day in days)
         items
@@ -64,53 +97,47 @@ class SpecialBand extends StatelessWidget {
                       4,
                     ),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: ink.withValues(alpha: .06),
-                      borderRadius: BorderRadius.circular(8),
+                    decoration: ShapeDecoration(
+                      color: itemColor,
+                      shape: itemShape,
                     ),
-                    child: _name(item.str('name')),
+                    child: name(
+                      item.str('name').trim().isEmpty
+                          ? context.tr('未命名')
+                          : item.str('name'),
+                    ),
                   ),
           ),
         ),
       );
     }
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      decoration: BoxDecoration(
-        color: ink.withValues(alpha: context.dark ? .07 : .04),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (items.isEmpty)
-            Center(
-              child: _name(
-                block.str('name').trim().isEmpty
-                    ? context.tr('特殊课程')
-                    : block.str('name'),
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: scheduleBand(
+        context,
+        style: style,
+        radius: radius,
+        color: surface,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (items.isEmpty)
+              Center(
+                child: name(
+                  block.str('name').trim().isEmpty
+                      ? context.tr('特殊课程')
+                      : block.str('name'),
+                ),
               ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: segments,
             ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: segments,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-
-  Widget _name(String value) => Text(
-    value,
-    textAlign: TextAlign.center,
-    maxLines: 2,
-    overflow: TextOverflow.ellipsis,
-    style: TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
-      color: ink.withValues(alpha: .74),
-    ),
-  );
 }
 
 String describeDays(BuildContext context, Set<int> days) => days.isEmpty

@@ -42,39 +42,65 @@ class ScheduleChrome {
         ? level * brightness
         : level + (1 - level) * (brightness - 1);
     final mode = wall ? style.integer('wallTheme') : 1;
-    final dark = switch (mode) {
-      0 => light < 128 / 255,
-      2 => false,
-      3 => true,
-      _ => context.dark,
-    };
+    final choice = explicit == 0 ? null : Color(explicit);
+    final systemDark = context.dark;
+    final dark = choice != null
+        ? choice.computeLuminance() > .5
+        : switch (mode) {
+            0 => light < 128 / 255,
+            2 => false,
+            3 => true,
+            _ => systemDark,
+          };
+    final prefs = context.model.prefs;
+    final monet = prefs.flag('monet');
+    // The toolbar is also built outside the page's wallpaper theme.
+    // In that case read the corresponding system palette without copying it.
+    final schemes = prefs['systemColors'];
+    final palette = monet && dark != systemDark && schemes is Map
+        ? schemes[dark ? 'dark' : 'light']
+        : null;
+    Color? opposite(String key) {
+      final value = palette is Map ? palette[key] : null;
+      return value is int ? Color(value) : null;
+    }
+
+    final primary = dark == systemDark
+        ? context.ink
+        : opposite('onSurface') ??
+              (dark ? const Color(0xfff2f2f2) : Colors.black);
+    final actions = dark == systemDark
+        ? context.actionColor
+        : opposite('onSurfaceVariant') ??
+              (dark ? NexioContentColors.dark : NexioContentColors.light)
+                  .actions;
     return ScheduleChrome._(
-      explicit != 0 || mode != 1,
-      explicit != 0
-          ? Color(explicit)
-          : mode == 1
-          ? context.ink
-          : dark
-          ? Colors.white
-          : const Color(0xff141414),
-      context.dark,
-      context.glass == GlassMaterial.liquid,
-      context.secondary,
-      !wall && context.model.prefs.flag('monet') ? context.bg : null,
+      custom: choice != null || mode != 1,
+      ink: choice ?? primary,
+      buttonInk:
+          choice ?? (dark ? Colors.white : Colors.black).withValues(alpha: .85),
+      actions: choice?.withValues(alpha: .4) ?? actions,
+      systemDark: systemDark,
+      dark: dark,
+      liquid: context.glass == GlassMaterial.liquid,
+      secondary: context.secondary,
+      background: !wall && monet ? context.bg : null,
     );
   }
-  const ScheduleChrome._(
-    this.custom,
-    this.ink,
-    this.systemDark,
-    this.liquid,
-    this.secondary,
-    this._dynamicBackground,
-  );
+  const ScheduleChrome._({
+    required this.custom,
+    required this.ink,
+    required this.buttonInk,
+    required this.actions,
+    required this.systemDark,
+    required this.dark,
+    required this.liquid,
+    required this.secondary,
+    required Color? background,
+  }) : _dynamicBackground = background;
   final Color? _dynamicBackground;
-  final bool custom, systemDark, liquid;
-  final Color ink, secondary;
-  bool get dark => custom ? ink.computeLuminance() > .5 : systemDark;
+  final bool custom, systemDark, dark, liquid;
+  final Color ink, buttonInk, actions, secondary;
   Color get muted => custom ? ink.withValues(alpha: .68) : secondary;
   Color? get glassTint => !custom
       ? null
@@ -90,6 +116,23 @@ class ScheduleChrome {
   Color courseSurface(Json style) {
     final base = style.real('opacity', .34) * (dark ? .8 : 1);
     return _film(base - .15 - (liquid ? .04 : 0));
+  }
+
+  Color breakSurface(Json style, Color? dynamicColor) {
+    if (style.str('wallpaper').isEmpty) {
+      return dynamicColor ??
+          (dark ? const Color(0xff121212) : const Color(0xfff0f0f0));
+    }
+    // Break labels sit on a stronger film. The Android curve passes through
+    // 50% (light) or 64% (dark) when the course film reaches 12%.
+    final film = courseSurface(style).a;
+    final anchor = dark ? .64 : .50;
+    final alpha = film <= .12
+        ? anchor * film / .12
+        : anchor + (1 - anchor) * (film - .12) / .88;
+    final color =
+        dynamicColor ?? (dark ? const Color(0xff323232) : Colors.white);
+    return color.withValues(alpha: alpha);
   }
 
   Color surface(Json style, {bool highlight = false}) {
@@ -115,6 +158,32 @@ class ScheduleChrome {
 
   Color get background =>
       _dynamicBackground ?? (dark ? Colors.black : const Color(0xfff7f7f7));
+}
+
+Widget scheduleBand(
+  BuildContext context, {
+  required Json style,
+  required double radius,
+  required Color color,
+  required Widget child,
+}) {
+  if (context.usesWallpaperGlass(style)) {
+    return ScheduleGlass(
+      style: style,
+      radius: radius,
+      tint: color,
+      child: child,
+    );
+  }
+  return DecoratedBox(
+    decoration: ShapeDecoration(
+      color: color,
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    ),
+    child: child,
+  );
 }
 
 /// The same material settings are used by day cards, week cards and separators.
@@ -325,11 +394,7 @@ class ScheduleGlyph extends StatelessWidget {
           child: NexioIcon(
             symbol,
             size: symbol == NexioSymbol.convertFile ? 27 : 23,
-            color: chrome.custom
-                ? chrome.ink
-                : (chrome.dark ? Colors.white : Colors.black).withValues(
-                    alpha: .85,
-                  ),
+            color: chrome.buttonInk,
           ),
         ),
       ],

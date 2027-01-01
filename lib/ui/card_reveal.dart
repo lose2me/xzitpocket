@@ -12,6 +12,7 @@ class CardReveal extends AnimatedWidget {
   }) : super(listenable: clock);
 
   static const _delay = 120, _step = 56, _enter = 260;
+  static const enterDuration = Duration(milliseconds: _enter);
   static const firstDuration = Duration(milliseconds: _delay + _enter);
   static const firstCurve = Interval(
     _delay / (_delay + _enter),

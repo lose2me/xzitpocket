@@ -82,9 +82,10 @@ class TimelineNow extends StatelessWidget {
     required this.rail,
     required this.minute,
     required this.y,
+    this.inset = 0,
   });
   final bool visible;
-  final double rail, y;
+  final double rail, y, inset;
   final int minute;
 
   @override
@@ -95,7 +96,7 @@ class TimelineNow extends StatelessWidget {
     final top = math.max(0.0, snap(y - 8));
     return Positioned(
       top: top,
-      left: 2,
+      left: inset + 2,
       right: 0,
       height: 16,
       child: TweenAnimationBuilder<double>(

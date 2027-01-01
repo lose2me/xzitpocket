@@ -30,13 +30,13 @@ class WeekdayRow extends StatefulWidget {
     required this.dates,
     required this.wide,
     required this.today,
-    required this.labelColor,
+    required this.chrome,
     required this.onDate,
   });
   final List<DateTime> dates;
   final bool wide;
   final DateTime today;
-  final Color labelColor;
+  final ScheduleChrome chrome;
   final ValueChanged<DateTime>? onDate;
 
   @override
@@ -86,7 +86,7 @@ class _WeekdayRowState extends State<WeekdayRow>
 
   Widget cell(int i, DateTime day) {
     final today = day == widget.today;
-    final ink = today ? context.scheduleAccent : widget.labelColor;
+    final ink = today ? context.scheduleAccent : widget.chrome.ink;
     final name = context.weekday(i + 1, short: Strings.of(context) == 3);
     final label = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -111,7 +111,7 @@ class _WeekdayRowState extends State<WeekdayRow>
                 fontSize: widget.wide ? 12.5 : 11,
                 letterSpacing: 0,
                 height: 1.25,
-                color: today ? ink : ink.withValues(alpha: .4),
+                color: today ? ink : widget.chrome.actions,
               ),
             ),
           ],
@@ -129,7 +129,7 @@ class _WeekdayRowState extends State<WeekdayRow>
     final cells = [for (final (i, day) in days.indexed) cell(i, day)];
     return Padding(
       padding: EdgeInsets.only(
-        left: WeekGridLayout.railWidth(widget.wide),
+        left: WeekGridLayout.firstColumn(widget.wide),
         right: WeekGridLayout.endInset(widget.wide),
       ),
       child: LayoutBuilder(
@@ -180,7 +180,7 @@ class SectionGuides extends StatelessWidget {
     required this.letter,
     required this.chrome,
     required this.style,
-    required this.glass,
+    required this.wide,
     required this.minute,
   });
   final GridAxis axis;
@@ -188,7 +188,7 @@ class SectionGuides extends StatelessWidget {
   final int columns;
   final ScheduleChrome chrome;
   final Json style;
-  final bool glass;
+  final bool wide;
   final int? minute;
 
   @override
@@ -196,6 +196,8 @@ class SectionGuides extends StatelessWidget {
     final lessons = axis.lessons;
     final labelColor = chrome.ink;
     final minutes = minute;
+    final inset = WeekGridLayout.startInset(wide);
+    final margin = wide ? inset : 4.0;
     Widget marker(
       double top,
       double height,
@@ -209,12 +211,12 @@ class SectionGuides extends StatelessWidget {
           minutes >= span.start &&
           minutes < span.end;
       final c = active ? context.scheduleAccent : labelColor;
-      final timeColor = c.withValues(alpha: active ? 1 : .4);
+      final timeColor = active ? c : chrome.actions;
       return Positioned(
         top: top + 2,
         height: height - 4,
-        width: rail,
-        left: 0,
+        width: rail - inset,
+        left: inset,
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Column(
@@ -231,27 +233,17 @@ class SectionGuides extends StatelessWidget {
     }
 
     Widget breakBand(String title) {
-      final child = Center(
-        child: _smallText(
-          context.tr(title),
-          11,
-          labelColor.withValues(alpha: glass ? .83 : .5),
-        ),
-      );
-      if (glass) {
-        return ScheduleGlass(
-          style: style,
-          radius: 12,
-          tint: chrome.surface(style, highlight: true),
-          child: child,
-        );
-      }
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: labelColor.withValues(alpha: .032),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: child,
+      final dynamicColor = context.model.prefs.flag('monet');
+      final high = dynamicColor
+          ? Theme.of(context).colorScheme.surfaceContainerHigh
+          : null;
+      final ink = chrome.actions;
+      return scheduleBand(
+        context,
+        style: style,
+        radius: 10,
+        color: chrome.breakSurface(style, high),
+        child: Center(child: _smallText(context.tr(title), 11, ink)),
       );
     }
 
@@ -281,8 +273,8 @@ class SectionGuides extends StatelessWidget {
         for (final div in axis.separators)
           Positioned(
             top: div.top,
-            left: 4,
-            right: 4,
+            left: margin,
+            right: margin - WeekGridLayout.endInset(wide),
             height: 20,
             child: breakBand(div.name),
           ),

@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/main.dart';
 import 'package:xzitpocket/ui/home_motion.dart';
 import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/schedule_card.dart';
+import 'package:xzitpocket/ui/week_tiles.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +27,41 @@ void main() {
     await t.pumpAndSettle();
     return m;
   }
+
+  testWidgets('a course enters and leaves the open week on device', (t) async {
+    final model = await timetable(t);
+    final grid = find.byType(WeekTiles);
+    final reduce = MediaQuery.disableAnimationsOf(t.element(grid.first));
+    final card = find.descendant(of: grid, matching: find.byType(ScheduleCard));
+    final fade = find.descendant(
+      of: grid,
+      matching: find.ancestor(of: card, matching: find.byType(Opacity)),
+    );
+    final course = Course(
+      id: 'studio',
+      name: '素描',
+      day: 1,
+      weeks: [model.currentWeek],
+    );
+    expect(card, findsNothing);
+    for (final adding in [true, false]) {
+      model.schedule.courses = adding ? [course] : [];
+      model.changed(sync: false);
+      await t.pump();
+      final intermediate = <double>{};
+      if (!reduce) {
+        for (var frame = 0; frame < 32 && fade.evaluate().isNotEmpty; frame++) {
+          final opacity = t.widget<Opacity>(fade).opacity;
+          if (adding && opacity == 1) break;
+          if (opacity > 0 && opacity < 1) intermediate.add(opacity);
+          await t.pump(const Duration(milliseconds: 16));
+        }
+        expect(intermediate, isNotEmpty, reason: 'Missing course transition');
+      }
+      expect(card, adding ? findsOneWidget : findsNothing);
+    }
+    await t.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'a cancelled menu slide keeps the view and a release changes it once',
