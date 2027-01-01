@@ -51,6 +51,22 @@ void main() {
     expect((old.first, old.last), (2, 5));
   });
   test(
+    'recurring events cover the first Monday and the last teaching week',
+    () {
+      final split = Schedule(
+        start: start.addDays(2),
+        weeks: 4,
+        rules: [const WeekRule(1, 3, 3)],
+      );
+      final span = TeachingSpan(split, [
+        event(0, repeat: {'unit': 2, 'interval': 5, 'count': 2}),
+      ]);
+      expect((span.first, span.last), (1, 4));
+      expect(span.onBreak(4), isFalse);
+      expect(span.onBreak(5), isTrue);
+    },
+  );
+  test(
     'course queries and widgets share agenda-aware coverage on empty days',
     () {
       final data = ReminderPlan(

@@ -111,10 +111,11 @@ class CalDavSync {
       }
       final raw = await source
           .connect(net)
-          .read(first, last, calendar: source.calendar.url);
+          .read(first, last, calendar: source.calendar.url, term: schedule);
       final base = Schedule(
         start: schedule.start,
         weeks: schedule.weeks,
+        rules: schedule.rules,
         routine: schedule.routine,
       );
       return compute(_parse, (

@@ -94,6 +94,35 @@ END:VCALENDAR''';
     },
   );
   test(
+    'ICS overwrite maps the two parts of a teaching week without moving paused meetings',
+    () {
+      final previous = Schedule(
+        start: start.addDays(2),
+        weeks: 3,
+        rules: [const WeekRule(1, 3, 3)],
+        courses: [
+          Course(name: '旧', day: 1, weeks: [1]),
+        ],
+      );
+      final target = ImportTarget(previous);
+      final thursdays = file.replaceFirst('20261221T', '20261231T');
+      final result = ScheduleDocument.parse(thursdays, active).prepare(target);
+      expect((result.start, result.weeks), (previous.start, 3));
+      expect(result.courses.single.weeks, {1, 2, 3});
+      expect(result.on(DateTime(2026, 12, 24)), isEmpty);
+      expect(result.on(DateTime(2026, 12, 31)), isEmpty);
+      for (final day in [7, 14, 21]) {
+        expect(result.on(DateTime(2027, 1, day)).single.title, '数学');
+      }
+      final paused = thursdays.replaceFirst('COUNT=5', 'COUNT=1');
+      expect(
+        () => ScheduleDocument.parse(paused, active).prepare(target),
+        throwsFormatException,
+      );
+      expect(previous.courses.single.name, '旧');
+    },
+  );
+  test(
     'invalid events and empty windows cannot replace an existing schedule',
     () {
       final old = Schedule(

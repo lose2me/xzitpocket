@@ -46,12 +46,12 @@ class ScheduleDocument {
   }
 
   static Schedule _calendar(String text, Schedule base, bool reuseSemester) {
-    final monday = base.start.monday;
+    final dates = reuseSemester ? base.termDates : null;
     return CalendarFormat.plan(
       text,
       base,
-      from: reuseSemester ? monday : null,
-      through: reuseSemester ? monday.addDays(base.weeks * 7 - 1) : null,
+      from: dates?.$1,
+      through: dates?.$2,
     ).schedule;
   }
 
@@ -62,7 +62,6 @@ class ScheduleDocument {
     if (calendar case final text?) {
       final result = _calendar(text, s, !target.fresh);
       if (!target.fresh) result.start = s.start;
-      result.rules = [...s.rules];
       result.holidays = [...s.holidays];
       result.smartWeekend = s.smartWeekend;
       result.showInactive = s.showInactive;

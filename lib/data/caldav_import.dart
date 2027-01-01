@@ -6,9 +6,8 @@ import 'dav.dart';
 import 'import_target.dart';
 
 extension CalDavRange on ImportTarget {
-  (DateTime, DateTime) window(DateTime today) => fresh
-      ? (today.addDays(-120), today.addDays(240))
-      : (start.monday, start.monday.addDays(weeks * 7 - 1));
+  (DateTime, DateTime) window(DateTime today) =>
+      fresh ? (today.addDays(-120), today.addDays(240)) : termDates;
 }
 
 class CalDavPlan {

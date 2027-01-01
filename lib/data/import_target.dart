@@ -11,6 +11,8 @@ class ImportTarget {
       _drafts = List.of(schedule.drafts),
       start = schedule.start,
       weeks = schedule.weeks,
+      termDates = schedule.termDates,
+      fresh = schedule.courseCount == 0 && schedule.rules.isEmpty,
       _settings = _snapshot(schedule);
 
   final Schedule schedule;
@@ -18,6 +20,9 @@ class ImportTarget {
   final List<CourseDraft> _drafts;
   final DateTime start;
   final int weeks;
+  final (DateTime, DateTime) termDates;
+  // Week splits are tied to the current semester, even before its first class.
+  final bool fresh;
   final String _settings;
 
   static String _snapshot(Schedule s) => jsonEncode([
@@ -28,8 +33,6 @@ class ImportTarget {
     s.smartWeekend,
     s.showInactive,
   ]);
-
-  bool get fresh => courses.isEmpty && _drafts.isEmpty;
 
   bool get unchanged =>
       schedule.start == start &&

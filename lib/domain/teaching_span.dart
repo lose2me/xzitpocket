@@ -26,7 +26,7 @@ class TeachingSpan {
       if (first == 1 && last == term.weeks) break;
     }
 
-    final end = term.start.addDays(7 * term.weeks - 1);
+    final (monday, end) = term.termDates;
     for (final event in agenda) {
       if (first == 1 && last == term.weeks) break;
       if (event.repeat.isEmpty || event.exam) {
@@ -35,7 +35,7 @@ class TeachingSpan {
       }
       // Skip years of a recurring event's history. Check only the edges that
       // can extend the current teaching span, within this term.
-      final start = event.date.isAfter(term.start) ? event.date : term.start;
+      final start = event.date.isAfter(monday) ? event.date : monday;
       for (
         var d = start;
         !d.isAfter(end) && term.weekAt(d) < first;

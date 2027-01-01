@@ -163,8 +163,13 @@ class CalDav {
     return '${d.iso.replaceAll('-', '')}T${digits(d.hour)}${digits(d.minute)}${digits(d.second)}Z';
   }
 
-  Future<String> read(DateTime start, DateTime last, {Uri? calendar}) async {
-    if (last.daysFrom(start) < 0 || last.daysFrom(start.monday) >= 700) {
+  Future<String> read(
+    DateTime start,
+    DateTime last, {
+    Uri? calendar,
+    Schedule? term,
+  }) async {
+    if (!CalendarFormat.validRange(start, last, term: term)) {
       throw const DavException('请选择不超过 100 周的日期范围');
     }
     final collection = _collection(

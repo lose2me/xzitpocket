@@ -18,6 +18,13 @@ enum CalendarSource { exchange, file, calDav }
 /// Calendar exchange uses civil dates. Write actual occurrences (including
 /// timetable changes and holidays), not an optimistic weekly recurrence.
 class CalendarFormat {
+  // An explicit range is limited to 100 weeks. An existing semester may
+  // also include pauses between its teaching weeks.
+  static bool validRange(DateTime start, DateTime end, {Schedule? term}) =>
+      end.daysFrom(start) >= 0 &&
+      (end.daysFrom(start.monday) < 700 ||
+          term != null && term.weeks <= 100 && term.termDates == (start, end));
+
   static const _product = '-//Nexio Schedule//Course Schedule//CN';
   static final _bar = RegExp('[｜|]');
 
@@ -164,9 +171,12 @@ class CalendarFormat {
     CalendarSource source = CalendarSource.file,
     bool? deriveTerm,
   }) {
+    final derive =
+        deriveTerm ?? (source == CalendarSource.file && from == null);
+    final term = !derive && source != CalendarSource.exchange ? current : null;
     if (from != null &&
         through != null &&
-        (through.daysFrom(from) < 0 || through.daysFrom(from.monday) >= 700)) {
+        !validRange(from, through, term: term)) {
       throw const FormatException('请选择不超过 100 周的日期范围');
     }
     final meta = <String, dynamic>{};
@@ -253,7 +263,7 @@ class CalendarFormat {
       through: through,
       includeAllDay: includeAllDay,
       source: source,
-      deriveTerm: deriveTerm ?? (source == CalendarSource.file && from == null),
+      deriveTerm: derive,
     );
   }
 

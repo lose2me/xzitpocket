@@ -30,6 +30,11 @@ class CalendarImport {
   }) {
     final calDav = source == CalendarSource.calDav;
     final exchange = source == CalendarSource.exchange;
+    final split =
+        !deriveTerm &&
+        !exchange &&
+        current.rules.isNotEmpty &&
+        current.termDates == (from, through);
     final meetings = <_Meeting>[];
     var allDay = 0, cancelled = 0, unsupported = 0, invalid = 0;
     final weeks = exchange
@@ -59,6 +64,9 @@ class CalendarImport {
           from: from,
           through: through,
         )) {
+          // Paused weekdays share a week number with the active half. They
+          // must not turn into a class on a different date.
+          if (split && current.isPause(day)) continue;
           meetings.add((event: event, day: day, span: event.spanFor(day)));
           if (meetings.length > 30000) break;
         }
@@ -94,13 +102,16 @@ class CalendarImport {
           : limited(meta.str('X-WR-CALNAME', 'ICS 导入课表'), 80),
       weeks: deriveTerm
           ? 1
-          : through != null
+          : !split && through != null
           ? (through.daysFrom(start.monday) ~/ 7 + 1).clamp(1, 100)
           : weeks,
       routine: Routine(current.routine.data),
+      rules: split ? [...current.rules] : null,
     );
     if (!exchange) {
-      meetings.removeWhere((m) => m.day.daysFrom(start.monday) >= 700);
+      if (!split) {
+        meetings.removeWhere((m) => m.day.daysFrom(start.monday) >= 700);
+      }
       meetings.sort((a, b) => a.day.compareTo(b.day));
     }
     final lessons = <DateTime, List<Lesson>>{};

@@ -36,6 +36,25 @@ void main() {
     },
   );
   test(
+    'CalDAV retains a configured split term and imports the final Monday',
+    () async {
+      final term = f.app.schedule
+        ..start = DateTime(2026, 12, 23)
+        ..weeks = 3
+        ..rules = [const WeekRule(1, 3, 3)];
+      f.network.reply = () =>
+          davReport(davLesson.replaceFirst('20261221T', '20270118T'));
+      await f.activate();
+      final plan = await f.sync.preview();
+      expect(plan.preview.occurrences, 1);
+      expect(plan.preview.schedule.courses.single.weeks, {3});
+      await f.sync.apply(plan);
+      expect((term.start, term.weeks), (DateTime(2026, 12, 23), 3));
+      expect(term.on(DateTime(2027, 1, 18)).single.title, '英语');
+      expect(term.on(DateTime(2027, 1, 25)), isEmpty);
+    },
+  );
+  test(
     'only the protected record contains a login and calendar path, and one operation removes both',
     () async {
       await f.activate();

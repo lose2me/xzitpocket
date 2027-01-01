@@ -12,8 +12,8 @@ class CalendarEvent {
 
   static Iterable<CalendarEvent> expand(Schedule s) sync* {
     int count = 0;
-    final end = s.dateOf(s.weeks, 7);
-    for (var d = s.start.monday; !d.isAfter(end); d = d.addDays(1)) {
+    final (first, end) = s.termDates;
+    for (var d = first; !d.isAfter(end); d = d.addDays(1)) {
       for (final event in s.on(d)) {
         final course = event.course;
         if (course == null) continue;

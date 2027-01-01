@@ -196,6 +196,27 @@ X-NEXIO-CUSTOM-END:13:10''',
     },
   );
   test(
+    '100 teaching weeks still fit when two calendar weeks form one week',
+    () {
+      final term = Schedule(
+        start: monday,
+        weeks: 100,
+        rules: [const WeekRule(1, 2, 3)],
+      );
+      final end = term.dateOf(100, 7);
+      final preview = CalendarFormat.plan(
+        _file(['$first\nRRULE:FREQ=WEEKLY;COUNT=101']),
+        term,
+        from: monday,
+        through: end,
+      );
+      expect(preview.occurrences, 100);
+      expect(preview.schedule.weeks, 100);
+      expect(preview.schedule.courses.single.weeks, contains(100));
+      expect(preview.schedule.on(end.addDays(-6)).single.title, '高等数学');
+    },
+  );
+  test(
     'no usable meeting or excessive range never produces an empty replacement',
     () {
       expect(() => read([cancelled]), throwsFormatException);

@@ -209,6 +209,10 @@ class Schedule {
     return start.monday.addDays((raw - 1) * 7 + weekday - 1);
   }
 
+  /// Calendar dates are inclusive. A split week can span several Mondays.
+  (DateTime, DateTime) get termDates =>
+      (start.monday, dateOf(weeks, DateTime.sunday));
+
   void setCurrentWeek(int newWeek, DateTime today) {
     final shift = today.daysFrom(dateOf(newWeek, today.weekday));
     start = start.addDays(shift);
