@@ -10,7 +10,8 @@ void main() {
   test(
     'all widget blur radii match per-channel integer box averages',
     () async {
-      const width = 43, height = 37;
+      // The largest kernels also reach beyond the short side of the crop.
+      const width = 43, height = 29;
       final random = Random(34);
       final input = Uint8List.fromList(
         List.generate(width * height * 4, (_) => random.nextInt(256)),

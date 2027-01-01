@@ -36,21 +36,26 @@ void _blur(Uint32List pixels, int width, int height, int radius) {
   void pass(Uint32List src, Uint32List dst, int w, int h) {
     for (var y = 0; y < h; y++) {
       final start = y * w;
+      final end = start + w - 1;
       var rb = (radius + 1) * (src[start] & redBlue);
       var g = (radius + 1) * (src[start] & green);
       for (var i = 1; i <= radius; i++) {
-        final pixel = src[start + i];
+        final pixel = src[math.min(start + i, end)];
         rb += pixel & redBlue;
         g += pixel & green;
       }
+      // Slide both ends of the window, holding each one at the edge.
+      var leaving = start, entering = math.min(start + radius + 1, end);
       for (var x = 0; x < w; x++) {
         dst[x * h + y] =
             0xff000000 |
             (mean(rb >>> 16) << 16) |
             (mean(g >>> 8) << 8) |
             mean(rb & 0xffff);
-        final left = src[start + math.max(x - radius, 0)];
-        final right = src[start + math.min(x + radius + 1, w - 1)];
+        final left = src[leaving];
+        final right = src[entering];
+        if (x >= radius) leaving++;
+        if (entering < end) entering++;
         rb += (right & redBlue) - (left & redBlue);
         g += (right & green) - (left & green);
       }
