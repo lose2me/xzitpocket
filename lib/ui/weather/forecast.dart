@@ -118,8 +118,8 @@ class _HeroCard extends StatelessWidget {
               if (day case final d?)
                 Text(
                   context.fmt('最高 %s° 最低 %s°', [
-                    d.real('high').round(),
-                    d.real('low').round(),
+                    d.real('high').toInt(),
+                    d.real('low').toInt(),
                   ]),
                   style: _muted(context),
                 ),
@@ -251,9 +251,23 @@ class _Rainfall extends StatelessWidget {
   }
 }
 
+TextStyle _forecastHeading(BuildContext context) =>
+    _muted(context).copyWith(fontWeight: FontWeight.w500, letterSpacing: .3);
+
 class _Hourly extends StatelessWidget {
   const _Hourly(this.view);
   final ForecastWindow view;
+
+  static double textScale(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(13) / 13;
+
+  static double cellWidth(BuildContext context) =>
+      60 * textScale(context).clamp(1.0, 2.5);
+
+  String _hourLabel(Json hour) {
+    final label = _clockText(hour);
+    return label.startsWith('0') ? label.substring(1) : label;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -268,12 +282,14 @@ class _Hourly extends StatelessWidget {
           'day': context.dark ? 0 : 1,
           'night': context.dark,
         },
-      ...hours.skip(1),
+      ...hours.skip(1).take(view.showObservation ? 22 : 23),
     ];
     final values = [for (final r in points) r.real('temp')];
-    final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
-    final width = 60 * scale.clamp(1.0, 2.5);
-    final y = _PlotScale(values, 47, margin: 2);
+    final scale = textScale(context);
+    final width = cellWidth(context);
+    const curveTop = 6.0;
+    final labelHeight = 22 * scale;
+    final y = _PlotScale(values, 62, margin: .5);
     final dark = context.dark;
     final highlight = dark ? const Color(0xff51a4fc) : const Color(0xff1657a7);
     final nowLabel = context.tr('现在');
@@ -282,10 +298,10 @@ class _Hourly extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
             child: Text(
               hours.length == 24 ? context.tr('24 小时预报') : context.tr('逐小时预报'),
-              style: _muted(context, 14),
+              style: _forecastHeading(context),
             ),
           ),
           SingleChildScrollView(
@@ -296,7 +312,7 @@ class _Hourly extends StatelessWidget {
                 y,
                 width,
                 dark,
-                scale * 18 + 14,
+                labelHeight + curveTop,
                 active,
               ),
               child: Row(
@@ -307,39 +323,46 @@ class _Hourly extends StatelessWidget {
                       child: Column(
                         children: [
                           SizedBox(
-                            height: scale * 18,
+                            height: labelHeight,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                i == active ? nowLabel : _clockText(points[i]),
+                                i == active ? nowLabel : _hourLabel(points[i]),
                                 style: _muted(context, 12).copyWith(
                                   color: i == active ? highlight : null,
+                                  fontWeight: i == active
+                                      ? FontWeight.w500
+                                      : null,
                                 ),
                               ),
                             ),
                           ),
                           SizedBox(
-                            height: 87 + scale * 26,
+                            height: 78 + scale * 26,
                             child: Align(
                               alignment: Alignment.topCenter,
                               child: Padding(
                                 padding: EdgeInsets.only(
-                                  top: y.at(values[i]) + 22,
+                                  top: curveTop + y.at(values[i]) + 10,
                                 ),
                                 child: Text(
-                                  '${values[i].round()}°',
+                                  '${values[i].toInt()}°',
                                   style: const TextStyle(
                                     fontSize: 17,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                          _weatherIcon(context, points[i]),
-                          const SizedBox(height: 7),
                           SizedBox(
-                            height: scale * 18,
+                            height: 34,
+                            child: Center(
+                              child: _weatherIcon(context, points[i], size: 24),
+                            ),
+                          ),
+                          SizedBox(
+                            height: scale * 20,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
@@ -368,7 +391,7 @@ class _Hourly extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.only(top: 16, bottom: 10),
+      padding: const EdgeInsets.only(top: 16, bottom: 8),
     );
   }
 }
@@ -400,8 +423,8 @@ class _Daily extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: _muted(context, 14)),
-          const SizedBox(height: 5),
+          Text(title, style: _forecastHeading(context)),
+          const SizedBox(height: 4),
           LayoutBuilder(
             builder: (c, b) {
               final large =
@@ -419,11 +442,11 @@ class _Daily extends StatelessWidget {
                         children: [
                           _dailyHalf(
                             large,
-                            14,
+                            52,
                             Row(
                               children: [
                                 Expanded(
-                                  flex: 5,
+                                  flex: 20,
                                   child: Text(
                                     _dayName(c, d),
                                     style: const TextStyle(
@@ -433,18 +456,29 @@ class _Daily extends StatelessWidget {
                                   ),
                                 ),
                                 Expanded(
-                                  flex: 6,
+                                  flex: 22,
                                   child: Text(
                                     _condition(c, d),
-                                    style: const TextStyle(fontSize: 14),
+                                    style: const TextStyle(fontSize: 15),
                                   ),
                                 ),
-                                ExcludeSemantics(child: _weatherIcon(c, d)),
+                                Expanded(
+                                  flex: 10,
+                                  child: Center(
+                                    child: ExcludeSemantics(
+                                      child: _weatherIcon(c, d, size: 24),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
-                          SizedBox(width: 14, height: large ? 6 : 0),
-                          _dailyHalf(large, 11, range.bar(c, d)),
+                          if (large) const SizedBox(height: 6),
+                          _dailyHalf(
+                            large,
+                            48,
+                            range.bar(c, d, aligned: !large),
+                          ),
                         ],
                       ),
                     ),
@@ -465,7 +499,7 @@ class _Daily extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 1),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 1),
     );
   }
 
@@ -479,14 +513,26 @@ class _TempRange {
       max = days.map((r) => r.real('high')).reduce(math.max);
   final double min, max;
 
-  Widget bar(BuildContext c, Json d) {
+  Widget bar(BuildContext c, Json d, {bool aligned = false}) {
+    // Keep the range and both numbers in fixed columns across all seven days.
+    Widget degree(int flex, Text child) => aligned
+        ? Expanded(
+            flex: flex,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: child,
+            ),
+          )
+        : child;
     final low = d.real('low'), high = d.real('high');
     final span = math.max(max - min, .01);
     return Row(
       children: [
-        Text('${low.round()}°', style: _muted(c, 15)),
-        const SizedBox(width: 7),
+        degree(31, Text('${low.toInt()}°', style: _muted(c, 15))),
+        if (aligned) const Spacer(flex: 5) else const SizedBox(width: 7),
         Expanded(
+          flex: 36,
           child: LayoutBuilder(
             builder: (c, b) {
               final width = b.maxWidth;
@@ -521,10 +567,13 @@ class _TempRange {
             },
           ),
         ),
-        const SizedBox(width: 7),
-        Text(
-          '${high.round()}°',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+        if (!aligned) const SizedBox(width: 7),
+        degree(
+          24,
+          Text(
+            '${high.toInt()}°',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          ),
         ),
       ],
     );

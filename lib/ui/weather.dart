@@ -453,9 +453,12 @@ class _WeatherState extends State<WeatherPage>
               final hourly = glass(_Hourly(view));
               final daily = alerts.isEmpty ? glass(_Daily(days)) : _Daily(days);
               final metrics = _Metrics(view);
-              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              const gutter = 16.0;
+              final width = MediaQuery.sizeOf(context).width;
+              // A split view needs room for at least eight hourly columns.
               final spread =
-                  b.maxWidth >= math.max(748, scale * 600) &&
+                  width >= 1050 &&
+                  b.maxWidth >= 2 * 8 * _Hourly.cellWidth(context) + gutter &&
                   days.isNotEmpty &&
                   hours.isNotEmpty;
               Widget stack(List<Widget> items) => Column(
@@ -463,21 +466,25 @@ class _WeatherState extends State<WeatherPage>
                 children: items,
               );
               if (!spread) {
-                return stack([
-                  hero,
-                  ...notices,
-                  if (hours.isNotEmpty) ...[gap, hourly],
-                  if (days.isNotEmpty) ...[gap, daily],
-                  gap,
-                  metrics,
-                  ...advice,
-                ]);
+                final inset = (width - 600).clamp(0.0, 600.0) * .18;
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: inset),
+                  child: stack([
+                    hero,
+                    ...notices,
+                    if (hours.isNotEmpty) ...[gap, hourly],
+                    if (days.isNotEmpty) ...[gap, daily],
+                    gap,
+                    metrics,
+                    ...advice,
+                  ]),
+                );
               }
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(child: stack([hero, ...notices, gap, daily])),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: gutter),
                   Expanded(child: stack([hourly, gap, metrics, ...advice])),
                 ],
               );

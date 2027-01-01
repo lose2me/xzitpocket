@@ -66,7 +66,7 @@ class _TemperatureLine extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final grid = Paint()
       ..color = (dark ? Colors.white : Colors.black).withValues(alpha: .06)
-      ..strokeWidth = .7;
+      ..strokeWidth = .5;
     final points = <Offset>[];
     final colors = <Color>[];
     for (var i = 0; i < scale.values.length; i++) {
@@ -94,7 +94,7 @@ class _TemperatureLine extends CustomPainter {
     for (var i = 0; i < points.length; i++) {
       if (i == active) {
         canvas.drawCircle(points[i], 5.4, dot..color = const Color(0xff318dfe));
-        canvas.drawCircle(points[i], 4.1, dot..color = Colors.white);
+        canvas.drawCircle(points[i], 4.2, dot..color = Colors.white);
       } else {
         canvas.drawCircle(points[i], 2, dot..color = colors[i]);
       }

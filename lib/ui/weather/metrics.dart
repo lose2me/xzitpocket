@@ -325,10 +325,7 @@ class _MetricBar extends StatelessWidget {
   }
 }
 
-String _sunCaption(BuildContext c, Json day) =>
-    '${c.tr('日出')} ${day.str('sunrise')} ${c.tr('日落')} ${day.str('sunset')}';
-
-({String label, double? progress}) _sunStatus(
+({String label, String caption, double? progress}) _sunStatus(
   BuildContext c,
   Json p,
   Json day,
@@ -339,14 +336,16 @@ String _sunCaption(BuildContext c, Json day) =>
       set == null ||
       rise == set ||
       day.str('date') != now.iso) {
-    return (label: day.str('date'), progress: null);
+    return (label: day.str('date'), caption: '', progress: null);
   }
   final minute = now.hour * 60 + now.minute;
   // The daylight interval can straddle midnight in high latitudes.
   final duration = (set - rise) % 1440;
   final elapsed = (minute - rise) % 1440;
   final daylight = elapsed < duration;
-  if (!daylight && minute >= set) return (label: c.tr('已日落'), progress: null);
+  if (!daylight && minute >= set) {
+    return (label: c.tr('已日落'), caption: '', progress: null);
+  }
   final left = daylight ? duration - elapsed : rise - minute;
   final h = left ~/ 60, m = left % 60;
   final time = h == 0
@@ -355,7 +354,8 @@ String _sunCaption(BuildContext c, Json day) =>
       ? c.fmt('%d小时后', [h])
       : c.fmt('%d小时%d分钟后', [h, m]);
   return (
-    label: daylight ? time : '$time ${c.tr('日出')}',
+    label: time,
+    caption: daylight ? '' : c.tr('日出'),
     progress: daylight ? elapsed / duration : null,
   );
 }
@@ -365,31 +365,57 @@ class _SunTimes extends StatelessWidget {
   final Json p, day;
   @override
   Widget build(BuildContext context) {
-    final (:label, :progress) = _sunStatus(context, p, day);
+    final (:label, :caption, :progress) = _sunStatus(context, p, day);
+
+    Widget clock(String label, String time, Alignment align) => Expanded(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: align,
+        child: Text.rich(
+          TextSpan(
+            text: '${context.tr(label)} ',
+            style: _muted(context, 11),
+            children: [TextSpan(text: time, style: _muted(context, 12))],
+          ),
+        ),
+      ),
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Flexible(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (caption.isNotEmpty) ...[
+                  const SizedBox(height: 1),
+                  Text(caption, style: _muted(context, 12)),
+                ],
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Expanded(
-          flex: 2,
-          child: CustomPaint(
-            size: const Size(double.infinity, 44),
-            painter: _SunArc(progress, context.ink),
-          ),
+        CustomPaint(
+          size: const Size(double.infinity, 44),
+          painter: _SunArc(progress, context.ink),
         ),
-        const SizedBox(height: 5),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(_sunCaption(context, day), style: _muted(context, 11)),
+        Row(
+          children: [
+            clock('日出', day.str('sunrise'), Alignment.centerLeft),
+            const SizedBox(width: 4),
+            clock('日落', day.str('sunset'), Alignment.centerRight),
+          ],
         ),
       ],
     );

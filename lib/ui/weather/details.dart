@@ -379,7 +379,7 @@ void _showTrend(BuildContext c, _Metric m, ForecastWindow view) {
     _Metric.sun => (
       _sunStatus(c, p, view.today!).label,
       '',
-      _sunCaption(c, view.today!),
+      "${c.tr('日出')} ${view.today!.str('sunrise')} ${c.tr('日落')} ${view.today!.str('sunset')}",
     ),
     _ => (m.value(n), m.unit, c.tr(m.description(n))),
   };

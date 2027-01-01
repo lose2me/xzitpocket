@@ -767,6 +767,86 @@ void main() {
     },
   );
 
+  testWidgets(
+    'portrait tablets show eleven hours before splitting in landscape',
+    (t) async {
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        preferences: {'forecast': sampleWeather()},
+      );
+      addTearDown(m.dispose);
+      await setupPage(t, m, size: const Size(800, 1024));
+      final hourly = find.text('24 小时预报');
+      final daily = find.text('未来 7 天预报');
+      expect(t.getTopLeft(hourly).dx, closeTo(56 + 18, 1));
+      expect(t.getTopLeft(daily).dx, closeTo(t.getTopLeft(hourly).dx, 1));
+      expect(t.getTopLeft(daily).dy, greaterThan(t.getBottomLeft(hourly).dy));
+      expect(t.getCenter(find.text('4:00')).dx, lessThan(800 - 56));
+      t.view.physicalSize = const Size(1280, 800);
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(hourly).dx, greaterThan(640));
+      expect(t.getTopLeft(daily).dx, lessThan(640));
+      expect(t.takeException(), isNull);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'the hourly strip uses 24 columns including the observation and aligns the lows',
+    (t) async {
+      final data = sampleWeather();
+      data['hours'][1]['temp'] = -8.9;
+      data['days'][0]['low'] = -1.2;
+      data['days'][1]['low'] = -12.2;
+      final m = AppModel(
+        clock: () => date,
+        persistent: false,
+        preferences: {'forecast': data},
+      );
+      addTearDown(m.dispose);
+      await setupPage(t, m);
+      expect(find.text('现在'), findsOneWidget);
+      expect(find.text('0:00'), findsOneWidget);
+      expect(find.text('00:00'), findsNothing);
+      expect(find.text('17:00'), findsOneWidget);
+      expect(find.text('18:00'), findsNothing);
+      expect(find.text('-8°'), findsOneWidget);
+      final low = find.text('-12°');
+      final first = find.text('-1°');
+      expect(t.getTopRight(low).dx, closeTo(t.getTopRight(first).dx, .5));
+      expect(t.takeException(), isNull);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'before dawn the sunset tile separates sunrise from the countdown',
+    (t) async {
+      final m = AppModel(
+        clock: () => DateTime.utc(2026, 12, 21, 21, 25),
+        persistent: false,
+        preferences: {'forecast': sampleWeather()},
+      );
+      addTearDown(m.dispose);
+      await setupPage(t, m);
+      await reveal(t, '日落');
+      final time = find.text('1小时47分钟后');
+      final caption = find.text('日出');
+      expect(
+        t.getTopLeft(caption).dy,
+        greaterThanOrEqualTo(t.getBottomLeft(time).dy),
+      );
+      expect(t.getTopLeft(caption).dx, closeTo(t.getTopLeft(time).dx, 1));
+      expect(find.text('日出 07:12', findRichText: true), findsOneWidget);
+      await tap(t, '日落');
+      expect(time, findsNWidgets(2));
+      expect(find.text('日出 07:12 日落 17:24'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await close(t);
+    },
+  );
+
   testWidgets('sunlight can continue past midnight in the forecast city', (
     t,
   ) async {
