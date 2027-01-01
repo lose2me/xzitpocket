@@ -186,7 +186,11 @@ class _ThemePicker extends StatelessWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+        // Fill the page like the Android theme chooser. Limit the two
+        // squares in short landscape windows so the controls stay in reach.
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).height.clamp(420.0, 800.0),
+        ),
         child: Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 21),
           child: Row(

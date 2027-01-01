@@ -20,7 +20,7 @@ class PageShell extends StatelessWidget {
     this.bottomGlass = true,
     this.embedded = false,
     this.inPanel = false,
-    this.maxWidth = 680,
+    this.maxWidth = 840,
     this.contentTop,
     this.contentBottom,
     this.large = true,
@@ -36,6 +36,11 @@ class PageShell extends StatelessWidget {
   });
   static const toolbarHeight = 52.0;
   static const _actionTopGap = 8.0;
+
+  static bool tabletLayout(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= 600;
+
+  bool _expands(BuildContext context) => large && !tabletLayout(context);
   final String title;
   final List<Widget> children, actions;
   final PageTabs? tabs;
@@ -50,7 +55,9 @@ class PageShell extends StatelessWidget {
   final double? collapseExtent;
 
   double _titleTravel(BuildContext context) {
-    if (!large || (embedded && actions.isEmpty && tabs == null)) return 0;
+    if (!_expands(context) || (embedded && actions.isEmpty && tabs == null)) {
+      return 0;
+    }
     // The Android bar reserves 45 dp for a 30 sp heading. Scale the heading
     // independently so nonlinear system scaling keeps the actions in place.
     final size = MediaQuery.textScalerOf(context).scale(pageTitle.fontSize!);
@@ -83,27 +90,31 @@ class PageShell extends StatelessWidget {
             () => Navigator.maybePop(context),
             size: close ? 24 : 25,
           ),
-    title: large ? null : Text(name),
+    title: _expands(context)
+        ? null
+        : Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
     actions: [...actions, const SizedBox(width: 12)],
     expandedHeight: toolbarHeight + travel + (strip?.preferredSize.height ?? 0),
     forceMaterialTransparency: true,
     flexibleSpace: _PageHeader(
-      title: large ? name : null,
+      title: _expands(context) ? name : null,
       stripHeight: strip?.preferredSize.height ?? 0,
       hasBackground: background != null,
     ),
   );
 
   Widget _content(BuildContext context, List<Widget> children) {
+    final tablet = tabletLayout(context);
+    final side = tablet ? 20.0 : 16.0;
+    final ownSpacing =
+        (embedded && !tablet) ||
+        pinnedSliver != null ||
+        children.firstOrNull is NexioSection;
+    final top = contentTop ?? (ownSpacing ? 0.0 : 12.0);
     final padding = EdgeInsets.fromLTRB(
-      16,
-      contentTop ??
-          (embedded ||
-                  pinnedSliver != null ||
-                  children.firstOrNull is NexioSection
-              ? 0
-              : 12),
-      16,
+      side,
+      top + (tablet && pinnedSliver == null ? 12.0 : 0),
+      side,
       MediaQuery.paddingOf(context).bottom +
           (contentBottom ?? (floatingBottom ? 84 : 12)),
     );
@@ -164,7 +175,7 @@ class PageShell extends StatelessWidget {
         dragStartBehavior: DragStartBehavior.down,
         scrollBehavior: behavior,
         slivers: [
-          if (!embedded || actions.isNotEmpty || !large)
+          if (!embedded || actions.isNotEmpty || !_expands(context))
             _header(context, name, travel)
           else
             SliverToBoxAdapter(
@@ -194,7 +205,15 @@ class PageShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => singlePanel(
+    context,
+    Builder(builder: _page),
+    enabled: !embedded && !inPanel,
+  );
+
+  Widget _page(BuildContext context) {
+    final tablet = tabletLayout(context);
+    final margin = tablet ? 36.0 : 32.0;
     final travel = _titleTravel(context);
     final name = literalTitle ? title : context.tr(title);
     Widget withBackground(Widget child) =>
@@ -204,65 +223,61 @@ class PageShell extends StatelessWidget {
             fit: StackFit.expand,
             children: [?background, child, ?foreground],
           );
-    return singlePanel(
-      context,
-      Scaffold(
-        extendBody: floatingBottom,
-        body: withBackground(
-          SafeArea(
-            top: embedded && actions.isEmpty,
-            bottom: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth),
-                child: NexioTopBarMaterial(
-                  // A nested tab reports only the list offset, after the outer
-                  // viewport has consumed the entire title travel.
-                  threshold: (tabs == null ? travel : 0) + 10,
-                  backgroundOffset: backgroundOffset,
-                  child: _scroll(context, name, travel),
-                ),
+    return Scaffold(
+      extendBody: floatingBottom,
+      body: withBackground(
+        SafeArea(
+          top: embedded && actions.isEmpty,
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: NexioTopBarMaterial(
+                // A nested tab reports only the list offset, after the outer
+                // viewport has consumed the entire title travel.
+                threshold: (tabs == null ? travel : 0) + 10,
+                backgroundOffset: backgroundOffset,
+                child: _scroll(context, name, travel),
               ),
             ),
           ),
         ),
-        bottomNavigationBar: bottom == null
-            ? null
-            : SafeArea(
-                top: false,
-                minimum: EdgeInsets.fromLTRB(
-                  32,
-                  _actionTopGap,
-                  32,
-                  MediaQuery.viewPaddingOf(context).bottom + 18,
-                ),
-                child: Center(
-                  heightFactor: 1,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 510),
-                    child: floatingBottom && bottomGlass
-                        ? Stack(
-                            children: [
-                              Positioned.fill(
-                                child: SoftGlass(
-                                  radius: 28,
-                                  material: context.glass,
-                                  blur: 10,
-                                  shadow: false,
-                                  trackPointer: false,
-                                  tint: context.bg.withValues(alpha: .26),
-                                  child: const SizedBox.expand(),
-                                ),
+      ),
+      bottomNavigationBar: bottom == null
+          ? null
+          : SafeArea(
+              top: false,
+              minimum: EdgeInsets.fromLTRB(
+                margin,
+                _actionTopGap,
+                margin,
+                MediaQuery.viewPaddingOf(context).bottom + 18,
+              ),
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: tablet ? 768 : 510),
+                  child: floatingBottom && bottomGlass
+                      ? Stack(
+                          children: [
+                            Positioned.fill(
+                              child: SoftGlass(
+                                radius: 28,
+                                material: context.glass,
+                                blur: 10,
+                                shadow: false,
+                                trackPointer: false,
+                                tint: context.bg.withValues(alpha: .26),
+                                child: const SizedBox.expand(),
                               ),
-                              bottom!,
-                            ],
-                          )
-                        : bottom!,
-                  ),
+                            ),
+                            bottom!,
+                          ],
+                        )
+                      : bottom!,
                 ),
               ),
-      ),
-      enabled: !embedded && !inPanel,
+            ),
     );
   }
 }

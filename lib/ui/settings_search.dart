@@ -235,7 +235,7 @@ class SettingsResults extends StatelessWidget {
     final top =
         MediaQuery.paddingOf(context).top +
         PageShell.toolbarHeight +
-        SettingsSearchHeader.padding.vertical +
+        SettingsSearchHeader.paddingOf(context).vertical +
         NexioSearch.heightOf(context) +
         inset;
     final offset = MediaQuery.sizeOf(context).height * .46 - top;
@@ -332,7 +332,10 @@ class SettingsSearchHeader extends StatelessWidget {
     required this.onCancel,
   });
 
-  static const padding = EdgeInsets.fromLTRB(16, 8, 16, 18);
+  static EdgeInsets paddingOf(BuildContext context) =>
+      PageShell.tabletLayout(context)
+      ? const EdgeInsets.fromLTRB(20, 8, 20, 30)
+      : const EdgeInsets.fromLTRB(16, 8, 16, 18);
   final bool expanded;
   final TextEditingController controller;
   final FocusNode focus;
@@ -424,7 +427,7 @@ class SettingsSearchHeader extends StatelessWidget {
 
     return PinnedHeaderSliver(
       child: Padding(
-        padding: padding,
+        padding: paddingOf(context),
         child: AnimatedBuilder(
           animation: progress,
           builder: surfaceLayer,
