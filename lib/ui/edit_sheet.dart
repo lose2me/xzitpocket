@@ -56,40 +56,37 @@ class SheetFrame extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 8),
-          Container(
-            height: 4,
-            width: 46,
-            decoration: BoxDecoration(
-              color: context.ink.withValues(alpha: .22),
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: SizedBox(
-              height: 52,
-              child: Row(
-                children: [
-                  if (trailing != null)
-                    PageAction(
-                      NexioSymbol.close,
-                      '取消',
-                      () => Navigator.maybePop(context),
-                    ),
-                  Expanded(
-                    child: Text(
-                      context.tr(title),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: heading,
-                    ),
+          Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                child: SizedBox(
+                  height: 52,
+                  child: Row(
+                    children: [
+                      if (trailing != null)
+                        PageAction(
+                          NexioSymbol.close,
+                          '取消',
+                          () => Navigator.maybePop(context),
+                        ),
+                      Expanded(
+                        child: Text(
+                          context.tr(title),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: heading,
+                        ),
+                      ),
+                      ?trailing,
+                    ],
                   ),
-                  ?trailing,
-                ],
+                ),
               ),
-            ),
+
+              NexioSheetHandle(color: context.ink),
+            ],
           ),
           Flexible(child: child),
         ],

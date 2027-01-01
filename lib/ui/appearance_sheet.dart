@@ -55,44 +55,40 @@ class _AppearanceSheetState extends State<AppearanceSheet>
   }
 
   Widget header(bool raised, double height, Color surface, bool draggable) {
-    final bar = Column(
-      mainAxisSize: MainAxisSize.min,
+    final bar = Stack(
       children: [
-        if (!widget.side)
-          Container(
-            width: 44,
-            height: 4,
-            margin: const EdgeInsets.only(top: 8, bottom: 2),
-            decoration: ShapeDecoration(
-              color: context.ink.withValues(alpha: .2),
-              shape: const StadiumBorder(),
-            ),
-          ),
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 62, vertical: 8),
-              child: Text(
-                widget.title,
-                textAlign: TextAlign.center,
-                style: barTitle,
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 13),
-                child: PageAction(
-                  NexioSymbol.close,
-                  '关闭',
-                  widget.close,
-                  raised: raised,
+        Padding(
+          padding: EdgeInsets.only(top: widget.side ? 0 : 14),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 62,
+                  vertical: 8,
+                ),
+                child: Text(
+                  widget.title,
+                  textAlign: TextAlign.center,
+                  style: barTitle,
                 ),
               ),
-            ),
-          ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 13),
+                  child: PageAction(
+                    NexioSymbol.close,
+                    '关闭',
+                    widget.close,
+                    raised: raised,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
+        if (!widget.side) NexioSheetHandle(color: context.ink),
       ],
     );
     return GestureDetector(

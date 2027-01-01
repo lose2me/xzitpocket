@@ -198,22 +198,13 @@ class _ShiftCell extends StatelessWidget {
       physics: bounce,
       padding: EdgeInsets.fromLTRB(
         16,
-        8,
+        0,
         16,
         MediaQuery.viewPaddingOf(c).bottom,
       ),
       children: [
-        Center(
-          child: Container(
-            width: 46,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: 14),
-            decoration: BoxDecoration(
-              color: c.ink.withValues(alpha: .2),
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
+        NexioSheetHandle(color: c.ink),
+        const SizedBox(height: 4),
         const SheetTitle('课表详情'),
         for (final e in block.events) ...[
           NexioCard(
