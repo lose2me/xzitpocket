@@ -6,6 +6,10 @@ import '../domain/schedule.dart';
 import '../platform/device.dart';
 import 'kit.dart';
 import 'operation.dart';
+import 'watch_sheet.dart';
+
+Future<void> showWatchSheet(BuildContext context, Schedule schedule) =>
+    sheet<void>(context, WatchPage(schedule), full: true);
 
 class WatchPage extends StatefulWidget {
   const WatchPage(this.schedule, {this.band = false, super.key});
@@ -15,21 +19,18 @@ class WatchPage extends StatefulWidget {
   State<WatchPage> createState() => _WatchState();
 }
 
-class _WatchState extends State<WatchPage> with Operation {
+class _WatchState extends State<WatchPage> {
   late final Device device;
   List<Json>? devices;
+  final sent = <String>{};
+  bool busy = false;
+  String? error;
   String? result;
   String? activity;
   ({int sent, int total})? progress;
   int selection = 0;
 
-  String get title => widget.band ? '导出到手环' : '发送到手表';
-
-  String get searchLabel {
-    if (busy) return '取消';
-    if (devices != null) return '重新查找';
-    return widget.band ? '查找手环' : '查找手表';
-  }
+  String get title => widget.band ? '导出到手环' : '导出到安卓手表';
 
   Future<void> cancel() async {
     if (devices == null && !busy) return;
@@ -50,6 +51,7 @@ class _WatchState extends State<WatchPage> with Operation {
   void initState() {
     super.initState();
     device = context.read.device;
+    if (!widget.band) discover();
   }
 
   @override
@@ -58,30 +60,40 @@ class _WatchState extends State<WatchPage> with Operation {
     super.dispose();
   }
 
-  void discover() => perform(() async {
+  Future<void> request(Future<void> Function(int) run) async {
+    if (busy) return;
+    final ticket = ++selection;
     setState(() {
-      result = null;
-      devices = null;
-      activity = widget.band ? '正在查找手环…' : '正在查找手表…';
+      busy = true;
+      result = error = null;
       progress = null;
     });
-    final ticket = ++selection;
+    try {
+      await run(ticket);
+    } on Exception catch (e) {
+      if (mounted && selection == ticket) error = messageFor(e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void discover() => request((ticket) async {
+    sent.clear();
+    devices = null;
+    activity = widget.band ? '正在查找手环…' : '正在搜索附近的安卓手表…';
     final list = await device.call('watchDiscover', {'band': widget.band});
     if (!mounted || ticket != selection) return;
-    setState(() => devices = objects(list));
+    devices = objects(list);
   });
 
-  void send(Json target) => perform(() async {
-    setState(() {
-      result = null;
-      activity = '正在生成课表…';
-      progress = null;
-    });
+  void send(Json target) => request((ticket) async {
+    activity = '正在生成课表…';
     final m = context.read;
     final s = widget.schedule;
+    final id = target.str('id');
+    final name = target.str('name');
     final minutes = object(m.prefs['reminders']).integer('before', 20);
     final data = (s, m.clock(), minutes);
-    final ticket = ++selection;
     final small =
         s.courses.length <= 30 &&
         s.holidays.length < 8 &&
@@ -104,7 +116,7 @@ class _WatchState extends State<WatchPage> with Operation {
       title,
       context.fmt('将用「%s」替换 %s 的课表。发送 %s 门课程的名称、时间、地点、教师及作息与调休。%s%s', [
         s.name,
-        target.str('name'),
+        widget.band ? name : '$name ($id)',
         s.courses.length,
         extra,
         large,
@@ -112,26 +124,23 @@ class _WatchState extends State<WatchPage> with Operation {
       ok: '发送',
     );
     if (!mounted || !proceed || selection != ticket) return;
-    setState(() => activity = '正在发送课表…');
+    setState(
+      () =>
+          activity = widget.band ? '正在发送课表…' : context.fmt('正在发送到 %s…', [name]),
+    );
     if (widget.band) {
-      try {
-        await device.sendBand(target.str('id'), packet.bytes, (sent, total) {
-          if (!mounted || selection != ticket) return;
-          setState(() => progress = (sent: sent, total: total));
-        });
-        if (mounted && selection == ticket) {
-          setState(() => result = '已提交给小米运动健康，请在手环上核对课表。');
-        }
-      } on Exception catch (error) {
-        if (mounted && selection == ticket) {
-          setState(() => result = messageFor(error));
-        }
+      await device.sendBand(id, packet.bytes, (sent, total) {
+        if (!mounted || selection != ticket) return;
+        setState(() => progress = (sent: sent, total: total));
+      });
+      if (mounted && selection == ticket) {
+        result = '已提交给小米运动健康，请在手环上核对课表。';
       }
       return;
     }
     final reply = await device.call('watchSend', {
       'band': false,
-      'id': target.str('id'),
+      'id': id,
       'data': packet.bytes,
     });
     if (!mounted || selection != ticket) return;
@@ -140,71 +149,93 @@ class _WatchState extends State<WatchPage> with Operation {
         status.integer('packets') <= 0) {
       throw const FormatException('未收到完整的写入确认');
     }
-    setState(
-      () => result = context.fmt('手表已确认写入 %s 字节，共 %s 包，MTU %s。请在手表上核对课表。', [
-        status.integer('bytes'),
-        status.integer('packets'),
-        status.integer('mtu'),
-      ]),
-    );
+    sent.add(id);
+    result = context.fmt('已发送到「%s」，手表端会自动刷新课表', [name]);
   });
 
   @override
-  Widget build(BuildContext context) => PageShell(
-    title,
-    bottom: NexioButton(
-      context.tr(searchLabel),
-      onPressed: busy ? cancel : discover,
-      primary: !busy,
-    ),
-    children: [
-      NexioCard(
-        children: [
-          NexioTile(
-            widget.schedule.name,
-            subtitle: context.fmt('%s 门课程 %s 周', [
-              widget.schedule.courses.length,
-              widget.schedule.weeks,
-            ]),
-            leading: Icon(Icons.watch_rounded, color: context.accent),
+  Widget build(BuildContext context) {
+    if (!widget.band) {
+      final sending = busy && devices != null;
+      return PopScope(
+        canPop: !sending,
+        // BottomSheet calls Navigator.pop directly for a drag. Claim the
+        // gesture during a transfer, but let a drag cancel discovery.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragStart: sending ? (_) {} : null,
+          child: WatchSheet(
+            name: widget.schedule.name,
+            targets: devices ?? const [],
+            sent: sent,
+            activity: busy ? activity : null,
+            result: result,
+            error: error,
+            onSearch: busy ? null : discover,
+            onSend: send,
           ),
-        ],
+        ),
+      );
+    }
+    return PageShell(
+      title,
+      bottom: NexioButton(
+        context.tr(
+          busy
+              ? '取消'
+              : devices == null
+              ? '查找手环'
+              : '重新查找',
+        ),
+        onPressed: busy ? cancel : discover,
+        primary: !busy,
       ),
-      if (widget.band)
-        const Note('请先在小米运动健康中连接手环，确认发送后会打开手环上的配套课程表。')
-      else
-        const Note('在手表上打开支持 Nexio 蓝牙传输的课程表，停留在首页。Android 11 及以下需先在系统中配对。'),
-      if (busy && activity != null) ...[
-        if (progress case final p?) ...[
-          LinearProgressIndicator(value: p.sent / p.total),
-          Note(
-            context.fmt('已发送 %s/%s 片（%s%）', [
-              p.sent,
-              p.total,
-              p.sent * 100 ~/ p.total,
-            ]),
-          ),
-        ] else ...[
-          const LinearProgressIndicator(),
-          Note(activity!),
-        ],
-      ],
-      if (devices?.isEmpty == true)
-        Note(widget.band ? '请先安装小米运动健康并连接手环' : '未发现可用手表，请确认蓝牙已打开并靠近手机。'),
-      if (devices?.isNotEmpty == true) ...[
-        NexioSection(context.tr('可用设备')),
+      children: [
         NexioCard(
           children: [
-            for (final target in devices!)
-              NexioTile(
-                target.str('name'),
-                enabled: !busy,
-                onTap: () => send(target),
-              ),
+            NexioTile(
+              widget.schedule.name,
+              subtitle: context.fmt('%s 门课程 %s 周', [
+                widget.schedule.courses.length,
+                widget.schedule.weeks,
+              ]),
+              leading: Icon(Icons.watch_rounded, color: context.accent),
+            ),
           ],
         ),
+        const Note('请先在小米运动健康中连接手环，确认发送后会打开手环上的配套课程表。'),
+        if (busy && activity != null) ...[
+          if (progress case final p?) ...[
+            LinearProgressIndicator(value: p.sent / p.total),
+            Note(
+              context.fmt('已发送 %s/%s 片（%s%）', [
+                p.sent,
+                p.total,
+                p.sent * 100 ~/ p.total,
+              ]),
+            ),
+          ] else ...[
+            const LinearProgressIndicator(),
+            Note(activity!),
+          ],
+        ],
+        if (devices?.isEmpty == true) const Note('请先安装小米运动健康并连接手环'),
+        if (devices?.isNotEmpty == true) ...[
+          NexioSection(context.tr('可用设备')),
+          NexioCard(
+            children: [
+              for (final target in devices!)
+                NexioTile(
+                  target.str('name'),
+                  enabled: !busy,
+                  onTap: () => send(target),
+                ),
+            ],
+          ),
+        ],
+        if (result != null) Note(result!),
+        if (error != null) Note(error!),
       ],
-      if (result != null) Note(result!),
-    ],
-  );
+    );
+  }
 }

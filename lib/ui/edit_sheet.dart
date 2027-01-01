@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'kit.dart';
 
-/// Shared full-width sheet, including the drag handle and fixed document controls.
 class EditSheet extends StatelessWidget {
   const EditSheet(
     this.title, {
@@ -13,6 +12,22 @@ class EditSheet extends StatelessWidget {
   final String title;
   final VoidCallback? onSave;
   final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SheetFrame(
+    title,
+    trailing: PageAction(NexioSymbol.ok, '保存', onSave, size: 25),
+    child: child,
+  );
+}
+
+/// Full-width sheet with fixed controls above the scrollable content.
+class SheetFrame extends StatelessWidget {
+  const SheetFrame(this.title, {required this.child, this.trailing, super.key});
+
+  final String title;
+  final Widget child;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -51,11 +66,12 @@ class EditSheet extends StatelessWidget {
               height: 52,
               child: Row(
                 children: [
-                  PageAction(
-                    NexioSymbol.close,
-                    '取消',
-                    () => Navigator.pop(context),
-                  ),
+                  if (trailing != null)
+                    PageAction(
+                      NexioSymbol.close,
+                      '取消',
+                      () => Navigator.maybePop(context),
+                    ),
                   Expanded(
                     child: Text(
                       context.tr(title),
@@ -65,7 +81,7 @@ class EditSheet extends StatelessWidget {
                       style: heading,
                     ),
                   ),
-                  PageAction(NexioSymbol.ok, '保存', onSave, size: 25),
+                  ?trailing,
                 ],
               ),
             ),

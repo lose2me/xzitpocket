@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:flutter/services.dart' show MethodCall, StandardMethodCodec;
+import 'package:flutter/services.dart'
+    show MethodCall, PlatformException, StandardMethodCodec;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/model.dart';
 import 'package:xzitpocket/data/watch.dart';
@@ -10,7 +11,8 @@ import 'package:xzitpocket/domain/plans.dart';
 import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/domain/values.dart';
 import 'package:xzitpocket/platform/device.dart';
-import 'package:xzitpocket/ui/kit.dart' show Size;
+import 'package:xzitpocket/ui/kit.dart'
+    show Builder, Center, NexioButton, Offset, Scaffold, Size;
 import 'package:xzitpocket/ui/watch.dart';
 import 'support.dart';
 
@@ -19,11 +21,15 @@ class _Watch extends Device {
   final bands = <bool>[];
   Uint8List? payload;
   Completer<bool>? submission;
+  Future<List<Json>>? scan;
+  Future<Json>? ack;
+  String? selected;
   @override
   Future<T?> call<T>(String method, [Object? args]) async {
     actions.add(method);
     bands.add(object(args)['band'] == true);
     if (method == 'watchDiscover') {
+      if (scan != null) return (await scan!) as T;
       return [
             {'name': 'Nexio Demo', 'id': 'target'},
           ]
@@ -31,11 +37,13 @@ class _Watch extends Device {
     }
     if (method == 'watchCancel') submission?.complete(false);
     if (method == 'watchSend') {
-      expect(object(args)['id'], 'target');
+      selected = object(args).str('id');
       payload = object(args)['data'] as Uint8List;
       if (bands.last) {
+        expect(selected, 'target');
         return (submission == null ? true : await submission!.future) as T;
       }
+      if (ack != null) return (await ack!) as T;
       return {'bytes': payload!.length, 'mtu': 517, 'packets': 2} as T;
     }
     return null;
@@ -294,33 +302,173 @@ void main() {
     },
   );
 
+  Future<void> openSheet(
+    WidgetTester t,
+    _Watch device, {
+    Size size = const Size(320, 590),
+    double scale = 1,
+  }) async {
+    setup(t, size);
+    final m = AppModel(device: device, persistent: false, clock: () => monday);
+    addTearDown(m.dispose);
+    m.schedule.courses.add(c);
+    await show(
+      t,
+      m,
+      Scaffold(
+        body: Center(
+          child: Builder(
+            builder: (context) => NexioButton(
+              '导出',
+              onPressed: () => showWatchSheet(context, m.schedule),
+            ),
+          ),
+        ),
+      ),
+      scale: scale,
+    );
+    expect(device.actions, isEmpty);
+    await t.tap(find.text('导出'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(device.actions, ['watchDiscover']);
+    expect(find.text('导出到安卓手表'), findsOneWidget);
+  }
+
+  const first = '02:11:22:33:44:55';
+  const second = '02:11:22:33:44:56';
+  final targets = <Json>[
+    {'name': 'Nexio Demo', 'id': first},
+    {'name': 'Nexio Demo', 'id': second},
+  ];
+
   testWidgets(
-    'watch transfer waits for the user to choose and confirm the watch',
+    'scan on opening, confirm a watch by address and allow a resend after scanning again',
     (t) async {
-      setup(t, const Size(320, 590));
-      final device = _Watch();
-      final m = AppModel(
-        device: device,
-        persistent: false,
-        clock: () => monday,
-      );
-      m.schedule.courses.add(c);
-      await show(t, m, WatchPage(m.schedule));
-      expect(device.actions, isEmpty);
-      await t.tap(find.text('查找手表'));
+      final device = _Watch()..scan = Future.value(targets);
+      await openSheet(t, device);
       await t.pumpAndSettle();
-      expect(device.actions, ['watchDiscover']);
-      await t.tap(find.text('Nexio Demo'));
+      expect(find.text('Nexio Demo'), findsNWidgets(2));
+      await t.tap(find.text(second));
       await t.pumpAndSettle();
       expect(device.payload, isNull);
-      await t.tap(find.text('发送'));
+      expect(find.textContaining('($second)'), findsOneWidget);
+      await t.tap(find.text('取消').hitTestable());
+      await t.pumpAndSettle();
+      expect(device.payload, isNull);
+      await t.tap(find.text(second));
+      await t.pumpAndSettle();
+      await t.tap(find.text('发送').hitTestable().last);
       await t.pumpAndSettle();
       expect(device.actions, ['watchDiscover', 'watchSend']);
+      expect(device.selected, second);
       expect(utf8.decode(device.payload!), contains(c.title));
+      expect(find.text('已发送'), findsOneWidget);
+      await t.ensureVisible(find.text(second));
+      await t.pumpAndSettle();
+      expect(
+        t.getCenter(find.text(second)).dy,
+        lessThan(t.getTopLeft(find.text('重新搜索')).dy),
+      );
+      await t.tap(find.text(second), warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(find.textContaining('($second)'), findsNothing);
+      expect(device.actions, ['watchDiscover', 'watchSend']);
+      device.scan = Future.value(targets.reversed.toList());
+      await t.tap(find.text('重新搜索'));
+      await t.pumpAndSettle();
+      expect(device.actions.last, 'watchDiscover');
+      expect(find.text('已发送'), findsNothing);
+      await t.tap(find.text(second));
+      await t.pumpAndSettle();
+      expect(find.textContaining('($second)'), findsOneWidget);
+      await t.tap(find.text('取消').hitTestable());
+      await t.pumpAndSettle();
+      expect(device.actions.where((a) => a == 'watchSend'), hasLength(1));
       await close(t);
       expect(device.actions.last, 'watchCancel');
       expect(device.bands, everyElement(false));
-      m.dispose();
+    },
+  );
+
+  testWidgets(
+    'closing an active Bluetooth scan cancels it and ignores late results',
+    (t) async {
+      final pending = Completer<List<Json>>();
+      final device = _Watch()..scan = pending.future;
+      await openSheet(t, device, size: const Size(850, 520));
+      expect(find.text('正在搜索附近的安卓手表…'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(device.actions, ['watchDiscover', 'watchCancel']);
+      pending.complete(targets);
+      await t.pumpAndSettle();
+      expect(find.text('Nexio Demo'), findsNothing);
+      await close(t);
+    },
+  );
+
+  testWidgets('dragging the title dismisses an active scan', (t) async {
+    final pending = Completer<List<Json>>();
+    final device = _Watch()..scan = pending.future;
+    await openSheet(t, device);
+    await t.drag(find.text('导出到安卓手表'), const Offset(0, 420));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump();
+    expect(find.text('导出到安卓手表'), findsNothing);
+    expect(device.actions, ['watchDiscover', 'watchCancel']);
+    pending.complete([]);
+    await close(t);
+  });
+
+  testWidgets(
+    'a denied Bluetooth request is retryable even at large text in a short window',
+    (t) async {
+      final pending = Completer<List<Json>>();
+      final device = _Watch()..scan = pending.future;
+      await openSheet(t, device, size: const Size(320, 360), scale: 1.7);
+      pending.completeError(
+        PlatformException(code: 'WATCH', message: '需要蓝牙权限才能搜索手表'),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('需要蓝牙权限才能搜索手表'), findsOneWidget);
+      device.scan = Future.value([]);
+      await t.ensureVisible(find.text('重新搜索'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('重新搜索'));
+      await t.pumpAndSettle();
+      expect(device.actions, ['watchDiscover', 'watchDiscover']);
+      expect(find.textContaining('没有找到安卓手表'), findsOneWidget);
+      expect(find.text('需要蓝牙权限才能搜索手表'), findsNothing);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'neither a drag nor back interrupts a write and partial replies do not count as sent',
+    (t) async {
+      final reply = Completer<Json>();
+      final device = _Watch()..ack = reply.future;
+      await openSheet(t, device);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nexio Demo'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('发送').hitTestable().last);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('正在发送到 Nexio Demo…'), findsOneWidget);
+      await t.drag(find.text('导出到安卓手表'), const Offset(0, 420));
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('正在发送到 Nexio Demo…'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(device.actions, ['watchDiscover', 'watchSend']);
+      reply.complete({'bytes': 0, 'packets': 1});
+      await t.pumpAndSettle();
+      expect(find.text('已发送'), findsNothing);
+      expect(find.text('未收到完整的写入确认'), findsOneWidget);
+      expect(find.text('发送'), findsOneWidget);
+      await close(t);
     },
   );
 }

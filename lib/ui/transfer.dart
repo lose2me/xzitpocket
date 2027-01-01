@@ -208,7 +208,7 @@ class _TransferState extends State<TransferPage> with Operation {
                   tile(
                     '导出到安卓手表',
                     '通过蓝牙把课表发送到安卓手表',
-                    () => context.push(WatchPage(s)),
+                    () => showWatchSheet(context, s),
                   ),
                 ],
                 const AgendaCalendarTile(),

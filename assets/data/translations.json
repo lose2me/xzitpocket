@@ -365,6 +365,24 @@
     "%s警報",
     "%s alert"
   ],
+  "1. 长按主屏幕空白处\n2. 点击「编辑」→「添加小组件」\n3. 搜索「Nexio课程表」\n4. 添加「课程表」，调整大小切换课程视图": [
+    "1. 長按主螢幕空白處\n2. 點選「編輯」→「新增小工具」\n3. 搜尋「Nexio課程表」\n4. 新增「課程表」，調整大小切換課程檢視",
+    "1. 長按主屏幕空白處\n2. 點擊「編輯」→「添加小工具」\n3. 搜尋「Nexio課程表」\n4. 添加「課程表」，調整大小切換課程視圖",
+    "1. ホーム画面の空いている場所を長押し\n2. 「編集」→「ウィジェットを追加」をタップ\n3. 「Nexio 時間割」を検索\n4. 「時間割」を追加し、サイズを変更して授業表示を切り替え",
+    "1. Touch and hold an empty area of the Home Screen\n2. Tap “Edit” → “Add Widget”\n3. Search for “Nexio Schedule”\n4. Add “Schedule”, resize it to switch course views"
+  ],
+  "1. 长按桌面上的「Nexio课程表」图标\n2. 选择「服务卡片」\n3. 选择卡片样式，点击「添加到桌面」": [
+    "1. 長按桌面上的「Nexio 課程表」圖示\n2. 選擇「服務卡片」\n3. 選擇卡片樣式，點選「新增至桌面」",
+    "1. 長按桌面上的「Nexio 課程表」圖示\n2. 選擇「服務卡片」\n3. 選擇卡片樣式，點選「添加到桌面」",
+    "1. ホーム画面で「Nexio 時間割」のアイコンを長押し\n2. 「サービスウィジェット」を選択\n3. スタイルを選び、「ホーム画面に追加」をタップ",
+    "1. Touch and hold the Nexio Schedule icon on your home screen.\n2. Select Service widgets.\n3. Choose a style and tap Add to home screen."
+  ],
+  "1. 长按桌面空白处\n2. 选择「全部应用」内的「安卓小部件」\n3. 找到「Nexio课程表」并添加": [
+    "1. 長按桌面空白處\n2. 選擇「全部應用」內的「安卓小工具」\n3. 找到「Nexio課程表」並新增",
+    "1. 長按桌面空白處\n2. 選擇「全部應用」內的「安卓小工具」\n3. 找到「Nexio課程表」並添加",
+    "1. ホーム画面の空いている場所を長押し\n2. 「すべてのアプリ」内の「ウィジェット」を選択\n3. 「Nexio 時間割」を見つけて追加",
+    "1. Touch and hold an empty area of the Home Screen\n2. Choose “Widgets” under “All apps”\n3. Find “Nexio Schedule” and add it"
+  ],
   "1小时后": [
     "1小時後",
     "1小時後",
@@ -3371,12 +3389,6 @@
     "送信",
     "Send"
   ],
-  "发送到手表": [
-    "傳送到手錶",
-    "傳送到手錶",
-    "時計に送信",
-    "Send to watch"
-  ],
   "发送失败，请在手环上打开配套的课程表后重试": [
     "傳送失敗，請在手環上開啟配套的課表後再試",
     "發送失敗，請在手環上開啟配套的課程表後重試",
@@ -3850,12 +3862,6 @@
     "在所選日期內沒有找到日曆課程",
     "この期間にカレンダーの授業がありません。",
     "No classes found in these dates."
-  ],
-  "在手表上打开支持 Nexio 蓝牙传输的课程表，停留在首页。Android 11 及以下需先在系统中配对。": [
-    "在手錶上開啟支持 Nexio 藍牙傳輸的課程表，停留在首頁。Android 11 及以下需先在系統中配對。",
-    "在手錶上打開支持 Nexio 藍牙傳輸的課程表，停留在首頁。Android 11 及以下需先在系統中配對。",
-    "時計で Nexio の Bluetooth 転送に対応した時間割を開き、ホーム画面のままにしてください。Android 11 以前では先にシステム設定でペアリングが必要です。",
-    "Open a schedule app that supports Nexio Bluetooth transfers on the watch and stay on its home screen. On Android 11 or earlier, pair the watch in system settings first."
   ],
   "在超级小爱中接入": [
     "在超級小愛中接入",
@@ -4715,6 +4721,12 @@
     "時間割をカレンダー形式でエクスポートする",
     "Export the schedule as a calendar file"
   ],
+  "将「%s」发送到手表": [
+    "將「%s」傳送到手錶",
+    "將「%s」發送到手錶",
+    "「%s」をウォッチに送信",
+    "Send \"%s\" to your watch"
+  ],
   "将「%s」的 %s 门课程添加为新课表，保留当前数据。": [
     "將「%s」的 %s 門課程新增為新課表，保留當前資料。",
     "將「%s」的 %s 門課程添加為新課表，保留當前數據。",
@@ -5063,11 +5075,23 @@
     "公開済み",
     "Released"
   ],
+  "已发送": [
+    "已傳送",
+    "已發送",
+    "送信しました",
+    "Sent"
+  ],
   "已发送 %s/%s 片（%s%）": [
     "已傳送 %s/%s 片（%s%）",
     "已傳送 %s/%s 片（%s%）",
     "%s/%s 件を送信済み（%s%）",
     "Sent %s/%s parts (%s%)"
+  ],
+  "已发送到「%s」，手表端会自动刷新课表": [
+    "已傳送到「%s」，手錶端會自動重新整理課表",
+    "已發送到「%s」，手錶端會自動刷新課表",
+    "「%s」に送信しました。ウォッチ側で時間割が自動的に更新されます",
+    "Sent to \"%s\". The watch will refresh on its own."
   ],
   "已发送实时活动测试通知": [
     "已傳送即時活動測試通知",
@@ -5705,6 +5729,12 @@
     "現在授業はありません",
     "No class right now"
   ],
+  "当前桌面不支持直接添加，请按以下步骤操作。": [
+    "目前的桌面不支援直接新增，請依照以下步驟操作。",
+    "目前的桌面不支援直接添加，請按以下步驟操作。",
+    "このホーム画面には直接追加できません。次の手順で追加してください。",
+    "This launcher can’t add the widget directly. Follow the steps below."
+  ],
   "当前没有正在生效的课中提醒": [
     "當前沒有正在生效的課中提醒",
     "當前沒有正在生效的課中提醒",
@@ -6088,12 +6118,6 @@
     "手動導入時只請求指定年份的法定假期。",
     "手動で読み込むときは、指定した年の祝日のみを取得します。",
     "Manual imports request only public holidays for the selected year."
-  ],
-  "手表已确认写入 %s 字节，共 %s 包，MTU %s。请在手表上核对课表。": [
-    "手錶已確認寫入 %s 字節，共 %s 包，MTU %s。請在手錶上核對課表。",
-    "手錶已確認寫入 %s 字節，共 %s 包，MTU %s。請在手錶上核對課表。",
-    "時計は %s バイト、%s パケットの書き込みを確認しました。MTU %s。時計で時間割をご確認ください。",
-    "The watch confirmed %s bytes in %s packets, MTU %s. Check the schedule on your watch."
   ],
   "打包JSON并推送到手表/手环": [
     "打包JSON並推送到手錶/手環",
@@ -7901,12 +7925,6 @@
     "個別にカスタマイズしていないウィジェットにはデフォルトの外観が適用されます。",
     "Widgets without a custom style use the default appearance."
   ],
-  "未发现可用手表，请确认蓝牙已打开并靠近手机。": [
-    "未發現可用手錶，請確認藍牙已開啟並靠近手機。",
-    "未發現可用手錶，請確認藍牙已打開並靠近手機。",
-    "対応する時計が見つかりません。Bluetooth をオンにして時計をスマートフォンに近づけてください。",
-    "No compatible watch found. Turn on Bluetooth and bring the watch near your phone."
-  ],
   "未命名": [
     "未命名",
     "未命名",
@@ -8249,12 +8267,6 @@
     "バンドを探す",
     "Find a band"
   ],
-  "查找手表": [
-    "查找手錶",
-    "查找手錶",
-    "時計を検索",
-    "Find watch"
-  ],
   "查某天课程与特殊课程，不传 date 为今天。": [
     "按 YYYY-MM-DD 查詢當日課程及特殊時段，預設今天。",
     "按 YYYY-MM-DD 查詢當日課程及特殊時段，默認今天。",
@@ -8489,6 +8501,12 @@
     "読み込み中…",
     "Loading…"
   ],
+  "正在发送到 %s…": [
+    "正在傳送到 %s…",
+    "正在發送到 %s…",
+    "%s に送信中…",
+    "Sending to %s…"
+  ],
   "正在发送课表…": [
     "正在傳送課表…",
     "正在傳送課表…",
@@ -8501,17 +8519,17 @@
     "インポート中…",
     "Importing…"
   ],
+  "正在搜索附近的安卓手表…": [
+    "正在搜尋附近的安卓手錶…",
+    "正在搜尋附近的安卓手錶…",
+    "近くの Android ウォッチを検索中…",
+    "Searching for nearby Android watches…"
+  ],
   "正在查找手环…": [
     "正在尋找手環…",
     "正在尋找手環…",
     "バンドを検索中…",
     "Looking for bands…"
-  ],
-  "正在查找手表…": [
-    "正在查找手錶…",
-    "正在查找手錶…",
-    "時計を検索中…",
-    "Searching for watches…"
   ],
   "正在生成课表…": [
     "正在產生課表…",
@@ -8831,6 +8849,12 @@
     "利用可能なカレンダーが見つかりません",
     "No usable calendar found"
   ],
+  "没有找到安卓手表。请确认手表端已打开 Nexio 并停留在首页，且两边蓝牙都已开启。": [
+    "沒有找到 Android 手錶。請確認手錶端已開啟 Nexio 並停留在首頁，且兩邊藍牙都已開啟。",
+    "沒有找到 Android 手錶。請確認手錶端已開啟 Nexio 並停留在首頁，且兩邊藍牙都已開啟。",
+    "Android ウォッチが見つかりません。ウォッチ側で Nexio を開いてホーム画面に表示したままにし、両方の Bluetooth がオンになっていることを確認してください。",
+    "No Android watch found. Make sure Nexio is open on the watch, and Bluetooth is on for both devices."
+  ],
   "没有符合条件的课程": [
     "沒有符合條件的課程",
     "沒有符合條件的課程",
@@ -9010,6 +9034,12 @@
     "新增日程",
     "予定を追加",
     "New event"
+  ],
+  "添加桌面小部件": [
+    "新增桌面小工具",
+    "添加桌面小工具",
+    "ホーム画面にウィジェットを追加",
+    "Add a Home Screen Widget"
   ],
   "添加特殊课程": [
     "新增特殊課程",
@@ -9502,6 +9532,12 @@
     "目標課表：%s",
     "対象の時間割：%s",
     "Target timetable: %s"
+  ],
+  "直接添加": [
+    "直接新增",
+    "直接添加",
+    "直接追加",
+    "Add now"
   ],
   "睡个懒觉，给自己充充电": [
     "睡個懶覺，給自己充充電",
@@ -10877,6 +10913,12 @@
     "Mi Fitness でバンドに接続してください。送信を確認するとバンドの時間割アプリが開きます。",
     "Connect the band in Mi Fitness. Confirming the transfer opens the companion timetable on your band."
   ],
+  "请先在系统蓝牙设置中配对手表，再重新搜索。": [
+    "請先在系統藍牙設定中配對手錶，再重新搜尋。",
+    "請先在系統藍牙設定中配對手錶，再重新搜尋。",
+    "システムの Bluetooth 設定で時計をペアリングしてから、もう一度検索してください。",
+    "Pair your watch in Bluetooth settings, then search again."
+  ],
   "请先在系统设置中允许日历访问": [
     "請先在系統設定中允許行事曆訪問",
     "請先在系統設定中允許日曆訪問",
@@ -11182,12 +11224,6 @@
     "請重新選擇備份文件夾",
     "バックアップ先のフォルダを選択し直してください",
     "Select the backup folder again"
-  ],
-  "请长按桌面，从小部件列表中添加": [
-    "請長按桌面，從小工具列表中新增",
-    "請長按桌面，從小部件列表中添加",
-    "ホーム画面を長押しし、一覧からウィジェットを選んでください。",
-    "Touch and hold the home screen, then choose a widget."
   ],
   "读书日": [
     "讀書日",
@@ -12173,6 +12209,12 @@
     "時刻を選択",
     "Select time"
   ],
+  "选择要发送到的手表": [
+    "選擇要傳送到的手錶",
+    "選擇要發送到的手錶",
+    "送信先のウォッチを選択",
+    "Pick the watch to send to"
+  ],
   "选择课程名和地点，预览简称后应用": [
     "選擇課程名和地點，預覽簡稱後應用",
     "選擇課程名和地點，預覽簡稱後應用",
@@ -12383,6 +12425,12 @@
     "授業中の通知を再送",
     "Resend class reminder"
   ],
+  "重新搜索": [
+    "重新搜尋",
+    "重新搜尋",
+    "再検索",
+    "Search again"
+  ],
   "重新查找": [
     "重新查找",
     "重新查找",
@@ -12586,6 +12634,12 @@
     "需要定位權限 點擊授權",
     "位置情報の権限が必要です タップして許可",
     "Location permission needed Tap to allow"
+  ],
+  "需要蓝牙权限才能搜索手表": [
+    "需要藍牙權限才能搜尋手錶",
+    "需要藍牙權限才能搜尋手錶",
+    "ウォッチを探すには Bluetooth の権限が必要です",
+    "Bluetooth permission is required to find your watch"
   ],
   "需要通知权限才能使用课程提醒功能": [
     "需要通知權限才能使用課程提醒功能",

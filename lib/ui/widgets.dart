@@ -3,6 +3,7 @@ import '../platform/device.dart';
 import 'course_access.dart';
 import 'kit.dart';
 import 'widget_gallery.dart';
+import 'widget_guide.dart';
 import 'operation.dart';
 
 class WidgetsPage extends StatefulWidget {
@@ -12,7 +13,7 @@ class WidgetsPage extends StatefulWidget {
   State<WidgetsPage> createState() => _WidgetsState();
 }
 
-class _WidgetsState extends State<WidgetsPage> with Operation {
+class _WidgetsState extends State<WidgetsPage> {
   WidgetKind kind = WidgetKind.schedule;
   final Json draft = {};
   void put(String key, dynamic v) {
@@ -101,32 +102,27 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
         ),
       ),
     );
+    final compact =
+        MediaQuery.sizeOf(context).height -
+            MediaQuery.viewPaddingOf(context).vertical <
+        500;
+    final add = NexioButton(
+      context.tr('添加到桌面'),
+      onPressed: () => WidgetGuide.current.open(context),
+    );
     return PageShell(
       '桌面小部件',
       embedded: widget.embedded,
-      floatingBottom: true,
-      bottom: Device.android
-          ? NexioButton(
-              context.tr('添加到桌面'),
-              onPressed: busy
-                  ? null
-                  : () => perform(() async {
-                      final ok = await m.device.call<bool>(
-                        'addWidget',
-                        kind.index,
-                      );
-                      if (context.mounted && ok != true) {
-                        context.toast('请长按桌面，从小部件列表中添加');
-                      }
-                    }),
-            )
-          : null,
+      floatingBottom: !compact,
+      bottom: compact ? null : add,
       children: [
         WidgetGallery(
           kind: kind,
           settings: data,
           onChanged: (value) => setState(() => kind = value),
         ),
+        if (compact)
+          Padding(padding: const EdgeInsets.only(top: 12), child: add),
         const SizedBox(height: 24),
         feature('今日课程一目了然', '桌面显示当天课程、时间、地点和教师信息'),
         feature('明日课程提前预览', '开启次日课程提醒后，智能显示明日课程'),
@@ -187,7 +183,12 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
         ),
         const Note('未单独自定义的小部件会使用默认外观。'),
         const Note('长按桌面添加小部件，支持的尺寸与样式取决于系统。课表内容会显示在桌面上。'),
-        if (Device.android) ...[smallGap, const CourseAccess()],
+        if (Device.android) ...[
+          smallGap,
+          NexioCard(children: [WidgetPinTile(kind)]),
+          smallGap,
+          const CourseAccess(),
+        ],
       ],
     );
   }

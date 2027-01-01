@@ -1,0 +1,146 @@
+import 'dart:async';
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/domain/widget_appearance.dart';
+import 'package:xzitpocket/platform/device.dart';
+import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/widget_guide.dart';
+import 'package:xzitpocket/ui/widgets.dart';
+import 'support.dart';
+
+class _Launcher extends Device {
+  final calls = <int>[];
+  final response = Completer<bool>();
+
+  @override
+  Future<T?> call<T>(String method, [Object? args]) async {
+    expect(method, 'addWidget');
+    calls.add(args as int);
+    return await response.future as T;
+  }
+}
+
+Future<_Launcher> _setup(
+  WidgetTester t,
+  Widget child, {
+  double scale = 1,
+}) async {
+  setup(t, const Size(320, 480));
+  final device = _Launcher();
+  final m = fixture(device: device);
+  addTearDown(m.dispose);
+  await show(
+    t,
+    m,
+    Scaffold(body: Center(child: child)),
+    scale: scale,
+  );
+  return device;
+}
+
+Future<_Launcher> _pin(WidgetTester t) =>
+    _setup(t, const WidgetPinTile(WidgetKind.pair));
+
+Future<void> press(WidgetTester t, String label) async {
+  final b = find.text(label);
+  await t.ensureVisible(b);
+  await t.pumpAndSettle();
+  await t.tap(b);
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets(
+    'in a short window the setup action scrolls with the gallery and leaves Customize tappable',
+    (t) async {
+      setup(t, const Size(768, 352));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(t, model, const WidgetsPage());
+      expect(find.text('自定义').hitTestable(), findsOneWidget);
+      final button = find.text('添加到桌面');
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
+      expect(t.getRect(button).overlaps(t.getRect(find.text('自定义'))), isFalse);
+      await t.tap(button.hitTestable());
+      await t.pumpAndSettle();
+      expect(find.text('添加桌面小部件'), findsOneWidget);
+      await press(t, '完成');
+      await close(t);
+    },
+  );
+
+  for (final guide in WidgetGuide.values) {
+    testWidgets(
+      'the ${guide.name} guide fits large text and does not request a pin',
+      (t) async {
+        final device = await _setup(
+          t,
+          Builder(
+            builder: (context) =>
+                NexioButton('添加到桌面', onPressed: () => guide.open(context)),
+          ),
+          scale: 1.8,
+        );
+        await press(t, '添加到桌面');
+        expect(find.text('添加桌面小部件'), findsOneWidget);
+        expect(find.text(guide.steps), findsOneWidget);
+        expect(find.text('直接添加'), findsNothing);
+        await press(t, '完成');
+        expect(device.calls, isEmpty);
+        expect(find.text('添加桌面小部件'), findsNothing);
+        await close(t);
+      },
+    );
+  }
+  testWidgets(
+    'direct add passes the selected face once while the launcher is busy',
+    (t) async {
+      final device = await _pin(t);
+      await press(t, '直接添加');
+      await t.tap(find.text('直接添加'), warnIfMissed: false);
+      expect(device.calls, [WidgetKind.pair.index]);
+      device.response.complete(true);
+      await t.pumpAndSettle();
+      expect(find.text('添加桌面小部件'), findsNothing);
+      await close(t);
+    },
+  );
+  for (final unavailable in [true, false]) {
+    testWidgets(
+      'direct add falls back to the guide when the launcher ${unavailable ? "declines" : "throws"}',
+      (t) async {
+        final device = await _pin(t);
+        await press(t, '直接添加');
+        if (unavailable) {
+          device.response.complete(false);
+        } else {
+          device.response.completeError(PlatformException(code: 'LAUNCHER'));
+        }
+        await t.pumpAndSettle();
+        expect(find.text(WidgetGuide.android.steps), findsOneWidget);
+        expect(find.textContaining('当前桌面不支持'), findsOneWidget);
+        await press(t, '完成');
+        expect(device.calls, hasLength(1));
+        await close(t);
+      },
+    );
+  }
+  testWidgets('a delayed reply cannot show a guide on another screen', (
+    t,
+  ) async {
+    final device = await _pin(t);
+    await press(t, '直接添加');
+    Navigator.of(t.element(find.text('直接添加'))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('other')),
+      ),
+    );
+    await t.pumpAndSettle();
+    device.response.complete(false);
+    await t.pumpAndSettle();
+    expect(find.text('other'), findsOneWidget);
+    expect(find.text('添加桌面小部件'), findsNothing);
+    await close(t);
+  });
+}
