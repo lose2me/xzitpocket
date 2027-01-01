@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'adaptive.dart';
 import 'app_context.dart';
@@ -34,6 +35,7 @@ class PageShell extends StatelessWidget {
     this.close = false,
   });
   static const toolbarHeight = 52.0;
+  static const _actionTopGap = 8.0;
   final String title;
   final List<Widget> children, actions;
   final PageTabs? tabs;
@@ -92,8 +94,8 @@ class PageShell extends StatelessWidget {
     ),
   );
 
-  Widget _content(BuildContext context, List<Widget> children) => SliverPadding(
-    padding: EdgeInsets.fromLTRB(
+  Widget _content(BuildContext context, List<Widget> children) {
+    final padding = EdgeInsets.fromLTRB(
       16,
       contentTop ??
           (embedded ||
@@ -104,8 +106,8 @@ class PageShell extends StatelessWidget {
       16,
       MediaQuery.paddingOf(context).bottom +
           (contentBottom ?? (floatingBottom ? 84 : 12)),
-    ),
-    sliver:
+    );
+    final content =
         contentSliver ??
         (NexioPreferenceFocus.of(context)?.title == null
             ? SliverList.list(children: children)
@@ -114,8 +116,23 @@ class PageShell extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: children,
                 ),
-              )),
-  );
+              ));
+    if (!floatingBottom || bottom == null) {
+      return SliverPadding(padding: padding, sliver: content);
+    }
+
+    // With extendBody, Scaffold exposes the measured bottom bar to the body.
+    // Leave room for wrapped labels without counting system navigation twice.
+    return Builder(
+      builder: (body) {
+        final occupied = MediaQuery.paddingOf(body).bottom - _actionTopGap;
+        return SliverPadding(
+          padding: padding.copyWith(bottom: math.max(padding.bottom, occupied)),
+          sliver: content,
+        );
+      },
+    );
+  }
 
   Widget _scroll(BuildContext context, String name, double travel) {
     final pages = tabs;
@@ -215,7 +232,7 @@ class PageShell extends StatelessWidget {
                 top: false,
                 minimum: EdgeInsets.fromLTRB(
                   32,
-                  8,
+                  _actionTopGap,
                   32,
                   MediaQuery.viewPaddingOf(context).bottom + 18,
                 ),
