@@ -23,6 +23,38 @@ void main() {
   Finder card(String title) => find.byWidgetPredicate(
     (w) => w is ScheduleCard && w.block.first.title == title,
   );
+
+  testWidgets('a single tablet week never opens a course behind its dates', (
+    t,
+  ) async {
+    setup(t, const Size(1180, 640));
+    final m = fixture()..prefs['tabletSplit'] = false;
+    addTearDown(m.dispose);
+    await show(t, m, const Home());
+    final grid = find
+        .descendant(of: weekPages, matching: find.byType(SingleChildScrollView))
+        .first;
+    final scroll = t.widget<SingleChildScrollView>(grid).controller!;
+    final early = card('早读');
+    expect(early.hitTestable(), findsOneWidget);
+    final y = t.getCenter(weekdayRow).dy;
+    scroll.jumpTo(scroll.offset + t.getCenter(early).dy - y);
+    await t.pumpAndSettle();
+    expect(t.getCenter(early).dy, closeTo(y, .1));
+    expect(early.hitTestable(), findsNothing);
+    for (final point in [
+      t.getCenter(early),
+      Offset(t.getTopLeft(early).dx + 6, y),
+    ]) {
+      expect(t.getRect(early).contains(point), isTrue);
+      await t.tapAt(point);
+      await t.pumpAndSettle();
+      expect(find.byType(NexioMorphTransition), findsNothing);
+      expect(weekdayRow, findsOneWidget);
+    }
+    await close(t);
+  });
+
   testWidgets(
     'tapping an exact overlap after editing resolves current entries (#124, #125)',
     (t) async {

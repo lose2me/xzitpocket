@@ -37,7 +37,7 @@ class WeekdayRow extends StatefulWidget {
   final bool wide;
   final DateTime today;
   final Color labelColor;
-  final ValueChanged<DateTime> onDate;
+  final ValueChanged<DateTime>? onDate;
 
   @override
   State<WeekdayRow> createState() => _WeekdayRowState();
@@ -88,37 +88,39 @@ class _WeekdayRowState extends State<WeekdayRow>
     final today = day == widget.today;
     final ink = today ? context.scheduleAccent : widget.labelColor;
     final name = context.weekday(i + 1, short: Strings.of(context) == 3);
-    return NexioPress(
-      onTap: i < widget.dates.length ? () => widget.onDate(day) : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                name,
-                style: TextStyle(
-                  fontSize: widget.wide ? 15 : 13,
-                  height: 1.25,
-                  fontWeight: today ? FontWeight.w700 : FontWeight.w400,
-                  color: ink,
-                ),
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              name,
+              style: TextStyle(
+                fontSize: widget.wide ? 15 : 13,
+                letterSpacing: 0,
+                height: 1.25,
+                fontWeight: today ? FontWeight.w700 : FontWeight.w400,
+                color: ink,
               ),
-              Text(
-                day.shortDate,
-                style: TextStyle(
-                  fontSize: widget.wide ? 12.5 : 11,
-                  height: 1.25,
-                  color: today ? ink : ink.withValues(alpha: .4),
-                ),
+            ),
+            Text(
+              day.shortDate,
+              style: TextStyle(
+                fontSize: widget.wide ? 12.5 : 11,
+                letterSpacing: 0,
+                height: 1.25,
+                color: today ? ink : ink.withValues(alpha: .4),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
+    final select = widget.onDate;
+    if (select == null || i >= widget.dates.length) return label;
+    return NexioPress(onTap: () => select(day), child: label);
   }
 
   @override

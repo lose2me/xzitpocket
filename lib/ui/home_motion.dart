@@ -126,7 +126,8 @@ class _HomeMotionState extends State<HomeMotion>
 
   Widget wrapHeader(Widget header) {
     if (widget.wide || widget.width <= 0 || widget.onSwipe == null) {
-      return header;
+      // The timetable scrolls behind the gaps between the date labels.
+      return Listener(behavior: HitTestBehavior.opaque, child: header);
     }
     // Once the horizontal recognizer has won the arena, an OS interruption
     // can arrive as a zero-velocity drag end. Restore the page first.

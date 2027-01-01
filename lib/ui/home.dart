@@ -448,7 +448,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             wide: gridWide,
             today: now.date,
             labelColor: chrome.ink,
-            onDate: (day) => changeTab(0, day: day),
+            onDate: layout.split ? (day) => changeTab(0, day: day) : null,
           ),
         ),
       ],

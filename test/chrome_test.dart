@@ -381,9 +381,13 @@ void main() {
         await t.dragFrom(before, const Offset(0, 80));
         await t.pumpAndSettle();
         expect(scroll.offset, closeTo(140, .2));
-        await t.tap(day);
+        await t.tapAt(before);
+        await t.pumpAndSettle();
+        expect(t.getCenter(day), before);
+        expect(scroll.offset, closeTo(140, .2));
+        await t.tap(find.text('今日'));
         await finishDaySwipe(t);
-        expect(find.text('12月22日 周二'), findsOneWidget);
+        expect(weekdayRow, findsNothing);
         await t.tap(find.text('课程表'));
         await t.pumpAndSettle();
         expect(motion.value, 1);
