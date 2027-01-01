@@ -28,9 +28,8 @@ void main() {
   );
   final schedule = Schedule(start: date);
   DayPlan phase(DateTime now, [List<Course>? courses]) => DayPlan(
-    date: date,
+    timetable: schedule.day(date),
     now: now,
-    schedule: schedule,
     today: Schedule(start: date, courses: courses ?? [course, early]).on(date),
     yesterday: const [],
   );

@@ -294,7 +294,7 @@ class _DayTimelineState extends State<DayTimeline> {
   Widget _content(double available) {
     final width = math.max(1.0, available - 52);
     final axis = GridAxis(
-      plan.schedule.lessonsOn(plan.date),
+      plan.timetable.lessons,
       plan.events,
       timeline: true,
       hour: hour,

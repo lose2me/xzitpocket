@@ -24,12 +24,13 @@ class LessonConflicts {
     };
     final result = <_Day>[];
     for (final date in dates) {
-      final classes = schedule
-          .on(date, includeSpecial: false)
+      final current = schedule.day(date);
+      final classes = current
+          .entries(includeSpecial: false)
           .where((item) => item.week == week && item.course!.day == day)
           .toList();
       if (classes.isNotEmpty) {
-        result.add((lessons: schedule.lessonsOn(date), classes: classes));
+        result.add((lessons: current.lessons, classes: classes));
       }
     }
     return result;

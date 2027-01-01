@@ -27,9 +27,8 @@ void main() {
     List<Span> classes = const [],
   }) {
     final plan = DayPlan(
-      date: date,
+      timetable: Schedule(start: date, holidays: holidays).day(date),
       now: (today ? date : date.addDays(1)).at(minute),
-      schedule: Schedule(start: date, holidays: holidays),
       today: [
         for (final span in classes)
           Occurrence(date: date, span: span, week: 1, title: '课程'),

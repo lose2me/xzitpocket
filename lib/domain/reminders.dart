@@ -73,9 +73,7 @@ class ReminderPlan {
   Json build({int daysAhead = 180, bool courseQueries = false}) {
     final span = TeachingSpan(schedule, agenda);
     final weekTitles = <String, String>{};
-    final query = courseQueries
-        ? CourseQuery(schedule, messages, settings, span)
-        : null;
+    final query = courseQueries ? CourseQuery(messages, settings, span) : null;
     final labels = ShortLabel(settings, messages);
     final slots = LiveAppearance(settings);
     final enabled = settings.flag('enabled');
@@ -138,20 +136,21 @@ class ReminderPlan {
 
     for (int day = 0; day <= horizon; day++) {
       final date = start.addDays(day);
-      final list = schedule.on(date, agenda: agenda);
+      final current = schedule.day(date);
+      final list = current.entries(agenda: agenda);
       final classes = list.where((e) => e.course != null).toList();
       if (day < widgetDays) {
         if (day > 0 && day < horizon && day < widgetDays - 1) {
           final at = days.tomorrowAt(date, carry.followedBy(list));
           if (at != null) transitions.add(at.millisecondsSinceEpoch);
         }
-        final week = schedule.weekAt(date);
+        final week = current.actualWeek;
         weekTitles[date.iso] = week < 1
             ? messages.tr('未开学')
             : span.onBreak(week)
             ? messages.tr('放假中')
             : messages.fmt('第%d周', [week]);
-        query?.add(date, carry.followedBy(classes));
+        query?.add(current, carry.followedBy(classes));
         carry = list.where((e) => e.span.overnight);
       }
       if (days.summary != null && classes.isNotEmpty) {
@@ -167,7 +166,6 @@ class ReminderPlan {
         );
       }
       final target = ScheduleTarget(date).route;
-      late final lessons = schedule.lessonsOn(date);
       for (final e in list) {
         final agenda = e.agenda;
         final title = labels.course(e.title);
@@ -217,7 +215,8 @@ class ReminderPlan {
           continue;
         }
         if (!enabled || e.course == null) continue;
-        if (upcoming && (!sections.limited || sections.includes(e, lessons))) {
+        if (upcoming &&
+            (!sections.limited || sections.includes(e, current.lessons))) {
           final starts = messages.fmt('开始上课 %s', [title]);
           String lead(Object minutes) =>
               messages.fmt('%d 分钟后上课 %s', [minutes, title]);

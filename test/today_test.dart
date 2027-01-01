@@ -24,9 +24,8 @@ void main() {
   );
   final schedule = Schedule(start: date);
   DayPlan plan(int start, List<Occurrence> events) => DayPlan(
-    date: date,
+    timetable: schedule.day(date),
     now: date.at(start),
-    schedule: schedule,
     today: events,
     yesterday: [],
   );

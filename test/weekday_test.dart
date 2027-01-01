@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/archive.dart';
+import 'package:xzitpocket/domain/agenda.dart';
 import 'package:xzitpocket/domain/countdown.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/grid.dart';
@@ -47,6 +48,38 @@ void main() {
   final saturday = first.addDays(5);
   final meeting = Course(name: '物理', day: 5, first: 1, last: 2, weeks: [1]);
   Routine early() => Routine()..setDay(5, {'morning_1': '07:50-08:35'});
+
+  test(
+    'a make-up day moves classes without moving the agenda to another week',
+    () {
+      final date = first.addDays(12);
+      final schedule = Schedule(
+        start: first,
+        routine: early(),
+        courses: [meeting],
+        holidays: [Holiday(date, date, '补课', follow: friday)],
+      );
+      final agenda = Agenda(
+        title: '自习',
+        date: date,
+        span: const Span(720, 765),
+      );
+      final day = schedule.day(date);
+      final entries = day.entries(agenda: [agenda]);
+      expect(day.courseDate, friday);
+      expect(day.lessons.first.span.start, 470);
+      expect(entries.map((e) => e.week), [1, 2]);
+      expect(entries.map((e) => e.date), [date, date]);
+      expect(entries.first.span.start, 470);
+      expect(entries.last.agenda, same(agenda));
+
+      schedule.routine.setDay(5, {'morning_1': '07:35-08:20'});
+      expect(schedule.on(date).single.span.start, 455);
+      schedule.holidays.clear();
+      expect(schedule.on(date, agenda: [agenda]).single.agenda, same(agenda));
+    },
+  );
+
   test(
     '#3 only changed times are stored and independent of other weekdays',
     () {

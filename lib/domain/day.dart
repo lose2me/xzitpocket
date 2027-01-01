@@ -6,12 +6,14 @@ import 'values.dart';
 /// shows only the visible part, while the editor receives the original span.
 class DayPlan {
   DayPlan({
-    required this.date,
+    required this.timetable,
     required this.now,
-    required this.schedule,
     required List<Occurrence> today,
     required List<Occurrence> yesterday,
-  }) : events = [...yesterday.where((e) => e.end.isAfter(date)), ...today] {
+  }) : events = [
+         ...yesterday.where((e) => e.end.isAfter(timetable.date)),
+         ...today,
+       ] {
     events.sort((a, b) {
       final day = a.date.compareTo(b.date);
       if (day != 0) return day;
@@ -20,7 +22,7 @@ class DayPlan {
       final end = a.span.end.compareTo(b.span.end);
       return end != 0 ? end : a.id.compareTo(b.id);
     });
-    final lessons = schedule.lessonsOn(date);
+    final lessons = timetable.lessons;
     afternoon =
         lessons.where((e) => e.period == 1).firstOrNull?.span.start ?? 720;
     evening =
@@ -36,8 +38,10 @@ class DayPlan {
       groups[i].add(item);
     }
   }
-  final DateTime date, now;
-  final Schedule schedule;
+  final TeachingDay timetable;
+  final DateTime now;
+  DateTime get date => timetable.date;
+  Schedule get schedule => timetable.schedule;
   final List<Occurrence> events;
   final groups = List.generate(4, (_) => <Occurrence>[]);
   late final int afternoon, evening;
@@ -49,9 +53,8 @@ class DayPlan {
   late final DayPlan lessons = events.every((e) => e.agenda == null)
       ? this
       : DayPlan(
-          date: date,
+          timetable: timetable,
           now: now,
-          schedule: schedule,
           today: events.where((e) => e.agenda == null).toList(),
           yesterday: const [],
         );
@@ -73,7 +76,7 @@ class DayPlan {
       events.where((item) => item.date == date).firstOrNull?.span.start ??
       (events.isEmpty ? 480 : 0);
 
-  Holiday? get holiday => schedule.holidayOn(date);
+  Holiday? get holiday => timetable.holiday;
   Holiday? get nextHoliday {
     if (!schedule.options.flag('holidays', true)) return null;
     final list =

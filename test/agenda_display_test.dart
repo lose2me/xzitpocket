@@ -77,9 +77,8 @@ void main() {
     () {
       final m = data();
       DayPlan plan(int minutes) => DayPlan(
-        date: day,
+        timetable: m.schedule.day(day),
         now: day.at(minutes),
-        schedule: m.schedule,
         today: m.entries(day),
         yesterday: [],
       );
@@ -285,9 +284,8 @@ void main() {
         Agenda(title: '晚自习', date: day, span: const Span(1100, 1200)),
       );
       DayPlan plan(int minutes) => DayPlan(
-        date: day,
+        timetable: m.schedule.day(day),
         now: day.at(minutes),
-        schedule: m.schedule,
         today: m.entries(day),
         yesterday: const [],
       );

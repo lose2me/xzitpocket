@@ -5,6 +5,8 @@ import 'schedule_json.dart';
 import 'special.dart';
 import 'values.dart';
 
+part 'teaching_day.dart';
+
 class Holiday {
   Holiday(
     this.start,
@@ -233,114 +235,18 @@ class Schedule {
     return found;
   }
 
-  /// A make-up class uses the weekday it replaces, in the season in force
-  /// on its actual date.
-  List<Lesson> lessonsOn(DateTime date) =>
-      routine.lessons(date, holidayOn(date)?.follow?.weekday);
+  TeachingDay day(DateTime date) => TeachingDay._(this, date);
 
-  bool _inSections(Course course, List<Lesson> lessons, Json rule) {
-    if (!rule.flag('enabled')) return false;
-    final a = rule.integer('startSection', 1);
-    final b = rule.integer('endSection', 1);
-    if (a < 1 || b < a || a > lessons.length) return false;
-    final custom = course.custom;
-    if (custom == null) return course.first <= b && course.last >= a;
-    return lessons.any(
-      (l) => l.index >= a && l.index <= b && l.span.intersects(custom),
-    );
-  }
+  List<Lesson> lessonsOn(DateTime date) => day(date).lessons;
 
   List<Occurrence> on(
     DateTime date, {
     bool preview = false,
     bool includeSpecial = true,
     Iterable<Agenda> agenda = const [],
-  }) {
-    final results = <Occurrence>[];
-    final holiday = holidayOn(date);
-    final target = holiday?.follow ?? date;
-    final week = weekAt(target);
-    final rest = holiday != null && !holiday.workday;
-    final next = holidays.isEmpty ? null : holidayOn(date.addDays(1));
-    final nextRest = next != null && !next.workday;
-    late final endRule = object(options['after']);
-    late final beforeRule = object(options['before']);
-    final resume = rest && !nextRest && endRule.flag('enabled');
-    final paused = isPause(target) || rest && !resume;
-    if (week >= 1 && week <= weeks && (!paused || preview)) {
-      late final lessons = routine.lessons(date, target.weekday);
-      for (final c in courses) {
-        if (c.day != target.weekday) continue;
-        final inactive = !c.weeks.contains(week);
-        if (inactive && (!preview || !showInactive)) continue;
-        final cancelled =
-            paused ||
-            resume && !_inSections(c, lessons, endRule) ||
-            !rest && nextRest && _inSections(c, lessons, beforeRule);
-        if (cancelled && !preview) continue;
-        final range = c.range(lessons);
-        if (range == null) continue;
-        results.add(
-          Occurrence(
-            date: date,
-            week: week,
-            span: range,
-            title: c.title,
-            room: c.room,
-            teacher: c.teacher,
-            note: c.noteAt(week),
-            color: c.color,
-            course: c,
-            inactive: inactive,
-            cancelled: cancelled,
-            adjusted: holiday?.workday == true,
-            source: name,
-          ),
-        );
-      }
-      if (includeSpecial && !paused && !rest) {
-        for (final item in objects(routine.forDate(date)['specialBlocks'])) {
-          final span = item.blockTime;
-          if (span == null) continue;
-          final parts = objects(item['items']);
-          final part = parts
-              .where(
-                (p) =>
-                    target.weekday >= p.integer('startDay', 1) &&
-                    target.weekday <= p.integer('endDay', 7),
-              )
-              .firstOrNull;
-          if (part == null && parts.isNotEmpty) continue;
-          final label = part?.str('name').trim() ?? '';
-          results.add(
-            Occurrence(
-              date: date,
-              span: span,
-              week: week,
-              title: label.isEmpty ? item.blockTitle : label,
-              color: 0xff8b9bb3,
-              source: name,
-            ),
-          );
-        }
-      }
-    }
-    for (final a in agenda.where((e) => e.occursOn(date))) {
-      results.add(
-        Occurrence(
-          date: date,
-          span: a.span,
-          week: weekAt(date),
-          title: a.title,
-          room: a.room,
-          note: a.note,
-          agenda: a,
-          color: a.color == 0 ? 0xff3482ff : a.color,
-        ),
-      );
-    }
-    return results..sort((a, b) => a.span.start.compareTo(b.span.start));
-  }
+  }) => day(
+    date,
+  ).entries(preview: preview, includeSpecial: includeSpecial, agenda: agenda);
 
   List<DateTime> visibleDates(int week, Iterable<Agenda> agenda) =>
       List.generate(

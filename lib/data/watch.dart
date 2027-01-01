@@ -153,10 +153,10 @@ class WatchPacket {
   }
 
   static Json _override(Schedule schedule, DateTime date, List<Lesson> base) {
-    final h = schedule.holidayOn(date);
-    final display = h?.follow ?? date;
+    final day = schedule.day(date);
+    final h = day.holiday;
     final courses = <Json>[];
-    for (final event in schedule.on(date)) {
+    for (final event in day.entries()) {
       final c = event.course;
       if (c == null) continue;
       final usual = c.range(base);
@@ -166,8 +166,8 @@ class WatchPacket {
     }
     return {
       'date': date.iso,
-      'weekday': display.weekday,
-      'week': schedule.weekAt(display),
+      'weekday': day.courseDate.weekday,
+      'week': day.courseWeek,
       'holiday': h != null && !h.workday,
       'workswap': h?.workday ?? false,
       'holidayName': h?.name ?? '',

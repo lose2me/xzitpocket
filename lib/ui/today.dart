@@ -42,11 +42,11 @@ class TodayBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = context.model;
     final style = visibleScheduleStyle(context, preview ?? m.style);
+    final timetable = m.schedule.day(date);
     final plan = DayPlan(
-      date: date,
+      timetable: timetable,
       now: now,
-      schedule: m.schedule,
-      today: m.entries(date),
+      today: timetable.entries(agenda: m.library.agenda),
       yesterday: m.entries(date.addDays(-1)),
     );
     final body = CardOrigins(

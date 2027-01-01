@@ -57,12 +57,12 @@ class ShiftWeek {
     final outside = <Occurrence>[];
     for (final s in schedules) {
       final date = useDates ? dates[i] : s.dateOf(week, i + 1);
-      final lessons = s.lessonsOn(date);
-      for (final e in s.on(date)) {
+      final current = s.day(date);
+      for (final e in current.entries()) {
         final c = e.course;
         if (c == null) continue;
         var included = false;
-        for (final l in lessons) {
+        for (final l in current.lessons) {
           if (c.custom != null
               ? e.span.intersects(l.span)
               : l.index >= c.first && l.index <= c.last) {

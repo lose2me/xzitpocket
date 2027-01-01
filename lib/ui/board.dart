@@ -291,10 +291,10 @@ class WeekBoardState extends State<WeekBoard>
     final week = widget.week.clamp(1, schedule.weeks);
     final style = widget.style;
     final dates = schedule.visibleDates(week, m.library.agenda);
+    final days = dates.map(schedule.day).toList();
     final entries = [
-      for (final date in dates)
-        schedule.on(
-          date,
+      for (final day in days)
+        day.entries(
           preview: true,
           includeSpecial: timeline,
           agenda: m.library.agenda,
@@ -304,11 +304,8 @@ class WeekBoardState extends State<WeekBoard>
     final activities = timeline
         ? <Json>[]
         : objects(schedule.routine.forDate(planDate)['specialBlocks']);
-    final columnDays = [
-      for (final date in dates)
-        (schedule.holidayOn(date)?.follow ?? date).weekday,
-    ];
-    final daysOfWeek = dates.map(schedule.lessonsOn).toList();
+    final columnDays = [for (final day in days) day.courseDate.weekday];
+    final daysOfWeek = [for (final day in days) day.lessons];
     final now = widget.now;
     final minutes = now.hour * 60 + now.minute;
     // The smart weekend can open next week while today is still in this one.

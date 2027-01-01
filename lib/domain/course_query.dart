@@ -8,10 +8,9 @@ import 'widget_days.dart';
 /// Extra metadata for Android's local, read-only course queries. The titles,
 /// rooms and teachers come from the display snapshot, never from a backup.
 class CourseQuery {
-  CourseQuery(this.schedule, this.messages, Json reminders, this.span)
+  CourseQuery(this.messages, Json reminders, this.span)
     : policy = WidgetDays(reminders, const {'agenda': false});
 
-  final Schedule schedule;
   final Messages messages;
   final WidgetDays policy;
   final Json dates = {};
@@ -29,12 +28,11 @@ class CourseQuery {
     },
   };
 
-  void add(DateTime date, Iterable<Occurrence> classes) {
-    final holiday = schedule.holidayOn(date);
-    final target = holiday?.follow ?? date;
-    final week = schedule.weekAt(target);
+  void add(TeachingDay day, Iterable<Occurrence> classes) {
+    final date = day.date;
+    final week = day.courseWeek;
     final before = week < 1;
-    final vacation = schedule.isPause(target) || span.onBreak(week);
+    final vacation = day.isPause || span.onBreak(week);
     final change = policy.tomorrowAt(date, classes);
     dates[date.iso] = {
       'week': before
@@ -42,7 +40,7 @@ class CourseQuery {
           : vacation
           ? messages.tr('放假中')
           : messages.fmt('第%d周', [week]),
-      if (before || vacation || holiday?.workday == false)
+      if (before || vacation || day.holiday?.workday == false)
         'empty': before ? messages.tr('未开学') : messages.tr('假期中，暂无课程'),
       'tomorrowAt': ?change?.millisecondsSinceEpoch,
     };

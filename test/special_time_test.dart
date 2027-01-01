@@ -69,9 +69,8 @@ void main() {
       expect(entries.single.end, tomorrow.at(28));
       expect(s.on(tomorrow), isEmpty);
       final next = DayPlan(
-        date: tomorrow,
+        timetable: s.day(tomorrow),
         now: tomorrow.at(18),
-        schedule: s,
         today: s.on(tomorrow),
         yesterday: entries,
       );

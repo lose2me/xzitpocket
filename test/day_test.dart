@@ -17,9 +17,8 @@ void main() {
     List<Occurrence> previous = const [],
     int minute = 15,
   }) => DayPlan(
-    date: date,
+    timetable: schedule.day(date),
     now: date.at(minute),
-    schedule: schedule,
     today: events,
     yesterday: previous,
   );
@@ -103,9 +102,8 @@ void main() {
       ],
     );
     final p = DayPlan(
-      date: date,
+      timetable: s.day(date),
       now: date,
-      schedule: s,
       today: [],
       yesterday: [],
     );
