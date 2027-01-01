@@ -573,7 +573,11 @@ void main() {
         width: width,
         height: height,
         child: ScheduleCard(
-          block: Block([all.singleWhere((e) => e.agenda == item)], 0, height),
+          block: Block.single(
+            all.singleWhere((e) => e.agenda == item),
+            0,
+            height,
+          ),
           style: m.style,
           wallpaper: false,
         ),

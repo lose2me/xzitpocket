@@ -96,16 +96,17 @@ class CardGroup {
 }
 
 class Block {
-  Block(this.items, this.top, this.bottom);
+  Block.single(Occurrence item, double top, double bottom)
+    : this._([item], top, bottom);
+  Block._(this.items, this.top, this.bottom);
   final List<Occurrence> items;
   final double top, bottom;
   bool get muted => first.inactive || first.cancelled;
   double _covered = 0;
   double get visibleHeight => height - _covered;
-  final _hidden = <Occurrence>[];
+  bool _hasHidden = false;
   List<Occurrence>? _chain;
-  bool get alternatives =>
-      _hidden.isNotEmpty || (activeCount == 0 && items.length > 1);
+  bool get alternatives => _hasHidden || (items.length > 1 && activeCount == 0);
 
   // A tap must also expose partly covered cards. Only the records with
   // identical endpoints contribute to the badge and size of this card.
@@ -118,10 +119,11 @@ class Block {
     ];
   }
 
-  int get activeCount => items.where((e) => !e.inactive && !e.cancelled).length;
-  Occurrence get first =>
-      items.where((e) => !e.inactive && !e.cancelled).firstOrNull ??
-      items.first;
+  // GridAxis orders a time slot once, with current lessons at the front.
+  Occurrence get first => items.first;
+  late final int activeCount = items.length == 1
+      ? (muted ? 0 : 1)
+      : items.where((e) => !e.inactive && !e.cancelled).length;
   double get height => bottom - top;
 }
 
@@ -386,10 +388,17 @@ class GridAxis {
     final result = <Block>[];
     for (final group in slots.values) {
       if (group.length > 1) group.sort(CardGroup.frontFirst);
-      final active = group.where((e) => !e.inactive).toList();
-      final visible = active.isEmpty ? group : active;
-      final item =
-          visible.where((e) => !e.cancelled).firstOrNull ?? visible.first;
+      var visible = group;
+      if (group.length > 1 && group.any((e) => e.inactive)) {
+        final current = group.where((e) => !e.inactive).toList();
+        if (current.isNotEmpty) visible = current;
+      }
+      final item = visible.length == 1
+          ? visible.first
+          : visible.firstWhere(
+              (e) => !e.cancelled,
+              orElse: () => visible.first,
+            );
       final course = item.course;
       final section = course != null && course.custom == null;
       final top = !timeline && section
@@ -401,9 +410,10 @@ class GridAxis {
       if (timeline && !realDuration && section) {
         bottom = math.min(height, top + row * (course.last - course.first + 1));
       }
-      final block = Block(visible, top, bottom);
-      if (active.isNotEmpty) {
-        block._hidden.addAll(group.where((e) => e.inactive));
+      final block = Block._(visible, top, bottom);
+      if (visible.length < group.length) {
+        block._hasHidden = true;
+        block._chain = [...visible, ...group.where((e) => e.inactive)];
       }
       result.add(block);
     }
@@ -415,15 +425,16 @@ class GridAxis {
     // A single shared list per overlap chain avoids a quadratic list of
     // copies. Touching endpoints are separated even when a break is hidden.
     var end = -1;
-    var chain = <Occurrence>[];
+    Block? previous;
     for (final block in result) {
       final span = block.first.span;
-      if (span.start >= end) chain = <Occurrence>[];
+      if (previous != null && span.start < end) {
+        final chain = previous._chain ??= [...previous.items];
+        chain.addAll(block._chain ?? block.items);
+        block._chain = chain;
+      }
       end = math.max(end, span.end);
-      chain
-        ..addAll(block.items)
-        ..addAll(block._hidden);
-      block._chain = chain;
+      previous = block;
     }
     return result;
   }
@@ -431,9 +442,12 @@ class GridAxis {
   /// Paint later starts first. Earlier and shorter classes then sit on top,
   /// while an off-week or cancelled class can never cover a current one.
   Iterable<Block> layers(List<Occurrence> entries) {
+    if (entries.isEmpty) return const [];
+    final ordered = blocks(entries);
+    if (ordered.length == 1) return ordered;
     final normal = <Block>[], muted = <Block>[];
     var activeEnd = 0.0;
-    for (final block in blocks(entries)) {
+    for (final block in ordered) {
       block._covered = (activeEnd - block.top).clamp(0.0, block.height);
       if (!block.muted) activeEnd = math.max(activeEnd, block.bottom);
       (block.muted ? muted : normal).add(block);

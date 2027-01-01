@@ -25,6 +25,53 @@ void main() {
   const right = Rect.fromLTWH(480, 186, 104, 92);
 
   test(
+    'a hidden alternative follows its overlap chain but not a touching lesson',
+    () {
+      Occurrence entry(
+        String title,
+        int start,
+        int end, {
+        bool inactive = false,
+        bool cancelled = false,
+      }) => Occurrence(
+        date: day,
+        span: Span(start, end),
+        week: 1,
+        title: title,
+        inactive: inactive,
+        cancelled: cancelled,
+      );
+      final input = [
+        entry('晚自习', 680, 725),
+        entry('另周', 480, 540, inactive: true),
+        entry('停课', 480, 540, cancelled: true),
+        entry('实验', 570, 680),
+        entry('课程', 480, 540),
+        entry('讨论', 535, 585),
+      ];
+      final layout = GridAxis(const [], input, timeline: true);
+      final layers = layout.layers(input).toList();
+      final first = layers.last;
+      expect(first.first.title, '课程');
+      expect(first.activeCount, 1);
+      expect(first.alternatives, isTrue);
+      expect(first.items.map((e) => e.title), ['课程', '停课']);
+      expect(first.details.map((e) => e.title), ['课程', '停课', '另周', '讨论', '实验']);
+      final last = layers.firstWhere((b) => b.first.title == '实验');
+      expect(last.details.first.title, '实验');
+      expect(last.details.map((e) => e.title), contains('另周'));
+      expect(last.alternatives, isFalse);
+      final separate = layers.first;
+      expect(separate.details.single.title, '晚自习');
+      expect(separate.visibleHeight, separate.height);
+      final cancelled = layout.layers([input[2]]).single;
+      expect(cancelled.muted, isTrue);
+      expect(cancelled.activeCount, 0);
+      expect(cancelled.alternatives, isFalse);
+    },
+  );
+
+  test(
     'inactive alternatives remain reachable without counting as active conflicts',
     () {
       final m = fixture();

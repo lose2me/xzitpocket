@@ -352,8 +352,8 @@ class _DayTimelineState extends State<DayTimeline> {
               ),
               child: Builder(
                 builder: (card) => ScheduleCard(
-                  block: Block(
-                    [row.item],
+                  block: Block.single(
+                    row.item,
                     0,
                     (row.end - row.start) * hour / 60,
                   ),

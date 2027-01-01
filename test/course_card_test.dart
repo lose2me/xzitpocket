@@ -155,7 +155,7 @@ void main() {
     width: width,
     height: 104,
     child: ScheduleCard(
-      block: Block([item], 0, 104),
+      block: Block.single(item, 0, 104),
       style: style,
       wallpaper: false,
       active: active,

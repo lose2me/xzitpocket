@@ -86,7 +86,7 @@ Future<EntryChoice?> showDetails(
       progress: heldProgress,
       measured: m.style.flag('timeline') || selected.course?.custom != null,
       preview: ScheduleCard(
-        block: Block([selected], 0, anchor?.height ?? 0),
+        block: Block.single(selected, 0, anchor?.height ?? 0),
         style: style,
         wallpaper: context.usesWallpaperGlass(style),
         floating: true,
