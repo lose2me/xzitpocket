@@ -19,6 +19,7 @@ export 'package:nexio_ui/nexio_ui.dart';
 export 'package:soft_glass/soft_glass.dart';
 export '../data/model.dart';
 export '../domain/values.dart';
+export '../platform/device.dart' show Haptic;
 export 'locale.dart';
 
 Rect? entryAnchor(BuildContext? context) {
@@ -39,6 +40,20 @@ extension AppContext on BuildContext {
   AppModel get model =>
       dependOnInheritedWidgetOfExactType<ModelScope>()!.notifier!;
   AppModel get read => getInheritedWidgetOfExactType<ModelScope>()!.notifier!;
+
+  void haptic(Haptic effect) {
+    final app = read;
+    if (app.prefs.flag('haptic', true)) app.device.haptic(effect);
+  }
+
+  VoidCallback? withHaptic(Haptic effect, VoidCallback? action) =>
+      action == null
+      ? null
+      : () {
+          haptic(effect);
+          action();
+        };
+
   bool get dark => Theme.of(this).brightness == Brightness.dark;
   Color get ink => Theme.of(this).colorScheme.onSurface;
   Color get accent => Theme.of(this).colorScheme.primary;

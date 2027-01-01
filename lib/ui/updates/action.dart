@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import '../../data/updates/controller.dart';
 import '../kit.dart';
 
@@ -7,9 +6,7 @@ class UpdateAction extends StatelessWidget {
   final UpdateController updates;
 
   Future<void> act(BuildContext context) async {
-    if (context.read.prefs.flag('haptic', true)) {
-      HapticFeedback.selectionClick();
-    }
+    context.haptic(Haptic.tap);
     switch (updates.stage) {
       case UpdateStage.idle:
         final ok = await updates.check(manual: true);

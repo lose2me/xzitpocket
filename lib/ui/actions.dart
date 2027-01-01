@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
 import '../domain/reschedule.dart';
@@ -18,6 +17,7 @@ Future<void> showEvents(
   double heldProgress = 0,
 }) async {
   final model = context.read;
+  if (longPress) context.haptic(Haptic.longPress);
   final choice = await showDetails(
     context,
     events,
@@ -71,7 +71,7 @@ Future<String?> showEmptySlot(
 }) async {
   final m = context.read;
   final schedule = m.schedule;
-  if (m.prefs.flag('haptic', true)) HapticFeedback.selectionClick();
+  context.haptic(Haptic.longPress);
   final action = await emptyActions(
     context,
     anchor,
@@ -112,7 +112,7 @@ String? moveEntry(BuildContext context, Occurrence event, Slot slot) {
     );
     if (moved == null) return null;
     m.changed();
-    if (m.prefs.flag('haptic', true)) HapticFeedback.selectionClick();
+    context.haptic(Haptic.confirm);
     return moved.id;
   } on FormatException catch (e) {
     context.toast(e.message);

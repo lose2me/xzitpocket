@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:characters/characters.dart';
 import 'package:flutter/services.dart';
 
+enum Haptic { tap, confirm, longPress, selection, keyboard }
+
 /// The platform boundary carries serialized data and system actions only.
 /// Scheduling, recovery and validation stay in shared Dart code.
 class Device {
@@ -15,6 +17,15 @@ class Device {
 
   Future<T?> call<T>(String method, [Object? args]) =>
       _channel.invokeMethod<T>(method, args);
+
+  Future<void> haptic(Haptic effect) => switch (effect) {
+    Haptic.tap => HapticFeedback.lightImpact(),
+    Haptic.keyboard => HapticFeedback.mediumImpact(),
+    Haptic.longPress =>
+      android ? HapticFeedback.vibrate() : HapticFeedback.mediumImpact(),
+    Haptic.confirm when android => call<void>('confirmHaptic'),
+    Haptic.confirm || Haptic.selection => HapticFeedback.selectionClick(),
+  };
 
   Future<void> toast(String message, {bool longDuration = false}) =>
       call<void>('toast', {'message': message, 'longDuration': longDuration});

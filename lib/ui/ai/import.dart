@@ -269,7 +269,10 @@ class _AiImportState extends State<AiImportPage>
                   child: NexioButton(
                     context.tr('确定导入'),
                     flat: true,
-                    onPressed: confirmImport,
+                    onPressed: context.withHaptic(
+                      Haptic.confirm,
+                      confirmImport,
+                    ),
                   ),
                 );
               }
@@ -381,9 +384,7 @@ class _Instructions extends StatelessWidget {
               primary: false,
               flat: true,
               onPressed: () async {
-                if (context.read.prefs.flag('haptic', true)) {
-                  HapticFeedback.selectionClick();
-                }
+                context.haptic(Haptic.confirm);
                 await Clipboard.setData(ClipboardData(text: prompt));
                 if (context.mounted) context.toast('提示词已复制到剪切板');
               },
@@ -430,9 +431,7 @@ class _ConfirmImportState extends State<_ConfirmImport> {
         gap,
         NexioPress(
           onTap: () {
-            if (context.read.prefs.flag('haptic', true)) {
-              HapticFeedback.selectionClick();
-            }
+            context.haptic(Haptic.tap);
             setState(() => append = !append);
           },
           child: Row(

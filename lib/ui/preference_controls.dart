@@ -173,7 +173,12 @@ class ToggleTile extends StatelessWidget {
         ),
       ],
     ),
-    onTap: onTap ?? () => change(!value),
+    onTap:
+        onTap ??
+        () {
+          context.haptic(Haptic.selection);
+          change(!value);
+        },
     enabled: enabled,
   );
 }

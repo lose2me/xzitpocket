@@ -16,7 +16,12 @@ class EditSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SheetFrame(
     title,
-    trailing: PageAction(NexioSymbol.ok, '保存', onSave, size: 25),
+    trailing: PageAction(
+      NexioSymbol.ok,
+      '保存',
+      context.withHaptic(Haptic.confirm, onSave),
+      size: 25,
+    ),
     child: child,
   );
 }
@@ -151,7 +156,7 @@ class DeleteButton extends StatelessWidget {
   Widget build(BuildContext context) {
     const danger = Color(0xfff44336);
     return NexioPress(
-      onTap: onTap,
+      onTap: context.withHaptic(Haptic.confirm, onTap),
       child: Container(
         constraints: const BoxConstraints(minHeight: 50),
         decoration: ShapeDecoration(

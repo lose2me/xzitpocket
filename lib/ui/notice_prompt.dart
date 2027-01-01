@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import '../data/notice.dart';
 import '../data/services.dart';
 import 'card_overlay.dart';
@@ -49,12 +48,10 @@ class NoticePrompt {
             c.tr('完成'),
             flat: true,
             primary: false,
-            onPressed: () {
-              if (model.prefs.flag('haptic', true)) {
-                HapticFeedback.selectionClick();
-              }
-              Navigator.pop(c, true);
-            },
+            onPressed: c.withHaptic(
+              Haptic.confirm,
+              () => Navigator.pop(c, true),
+            ),
           ),
         ],
       ),

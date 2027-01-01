@@ -104,7 +104,7 @@ class _AboutState extends State<AboutPage> {
                 trailing: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: box.maxWidth * .40),
                   child: NexioPress(
-                    onTap: revokeConsent,
+                    onTap: context.withHaptic(Haptic.tap, revokeConsent),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       child: Text(
@@ -148,7 +148,7 @@ void _repos(BuildContext c) {
   showCardOverlay<void>(c, (context) {
     Widget link(String name, String icon, String url) => Flexible(
       child: NexioPress(
-        onTap: () => context.openLink(url),
+        onTap: context.withHaptic(Haptic.tap, () => context.openLink(url)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
           child: Column(
@@ -190,7 +190,10 @@ void _repos(BuildContext c) {
           context.tr('完成'),
           flat: true,
           primary: false,
-          onPressed: () => Navigator.pop(context),
+          onPressed: context.withHaptic(
+            Haptic.confirm,
+            () => Navigator.pop(context),
+          ),
         ),
       ],
     );

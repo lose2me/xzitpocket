@@ -58,7 +58,10 @@ class _HistoryState extends State<FeedbackHistory> {
                 action: NexioButton(
                   context.tr('写反馈'),
                   flat: true,
-                  onPressed: () => Navigator.maybePop(context),
+                  onPressed: context.withHaptic(
+                    Haptic.tap,
+                    () => Navigator.maybePop(context),
+                  ),
                 ),
               )
             : kind == null
@@ -256,7 +259,7 @@ class _EntryState extends State<_Entry> {
           Align(
             alignment: Alignment.centerRight,
             child: NexioPress(
-              onTap: deleting ? null : delete,
+              onTap: context.withHaptic(Haptic.tap, deleting ? null : delete),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

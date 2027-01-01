@@ -226,7 +226,7 @@ class _FeedbackFormState extends State<FeedbackForm> {
                 context.tr('再写一条'),
                 primary: false,
                 flat: true,
-                onPressed: reset,
+                onPressed: context.withHaptic(Haptic.tap, reset),
               ),
             ],
           ),
@@ -252,7 +252,10 @@ class _FeedbackFormState extends State<FeedbackForm> {
               ? Color.lerp(c.accent, c.bg, .14)
               : null,
           foregroundColor: Theme.of(c).colorScheme.onPrimary,
-          onPressed: v.text.trim().length >= 5 && !busy ? send : null,
+          onPressed: c.withHaptic(
+            Haptic.tap,
+            v.text.trim().length >= 5 && !busy ? send : null,
+          ),
         ),
       ),
       children: [

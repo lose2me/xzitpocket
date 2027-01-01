@@ -70,7 +70,7 @@ class WatchSheet extends StatelessWidget {
                         flat: true,
                         primary: false,
                         foregroundColor: context.accent,
-                        onPressed: onSearch,
+                        onPressed: context.withHaptic(Haptic.tap, onSearch),
                       ),
                     ),
                   ],
@@ -138,7 +138,7 @@ class WatchSheet extends StatelessWidget {
     final id = target.str('id');
     final done = sent.contains(id);
     return NexioPress(
-      onTap: done ? null : () => onSend(target),
+      onTap: done ? null : context.withHaptic(Haptic.tap, () => onSend(target)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(

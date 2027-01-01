@@ -47,6 +47,7 @@ class _UpdatesState extends State<UpdatesPage> {
   }
 
   void openLog() {
+    context.haptic(Haptic.tap);
     final origin = entryAnchor(source.origin);
     final animate = origin != null && !MediaQuery.disableAnimationsOf(context);
     final route = _LogRoute(source, origin, animate);
@@ -125,7 +126,10 @@ class _UpdatesState extends State<UpdatesPage> {
               children: [
                 NexioTile(
                   c.tr('前往应用商店更新'),
-                  onTap: () => UpdateAction.visitStore(c, updates),
+                  onTap: c.withHaptic(
+                    Haptic.tap,
+                    () => UpdateAction.visitStore(c, updates),
+                  ),
                 ),
               ],
             ),

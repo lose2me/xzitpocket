@@ -44,7 +44,7 @@ class AgendaRepeatControls extends StatelessWidget {
         trailing: selected == unit
             ? NexioIcon(NexioSymbol.ok, color: c.accent)
             : null,
-        onTap: () => Navigator.pop(c, unit),
+        onTap: c.withHaptic(Haptic.confirm, () => Navigator.pop(c, unit)),
       );
       return DialogPanel(
         title: c.tr('重复'),
@@ -65,7 +65,10 @@ class AgendaRepeatControls extends StatelessWidget {
                 c.tr('自定义'),
                 detail: selected == _custom ? c.repeatSummary(pattern) : null,
                 detailFlex: 6,
-                onTap: () => Navigator.pop(c, _custom),
+                onTap: c.withHaptic(
+                  Haptic.confirm,
+                  () => Navigator.pop(c, _custom),
+                ),
               ),
             ],
           ),

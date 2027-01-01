@@ -108,7 +108,10 @@ class _WidgetsState extends State<WidgetsPage> {
         500;
     final add = NexioButton(
       context.tr('添加到桌面'),
-      onPressed: () => WidgetGuide.current.open(context),
+      onPressed: context.withHaptic(
+        Haptic.tap,
+        () => WidgetGuide.current.open(context),
+      ),
     );
     return PageShell(
       '桌面小部件',

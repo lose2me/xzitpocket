@@ -16,8 +16,11 @@ class ContactPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     FeedbackClient client() => FeedbackClient(context.read.session);
-    Widget row(String name, String subtitle, VoidCallback tap) =>
-        NexioTile(context.tr(name), subtitle: context.tr(subtitle), onTap: tap);
+    Widget row(String name, String subtitle, VoidCallback tap) => NexioTile(
+      context.tr(name),
+      subtitle: context.tr(subtitle),
+      onTap: context.withHaptic(Haptic.tap, tap),
+    );
     return PageShell(
       '问题反馈',
       embedded: embedded,

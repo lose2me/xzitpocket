@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:flutter/services.dart';
 import 'app_context.dart';
 import 'card_overlay.dart';
 
@@ -80,19 +79,13 @@ class SheetActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final haptic = context.model.prefs.flag('haptic', true);
     Widget action(String label, VoidCallback? run, Color? ink) => Expanded(
       child: NexioButton(
         context.tr(label),
         flat: true,
         primary: ink == null,
         foregroundColor: ink,
-        onPressed: run == null
-            ? null
-            : () {
-                if (haptic) HapticFeedback.selectionClick();
-                run();
-              },
+        onPressed: context.withHaptic(Haptic.confirm, run),
       ),
     );
     return Padding(

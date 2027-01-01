@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.core.view.HapticFeedbackConstantsCompat
+import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -88,6 +90,11 @@ class MainActivity : FlutterActivity() {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         try {
             when (call.method) {
+                "confirmHaptic" -> {
+                    // CONFIRM with AndroidX's virtual-key fallback before API 30.
+                    ViewCompat.performHapticFeedback(window.decorView, HapticFeedbackConstantsCompat.CONFIRM)
+                    result.success(null)
+                }
                 "toast" -> {
                     val duration = if (call.argument<Boolean>("longDuration") == true) {
                         Toast.LENGTH_LONG

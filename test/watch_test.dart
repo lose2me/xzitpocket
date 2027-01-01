@@ -18,6 +18,9 @@ import 'support.dart';
 
 class _Watch extends Device {
   final actions = <String>[];
+  final effects = <Haptic>[];
+  @override
+  Future<void> haptic(Haptic effect) async => effects.add(effect);
   final bands = <bool>[];
   Uint8List? payload;
   Completer<bool>? submission;
@@ -349,6 +352,7 @@ void main() {
       await openSheet(t, device);
       await t.pumpAndSettle();
       expect(find.text('Nexio Demo'), findsNWidgets(2));
+      expect(device.effects, isEmpty);
       await t.tap(find.text(second));
       await t.pumpAndSettle();
       expect(device.payload, isNull);
@@ -356,6 +360,8 @@ void main() {
       await t.tap(find.text('取消').hitTestable());
       await t.pumpAndSettle();
       expect(device.payload, isNull);
+      expect(device.effects, [Haptic.tap, Haptic.confirm]);
+      device.effects.clear();
       await t.tap(find.text(second));
       await t.pumpAndSettle();
       await t.tap(find.text('发送').hitTestable().last);
@@ -374,11 +380,14 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('($second)'), findsNothing);
       expect(device.actions, ['watchDiscover', 'watchSend']);
+      expect(device.effects, [Haptic.tap, Haptic.confirm]);
+      device.effects.clear();
       device.scan = Future.value(targets.reversed.toList());
       await t.tap(find.text('重新搜索'));
       await t.pumpAndSettle();
       expect(device.actions.last, 'watchDiscover');
       expect(find.text('已发送'), findsNothing);
+      expect(device.effects, [Haptic.tap]);
       await t.tap(find.text(second));
       await t.pumpAndSettle();
       expect(find.textContaining('($second)'), findsOneWidget);

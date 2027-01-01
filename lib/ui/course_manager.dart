@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/services.dart';
 import '../domain/course.dart';
 import '../domain/course_groups.dart';
 import '../domain/grid.dart';
@@ -90,6 +89,7 @@ class _CourseManagerState extends State<CourseManager> {
   }
 
   Future<void> change([CourseGroup? group]) async {
+    if (group == null) context.haptic(Haptic.confirm);
     final m = context.read;
     final s = m.schedule;
     final result = await showCardOverlay<({String name, int color})>(
@@ -126,7 +126,7 @@ class _CourseManagerState extends State<CourseManager> {
   Future<void> menu(BuildContext card, CourseGroup group) async {
     final m = context.read;
     final s = m.schedule;
-    if (m.prefs.flag('haptic', true)) HapticFeedback.selectionClick();
+    context.haptic(Haptic.longPress);
     final action = await quickActions(
       context,
       anchor: entryAnchor(card),

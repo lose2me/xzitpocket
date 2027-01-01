@@ -294,7 +294,13 @@ class _EditorState extends State<_PlanEditor> {
     return PageShell(
       '编辑作息',
       close: true,
-      actions: [PageAction(NexioSymbol.ok, '保存', save)],
+      actions: [
+        PageAction(
+          NexioSymbol.ok,
+          '保存',
+          context.withHaptic(Haptic.confirm, save),
+        ),
+      ],
       children: [
         NexioSection(context.tr('作息名称'), top: 14),
         NexioCard(

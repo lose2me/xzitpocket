@@ -125,7 +125,10 @@ class _WidgetGalleryState extends State<WidgetGallery> {
         context,
         context.tr('自定义'),
         NexioPress(
-          onTap: () => WidgetEditor.open(context, widget.kind),
+          onTap: context.withHaptic(
+            Haptic.tap,
+            () => WidgetEditor.open(context, widget.kind),
+          ),
           child: DecoratedBox(
             decoration: ShapeDecoration(
               color: context.ink.withValues(alpha: .052),

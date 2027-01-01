@@ -278,9 +278,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (menus[tab].isOpen) menus[tab].close();
     if (context.read.comparing) i = 1;
     context.read.trace(i == 0 ? LogAction.today : LogAction.week);
-    if (context.read.prefs.flag('haptic', true)) {
-      HapticFeedback.selectionClick();
-    }
 
     if (tab == i && i == 1 && day == null) jump(context.read.currentWeek);
     setState(() {
@@ -552,7 +549,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 chrome: chrome,
                 dragging: dragging,
                 gear: gear,
-                onSelected: changeTab,
+                onSelected: (index) {
+                  context.haptic(
+                    index == tab ? Haptic.confirm : Haptic.selection,
+                  );
+                  changeTab(index);
+                },
                 openSettings: settings,
                 buildToday: _today,
                 buildWeek: (height) => _week(height, raw, style),

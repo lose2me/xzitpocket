@@ -40,7 +40,7 @@ enum WidgetGuide {
               c.tr('完成'),
               flat: true,
               primary: false,
-              onPressed: () => Navigator.pop(c),
+              onPressed: c.withHaptic(Haptic.confirm, () => Navigator.pop(c)),
             ),
           ],
         );
@@ -74,6 +74,6 @@ class _PinState extends State<WidgetPinTile> with Operation {
   Widget build(BuildContext context) => NexioTile(
     context.tr('直接添加'),
     detail: context.tr(widget.kind.title),
-    onTap: busy ? null : add,
+    onTap: context.withHaptic(Haptic.tap, busy ? null : add),
   );
 }

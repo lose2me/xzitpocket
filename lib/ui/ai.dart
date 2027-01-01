@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import '../data/ai.dart';
 import '../data/ai_providers.dart';
 import '../data/network.dart';
@@ -156,7 +155,7 @@ class _AiState extends State<AiPage> {
 
   Future<void> test() async {
     if (testing) return;
-    if (app.prefs.flag('haptic', true)) HapticFeedback.selectionClick();
+    context.haptic(Haptic.confirm);
     setState(() {
       testing = true;
       result = null;

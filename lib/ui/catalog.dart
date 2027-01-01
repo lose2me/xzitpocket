@@ -100,6 +100,7 @@ class _CatalogState extends State<CatalogPage>
   }
 
   Future<void> create({bool folder = false}) async {
+    context.haptic(Haptic.confirm);
     final name = await nameDialog(folder: folder);
     if (name == null || !mounted) return;
     final m = context.read;
@@ -265,7 +266,10 @@ class _CatalogState extends State<CatalogPage>
                 : wide
                 ? look
                 : () => select(s),
-            onLongPress: editing ? null : check,
+            onLongPress: context.withHaptic(
+              Haptic.longPress,
+              editing ? null : check,
+            ),
             trailing: editing
                 ? NexioCheckMark(value: schedules.contains(s))
                 : Row(
@@ -349,8 +353,13 @@ class _CatalogState extends State<CatalogPage>
                             size: 16,
                           ),
                         ),
-                  onTap: editing ? check : fold,
-                  onLongPress: editing ? null : check,
+                  onTap: editing
+                      ? check
+                      : context.withHaptic(Haptic.keyboard, fold),
+                  onLongPress: context.withHaptic(
+                    Haptic.longPress,
+                    editing ? null : check,
+                  ),
                 ),
               ),
             ],
