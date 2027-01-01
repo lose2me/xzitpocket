@@ -52,7 +52,10 @@ class SettingTopic {
     ],
     SettingsSymbol.widgets => [
       const SettingTopic('自定义', '', '小部件壁纸'),
-      if (androidApi > 0) const SettingTopic('小组件适应布局'),
+      if (androidApi > 0) ...[
+        const SettingTopic('小组件适应布局'),
+        const SettingTopic('直接添加', '其他操作'),
+      ],
       const SettingTopic('隐藏已结束课程', '显示内容', '今日课程 今明课程'),
       const SettingTopic('显示教师', '显示内容'),
       const SettingTopic('显示日程', '显示内容'),

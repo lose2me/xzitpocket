@@ -63,6 +63,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('添加桌面小部件'), findsNothing);
     if (Device.android) {
+      await tester.tap(find.byTooltip('其他操作').hitTestable());
+      await tester.pumpAndSettle();
       final add = find.text('直接添加');
       await tester.ensureVisible(add);
       await tester.pumpAndSettle();

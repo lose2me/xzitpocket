@@ -50,6 +50,47 @@ Future<void> press(WidgetTester t, String label) async {
 }
 
 void main() {
+  for (final embedded in [false, true]) {
+    testWidgets(
+      'the gallery keeps its page when switching to default options (embedded $embedded)',
+      (t) async {
+        setup(t, embedded ? const Size(740, 1000) : const Size(390, 844));
+        final model = fixture();
+        addTearDown(model.dispose);
+        await show(t, model, WidgetsPage(embedded: embedded));
+        expect(find.text('今日课程一目了然'), findsOneWidget);
+        expect(find.text('隐藏已结束课程'), findsNothing);
+        await t.tap(find.byTooltip('今明课程'));
+        await t.pumpAndSettle();
+        expect(find.textContaining('明天 / '), findsOneWidget);
+        final more = find.byTooltip('其他操作');
+        await t.tap(more);
+        await t.pumpAndSettle();
+        expect(find.text('隐藏已结束课程'), findsOneWidget);
+        expect(find.text('今日课程一目了然'), findsNothing);
+        expect(find.textContaining('明天 / '), findsOneWidget);
+        await t.tap(more);
+        await t.pumpAndSettle();
+        expect(find.text('隐藏已结束课程'), findsNothing);
+        expect(find.text('今日课程一目了然'), findsOneWidget);
+        await close(t);
+      },
+    );
+  }
+
+  testWidgets(
+    'gallery search destinations can reveal default options directly',
+    (t) async {
+      setup(t, const Size(390, 844));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(t, model, const WidgetsPage(showOptions: true));
+      expect(find.text('隐藏已结束课程'), findsOneWidget);
+      expect(find.text('今日课程一目了然'), findsNothing);
+      await close(t);
+    },
+  );
+
   testWidgets(
     'in a short window the setup action scrolls with the gallery and leaves Customize tappable',
     (t) async {

@@ -90,6 +90,8 @@ void main() {
           find.byKey(const ValueKey('widget-gallery')).hitTestable(),
           findsOneWidget,
         );
+        await tester.tap(find.byTooltip('Other Actions').hitTestable());
+        await tester.pumpAndSettle();
         final scrollable = find
             .descendant(
               of: find.byType(CustomScrollView),

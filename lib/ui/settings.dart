@@ -150,7 +150,10 @@ class _SettingsState extends State<SettingsPage> {
         Destination(
           '桌面小部件',
           SettingsSymbol.widgets,
-          (e) => WidgetsPage(embedded: e),
+          (e) => WidgetsPage(
+            embedded: e,
+            showOptions: target?.section.isNotEmpty ?? false,
+          ),
         ),
         Destination(
           'AI 功能',

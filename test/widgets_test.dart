@@ -254,6 +254,8 @@ void main() {
       setup(tester, const Size(390, 844));
       final model = fixture();
       await show(tester, model, const WidgetsPage());
+      await tester.tap(find.byTooltip('其他操作'));
+      await tester.pumpAndSettle();
       final body = find.byType(CustomScrollView);
       await tester.drag(body, const Offset(0, -680));
       await tester.pumpAndSettle();
