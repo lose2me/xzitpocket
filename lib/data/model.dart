@@ -333,7 +333,7 @@ class AppModel extends ChangeNotifier {
   /// ongoing event stays visible, even when it belongs to yesterday.
   DateTime preferredDay(DateTime now) {
     final today = now.date;
-    final days = WidgetDays(object(prefs['reminders']), const {});
+    final days = WidgetDays(object(prefs['reminders']), showAgenda: true);
     final summary = days.summary;
     if (summary == null || summary == 0 || now.isBefore(today.at(summary))) {
       return today;

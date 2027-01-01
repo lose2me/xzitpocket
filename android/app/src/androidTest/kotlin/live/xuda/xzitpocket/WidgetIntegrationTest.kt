@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import android.os.SystemClock
 import android.view.View
@@ -97,6 +98,7 @@ class WidgetIntegrationTest {
         val config =
             JSONObject()
                 .put("hideFinished", false)
+                .put("agenda", true)
                 .put("teacher", false)
                 .put("theme", if (night) 2 else 1)
                 .put("opacity", if (night) 0.15 else 1.0)
@@ -113,7 +115,7 @@ class WidgetIntegrationTest {
     ): View {
         val task = FutureTask {
             val host = AppWidgetHostView(context)
-            val layout = CourseWidgets.render(context, data, kind, width, height, 4176)
+            val layout = WidgetRenderer(context, data, kind).render(width, height, 4176)
             val view = layout.apply(context, host)
             val density = context.resources.displayMetrics.density
             fun size(dp: Int) =
@@ -136,8 +138,8 @@ class WidgetIntegrationTest {
         val title = view.findViewById<TextView>(R.id.widget_title)
         assertEquals("Current", title.text.toString())
         assertTrue(title.width > 0 && title.height > 0)
-        val summary = view.findViewById<TextView>(R.id.widget_heading).text.toString()
-        assertTrue(summary, summary.endsWith("+2"))
+        val remaining = view.findViewById<TextView>(R.id.widget_remaining).text
+        assertEquals("还有2节课", remaining.toString())
         val timer = view.findViewById<Chronometer>(R.id.widget_timer)
         assertEquals(View.VISIBLE, timer.visibility)
         assertTrue(timer.isCountDown)
@@ -152,10 +154,49 @@ class WidgetIntegrationTest {
         for ((width, exact) in listOf(132 to true, 340 to false)) {
             val view = render(snapshot(exact, night = true), 3, width)
             val subtitle = view.findViewById<TextView>(R.id.widget_subtitle).text.toString()
-            assertTrue(subtitle, subtitle.startsWith("Live"))
+            val times = view.findViewById<TextView>(R.id.widget_times)
+            assertTrue(times.contentDescription.toString().startsWith("Live "))
+            assertEquals("A102", subtitle)
             assertFalse(subtitle, subtitle.contains("Lin"))
             assertEquals(View.GONE, view.findViewById<Chronometer>(R.id.widget_timer).visibility)
         }
+    }
+
+    @Test
+    fun squareWidgetOmitsTheActiveDotAndKeepsFutureCoursesInOrder() {
+        fun at(offset: Int): View {
+            val events = JSONArray()
+                .put(lesson("Next", 70).put("color", Color.GREEN))
+                .put(lesson("First", 10).put("color", Color.RED))
+            val prefs = JSONObject()
+                .put("weekdays", JSONArray(listOf("M", "T", "W", "Th", "F", "S", "Su")))
+                .put("weekTitles", JSONObject().put(day.toString(), "W2"))
+            val data = JSONObject().put("events", events).put("widget", prefs)
+            return render(WidgetSnapshot(data, now + offset * 60000L, true), 3, 160)
+        }
+
+        fun indicators(view: View) =
+            (view.findViewById<ImageView>(R.id.widget_dots).drawable as BitmapDrawable).bitmap
+        val early = at(0)
+        assertEquals("Th", early.findViewById<TextView>(R.id.widget_heading).text.toString())
+        assertEquals("W2", early.findViewById<TextView>(R.id.widget_week).text.toString())
+        val all = indicators(early)
+        val y = all.height / 2
+        assertEquals(Color.RED, all.getPixel(y, y))
+        assertEquals(Color.GREEN, all.getPixel(all.width - 1 - y, y))
+        val next = indicators(at(10))
+        assertEquals(next.width, next.height)
+        assertEquals(Color.GREEN, next.getPixel(y, y))
+        val last = at(70)
+        assertEquals(View.GONE, last.findViewById<ImageView>(R.id.widget_dots).visibility)
+        assertEquals("没有其他课程", last.findViewById<TextView>(R.id.widget_remaining).text.toString())
+    }
+
+    @Test
+    fun resizedStripShowsTheClassEvenWhenFiveLinesDoNotFit() {
+        val view = render(snapshot(), 3, 300, 70)
+        assertNull(view.findViewById<View>(R.id.widget_footer))
+        assertEquals("Current", view.findViewById<TextView>(R.id.widget_title).text.toString())
     }
 
     @Test
@@ -225,6 +266,127 @@ class WidgetIntegrationTest {
             file.delete()
             picture.recycle()
         }
+    }
+
+    private fun dayWithLessons(monet: Boolean = false): WidgetSnapshot {
+        val events = JSONArray()
+            .put(lesson("英语口语", 0))
+            .put(lesson("离散数学", 70).put("section", "第1-2节"))
+            .put(lesson("大学物理", 130))
+        val prefs = JSONObject()
+            .put("theme", 1)
+            .put("monet", monet)
+            .put("weekdays", JSONArray(listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")))
+            .put("weekTitles", JSONObject().put(day.toString(), "第1周"))
+        val root = JSONObject().put("widget", prefs).put("events", events)
+        return WidgetSnapshot(root, now, false)
+    }
+
+    private fun assertComplete(view: View, id: Int): TextView {
+        val text = view.findViewById<TextView>(id)
+        assertEquals(text.text.toString(), View.VISIBLE, text.visibility)
+        assertTrue(text.text.toString(), text.height >= text.layout.height)
+        assertTrue(text.text.toString(), text.width > 0)
+        for (line in 0 until text.lineCount) assertEquals(text.text.toString(), 0, text.layout.getEllipsisCount(line))
+        return text
+    }
+
+    @Test
+    fun wideCardHighlightsTheCurrentLessonAndRetainsTheNextPeriod() {
+        val view = render(dayWithLessons(), 0, 344)
+        val column = view.findViewById<android.view.ViewGroup>(R.id.widget_today)
+        assertEquals("今日 / 周四", assertComplete(view, R.id.widget_heading).text.toString())
+        assertEquals("第1周", assertComplete(view, R.id.widget_week).text.toString())
+        assertEquals(3, column.childCount)
+        val current = column.getChildAt(1)
+        val next = column.getChildAt(2)
+        assertEquals(26, current.findViewById<ImageView>(R.id.widget_row_surface).imageAlpha)
+        assertEquals(255, next.findViewById<ImageView>(R.id.widget_row_surface).imageAlpha)
+        assertEquals("00:10", assertComplete(current, R.id.widget_times).text.toString())
+        assertEquals("00:55", assertComplete(current, R.id.widget_finish).text.toString())
+        assertEquals("00:55 下课", assertComplete(current, R.id.widget_status).text.toString())
+        assertEquals("A102｜Lin", assertComplete(current, R.id.widget_subtitle).text.toString())
+        assertEquals("第1-2节｜A102｜Lin", assertComplete(next, R.id.widget_subtitle).text.toString())
+        assertEquals(View.GONE, next.findViewById<View>(R.id.widget_status).visibility)
+    }
+
+    @Test
+    fun compactFaceKeepsRoomAndTimeWithoutClippingAndSupportsDynamicColors() {
+        for (kind in listOf(1, 2)) {
+            val width = if (kind == 1) 160 else 344
+            val view = render(dayWithLessons(monet = true), kind, width)
+            assertEquals("英语口语", assertComplete(view, R.id.widget_title).text.toString())
+            assertEquals("00:10-00:55", assertComplete(view, R.id.widget_stacked_time).text.toString())
+            assertEquals("A102｜Lin", assertComplete(view, R.id.widget_subtitle).text.toString())
+            val surface = view.findViewById<ImageView>(R.id.widget_row_surface)
+            if (Build.VERSION.SDK_INT >= 31) assertEquals(255, surface.imageAlpha)
+        }
+    }
+
+    @Test
+    fun shortTabletSlotsPrioritizeACompleteLesson() {
+        val snapshot = dayWithLessons()
+        val view = render(snapshot, 0, 344, 92)
+        val column = view.findViewById<android.view.ViewGroup>(R.id.widget_today)
+        assertEquals(2, column.childCount)
+        assertComplete(view, R.id.widget_title)
+        assertComplete(view, R.id.widget_subtitle)
+        val square = render(snapshot, 3, 110, 106)
+        assertComplete(square, R.id.widget_title)
+        assertComplete(square, R.id.widget_times)
+        assertComplete(square, R.id.widget_subtitle)
+        assertEquals(View.GONE, square.findViewById<View>(R.id.widget_footer).visibility)
+    }
+
+    @Test
+    fun bothTimesStayVisibleWhenLargerTextReducesEachColumnToOneCourse() {
+        val snapshot = dayWithLessons()
+        val config = Configuration(context.resources.configuration).apply { fontScale = 1.8f }
+        val large = context.createConfigurationContext(config)
+        for ((kind, width) in listOf(1 to 160, 2 to 344)) {
+            val host = render(snapshot, kind, width, 160, large)
+            assertEquals("英语口语", assertComplete(host, R.id.widget_title).text.toString())
+            assertEquals("00:10-00:55", assertComplete(host, R.id.widget_stacked_time).text.toString())
+        }
+    }
+
+    @Test
+    fun extraLargeTextKeepsBothTimesAndTheRoomInAnOverview() {
+        val snapshot = dayWithLessons()
+        val config = Configuration(context.resources.configuration).apply { fontScale = 1.8f }
+        val large = context.createConfigurationContext(config)
+        for ((width, height) in listOf(110 to 106, 160 to 160)) {
+            val host = render(snapshot, 3, width, height, large)
+            assertEquals("英语口语", assertComplete(host, R.id.widget_title).text.toString())
+            assertEquals("00:10-00:55", assertComplete(host, R.id.widget_times).text.toString())
+            assertEquals("A102", assertComplete(host, R.id.widget_subtitle).text.toString())
+        }
+    }
+
+    @Test
+    fun aPartialFaceInheritsGlobalTransparencyAndTextSize() {
+        val snapshot = dayWithLessons()
+        snapshot.config.put("scale", 1.2).put("opacity", 0)
+            .put("faces", JSONObject().put("schedule", JSONObject().put("theme", 2)))
+        val view = render(snapshot, 0, 344)
+        assertEquals(0, view.findViewById<ImageView>(R.id.widget_backdrop).imageAlpha)
+        assertEquals(0, view.findViewById<ImageView>(R.id.widget_row_surface).imageAlpha)
+        val theme = WidgetTheme(context, snapshot, 0)
+        assertEquals(1.2f, theme.scale, 0.001f)
+        assertTrue(theme.shadow)
+    }
+
+    @Test
+    fun noClassesAndAllClassesFinishedHaveDifferentMessages() {
+        val events = JSONArray()
+        val root = JSONObject().put("events", events)
+        fun message() = WidgetSnapshot(root, now, false).emptyMessage(day)
+        assertEquals("今日无课", message())
+        events.put(lesson("早课", 0).put("end", now))
+        assertEquals("今日课程已上完", message())
+        val config = JSONObject().put("emptyDays", JSONObject().put(day.toString(), "放假"))
+        root.put("widget", config)
+        assertEquals("放假", message())
     }
 
     @Test

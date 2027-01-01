@@ -73,6 +73,7 @@ class ReminderPlan {
   Json build({int daysAhead = 180, bool courseQueries = false}) {
     final span = TeachingSpan(schedule, agenda);
     final weekTitles = <String, String>{};
+    final emptyDays = <String, String>{};
     final query = courseQueries ? CourseQuery(messages, settings, span) : null;
     final labels = ShortLabel(settings, messages);
     final slots = LiveAppearance(settings);
@@ -84,7 +85,7 @@ class ReminderPlan {
     final timing = InClassTiming.read(settings);
     final events = <Json>[], alarms = <Json>[];
     final start = now.date.addDays(-1);
-    final days = WidgetDays(settings, widget);
+    final days = WidgetDays(settings, showAgenda: widget.flag('agenda'));
     const widgetDays = 47;
     final transitions = <int>[];
     Iterable<Occurrence> carry = const [];
@@ -145,11 +146,17 @@ class ReminderPlan {
           if (at != null) transitions.add(at.millisecondsSinceEpoch);
         }
         final week = current.actualWeek;
+        final vacation = span.onBreak(week);
         weekTitles[date.iso] = week < 1
             ? messages.tr('未开学')
-            : span.onBreak(week)
+            : vacation
             ? messages.tr('放假中')
             : messages.fmt('第%d周', [week]);
+        if (week < 1) {
+          emptyDays[date.iso] = messages.tr('学期暂未开始');
+        } else if (vacation || current.isPause) {
+          emptyDays[date.iso] = messages.tr('假期中，暂无课程');
+        }
         query?.add(current, carry.followedBy(classes));
         carry = list.where((e) => e.span.overnight);
       }
@@ -186,11 +193,15 @@ class ReminderPlan {
             'compactTitle': title,
             'compactRoom': room,
             if (agenda != null) 'agenda': true,
-            if (e.course != null) 'course': true,
-            if (e.course != null && widget.flag('monet'))
-              'courseTone': e.course!.tone,
-            if (query != null && e.course != null && day < widgetDays)
-              ...query.describe(e.course!),
+            if (e.course case final course?) ...{
+              'course': true,
+              if (widget.flag('monet')) 'courseTone': course.tone,
+              if (day < widgetDays && course.custom == null)
+                'section': course.first == course.last
+                    ? messages.fmt('第%d节', [course.first])
+                    : messages.fmt('第%d-%d节', [course.first, course.last]),
+              if (query != null && day < widgetDays) ...query.describe(course),
+            },
             if (agenda?.exam == true) 'exam': true,
           });
         }
@@ -298,13 +309,32 @@ class ReminderPlan {
         ...widget,
         'tomorrowAt': transitions,
         'weekTitles': weekTitles,
+        'weekdays': messages.weekdays,
+        if (emptyDays.isNotEmpty) 'emptyDays': emptyDays,
         'labels': {
           'today': messages.tr('今日'),
+          'nextDay': messages.tr('明天'),
+          'tomorrowTitle': days.showAgenda
+              ? messages.tr('明天')
+              : messages.tr('明日课程'),
+          'done': days.showAgenda
+              ? messages.tr('今日安排已结束')
+              : messages.tr('今日课程已上完'),
+          'more': days.showAgenda
+              ? messages.tr('还有%d项安排')
+              : messages.tr('还有%d节课'),
+          'noMore': days.showAgenda
+              ? messages.tr('没有其他安排')
+              : messages.tr('没有其他课程'),
           'tomorrow': messages.tr('明日'),
           'week': messages.tr('第%d周'),
           'empty': messages.tr('暂无安排'),
-          'emptyToday': messages.tr('今日暂无安排'),
-          'emptyTomorrow': messages.tr('明日暂无安排'),
+          'emptyToday': days.showAgenda
+              ? messages.tr('今日暂无安排')
+              : messages.tr('今日无课'),
+          'emptyTomorrow': days.showAgenda
+              ? messages.tr('明日暂无安排')
+              : messages.tr('明日无课'),
           'open': messages.tr('点击打开课程表'),
           'starts': messages.tr('上课'),
           'ends': messages.tr('下课'),

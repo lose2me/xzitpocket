@@ -9,7 +9,7 @@ import 'widget_days.dart';
 /// rooms and teachers come from the display snapshot, never from a backup.
 class CourseQuery {
   CourseQuery(this.messages, Json reminders, this.span)
-    : policy = WidgetDays(reminders, const {'agenda': false});
+    : policy = WidgetDays(reminders);
 
   final Messages messages;
   final WidgetDays policy;
@@ -19,13 +19,7 @@ class CourseQuery {
   Json describe(Course course) => {
     'id': limited(course.id, 128),
     'index': palette.indexOf(course.color),
-    if (course.custom == null) ...{
-      'first': course.first,
-      'last': course.last,
-      'section': course.first == course.last
-          ? messages.fmt('第%d节', [course.first])
-          : messages.fmt('第%d-%d节', [course.first, course.last]),
-    },
+    if (course.custom == null) ...{'first': course.first, 'last': course.last},
   };
 
   void add(TeachingDay day, Iterable<Occurrence> classes) {
@@ -48,15 +42,7 @@ class CourseQuery {
 
   Json toJson() => {
     'dates': dates,
-    'weekdays': [
-      messages.tr('周一'),
-      messages.tr('周二'),
-      messages.tr('周三'),
-      messages.tr('周四'),
-      messages.tr('周五'),
-      messages.tr('周六'),
-      messages.tr('周日'),
-    ],
+    'weekdays': messages.weekdays,
     'remaining': messages.tr('%d分钟结束'),
     'finished': messages.tr('今日课程已上完'),
     'today': messages.tr('今日暂无课程'),

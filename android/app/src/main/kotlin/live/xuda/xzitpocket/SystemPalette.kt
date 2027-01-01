@@ -16,6 +16,12 @@ internal class SystemPalette(context: Context, private val dark: Boolean) {
             if (Build.VERSION.SDK_INT >= 34)
                 mapOf(
                     "primary" to tone(color.system_primary_light, color.system_primary_dark),
+                    "primaryContainer" to
+                        tone(color.system_primary_container_light, color.system_primary_container_dark),
+                    "surfaceContainer" to
+                        tone(color.system_surface_container_light, color.system_surface_container_dark),
+                    "surfaceContainerLow" to
+                        tone(color.system_surface_container_low_light, color.system_surface_container_low_dark),
                     "secondary" to tone(color.system_secondary_light, color.system_secondary_dark),
                     "tertiary" to tone(color.system_tertiary_light, color.system_tertiary_dark),
                     "secondaryContainer" to
@@ -40,6 +46,9 @@ internal class SystemPalette(context: Context, private val dark: Boolean) {
             else
                 mapOf(
                     "primary" to tone(color.system_accent1_600, color.system_accent1_200),
+                    "primaryContainer" to tone(color.system_accent1_100, color.system_accent1_700),
+                    "surfaceContainer" to tone(color.system_neutral1_50, color.system_neutral1_900),
+                    "surfaceContainerLow" to tone(color.system_neutral1_10, color.system_neutral1_800),
                     "secondary" to tone(color.system_accent2_600, color.system_accent2_200),
                     "tertiary" to tone(color.system_accent3_600, color.system_accent3_200),
                     "secondaryContainer" to tone(color.system_accent2_100, color.system_accent2_700),

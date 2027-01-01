@@ -1,0 +1,21 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout style="@style/WidgetPreviewRow" android:backgroundTint="@color/preview_active">
+        <TextView style="@style/WidgetPreviewStrip" android:backgroundTint="#4CAF50" />
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:orientation="vertical"
+            android:layout_height="match_parent" android:paddingVertical="2dp">
+            <TextView style="@style/WidgetPreviewText.Title" android:text="@string/preview_statistics" />
+            <TextView style="@style/WidgetPreviewText" android:text="08:00-09:35" android:textColor="@color/preview_start" />
+            <TextView style="@style/WidgetPreviewText" android:text="@string/preview_first_room" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout style="@style/WidgetPreviewRow">
+        <TextView style="@style/WidgetPreviewStrip" android:backgroundTint="#FF9800" />
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:orientation="vertical"
+            android:layout_height="match_parent" android:paddingVertical="2dp">
+            <TextView style="@style/WidgetPreviewText.Title" android:text="?attr/previewSecondSubject" />
+            <TextView style="@style/WidgetPreviewText" android:text="09:55-11:30" android:textColor="@color/preview_start" />
+            <TextView style="@style/WidgetPreviewText" android:text="@string/preview_second_room" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

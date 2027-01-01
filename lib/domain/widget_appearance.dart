@@ -17,7 +17,7 @@ enum WidgetKind {
   Json appearance(Json settings) => {
     'theme': settings.integer('theme'),
     'scale': settings.real('scale', 1),
-    'opacity': settings.real('opacity', .95),
+    'opacity': settings.real('opacity', 1),
     ...object(object(settings['faces'])[name]),
   };
 

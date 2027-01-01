@@ -26,7 +26,7 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
     final m = context.model;
     final data = {...object(m.prefs['widget']), ...draft};
     final scale = data.real('scale', 1).clamp(.8, 1.5);
-    final opacity = data.real('opacity', .95).clamp(0.0, 1.0);
+    final opacity = data.real('opacity', 1).clamp(0.0, 1.0);
     Widget feature(String title, String description) => Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 22),
       child: Row(
@@ -89,7 +89,7 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
               semanticFormatterCallback: (v) => '${(v * 100).round()}%',
               activeColor: context.accent,
               haptics: m.prefs.flag('haptic', true),
-              mark: key == 'scale' ? 1 : .95,
+              mark: 1,
               value: value,
               min: min,
               max: max,
@@ -161,11 +161,7 @@ class _WidgetsState extends State<WidgetsPage> with Operation {
               data.flag('teacher', true),
               (v) => put('teacher', v),
             ),
-            ToggleTile(
-              '显示日程',
-              data.flag('agenda', true),
-              (v) => put('agenda', v),
-            ),
+            ToggleTile('显示日程', data.flag('agenda'), (v) => put('agenda', v)),
           ],
         ),
         NexioSection(context.tr('外观')),

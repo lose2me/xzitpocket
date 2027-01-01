@@ -80,7 +80,7 @@ class WidgetPreview extends StatelessWidget {
           2 => true,
           _ => night,
         };
-    final opacity = style.real('opacity', .95).clamp(0.0, 1.0);
+    final opacity = style.real('opacity', 1).clamp(0.0, 1.0);
     final backdrop = photo && !hidden;
     final panel = hidden
         ? Colors.black

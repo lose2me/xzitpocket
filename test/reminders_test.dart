@@ -4,6 +4,7 @@ import 'package:xzitpocket/data/calendar.dart';
 import 'package:xzitpocket/data/calendar_export.dart';
 import 'package:xzitpocket/domain/agenda.dart';
 import 'package:xzitpocket/domain/course.dart';
+import 'package:xzitpocket/domain/messages.dart';
 import 'package:xzitpocket/domain/reminders.dart';
 import 'package:xzitpocket/domain/routine.dart';
 import 'package:xzitpocket/domain/schedule.dart';
@@ -56,6 +57,51 @@ void main() {
   ).build(daysAhead: days);
   List<Json> alarms(Json data) => objects(data['alarms']);
 
+  test('widget periods do not expose course query identifiers', () {
+    final data = plan(courses: [lecture, overnight], agenda: [exam]);
+    final events = objects(data['events']);
+    expect(
+      events.where((e) => e.containsKey('section')).single['section'],
+      '第1-2节',
+    );
+    for (final event in events) {
+      expect(event.keys, isNot(contains('id')));
+      expect(event.keys, isNot(contains('index')));
+      expect(event.keys, isNot(contains('first')));
+      expect(event.keys, isNot(contains('last')));
+    }
+  });
+
+  test(
+    'a week before the semester has an explanation even without classes',
+    () {
+      final data = plan(now: start.addDays(-1), courses: []);
+      final days = object(object(data['widget'])['emptyDays']);
+      expect(days['2026-12-20'], '学期暂未开始');
+      expect(days['2026-12-21'], isNull);
+    },
+  );
+
+  test('widget headers follow the civil day and the selected language', () {
+    final widget = object(
+      ReminderPlan(
+        schedule: Schedule(start: start, courses: [lecture]),
+        now: start,
+        settings: const {},
+        widget: const {},
+        messages: const Messages({
+          '周一': 'Mon',
+          '还有%d节课': '%d more classes',
+          '没有其他课程': 'No other classes',
+        }),
+      ).build(daysAhead: 1)['widget'],
+    );
+    expect((widget['weekdays'] as List).first, 'Mon');
+    expect(object(widget['labels'])['more'], '%d more classes');
+    expect(object(widget['labels'])['noMore'], 'No other classes');
+    expect(object(widget['weekTitles'])[start.iso], '第1周');
+  });
+
   test(
     'the third section agrees across reminders, widgets and calendar exports',
     () {
@@ -104,6 +150,7 @@ void main() {
           Course(name: '并行课', day: 1, weeks: [1], custom: const Span(530, 650)),
         ],
         agenda: [exam],
+        widget: {'agenda': true},
       );
       final settings = object(data['settings']);
       expect(settings['dnd'], isTrue);
@@ -143,10 +190,18 @@ void main() {
 
     test('advance only after all visible events, never before the summary', () {
       expect(switches(plan(settings: reminders)).first, start.at(660));
-      expect(
-        switches(plan(settings: reminders, agenda: [exam])).first,
-        start.at(840),
+      final ordinary = plan(settings: reminders, agenda: [exam]);
+      expect(switches(ordinary).first, start.at(660));
+      expect(objects(ordinary['events']).single.flag('course'), isTrue);
+      expect(alarms(ordinary).any((e) => e['kind'] == 'agenda'), isTrue);
+      final mixed = plan(
+        settings: reminders,
+        agenda: [exam],
+        widget: {'agenda': true},
       );
+      expect(switches(mixed).first, start.at(840));
+      expect(objects(mixed['events']).last.flag('agenda'), isTrue);
+      expect(object(object(mixed['widget'])['labels'])['more'], '还有%d项安排');
       expect(
         switches(
           plan(settings: reminders, agenda: [exam], widget: {'agenda': false}),

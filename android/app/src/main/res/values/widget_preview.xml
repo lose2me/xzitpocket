@@ -1,0 +1,77 @@
+<resources>
+    <color name="preview_panel">#F7F7F7</color>
+    <color name="preview_card">#FFFFFF</color>
+    <color name="preview_active">#E1EDF7</color>
+    <color name="preview_heading">#77000000</color>
+    <color name="preview_name">#1A1A1A</color>
+    <color name="preview_start">#88000000</color>
+    <color name="preview_detail">#55000000</color>
+    <color name="preview_accent">#2196F3</color>
+    <attr name="previewSecondSubject" format="reference" />
+    <style name="PreviewCompactSubjects">
+        <item name="previewSecondSubject">@string/preview_physics</item>
+    </style>
+    <style name="PreviewPairSubjects">
+        <item name="previewSecondSubject">@string/preview_philosophy</item>
+    </style>
+    <style name="WidgetPreviewPanel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/widget_surface</item>
+        <item name="android:backgroundTint">@color/preview_panel</item>
+        <item name="android:paddingHorizontal">9dp</item>
+        <item name="android:paddingVertical">9dp</item>
+    </style>
+    <style name="WidgetPreviewRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@drawable/widget_row</item>
+        <item name="android:backgroundTint">@color/preview_card</item>
+        <item name="android:paddingHorizontal">8dp</item>
+    </style>
+    <style name="WidgetPreviewRow.Wide">
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:paddingHorizontal">12dp</item>
+    </style>
+    <style name="WidgetPreviewText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/preview_detail</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">8dp</item>
+        <item name="android:autoSizeMaxTextSize">12dp</item>
+    </style>
+    <style name="WidgetPreviewText.Title">
+        <item name="android:layout_weight">1.25</item>
+        <item name="android:autoSizeMaxTextSize">14dp</item>
+        <item name="android:textColor">@color/preview_name</item>
+    </style>
+    <style name="WidgetPreviewHeading">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/preview_heading</item>
+        <item name="android:textSize">14dp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="WidgetPreviewStrip">
+        <item name="android:layout_width">4dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_marginVertical">8dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:background">@drawable/widget_course_strip</item>
+    </style>
+</resources>

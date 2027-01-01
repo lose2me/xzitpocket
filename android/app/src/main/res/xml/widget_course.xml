@@ -4,4 +4,4 @@
     android:minWidth="250dp" android:minHeight="110dp"
     android:minResizeWidth="110dp" android:minResizeHeight="64dp"
     android:updatePeriodMillis="1800000" android:widgetCategory="home_screen"
-    android:previewLayout="@layout/preview_course" android:previewImage="@mipmap/nexio_schedule" />
+    android:previewLayout="@layout/preview_course" android:previewImage="@drawable/widget_course_preview" />

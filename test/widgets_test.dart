@@ -262,7 +262,7 @@ void main() {
       await tester.pumpAndSettle();
       final control = tester.widget<Slider>(slider);
       expect(control.min, 0);
-      expect(control.value, .95);
+      expect(control.value, 1);
       await tester.drag(slider, const Offset(-420, 0));
       await tester.pumpAndSettle();
       final data = object(model.prefs['widget']);

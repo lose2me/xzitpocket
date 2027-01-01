@@ -1,0 +1,10 @@
+<resources>
+    <color name="preview_panel">#1A1A1A</color>
+    <color name="preview_card">#262626</color>
+    <color name="preview_active">#1B2730</color>
+    <color name="preview_heading">#77FFFFFF</color>
+    <color name="preview_name">#EEEEEE</color>
+    <color name="preview_start">#88FFFFFF</color>
+    <color name="preview_detail">#55FFFFFF</color>
+    <color name="preview_accent">#42A5F5</color>
+</resources>

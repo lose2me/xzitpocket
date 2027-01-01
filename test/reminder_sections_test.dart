@@ -55,6 +55,7 @@ void main() {
     int first,
     int last, {
     List<Agenda> agenda = const [],
+    Json widget = const {},
   }) => ReminderPlan(
     schedule: s,
     now: date,
@@ -67,7 +68,7 @@ void main() {
       'finish': true,
     },
     agenda: agenda,
-    widget: const {},
+    widget: widget,
   ).build(daysAhead: 4);
   Set<String> alerts(Json data, String kind) => objects(
     data['alarms'],
@@ -118,7 +119,16 @@ void main() {
         expect(alerts(data, kind), s.courses.map((c) => c.id).toSet());
       }
       expect(alerts(data, 'agenda'), {event.id});
-      expect(objects(data['events']), hasLength(3));
+      expect(objects(data['events']), hasLength(2));
+      final visible = plan(
+        s,
+        4,
+        6,
+        agenda: [event],
+        widget: const {'agenda': true},
+      );
+      expect(objects(visible['events']), hasLength(3));
+      expect(visible['alarms'], data['alarms']);
     },
   );
 

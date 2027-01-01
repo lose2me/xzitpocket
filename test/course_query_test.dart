@@ -45,7 +45,7 @@ void main() {
   final plan = ReminderPlan(
     schedule: Schedule(start: date, courses: [course], holidays: [workday]),
     settings: {'enabled': true, 'tomorrow': true, 'summary': 810},
-    widget: {'teacher': false},
+    widget: {'teacher': false, 'agenda': true},
     now: date,
     agenda: [
       Agenda(

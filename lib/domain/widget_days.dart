@@ -5,11 +5,10 @@ import 'values.dart';
 /// The two-day widget always shows both calendar days. The small reminder
 /// stays on today even after the summary has been sent.
 class WidgetDays {
-  WidgetDays(Json reminders, Json widget)
+  WidgetDays(Json reminders, {this.showAgenda = false})
     : summary = reminders.flag('enabled') && reminders.flag('tomorrow')
           ? reminders.integer('summary', 1260).clamp(0, 1439)
-          : null,
-      showAgenda = widget.flag('agenda', true);
+          : null;
 
   final int? summary;
   final bool showAgenda;
