@@ -51,7 +51,7 @@ class _SectionPickerState extends State<SectionPicker> {
           itemHeight: 50,
           haptics: context.model.prefs.flag('haptic', true),
           textStyle: TextStyle(
-            fontSize: 26,
+            fontSize: 32,
             fontWeight: FontWeight.w600,
             color: context.ink,
           ),

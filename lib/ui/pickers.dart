@@ -89,7 +89,7 @@ class _WheelState extends State<_Wheels> {
                       itemHeight: compact ? 50 : 60,
                       textStyle: TextStyle(
                         color: context.ink,
-                        fontSize: items[p].format == null ? 28 : 21,
+                        fontSize: items[p].format == null ? 32 : 24,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -152,7 +152,7 @@ class _TimeSheetState extends State<_TimeSheet> {
             context,
             widget.title,
             textStyle: TextStyle(
-              fontSize: 27,
+              fontSize: 32,
               fontWeight: FontWeight.w600,
               color: context.ink,
             ),
