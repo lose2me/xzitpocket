@@ -37,6 +37,8 @@ class BriefingArt extends StatefulWidget {
 class _BriefingArtState extends State<BriefingArt>
     with SingleTickerProviderStateMixin {
   late final AnimationController phase;
+  ScrollPosition? _scroll;
+  bool _visible = true, _checking = false;
 
   @override
   void initState() {
@@ -47,6 +49,13 @@ class _BriefingArtState extends State<BriefingArt>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final scroll = Scrollable.maybeOf(context, axis: Axis.vertical)?.position;
+    if (scroll != _scroll) {
+      _scroll?.removeListener(_checkVisibility);
+      _scroll = scroll?..addListener(_checkVisibility);
+      _visible = true;
+    }
+    _checkVisibility();
     _play();
   }
 
@@ -54,11 +63,32 @@ class _BriefingArtState extends State<BriefingArt>
   void didUpdateWidget(BriefingArt oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!listEquals(widget.motifs, oldWidget.motifs)) phase.value = 0;
+    _checkVisibility();
     _play();
   }
 
+  // A SliverList keeps its leading card alive beyond the viewport. Check
+  // after layout so a restored offset and a drag see the same geometry.
+  void _checkVisibility() {
+    if (_scroll == null || _checking) return;
+    _checking = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checking = false;
+      if (!mounted || _scroll == null) return;
+      final box = context.findRenderObject()! as RenderBox;
+      final viewport = _scroll!.context.storageContext.findRenderObject();
+      final y = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      final visible = y < _scroll!.viewportDimension && y + box.size.height > 0;
+      if (visible == _visible) return;
+      _visible = visible;
+      _play();
+    });
+  }
+
   void _play() {
-    if (!widget.active || MediaQuery.disableAnimationsOf(context)) {
+    if (!widget.active ||
+        !_visible ||
+        MediaQuery.disableAnimationsOf(context)) {
       if (phase.isAnimating) phase.stop();
       if (phase.value == 0) phase.value = .26 / widget.motifs.length;
     } else if (!phase.isAnimating) {
@@ -68,6 +98,7 @@ class _BriefingArtState extends State<BriefingArt>
 
   @override
   void dispose() {
+    _scroll?.removeListener(_checkVisibility);
     phase.dispose();
     super.dispose();
   }
