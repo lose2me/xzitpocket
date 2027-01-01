@@ -5,6 +5,7 @@ import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/agenda.dart';
 import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/platform/device.dart';
 
 Finder get weekdayRow => find.byKey(const ValueKey('weekday-row'));
 
@@ -13,8 +14,22 @@ Finder get weekPages => find.descendant(
   matching: find.byType(PageView),
 );
 
+class _TestDevice extends Device {
+  const _TestDevice();
+  @override
+  Future<List<int>> chineseRanks(List<String> words) async {
+    final sorted = [...words]..sort();
+    return words.map(sorted.indexOf).toList();
+  }
+}
+
 final monday = DateTime(2026, 12, 21, 9);
-AppModel fixture({int language = 0, bool dark = false}) => AppModel(
+AppModel fixture({
+  int language = 0,
+  bool dark = false,
+  Device device = const _TestDevice(),
+}) => AppModel(
+  device: device,
   clock: () => monday,
   persistent: false,
   preferences: {

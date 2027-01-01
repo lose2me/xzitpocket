@@ -159,6 +159,7 @@ class MainActivity : FlutterActivity() {
                     startActivity(Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE))
                     result.success(true)
                 }
+                "chineseRanks" -> async(result) { chineseRanks(call.arguments<List<String>>().orEmpty()) }
                 "files" -> result.success(filesDir.absolutePath)
                 "load" -> snapshots.load(call.arguments == true).whenComplete { snapshot, error ->
                     if (error == null) result.success(snapshot)

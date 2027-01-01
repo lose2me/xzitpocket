@@ -29,7 +29,7 @@ class _CourseGridState extends State<CourseGrid>
     with SingleTickerProviderStateMixin {
   late final AnimationController motion;
   List<CourseGroup>? previous;
-  int? changing;
+  String? changing;
 
   @override
   void initState() {
@@ -67,7 +67,7 @@ class _CourseGridState extends State<CourseGrid>
         shorter[index].name == longer[index].name) {
       index++;
     }
-    changing = index;
+    changing = longer[index].name;
     if (remove) previous = longer;
     motion.duration = Duration(milliseconds: remove ? 300 : 350);
     motion.forward(from: 0).then((_) {
@@ -127,7 +127,7 @@ class _CourseGridState extends State<CourseGrid>
           childCount: groups.length + (widget.query == null ? 1 : 0),
           itemBuilder: (_, i) => i == groups.length
               ? NewCourseCard(onTap: widget.onCreate)
-              : card(groups[i], i == changing),
+              : card(groups[i], groups[i].name == changing),
         );
       },
     );

@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/domain/course_groups.dart';
+import 'package:xzitpocket/ui/course_group_card.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'support.dart';
@@ -13,6 +15,25 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the menu opens the manager with numbered groups in order', (
+    t,
+  ) async {
+    for (final size in [const Size(390, 844), const Size(1194, 834)]) {
+      setup(t, size);
+      final model = fixture();
+      for (final name in ['体育10', '体育2']) {
+        model.schedule.saveGroup(name: name, color: 0xff009688);
+      }
+      await show(t, model, const Home());
+      await tap(t, menu);
+      await tap(t, find.text('课程管理'));
+      final cards = t.widgetList<CourseGroupCard>(find.byType(CourseGroupCard));
+      expect(cards.map((c) => c.group.name).take(2), ['体育2', '体育10']);
+      await close(t);
+      model.dispose();
+    }
+  });
 
   testWidgets(
     'the second panel opens from the trigger, on phones and tablets',

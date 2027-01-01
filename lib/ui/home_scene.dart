@@ -223,7 +223,7 @@ class HomeScene extends StatelessWidget {
                           settings: openSettings,
                           source: gear,
                           catalog: () => CatalogRoute.open(context),
-                          courses: () => context.push(const CourseManager()),
+                          courses: () => CourseManager.open(context),
                           away: away,
                         ),
                       ),

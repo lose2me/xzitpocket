@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show DisplayFeature, DisplayFeatureType, DisplayFeatureState;
 
@@ -7,6 +8,7 @@ import 'package:xzitpocket/data/transfer.dart';
 import 'package:xzitpocket/domain/course.dart';
 import 'package:xzitpocket/domain/course_groups.dart';
 import 'package:xzitpocket/domain/schedule.dart';
+import 'package:xzitpocket/platform/device.dart';
 import 'package:xzitpocket/ui/course_group_card.dart';
 import 'package:xzitpocket/ui/course_group_detail.dart';
 import 'package:xzitpocket/ui/course_manager.dart';
@@ -14,6 +16,16 @@ import 'package:xzitpocket/ui/course_palette.dart';
 import 'package:xzitpocket/ui/editor.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'support.dart';
+
+class _DelayedSort extends Device {
+  final requests = <Completer<List<int>>>[];
+  @override
+  Future<List<int>> chineseRanks(List<String> words) {
+    final reply = Completer<List<int>>();
+    requests.add(reply);
+    return reply.future;
+  }
+}
 
 void main() {
   setUpAll(() async {
@@ -114,8 +126,33 @@ void main() {
   );
 
   test(
+    'one collation request ranks complete words, numbers keep their magnitude',
+    () async {
+      final large = '8' * 110;
+      final sorted = await sortCourseNames(
+        ['高数$large', '高数003', '重庆地理', '高数3', '高数12', '高数', '高数3a', '高数3A'],
+        (words) async {
+          final order = ['003', '12', '3', large, '重庆地理', '高数', 'a', 'A'];
+          expect(words, unorderedEquals(order));
+          return [for (final word in words) order.indexOf(word.toLowerCase())];
+        },
+      );
+      expect(sorted, [
+        '重庆地理',
+        '高数',
+        '高数003',
+        '高数3',
+        '高数3a',
+        '高数3A',
+        '高数12',
+        '高数$large',
+      ]);
+    },
+  );
+
+  test(
     'phonetic and natural order, scheduled clock times, teacher deduplication, group mutation',
-    () {
+    () async {
       final s = Schedule(start: monday.date);
       for (final name in ['物理实验', '高等数学', '英语口语', '体育10', '体育2', 'Draft']) {
         s.saveGroup(name: name, color: palette.first);
@@ -140,7 +177,13 @@ void main() {
         last: 4,
       );
       s.addAll([late, early]);
-      final groups = s.groupedCourses();
+      final byName = s.groupedCourses();
+      final names = await sortCourseNames(byName.keys.toList(), (words) async {
+        const order = ['2', '10', '高等数学', '体育', '物理实验', '英语口语', 'Draft'];
+        expect(words.toSet(), order.toSet());
+        return words.map(order.indexOf).toList();
+      });
+      final groups = [for (final name in names) byName[name]!];
       expect(groups.map((g) => g.name), [
         '高等数学',
         '体育2',
@@ -273,6 +316,55 @@ void main() {
       await close(t);
     },
   );
+
+  testWidgets('a pending sort cannot open the manager over a new route', (
+    t,
+  ) async {
+    setup(t, const Size(390, 844));
+    final device = _DelayedSort();
+    final model = fixture(device: device);
+    addTearDown(model.dispose);
+    await show(t, model, const SizedBox(key: ValueKey('home')));
+    final context = t.element(find.byKey(const ValueKey('home')));
+    final opening = CourseManager.open(context);
+    context.push(const Text('other page'));
+    await t.pumpAndSettle();
+    device.requests.single.complete([2, 1, 0]);
+    await opening;
+    await t.pumpAndSettle();
+    expect(find.text('other page'), findsOneWidget);
+    expect(find.byType(CourseManager), findsNothing);
+    await close(t);
+  });
+
+  testWidgets('only the latest name order applies and edits reuse it', (
+    t,
+  ) async {
+    setup(t, const Size(800, 1024));
+    final device = _DelayedSort();
+    final model = fixture(device: device);
+    addTearDown(model.dispose);
+    await show(t, model, const CourseManager());
+    model.schedule.saveGroup(name: '历史', color: palette.first);
+    model.changed();
+    await t.pump();
+    expect(device.requests, hasLength(2));
+    device.requests[1].complete([2, 1, 3, 0]);
+    await t.pumpAndSettle();
+    device.requests[0].complete([0, 1, 2]);
+    await t.pumpAndSettle();
+    model.schedule.saveGroup(original: '历史', name: '历史', color: palette.last);
+    model.changed();
+    await t.pumpAndSettle();
+    expect(device.requests, hasLength(2));
+    expect(
+      t
+          .widgetList<CourseGroupCard>(find.byType(CourseGroupCard))
+          .map((c) => c.group.name),
+      ['历史', '同节课', '多元微积分与线性代数基础', '早读'],
+    );
+    await close(t);
+  });
 
   testWidgets('adding and removing commit before the grid animation finishes', (
     t,

@@ -257,14 +257,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.3.0"
-  pinyin_pro_flutter:
-    dependency: "direct main"
-    description:
-      name: pinyin_pro_flutter
-      sha256: "0781930b63ef3550d81b433d8aa066ee2cbc4410a0704cc080ee8dcdfabfb585"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.0"
   platform:
     dependency: transitive
     description:

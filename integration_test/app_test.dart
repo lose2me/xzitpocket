@@ -7,6 +7,7 @@ import 'package:xzitpocket/domain/agenda.dart';
 import 'package:xzitpocket/data/backups.dart';
 import 'package:xzitpocket/data/backup_folder.dart';
 import 'package:xzitpocket/domain/course.dart';
+import 'package:xzitpocket/domain/course_groups.dart';
 import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/main.dart';
 import 'package:xzitpocket/platform/device.dart';
@@ -32,6 +33,28 @@ void prepareInput(WidgetTester tester) {
 /// on a developer's own phone and must not mutate any existing timetable.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('course names use Chinese collation and stable numeric runs', (
+    tester,
+  ) async {
+    final names = ['体育10', '英语口语', 'Draft', '高等数学', '体育02', '物理实验', '体育2'];
+    expect(await sortCourseNames(names, const Device().chineseRanks), [
+      '高等数学',
+      '体育02',
+      '体育2',
+      '体育10',
+      '物理实验',
+      '英语口语',
+      'Draft',
+    ]);
+    final ranks = await const Device().chineseRanks([
+      'Physics',
+      'physics',
+      '体育',
+    ]);
+    expect(ranks[0], ranks[1]);
+    expect(ranks[2], lessThan(ranks[0]));
+  });
+
   testWidgets(
     'PR 136 settings search retains input after opening a result and supports clearing',
     (tester) async {

@@ -3,6 +3,7 @@ import { bundleManager, common } from '@kit.AbilityKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
+import { chineseRanks } from './ChineseRanks';
 import { BackupFolder } from './BackupFolder';
 import { IncomingSchedule } from './IncomingSchedule';
 import { BACKUP_LIMIT, readDocument, writeDocument } from './DocumentIO';
@@ -169,6 +170,7 @@ export class DeviceBridge implements MethodCallHandler {
           result.success(true);
           break;
         }
+        case 'chineseRanks': result.success(chineseRanks(call.args as string[])); break;
         case 'files': result.success(this.context.filesDir); break;
         case 'load': result.success(await this.load(call.args as boolean)); break;
         case 'save': await this.save(call.args as string); result.success(null); break;

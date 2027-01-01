@@ -1,15 +1,12 @@
-import 'package:pinyin_pro_flutter/pinyin_pro_flutter.dart';
-
 import 'course.dart';
 import 'schedule.dart';
 
 /// Only the manager groups by course name. Occurrences, notes, exports
 /// and deletion of one time slot keep using stable record identifiers.
 class CourseGroup {
-  CourseGroup._(this.name, this.records) : _key = _NameKey(name);
+  CourseGroup._(this.name, this.records);
   final String name;
   final List<CourseRecord> records;
-  final _NameKey _key;
   CourseRecord get first => records.first;
 
   /// Adding a time slot keeps the room and teacher of the latest class.
@@ -44,7 +41,7 @@ class CourseGroup {
 }
 
 extension CourseGroups on Schedule {
-  List<CourseGroup> groupedCourses() {
+  Map<String, CourseGroup> groupedCourses() {
     final groups = <String, List<CourseRecord>>{};
     for (final c in allCourses) {
       (groups[c.name] ??= []).add(c);
@@ -66,10 +63,10 @@ extension CourseGroups on Schedule {
       return week != 0 ? week : a.id.compareTo(b.id);
     }
 
-    return [
+    return {
       for (final e in groups.entries)
-        CourseGroup._(e.key, e.value..sort(compare)),
-    ]..sort((a, b) => a._key.compareTo(b._key));
+        e.key: CourseGroup._(e.key, e.value..sort(compare)),
+    };
   }
 
   bool containsCourse(String name) => allCourses.any((e) => e.name == name);
@@ -116,50 +113,49 @@ extension CourseGroups on Schedule {
   }
 }
 
-/// Android uses the Chinese collator for text runs. Compute a phonetic
-/// key once per name and compare numeric runs by magnitude, without
-/// converting arbitrarily long course numbers to machine integers.
-class _NameKey implements Comparable<_NameKey> {
-  static final _runs = RegExp(r'[0-9]+|[^0-9]+');
-  static final _han = RegExp(r'[\u3400-\u9fff\uf900-\ufaff]');
-  static final _leading = RegExp(r'^0+');
-  final String name;
-  final List<({int type, String value})> parts;
-  _NameKey(this.name)
-    : parts = _runs.allMatches(name).map((m) {
-        final run = m[0]!;
-        final first = run.codeUnitAt(0);
-        if (first >= 48 && first <= 57) {
-          return (type: 0, value: run.replaceFirst(_leading, ''));
-        }
-        if (!_han.hasMatch(run)) return (type: 2, value: run.toLowerCase());
-        final sound = pinyinString(
-          run,
-          options: const PinyinOptions(
-            toneType: ToneType.none,
-            separator: '\x00',
-            traditional: true,
-            v: true,
-          ),
-        );
-        return (
-          type: _han.matchAsPrefix(run) != null ? 1 : 2,
-          value: sound.toLowerCase(),
-        );
-      }).toList();
+/// Each non-numeric run is compared as a whole so contractions (for example
+/// 重庆) get the same treatment as in Android's Chinese collator.
+typedef Collate = Future<List<int>> Function(List<String> words);
 
-  @override
-  int compareTo(_NameKey other) {
-    for (var i = 0; i < parts.length && i < other.parts.length; i++) {
-      final a = parts[i], b = other.parts[i];
-      if (a.type != b.type) return a.type.compareTo(b.type);
-      if (a.type == 0 && a.value.length != b.value.length) {
-        return a.value.length.compareTo(b.value.length);
+final _runs = RegExp(r'(\p{Nd}+)|[^\p{Nd}]+', unicode: true);
+final _leadingZeros = RegExp('^0+');
+
+Future<List<String>> sortCourseNames(
+  List<String> names,
+  Collate collate,
+) async {
+  if (names.length < 2) return names;
+  final ids = <String, int>{};
+  final parts = [
+    for (final name in names)
+      [
+        for (final match in _runs.allMatches(name))
+          (
+            id: ids.putIfAbsent(match[0]!, () => ids.length),
+            number: match[1]?.replaceFirst(_leadingZeros, ''),
+          ),
+      ],
+  ];
+  final ranks = await collate(ids.keys.toList());
+  int compare(int i, int j) {
+    final left = parts[i], right = parts[j];
+    for (var k = 0; k < left.length && k < right.length; k++) {
+      final a = left[k], b = right[k];
+      final x = a.number, y = b.number;
+      final int delta;
+      if (x != null && y != null) {
+        // Long course numbers can exceed the platform integer range.
+        if (x.length != y.length) return x.length - y.length;
+        delta = x.compareTo(y);
+      } else {
+        delta = ranks[a.id] - ranks[b.id];
       }
-      final cmp = a.value.compareTo(b.value);
-      if (cmp != 0) return cmp;
+      if (delta != 0) return delta;
     }
-    final size = parts.length.compareTo(other.parts.length);
-    return size == 0 ? name.compareTo(other.name) : size;
+    // Keep the original order for equal keys (e.g. 体育2 and 体育02).
+    return left.length == right.length ? i - j : left.length - right.length;
   }
+
+  final indices = List.generate(names.length, (i) => i)..sort(compare);
+  return [for (final i in indices) names[i]];
 }

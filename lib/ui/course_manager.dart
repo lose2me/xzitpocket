@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import '../domain/course.dart';
 import '../domain/course_groups.dart';
@@ -16,9 +17,33 @@ import 'quick_actions.dart';
 import 'empty_state.dart';
 
 class CourseManager extends StatefulWidget {
-  const CourseManager({super.key});
+  const CourseManager({super.key}) : _initial = null;
+  const CourseManager._(this._initial);
+  final _NameOrder? _initial;
+
+  static Future<void> open(BuildContext context) async {
+    final model = context.read;
+    final schedule = model.schedule;
+    final names = schedule.allCourses.map((c) => c.name).toSet().toList();
+    final order = await _NameOrder.load(names, model.device.chineseRanks);
+    if (context.mounted &&
+        ModalRoute.isCurrentOf(context) == true &&
+        model.schedule == schedule) {
+      context.push(CourseManager._(order));
+    }
+  }
+
   @override
   State<CourseManager> createState() => _CourseManagerState();
+}
+
+class _NameOrder {
+  const _NameOrder(this.names, this.sorted);
+  final List<String> names;
+  final List<String> sorted;
+
+  static Future<_NameOrder> load(List<String> names, Collate collate) async =>
+      _NameOrder(names, await sortCourseNames(names, collate));
 }
 
 class _CourseManagerState extends State<CourseManager> {
@@ -26,13 +51,24 @@ class _CourseManagerState extends State<CourseManager> {
   ({Size size, Rect? rect})? origin;
   String? query;
   final focus = FocusNode();
-  late List<CourseGroup> groups;
+  late Map<String, CourseGroup> byName;
+  late _NameOrder _order = widget._initial ?? const _NameOrder([], []);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Search and selection changes need only filter the sorted data.
-    groups = context.model.schedule.groupedCourses();
+    final model = context.model;
+    byName = model.schedule.groupedCourses();
+    // Changing a time, classroom or color does not change the name order.
+    final names = byName.keys.toList();
+    if (listEquals(names, _order.names)) return;
+    // Start insertions and removals this frame. Keep existing groups in
+    // place until the host has ranked the new names.
+    final visible = {..._order.sorted.where(byName.containsKey), ...names};
+    _order = _NameOrder(names, visible.toList());
+    _NameOrder.load(names, model.device.chineseRanks).then((order) {
+      if (mounted && _order.names == names) setState(() => _order = order);
+    });
   }
 
   @override
@@ -104,8 +140,9 @@ class _CourseManagerState extends State<CourseManager> {
   @override
   Widget build(BuildContext context) {
     final m = context.model;
+    final groups = [for (final name in _order.sorted) byName[name]!];
     final all = groups.where((g) => g.matches(query ?? '')).toList();
-    final page = groups.where((g) => g.name == selected).firstOrNull;
+    final page = byName[selected];
     final detail = page ?? all.firstOrNull;
     return ListDetail(
       showDetail: page != null,

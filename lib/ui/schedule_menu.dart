@@ -69,7 +69,7 @@ class ScheduleMenu extends StatelessWidget {
             if (!model.comparing)
               NexioMenuItem(
                 context.tr('课程管理'),
-                () => context.push(const CourseManager()),
+                () => CourseManager.open(context),
                 icon: icon(NexioSymbol.backup),
               ),
             NexioMenuItem(

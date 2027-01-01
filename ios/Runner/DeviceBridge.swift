@@ -38,6 +38,19 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
     }
   }
 
+  static func chineseRanks(_ words: [String]) -> [Int] {
+    let chinese = Locale(identifier: "zh-Hans-CN")
+    func compare(_ i: Int, _ j: Int) -> ComparisonResult {
+      words[i].compare(words[j], options: .caseInsensitive, locale: chinese)
+    }
+    let indices = words.indices.sorted { compare($0, $1) == .orderedAscending }
+    var ranks = Array(repeating: 0, count: words.count)
+    for (i, j) in zip(indices, indices.dropFirst()) {
+      ranks[j] = ranks[i] + (compare(i, j) == .orderedSame ? 0 : 1)
+    }
+    return ranks
+  }
+
   static func shareSheet(text: String, png: Data, in root: UIViewController)
     -> UIActivityViewController?
   {
@@ -95,6 +108,9 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
         return
       }
       UIApplication.shared.open(url, options: [:]) { result($0) }
+    case "chineseRanks":
+      let words = call.arguments as? [String] ?? []
+      perform(result) { Self.chineseRanks(words) }
     case "files": perform(result) { try self.store.get().directory.path }
     case "load":
       perform(result) { try self.store.get().load(previous: call.arguments as? Bool == true) }
