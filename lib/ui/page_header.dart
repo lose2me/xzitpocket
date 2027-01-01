@@ -104,7 +104,14 @@ class PageAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final bar = context
         .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
-    final ink = color ?? context.ink;
+    final ink =
+        color ??
+        (context.dark ? Colors.white : Colors.black).withValues(alpha: .85);
+    final icon = NexioIcon(
+      symbol,
+      color: onTap == null ? ink.withValues(alpha: .42) : ink,
+      size: size,
+    );
     return Tooltip(
       message: context.tr(tooltip),
       child: NexioPress(
@@ -129,11 +136,13 @@ class PageAction extends StatelessWidget {
                     child: const SizedBox.square(dimension: 42),
                   ),
                 ),
-              NexioIcon(
-                symbol,
-                color: onTap == null ? ink.withValues(alpha: .42) : ink,
-                size: size,
-              ),
+              if (symbol == NexioSymbol.chevronBackward)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 4),
+                  child: icon,
+                )
+              else
+                icon,
             ],
           ),
         ),

@@ -10,6 +10,26 @@ void main() {
     await Strings.load();
   });
 
+  testWidgets('the back icon shifts 2 dp inside a full page action', (t) async {
+    setup(t, const Size(360, 780));
+    for (final dark in [false, true]) {
+      final model = fixture(dark: dark);
+      addTearDown(model.dispose);
+      await show(t, model, const PageShell('课表管理'));
+      final back = find.byTooltip('返回');
+      final icon = find.descendant(of: back, matching: find.byType(NexioIcon));
+      expect(t.getSize(icon), const Size.square(25));
+      expect(t.getCenter(icon).dx, 35);
+      expect(t.getCenter(back).dx, 37);
+      expect(t.getSize(back).height, greaterThanOrEqualTo(48));
+      expect(
+        t.widget<NexioIcon>(icon).color,
+        (dark ? Colors.white : Colors.black).withValues(alpha: .85),
+      );
+      await close(t);
+    }
+  });
+
   testWidgets(
     'pinned selector, partial page drag, tap reversal and independent list offsets',
     (t) async {

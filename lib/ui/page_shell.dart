@@ -59,6 +59,7 @@ class PageShell extends StatelessWidget {
             close ? NexioSymbol.close : NexioSymbol.chevronBackward,
             close ? '关闭' : '返回',
             () => Navigator.maybePop(context),
+            size: close ? 24 : 25,
             raised: !large && pinnedSliver != null,
           ),
     title: large ? null : Text(name),
