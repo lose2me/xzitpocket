@@ -285,7 +285,9 @@ class _DayTimelineState extends State<DayTimeline> {
               ? MiuixBounce.fromDown
               : const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.only(top: topInset, bottom: bottom + usable / 2),
-          child: content,
+          child: widget.style.str('wallpaper').isEmpty
+              ? RepaintBoundary(child: content)
+              : content,
         ),
       ),
     );

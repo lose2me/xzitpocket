@@ -255,7 +255,9 @@ class WeekScrollView extends StatelessWidget {
           controller: controller,
           physics: MiuixBounce.fromDown,
           padding: EdgeInsets.only(top: header, bottom: bottom),
-          child: child,
+          // A plain grid can move as one layer. Glass cards sample the
+          // wallpaper at their new screen position on every scroll.
+          child: wallpaper ? child : RepaintBoundary(child: child),
         ),
         Positioned(
           left: 0,
