@@ -71,6 +71,9 @@ void main() {
   );
 
   final plus = find.byKey(const ValueKey('pending-slot'));
+  // The weekday hit area ends 2 dp above the first lesson.
+  double gridTop(WidgetTester t) => t.getBottomLeft(weekdayRow).dy + 2;
+
   Future<void> start(WidgetTester t, AppModel model) async {
     setup(t, const Size(390, 844));
     addTearDown(model.dispose);
@@ -85,10 +88,10 @@ void main() {
     (t) async {
       final m = fixture();
       await start(t, m);
-      final top = t.getBottomLeft(weekdayRow).dy;
-      expect(top, 94);
+      final top = gridTop(t);
       await t.tapAt(Offset(58, top + 27));
       await t.pumpAndSettle();
+      expect(t.getTopLeft(plus).dy, top);
       final left = t.getCenter(plus).dx;
       await t.tapAt(Offset(261, top + 81));
       await t.pump();
@@ -154,10 +157,10 @@ void main() {
     (t) async {
       final m = fixture();
       await start(t, m);
-      final top = t.getBottomLeft(weekdayRow).dy;
-      expect(top, 94);
+      final top = gridTop(t);
       await t.tapAt(Offset(110, top + 27));
       await t.pumpAndSettle();
+      expect(t.getTopLeft(plus).dy, top);
       final finger = await t.startGesture(t.getCenter(plus));
       await finger.moveBy(const Offset(0, 60));
       await finger.cancel();
