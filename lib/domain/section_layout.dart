@@ -15,26 +15,29 @@ class TimeRow {
   double get bottom => top + height;
 }
 
+typedef _Interval = ({String label, bool divider, Span? span});
+
 class SectionLayout {
-  SectionLayout.timeline(this.height);
+  SectionLayout.timeline(this.height, this.row);
 
   SectionLayout(
     List<List<Lesson>> days,
     List<List<Occurrence>> entries, {
     required double row,
+    double? availableHeight,
     required bool dividers,
     required List<Json> special,
   }) {
     final lessons = days.first;
     if (lessons.isEmpty) throw const FormatException('课表至少要有一节课');
-    final rate = row / lessons.first.span.duration;
+    final minutes = lessons.first.span.duration;
     final activities = [
       for (final block in special)
         if (block.blockTime case final span?) (span: span, block: block),
     ]..sort((a, b) => a.span.start.compareTo(b.span.start));
-    int next = 0;
-    double y = 0;
-    for (int i = 0; i <= lessons.length; i++) {
+    // Measure occupied intervals just once, for the whole week. A lunch
+    // event replaces its divider, while a special activity adds its own row.
+    _Interval interval(int i) {
       final before = i == 0;
       final after = i == lessons.length;
       final rest =
@@ -46,19 +49,53 @@ class SectionLayout {
           : rest
           ? (lessons[i].period == 1 ? '午休' : '晚休')
           : '';
-      final span = _occupiedGap(days, entries, i, label.isEmpty);
+      return (
+        label: label,
+        divider: rest && dividers,
+        span: _occupiedGap(days, entries, i, label.isEmpty),
+      );
+    }
+
+    const dividerHeight = 24.0;
+    double timeHeight(Span span, double size, {bool short = false}) =>
+        math.max(short ? 22.0 : 32.0, span.duration * size / minutes);
+
+    List<_Interval>? intervals;
+    if (availableHeight != null) {
+      intervals = List.generate(lessons.length + 1, interval);
+      const minRow = 48.0;
+      var space = availableHeight;
+      var required = minRow * lessons.length;
+      for (final gap in intervals) {
+        if (gap.span case final span?) {
+          required += timeHeight(span, minRow, short: gap.label.isEmpty);
+        } else if (gap.divider) {
+          space -= dividerHeight;
+        }
+      }
+      for (final item in activities) {
+        required += timeHeight(item.span, minRow);
+      }
+      row = (minRow * space / required).clamp(minRow, 92.0);
+    }
+    this.row = row;
+    int next = 0;
+    double y = 0;
+    for (int i = 0; i <= lessons.length; i++) {
+      final after = i == lessons.length;
+      final (:label, :divider, :span) = intervals?[i] ?? interval(i);
       if (span != null) {
-        final h = math.max(label.isEmpty ? 22.0 : 32.0, span.duration * rate);
+        final h = timeHeight(span, row, short: label.isEmpty);
         gaps[i] = TimeRow(span, y, h, label);
         y += h;
-      } else if (rest && dividers) {
+      } else if (divider) {
         separators.add((top: y + 2, name: label));
-        y += 24;
+        y += dividerHeight;
       }
       while (next < activities.length &&
           (after || activities[next].span.start < lessons[i].span.end)) {
         final activity = activities[next++];
-        final h = math.max(32.0, activity.span.duration * rate);
+        final h = timeHeight(activity.span, row);
         bands.add((
           row: TimeRow(activity.span, y, h, ''),
           block: activity.block,
@@ -73,7 +110,7 @@ class SectionLayout {
     height = y;
   }
 
-  late final double height;
+  late final double height, row;
   final tops = <double>[];
   final separators = <({double top, String name})>[];
   final gaps = <int, TimeRow>{};

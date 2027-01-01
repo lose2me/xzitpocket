@@ -173,6 +173,8 @@ void main() {
       await show(t, model, const Home());
       await t.pumpAndSettle();
       final board = t.getRect(find.byType(WeekBoard).first);
+      final grid = t.getRect(find.byType(SectionGuides).first);
+      expect(grid.bottom, closeTo(board.bottom - 8, .5));
       final lunch = t.getRect(paintOf('午休'));
       expect(lunch.left, board.left + 24);
       expect(lunch.right, board.right - 24);
@@ -190,6 +192,26 @@ void main() {
         (band.shape as RoundedSuperellipseBorder).borderRadius,
         BorderRadius.circular(13),
       );
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'the tablet keeps a manual row height even with early activities',
+    (t) async {
+      setup(t, const Size(800, 1180));
+      final model = emptyWeek();
+      model.library.appearance = {'rowHeight': 88.0};
+      model.schedule.routine = Routine({
+        'specialBlocks': [
+          {'id': 3, 'name': '晨间锻炼', 'startTime': '06:10', 'endTime': '07:05'},
+        ],
+      });
+      await show(t, model, const Home());
+      await t.pumpAndSettle();
+      final guides = find.byType(SectionGuides).first;
+      expect(t.widget<SectionGuides>(guides).axis.row, 88);
+      expect(t.getRect(guides).bottom, greaterThan(1180));
       await close(t);
     },
   );

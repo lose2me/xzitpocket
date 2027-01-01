@@ -231,6 +231,30 @@ void main() {
     },
   );
 
+  testWidgets('an early class leaves the last lesson visible in portrait', (
+    t,
+  ) async {
+    const portrait = Size(834, 1210);
+    setup(t, portrait);
+    final m = fixture();
+    addTearDown(m.dispose);
+    m.schedule.courses = [
+      Course(name: '早课', day: 2, weeks: [1], custom: const Span(275, 385)),
+      Course(id: 'late', name: '晚自习', day: 1, first: 12, last: 12, weeks: [1]),
+    ];
+    await show(t, m, const Home());
+    final late = find.byKey(const ValueKey('drag-late-2026-12-21'));
+    for (final size in [portrait, const Size(1210, 834), portrait]) {
+      t.view.physicalSize = size;
+      await t.pumpAndSettle();
+      if (size == portrait) {
+        expect(t.getBottomLeft(late).dy, lessThanOrEqualTo(size.height - 8));
+        expect(late.hitTestable(), findsOneWidget);
+      }
+    }
+    await close(t);
+  });
+
   testWidgets(
     'resizing a tablet keeps the same fraction of the lesson under the dates',
     (t) async {
@@ -239,7 +263,7 @@ void main() {
       final m = fixture();
       addTearDown(m.dispose);
       m.schedule.courses = [
-        Course(name: '早课', day: 2, weeks: [1], custom: const Span(275, 385)),
+        Course(name: '早课', day: 2, weeks: [1], custom: const Span(425, 470)),
         Course(id: 'slot', name: '高数', day: 1, first: 1, last: 1, weeks: [1]),
       ];
       await show(t, m, const Home());
@@ -252,10 +276,10 @@ void main() {
       double top() =>
           t.getTopLeft(card).dy - 2 - t.getBottomLeft(weekdayRow).dy;
       final initial = row();
-      t
-          .widget<SingleChildScrollView>(grid)
-          .controller!
-          .jumpTo(top() + initial * .35);
+      final scroll = t.widget<SingleChildScrollView>(grid).controller!;
+      final anchor = top() + initial * .35;
+      expect(anchor, lessThanOrEqualTo(scroll.position.maxScrollExtent));
+      scroll.jumpTo(anchor);
       await t.pumpAndSettle();
       expect(-top() / row(), closeTo(.35, .01));
       t.view.physicalSize = const Size(1210, 834);

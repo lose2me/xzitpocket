@@ -314,7 +314,6 @@ class WeekBoardState extends State<WeekBoard>
     final activeDay = dates.indexOf(now.date);
     final focusDay = dates.indexOf(selected?.date ?? now.date);
     final railDay = focusDay < 0 ? 0 : focusDay;
-    final lessons = daysOfWeek[railDay];
     final chrome = ScheduleChrome(context, appearance);
     final labelColor = chrome.ink;
     final useGlass = context.usesWallpaperGlass(appearance);
@@ -328,19 +327,15 @@ class WeekBoardState extends State<WeekBoard>
         final inset = WeekGridLayout.startInset(wide);
         final header = _header = WeekScrollView.gridTop(widget.barHeight, wide);
         final reserved = MediaQuery.paddingOf(context).bottom + (wide ? 8 : 98);
-        final bands = lessons.map((e) => e.period).toSet().length;
-        final separators = style.flag('dividers', true) ? (bands - 1) * 24 : 0;
-        final autoHeight = wide || box.maxHeight > 920
-            ? ((box.maxHeight - header - reserved - separators) /
-                      lessons.length)
-                  .clamp(48.0, 98.0)
-            : 54.0;
+        final autoFit =
+            (wide || box.maxHeight > 920) && !style.containsKey('rowHeight');
         final axes = GridAxis.week(
           daysOfWeek,
           entries,
           timeline: timeline,
           hour: hourHeight,
-          row: style.real('rowHeight', autoHeight).clamp(32, 150),
+          row: style.real('rowHeight', 54).clamp(32, 150),
+          availableHeight: autoFit ? box.maxHeight - header - reserved : null,
           dividers: style.flag('dividers', true),
           realDuration: style.flag('realDuration', true),
           special: activities,

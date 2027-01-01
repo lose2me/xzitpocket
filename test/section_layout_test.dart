@@ -20,6 +20,54 @@ void main() {
       Occurrence(date: date, span: Span(a, b), week: 1, title: '考试');
 
   test(
+    'the tablet height budget includes early lessons, lunch and special bands',
+    () {
+      final axes = GridAxis.week(
+        [lessons, lessons],
+        [
+          [timed(390, 405)],
+          [timed(725, 770)],
+        ],
+        availableHeight: 984,
+        special: [
+          {'id': 1, 'name': '午间自习', 'startTime': '13:00', 'endTime': '13:45'},
+        ],
+      );
+      for (final axis in axes) {
+        expect(axis.layout.gaps[0]!.height, 120);
+        expect(axis.layout.gaps[4]!.height, 60);
+        expect(axis.separators.single.name, '晚休');
+        expect(axis.layout.bands.single.row.height, 60);
+        expect(axis.row, 60);
+        expect(axis.height, 984);
+        expect(axis.tops.last + axis.row, 984);
+        expect(axis.hit(date, axis.height - 1)?.lesson?.index, 12);
+      }
+    },
+  );
+
+  test(
+    'short events retain their labels and short windows can still scroll',
+    () {
+      GridAxis fit(double height) => GridAxis.week(
+        [lessons],
+        [
+          [timed(475, 476), timed(725, 728)],
+        ],
+        availableHeight: height,
+        dividers: false,
+      ).single;
+      final normal = fit(960);
+      expect(normal.layout.gaps[0]!.height, 32);
+      expect(normal.layout.gaps[4]!.height, 32);
+      expect(normal.height, lessThanOrEqualTo(960));
+      expect(fit(480).row, 48);
+      expect(fit(480).height, greaterThan(480));
+      expect(fit(2000).row, 92);
+    },
+  );
+
+  test(
     'lunch only expands the occupied minutes and has no divider behind it',
     () {
       final exam = timed(670, 770);

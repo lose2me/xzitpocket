@@ -150,7 +150,6 @@ class GridAxis {
   GridAxis._(
     this.lessons,
     this.layout,
-    this.row,
     this.timeline,
     this.hour,
     this.realDuration,
@@ -158,7 +157,8 @@ class GridAxis {
 
   final List<Lesson> lessons;
   final SectionLayout layout;
-  final double row, hour;
+  final double hour;
+  double get row => layout.row;
   final bool timeline, realDuration;
   double get height => layout.height;
   List<double> get tops => layout.tops;
@@ -173,20 +173,22 @@ class GridAxis {
     bool realDuration = true,
     bool dividers = true,
     List<Json> special = const [],
+    double? availableHeight,
   }) {
     assert(days.isNotEmpty && days.length == entries.length);
     final layout = timeline
-        ? SectionLayout.timeline(24 * hour)
+        ? SectionLayout.timeline(24 * hour, row)
         : SectionLayout(
             days,
             entries,
             row: row,
+            availableHeight: availableHeight,
             dividers: dividers,
             special: special,
           );
     return [
       for (final day in days)
-        GridAxis._(day, layout, row, timeline, hour, realDuration),
+        GridAxis._(day, layout, timeline, hour, realDuration),
     ];
   }
 
