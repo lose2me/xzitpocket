@@ -30,6 +30,41 @@ void main() {
     }
   });
 
+  testWidgets('an expanded title stays below the toolbar as text grows', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final model = fixture();
+    addTearDown(model.dispose);
+    for (final scale in [1.0, 1.35, 2.0]) {
+      await show(t, model, const TransferPage(), scale: scale);
+      await t.pumpAndSettle();
+      final title = t.getRect(find.text('导入导出'));
+      final back = t.getRect(find.byTooltip('返回'));
+      expect(
+        title.top,
+        greaterThanOrEqualTo(back.bottom),
+        reason: 'scale $scale',
+      );
+      expect(title.bottom, lessThan(t.getTopLeft(find.text('导入')).dy));
+      await close(t);
+    }
+  });
+
+  testWidgets('a large title in an embedded tab stays inside its pane', (
+    t,
+  ) async {
+    setup(t, const Size(410, 600));
+    final model = fixture();
+    addTearDown(model.dispose);
+    await show(t, model, const TransferPage(embedded: true), scale: 2);
+    await t.pumpAndSettle();
+    final title = t.getRect(find.text('导入导出'));
+    expect(title.top, greaterThanOrEqualTo(0));
+    expect(title.bottom, lessThan(t.getTopLeft(find.text('导入')).dy));
+    await close(t);
+  });
+
   testWidgets(
     'pinned selector, partial page drag, tap reversal and independent list offsets',
     (t) async {

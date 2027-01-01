@@ -40,6 +40,16 @@ class PageShell extends StatelessWidget {
   final bool embedded, large, close, inPanel, floatingBottom, bottomGlass;
   final double maxWidth;
   final double? contentTop, contentBottom;
+
+  double _expandedHeight(BuildContext context) {
+    if (!large) return 52;
+    // The Android bar reserves 45 dp for a 30 sp heading. Scale the heading
+    // independently so nonlinear system scaling keeps the actions in place.
+    final size = MediaQuery.textScalerOf(context).scale(pageTitle.fontSize!);
+    final toolbar = embedded && actions.isEmpty ? 23.0 : 52.0;
+    return toolbar + size * 1.5;
+  }
+
   SliverAppBar _header(
     BuildContext context,
     String name, [
@@ -65,8 +75,7 @@ class PageShell extends StatelessWidget {
     title: large ? null : Text(name),
     actions: [...actions, const SizedBox(width: 12)],
     expandedHeight:
-        (large ? (embedded && actions.isEmpty ? 68.0 : 97.0) : 52.0) +
-        (strip?.preferredSize.height ?? 0),
+        _expandedHeight(context) + (strip?.preferredSize.height ?? 0),
     forceMaterialTransparency: true,
     flexibleSpace: _PageHeader(
       title: large ? name : null,
