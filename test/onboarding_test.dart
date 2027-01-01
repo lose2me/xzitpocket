@@ -176,6 +176,13 @@ void main() {
       find.textContaining('We strictly follow applicable laws'),
       findsOneWidget,
     );
+    await t.tap(link);
+    await t.pumpAndSettle();
+    expect(find.text('1. Introduction and scope'), findsOneWidget);
+    expect(m.session.active, isFalse);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(m.session.active, isFalse);
     await next();
     expect(link, findsOneWidget);
     expect(m.onboarded, isFalse);

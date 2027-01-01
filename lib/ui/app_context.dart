@@ -78,6 +78,10 @@ extension AppContext on BuildContext {
       );
   }
 
+  Future<void> openLink(String url) async {
+    if (!await read.device.openLink(Uri.parse(url))) toast('无法打开链接');
+  }
+
   Future<T?> push<T>(Widget page) =>
       Navigator.of(this).push<T>(MaterialPageRoute(builder: (_) => page));
 }

@@ -509,6 +509,12 @@
     "D203｜趙先生",
     "D203 | Mr. Zhao"
   ],
+  "GNU Affero General Public License v3.0（AGPL-3.0）\n本页提供协议原文和第三方开源许可。": [
+    "GNU Affero General Public License v3.0（AGPL-3.0）\n本頁提供授權條款原文和第三方開源授權。",
+    "GNU Affero General Public License v3.0（AGPL-3.0）\n本頁提供協議原文和第三方開源許可。",
+    "GNU Affero General Public License v3.0（AGPL-3.0）\nライセンスの原文とサードパーティーのライセンスを確認できます。",
+    "GNU Affero General Public License v3.0 (AGPL-3.0)\nRead the full text and third-party licenses here."
+  ],
   "ICS 文件导入": [
     "ICS 檔案匯入",
     "ICS 檔案導入",
@@ -556,6 +562,18 @@
     "Nexio 免費 AI 暫未啟用",
     "Nexio 無料 AI はまだ有効化されていません",
     "Nexio free AI is not enabled"
+  ],
+  "Nexio 课程表 开源协议": [
+    "Nexio 課程表 開源協議",
+    "Nexio 課程表 開源協議",
+    "Nexio 時間割 オープンソースライセンス",
+    "Nexio Schedule Open Source License"
+  ],
+  "Nexio 课程表 隐私政策": [
+    "Nexio 課程表 隱私政策",
+    "Nexio 課程表 隱私政策",
+    "Nexio 時間割 プライバシーポリシー",
+    "Nexio Schedule Privacy Policy"
   ],
   "Nexio 课程表「%s」分享口令 %s（%s 分钟内有效）": [
     "Nexio 課程表「%s」分享口令 %s（%s 分鐘內有效）",
@@ -731,6 +749,18 @@
     "月",
     "Mon"
   ],
+  "一、开源协议摘要": [
+    "一、開源授權摘要",
+    "一、開源協議摘要",
+    "1. オープンソースライセンスの概要",
+    "1. License summary"
+  ],
+  "一、引言与适用范围": [
+    "一、引言與適用範圍",
+    "一、引言與適用範圍",
+    "1. はじめに、適用範囲",
+    "1. Introduction and scope"
+  ],
   "一切都会刚刚好": [
     "一切都會剛剛好",
     "一切都會啱啱好",
@@ -808,6 +838,18 @@
     "三",
     "水",
     "Wed"
+  ],
+  "三、前言 Preamble": [
+    "三、前言 Preamble",
+    "三、前言 Preamble",
+    "3. はじめに Preamble",
+    "3. Preamble"
+  ],
+  "三、统计与设备标识": [
+    "三、統計與裝置識別碼",
+    "三、統計與裝置識別碼",
+    "3. 統計と端末識別子",
+    "3. Statistics and device identifiers"
   ],
   "三教": [
     "三教",
@@ -1151,6 +1193,12 @@
     "後半の曜日",
     "Second Half Weekdays"
   ],
+  "下方可查看移植所依据的上游版本和组件仓库。第三方依赖的版权声明和许可单独列出。": [
+    "下方可查看移植所依據的上游版本和元件儲存庫。第三方相依套件的著作權聲明和授權條款另行列出。",
+    "下方可查看移植所依據的上游版本和組件儲存庫。第三方依賴項目的版權聲明和許可另行列出。",
+    "移植元のバージョンとコンポーネントのリポジトリは以下から確認できます。サードパーティーの著作権表示とライセンスは別に掲載しています。",
+    "The links below open the upstream revision and the component repository. Third-party copyright notices and licenses are listed separately."
+  ],
   "下次查询将通过 %s 获取当前地区的天气。中国天气网只接收区县代码，区县代码由小米天气根据坐标查询。": [
     "下次將透過 %s 取得目前區域的天氣。中國天氣網只接收區縣代碼，由小米天氣依座標查詢。",
     "下次將透過 %s 取得目前地區的天氣。中國天氣網只接收區縣代碼，由小米天氣按座標查詢。",
@@ -1463,6 +1511,18 @@
     "火",
     "Tue"
   ],
+  "二、版权声明": [
+    "二、著作權聲明",
+    "二、版權聲明",
+    "2. 著作権表示",
+    "2. Copyright notice"
+  ],
+  "二、设备上的数据和权限": [
+    "二、裝置上的資料和權限",
+    "二、裝置上的資料和權限",
+    "2. 端末上のデータと権限",
+    "2. Data and permissions on your device"
+  ],
   "二教": [
     "二教",
     "二教",
@@ -1576,6 +1636,18 @@
     "五",
     "金",
     "Fri"
+  ],
+  "五、天气和智能服务": [
+    "五、天氣和智慧服務",
+    "五、天氣和智能服務",
+    "5. 天気とスマートサービス",
+    "5. Weather and intelligent services"
+  ],
+  "五、如何将本协议应用到您的新程序": [
+    "五、如何將本協議套用至您的新程式",
+    "五、如何將本協議套用至您的新程式",
+    "5. 新しいプログラムにこのライセンスを適用する方法",
+    "5. How to Apply These Terms to Your New Programs"
   ],
   "五教": [
     "五教",
@@ -2440,6 +2512,12 @@
     "六",
     "土",
     "Sat"
+  ],
+  "六、问题反馈与应用更新": [
+    "六、問題回饋與應用程式更新",
+    "六、問題反饋與應用程式更新",
+    "6. フィードバックとアプリの更新",
+    "6. Feedback and app updates"
   ],
   "六教": [
     "六教",
@@ -3413,6 +3491,12 @@
     "同じ時限構成で、違う時刻",
     "Same sections, different times"
   ],
+  "同意后，应用会发送安装与活跃统计，包括设备标识。你可以在“关于应用”中撤回同意，课表会保留在本机。": [
+    "同意後，應用程式會傳送安裝與活躍統計，包括裝置識別碼。你可以在「關於應用」中撤回同意，課表會保留在裝置上。",
+    "同意後，應用程式會傳送安裝與活躍統計，包括裝置識別碼。你可以在「關於應用」中撤回同意，課表會保留在裝置上。",
+    "同意すると、アプリは端末識別子を含むインストールと利用状況の統計を送信します。「アプリについて」で同意を撤回しても、時間割は端末に残ります。",
+    "After you agree, the app sends installation and activity statistics, including a device identifier. You can withdraw consent in About. Your timetable stays on your device."
+  ],
   "同意后，应用启动时会向 %s 发送安装和活跃事件、时间、应用版本、平台、机型、品牌、厂商、系统版本和设备标识。统计不含课表、位置或账号。": [
     "同意後，應用程式啟動時會向 %s 傳送安裝和活躍事件、時間、應用程式版本、平台、機型、品牌、廠商、系統版本和裝置識別碼。統計不含課表、位置或帳號。",
     "同意後，應用程式啟動時會向 %s 傳送安裝及活躍事件、時間、應用程式版本、平台、機型、品牌、廠商、系統版本及裝置識別碼。統計不含課表、位置或帳戶。",
@@ -3652,6 +3736,18 @@
     "四",
     "木",
     "Thu"
+  ],
+  "四、分享与同步": [
+    "四、分享與同步",
+    "四、分享與同步",
+    "4. 共有と同期",
+    "4. Sharing and sync"
+  ],
+  "四、条款正文 Terms and Conditions": [
+    "四、條款正文 Terms and Conditions",
+    "四、條款正文 Terms and Conditions",
+    "4. 利用条件 Terms and Conditions",
+    "4. Terms and Conditions"
   ],
   "四教": [
     "四教",
@@ -6413,6 +6509,12 @@
     "休暇中",
     "On break"
   ],
+  "政策版本 %d\n适用于 Android、iOS 和鸿蒙": [
+    "政策版本 %d\n適用於 Android、iOS 和鴻蒙",
+    "政策版本 %d\n適用於 Android、iOS 和鴻蒙",
+    "ポリシーバージョン %d\nAndroid、iOS、HarmonyOS 版が対象です",
+    "Policy version %d\nFor Android, iOS and HarmonyOS"
+  ],
   "效果": [
     "效果",
     "效果",
@@ -8008,6 +8110,18 @@
     "本學期總週數",
     "今学期の総週数",
     "Total Weeks"
+  ],
+  "本应用采用 GNU Affero General Public License v3.0（AGPL-3.0）。Flutter 版移植自 NexioSchedule 的 Android 版，界面使用 Nexio UI、Miuix 和 Soft Glass 的 Flutter 移植组件。": [
+    "本應用程式採用 GNU Affero General Public License v3.0（AGPL-3.0）。Flutter 版移植自 NexioSchedule 的 Android 版，介面使用 Nexio UI、Miuix 和 Soft Glass 的 Flutter 移植元件。",
+    "本應用程式採用 GNU Affero General Public License v3.0（AGPL-3.0）。Flutter 版移植自 NexioSchedule 的 Android 版，介面使用 Nexio UI、Miuix 和 Soft Glass 的 Flutter 移植組件。",
+    "本アプリは GNU Affero General Public License v3.0（AGPL-3.0）を採用しています。Flutter 版は Android 版の NexioSchedule から移植されました。画面には Nexio UI、Miuix、Soft Glass の Flutter 移植版を使用しています。",
+    "This app uses the GNU Affero General Public License v3.0 (AGPL-3.0). The Flutter edition is based on NexioSchedule for Android and uses Flutter ports of Nexio UI, Miuix and Soft Glass."
+  ],
+  "本政策适用于 Nexio 课程表 Flutter 版。这里说明课表和日程保存在何处，分享、同步、天气和 AI 等功能会向哪些服务发送数据，以及你可以如何管理授权。": [
+    "本政策適用於 Nexio 課程表 Flutter 版。這裡說明課表和行程儲存在哪裡，分享、同步、天氣和 AI 等功能會向哪些服務傳送資料，以及你可以如何管理授權。",
+    "本政策適用於 Nexio 課程表 Flutter 版。這裏說明課表和日程儲存在哪裏，分享、同步、天氣和 AI 等功能會向哪些服務傳送資料，以及你可以如何管理授權。",
+    "このポリシーは Nexio 時間割の Flutter 版に適用されます。時間割や予定の保存先、共有、同期、天気、AI などの機能からデータが送信されるサービス、権限の管理方法を説明します。",
+    "This policy covers the Flutter edition of Nexio Schedule. It explains where your timetable and events are stored, which services receive data when you share, sync or use weather and AI features, and how to manage permissions."
   ],
   "本日停课": [
     "本日停課",

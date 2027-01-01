@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/services.dart';
 import 'package:xzitpocket/main.dart';
+import 'package:xzitpocket/ui/about/privacy.dart';
 import 'package:xzitpocket/ui/kit.dart';
-import 'package:xzitpocket/ui/onboarding.dart';
 import 'package:xzitpocket/ui/settings.dart';
 import 'support.dart';
 import 'support_service.dart';

@@ -2,15 +2,10 @@ import 'package:flutter/services.dart';
 import '../../platform/device.dart';
 import '../card_overlay.dart';
 import '../kit.dart';
-import '../onboarding.dart';
 import 'backdrop.dart';
 import 'diagnostic_card.dart';
-
-Future<void> _visit(BuildContext context, String url) async {
-  if (!await context.read.device.openLink(Uri.parse(url)) && context.mounted) {
-    context.toast('无法打开链接');
-  }
-}
+import 'license.dart';
+import 'privacy.dart';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, this.embedded = false});
@@ -99,7 +94,7 @@ class _AboutState extends State<AboutPage> {
             NexioTile(
               context.tr('开源协议'),
               detail: 'AGPL-3.0',
-              onTap: () => context.push(const _LicensePage()),
+              onTap: () => context.push(const OpenSourcePage()),
             ),
             LayoutBuilder(
               builder: (c, box) => NexioTile(
@@ -153,7 +148,7 @@ void _repos(BuildContext c) {
   showCardOverlay<void>(c, (context) {
     Widget link(String name, String icon, String url) => Flexible(
       child: NexioPress(
-        onTap: () => _visit(context, url),
+        onTap: () => context.openLink(url),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
           child: Column(
@@ -267,7 +262,7 @@ class _ThanksState extends State<_Thanks> {
               children: [
                 for (final (project, person, path) in credits)
                   NexioPress(
-                    onTap: () => _visit(c, 'https://github.com/$path'),
+                    onTap: () => c.openLink('https://github.com/$path'),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 2,
@@ -308,51 +303,4 @@ class _ThanksState extends State<_Thanks> {
       ),
     );
   }
-}
-
-class _LicensePage extends StatelessWidget {
-  const _LicensePage();
-  @override
-  Widget build(BuildContext context) => PageShell(
-    '开源协议',
-    children: [
-      NexioCard(
-        children: [
-          NexioTile(
-            'NexioSchedule',
-            subtitle: 'HaoZai000 Kotlin Compose Multiplatform',
-            onTap: () => _visit(
-              context,
-              'https://github.com/HaoZai000/NexioSchedule/commit/e0733a6afa31aa98d150004ff18679a152f499dd',
-            ),
-          ),
-          NexioTile(
-            'Nexio UI, Miuix, Soft Glass',
-            subtitle: 'lose2me Flutter',
-            onTap: () =>
-                _visit(context, 'https://github.com/lose2me/nexio-flutter'),
-          ),
-          NexioTile(
-            context.tr('第三方开源许可'),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: 'Nexio Schedule',
-            ),
-          ),
-        ],
-      ),
-      gap,
-      FutureBuilder<String>(
-        future: rootBundle.loadString('LICENSE'),
-        builder: (c, s) {
-          if (s.hasError) return Text(c.tr('加载失败'));
-          if (!s.hasData) return const SizedBox.shrink();
-          return SelectableText(
-            s.data!,
-            style: TextStyle(fontSize: 14, color: c.ink),
-          );
-        },
-      ),
-    ],
-  );
 }

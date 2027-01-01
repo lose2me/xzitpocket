@@ -15,13 +15,6 @@ class ContactPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Future<void> visit(String link) async {
-      if (!await context.read.device.openLink(Uri.parse(link)) &&
-          context.mounted) {
-        context.toast('无法打开链接');
-      }
-    }
-
     FeedbackClient client() => FeedbackClient(context.read.session);
     Widget row(String name, String subtitle, VoidCallback tap) =>
         NexioTile(context.tr(name), subtitle: context.tr(subtitle), onTap: tap);
@@ -32,14 +25,18 @@ class ContactPage extends StatelessWidget {
         NexioSection(context.tr('联系我们'), top: 8),
         NexioCard(
           children: [
-            row('加入交流群', '加入QQ群与其他用户交流', () => visit(_group)),
-            row('加入频道', '加入QQ频道与其他用户交流', () => visit(_channel)),
+            row('加入交流群', '加入QQ群与其他用户交流', () => context.openLink(_group)),
+            row('加入频道', '加入QQ频道与其他用户交流', () => context.openLink(_channel)),
           ],
         ),
         NexioSection(context.tr('反馈与建议')),
         NexioCard(
           children: [
-            row('前往GitHub反馈', '在GitHub Issues提交反馈和建议', () => visit(_issues)),
+            row(
+              '前往GitHub反馈',
+              '在GitHub Issues提交反馈和建议',
+              () => context.openLink(_issues),
+            ),
             row(
               '应用内反馈',
               '在应用内提交 Bug 报告或功能建议',
