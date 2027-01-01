@@ -146,6 +146,103 @@ void main() {
     m.dispose();
   });
 
+  testWidgets('tablet pages keep the same width and require explicit consent', (
+    t,
+  ) async {
+    setup(t, const Size(800, 1100));
+    final m = fixture()..prefs['onboarded'] = false;
+    await t.pumpWidget(NexioApp(model: m));
+    await t.pump(const Duration(seconds: 2));
+    await t.tapAt(const Offset(400, 952));
+    await t.pumpAndSettle();
+    final english = find.text('English');
+    await t.tap(english);
+    await t.pumpAndSettle();
+    Rect card(Finder label) =>
+        t.getRect(find.ancestor(of: label, matching: find.byType(NexioCard)));
+    final language = card(english);
+    expect(language.left, 100);
+    expect(language.width, 600);
+    Future<void> next() async {
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+    }
+
+    await next();
+    final link = find.text('Nexio Schedule Privacy Policy');
+    expect(card(link).width, language.width);
+    expect(card(link).left, language.left);
+    expect(
+      find.textContaining('We strictly follow applicable laws'),
+      findsOneWidget,
+    );
+    await next();
+    expect(link, findsOneWidget);
+    expect(m.onboarded, isFalse);
+    final agreement = find.textContaining('I have read');
+    await t.tap(agreement);
+    await t.pumpAndSettle();
+    t.view.physicalSize = const Size(1100, 800);
+    await t.pumpAndSettle();
+    expect(card(link).width, 684);
+    await next();
+    expect(find.text('Basic settings'), findsOneWidget);
+    expect(m.onboarded, isFalse);
+    Future<void> select(String title, String choice) async {
+      final item = find.text(title);
+      await t.ensureVisible(item);
+      await t.pumpAndSettle();
+      expect(
+        find.ancestor(of: item, matching: find.byType(NexioMorphMenu)),
+        findsOneWidget,
+      );
+      await t.tap(item);
+      await t.pumpAndSettle();
+      await t.tap(find.text(choice));
+      await t.pumpAndSettle();
+    }
+
+    await select('Main UI Style', 'Immersive');
+    expect(m.prefs['mode'], 1);
+    await select('Default Homepage', 'Today');
+    expect(m.prefs['tab'], 0);
+    await close(t);
+    m.dispose();
+  });
+
+  testWidgets('terms and consent remain reachable at twice the font size', (
+    t,
+  ) async {
+    setup(t, const Size(320, 568));
+    final m = fixture()..prefs['onboarded'] = false;
+    await show(t, m, const Welcome(), scale: 2);
+    await t.pump(const Duration(seconds: 2));
+    await t.tapAt(const Offset(160, 515));
+    await t.pumpAndSettle();
+    Future<void> press(Finder item) async {
+      await t.ensureVisible(item);
+      await t.pumpAndSettle();
+      await t.tap(item);
+      await t.pumpAndSettle();
+    }
+
+    await press(find.text('继续'));
+    final link = find.text('《Nexio 课程表隐私政策》');
+    await t.dragUntilVisible(
+      link,
+      find.byType(ListView).last,
+      const Offset(0, -130),
+    );
+    await t.pumpAndSettle();
+    expect(link.hitTestable(), findsOneWidget);
+    await press(find.textContaining('我已阅读'));
+    await press(find.text('继续'));
+    expect(find.text('基础设置'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await close(t);
+    m.dispose();
+  });
+
   testWidgets('each setup icon plays its original frames once', (t) async {
     setup(t, const Size(390, 844));
     final m = fixture()..prefs['onboarded'] = false;

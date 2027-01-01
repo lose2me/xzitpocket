@@ -56,6 +56,42 @@ class MaterialOption extends StatelessWidget {
       }, (value) => context.read.put('material', value.index));
 }
 
+class HomeOptions extends StatelessWidget {
+  const HomeOptions({super.key, required this.showPredictiveBack});
+  final bool showPredictiveBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = context.model;
+    final prefs = model.prefs;
+    return Column(
+      children: [
+        OptionTile<int>(
+          '主界面风格',
+          prefs.integer('mode').clamp(0, 1),
+          const {0: '默认模式', 1: '沉浸模式'},
+          (value) => model.put('mode', value),
+          subtitle: '沉浸模式隐藏底部导航',
+        ),
+        OptionTile<int>(
+          '默认首页',
+          prefs.integer('tab', 1).clamp(0, 1),
+          const {0: '今日', 1: '课程表'},
+          (value) => model.put('tab', value),
+          subtitle: '首次启动时默认显示的页面',
+        ),
+        if (showPredictiveBack)
+          ToggleTile(
+            '预测性返回动画',
+            prefs.flag('predictive', true),
+            (value) => model.put('predictive', value),
+            subtitle: '返回进度实时跟随手指的动画',
+          ),
+      ],
+    );
+  }
+}
+
 class Segments extends StatelessWidget {
   const Segments(
     this.values,
@@ -97,10 +133,11 @@ class ToggleTile extends StatelessWidget {
     this.literalSubtitle = false,
     this.detailFlex = 2,
     this.height = 56,
+    this.verticalPadding = 16,
   });
   final bool literal, literalSubtitle;
   final int detailFlex;
-  final double height;
+  final double height, verticalPadding;
   final String name;
   final String? subtitle, detail;
   final bool value, enabled;
@@ -115,6 +152,7 @@ class ToggleTile extends StatelessWidget {
     detail: detail,
     detailFlex: detailFlex,
     height: height,
+    verticalPadding: verticalPadding,
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

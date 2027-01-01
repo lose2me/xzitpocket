@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import '../platform/device.dart';
 import 'holidays.dart';
 import 'kit.dart';
-import 'onboarding.dart';
 import 'weather.dart';
 import '../data/weather.dart';
 
@@ -19,19 +18,6 @@ class Preferences extends StatelessWidget {
     final follow = prefs.integer('theme') == ThemeMode.system.index;
     final weather = prefs.flag('weather', true);
     final feed = model.weather;
-    Widget option(
-      String name,
-      String key,
-      List<String> choices, {
-      int initial = 0,
-      String? subtitle,
-    }) => OptionTile<int>(
-      name,
-      prefs.integer(key, initial).clamp(0, choices.length - 1),
-      choices.asMap(),
-      (value) => model.put(key, value),
-      subtitle: subtitle,
-    );
     return PageShell(
       '应用个性化',
       embedded: embedded,
@@ -81,21 +67,7 @@ class Preferences extends StatelessWidget {
         NexioSection(context.tr('应用设置')),
         NexioCard(
           children: [
-            option('主界面风格', 'mode', homeStyles, subtitle: '沉浸模式隐藏底部导航'),
-            option(
-              '默认首页',
-              'tab',
-              tabLabels,
-              initial: 1,
-              subtitle: '首次启动时默认显示的页面',
-            ),
-            if (androidApi >= 34)
-              ToggleTile(
-                '预测性返回动画',
-                prefs.flag('predictive', true),
-                (v) => model.put('predictive', v),
-                subtitle: '返回进度实时跟随手指的动画',
-              ),
+            HomeOptions(showPredictiveBack: androidApi >= 34),
             ToggleTile(
               '显示天气',
               weather,

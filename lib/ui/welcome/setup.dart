@@ -1,5 +1,29 @@
 part of '../onboarding.dart';
 
+// Use the same inner width for the language morph, setup list and footer.
+class _SetupPanel extends StatelessWidget {
+  const _SetupPanel({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final limit = width <= 600
+        ? width
+        : 600 + .28 * math.min(600.0, width - 600);
+    return SafeArea(
+      top: false,
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: limit),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 class _SetupFooter extends StatelessWidget {
   const _SetupFooter({
     required this.step,
@@ -17,6 +41,7 @@ class _SetupFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
     final short = height < 600;
+    final inset = step == _Step.terms ? 18.0 : 28.0;
     final nav = MediaQuery.viewPaddingOf(context).bottom;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: height * .60),
@@ -24,9 +49,9 @@ class _SetupFooter extends StatelessWidget {
         physics: const ClampingScrollPhysics(),
         child: Container(
           padding: EdgeInsets.fromLTRB(
-            28,
+            inset,
             step == _Step.terms ? 14 : 10,
-            28,
+            inset,
             short ? nav + 10 : nav + 38,
           ),
           decoration: BoxDecoration(
@@ -45,7 +70,7 @@ class _SetupFooter extends StatelessWidget {
             children: [
               if (step == _Step.terms)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.only(bottom: 14),
                   child: NexioPress(
                     onTap: toggle,
                     child: Semantics(
@@ -60,7 +85,7 @@ class _SetupFooter extends StatelessWidget {
                               shape: BoxShape.circle,
                               color: agreed
                                   ? nexioBlue
-                                  : const Color(0xfff0f0f0),
+                                  : const Color(0xfff2f2f2),
                             ),
                             child: agreed
                                 ? const NexioIcon(
@@ -74,7 +99,12 @@ class _SetupFooter extends StatelessWidget {
                           Flexible(
                             child: Text(
                               context.tr('我已阅读并同意《Nexio课程表隐私政策》'),
-                              style: const TextStyle(fontSize: 14, height: 1.3),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                height: 20 / 14,
+                                letterSpacing: 0,
+                                color: Color(0xe6000000),
+                              ),
                             ),
                           ),
                         ],
@@ -98,7 +128,10 @@ class _SetupFooter extends StatelessWidget {
               else
                 Theme(
                   data: _buttonTheme,
-                  child: NexioButton(context.tr('继续'), onPressed: advance),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 28 - inset),
+                    child: NexioButton(context.tr('继续'), onPressed: advance),
+                  ),
                 ),
             ],
           ),
@@ -120,44 +153,69 @@ class _Setup extends StatelessWidget {
   final Widget footer;
 
   @override
-  Widget build(BuildContext context) => _SetupLayout(
-    step: step,
-    back: back,
-    footer: footer,
-    rows: [
-      if (step == _Step.settings) const SizedBox(height: 4),
-      Text(
-        context.tr(
-          step == _Step.terms
-              ? '您需要同意《Nexio课程表隐私政策》才可继续使用本应用，我们将严格遵守相关法律法规和该政策以保护您的个人信息。'
-              : '以下选项会作为应用的初始偏好，之后随时可以在设置里修改。',
-        ),
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Color(0xff929292),
-          fontSize: 14,
-          height: 1.4,
-        ),
-      ),
-      const SizedBox(height: 20),
-      if (step == _Step.terms)
-        NexioCard(
-          children: [
-            NexioTile(
-              context.tr('《Nexio 课程表隐私政策》'),
-              trailing: const NexioIcon(
-                NexioSymbol.chevronForward,
-                size: 20,
-                color: Color(0xffc8c8c8),
+  Widget build(BuildContext context) => _SetupPanel(
+    child: _SetupLayout(
+      step: step,
+      back: back,
+      footer: footer,
+      rows: [
+        if (step == _Step.terms)
+          NexioCard(
+            children: [
+              NexioPress(
+                onTap: () => context.push(const PrivacyPage()),
+                child: _SetupRow(
+                  context.tr('《Nexio 课程表隐私政策》'),
+                  trailing: const NexioIcon(
+                    NexioSymbol.chevronForward,
+                    size: 20,
+                    color: Color(0x33000000),
+                  ),
+                ),
               ),
-              height: 60,
-              onTap: () => context.push(const PrivacyPage()),
+            ],
+          )
+        else
+          const _InitialPreferences(),
+      ],
+    ),
+  );
+}
+
+class _SetupRow extends StatelessWidget {
+  const _SetupRow(this.label, {this.trailing});
+  _SetupRow.language(int index, bool selected)
+    : this(
+        languages[index],
+        trailing: selected
+            ? const NexioIcon(NexioSymbol.check, color: nexioBlue, size: 21)
+            : null,
+      );
+
+  final String label;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 60),
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xe6000000),
+              fontSize: 17,
+              letterSpacing: 0,
+              fontWeight: FontWeight.w400,
+              height: 1.32,
             ),
-          ],
-        )
-      else
-        const _InitialPreferences(),
-    ],
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
   );
 }
 
@@ -176,68 +234,18 @@ class _InitialPreferences extends StatelessWidget {
               m.prefs.flag('weather', true),
               (v) => m.put('weather', v),
               subtitle: '今日页与课表顶栏的天气显示',
+              verticalPadding: 12,
             ),
           ],
         ),
-        gap,
+        const SizedBox(height: 10),
         NexioCard(
           children: [
             const MaterialOption(),
-            _option(
-              context,
-              '主界面风格',
-              'mode',
-              homeStyles,
-              subtitle: '沉浸模式隐藏底部导航',
-            ),
-            _option(
-              context,
-              '默认首页',
-              'tab',
-              tabLabels,
-              subtitle: '首次启动时默认显示的页面',
-              initial: 1,
-            ),
-            ToggleTile(
-              '预测性返回动画',
-              m.prefs.flag('predictive', true),
-              (v) => m.put('predictive', v),
-              subtitle: '返回进度实时跟随手指的动画',
-            ),
+            HomeOptions(showPredictiveBack: Device.android),
           ],
         ),
       ],
-    );
-  }
-
-  Widget _option(
-    BuildContext context,
-    String name,
-    String key,
-    List<String> labels, {
-    String? subtitle,
-    int initial = 0,
-  }) {
-    final m = context.model;
-    final index = m.prefs.integer(key, initial).clamp(0, labels.length - 1);
-    return NexioTile(
-      context.tr(name),
-      subtitle: subtitle == null ? null : context.tr(subtitle),
-      detail: context.tr(labels[index]),
-      trailing: const NexioIcon(
-        NexioSymbol.arrowUpDown,
-        size: 19,
-        color: Colors.grey,
-      ),
-      onTap: () async {
-        final result = await choose(
-          context,
-          name,
-          labels.asMap(),
-          selected: index,
-        );
-        if (result != null) m.put(key, result);
-      },
     );
   }
 }
@@ -256,7 +264,7 @@ class _SetupMetrics {
       ? 68
       : language
       ? 96
-      : 55;
+      : 42;
   double get firstCardTop => top + inset + title + (short ? 0 : 104);
   double get backTop =>
       short ? top + 6 : math.max(48, top + (language ? -14 : 7));
@@ -343,9 +351,10 @@ class _SetupLayout extends StatelessWidget {
                                       key: ValueKey(context.tr(title)),
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                        color: Color(0xff171717),
+                                        color: Color(0xe6000000),
                                         fontSize: 32,
-                                        height: 1.18,
+                                        height: 42 / 32,
+                                        letterSpacing: 0,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -353,7 +362,29 @@ class _SetupLayout extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (step == _Step.language && !metrics.short)
+                            if (step != _Step.language) ...[
+                              const SizedBox(height: 2),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                child: Text(
+                                  context.tr(
+                                    step == _Step.terms
+                                        ? '您需要同意《Nexio课程表隐私政策》才可继续使用本应用，我们将严格遵守相关法律法规和该政策以保护您的个人信息。'
+                                        : '以下选项会作为应用的初始偏好，之后随时可以在设置里修改。',
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Color(0x66000000),
+                                    fontSize: 14,
+                                    height: 20 / 14,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                            ] else if (!metrics.short)
                               const SizedBox(height: 18),
                           ],
                         ),

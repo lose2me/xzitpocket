@@ -3,8 +3,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 import '../data/services.dart';
+import '../platform/device.dart';
 import 'adaptive.dart';
 import 'bundled_animation.dart';
+import 'chrome.dart' show systemBars;
 import 'kit.dart';
 import 'page_morph.dart';
 import 'welcome/backdrop.dart';
@@ -15,9 +17,6 @@ part 'welcome/activation.dart';
 part 'welcome/steps.dart';
 part 'welcome/setup.dart';
 part 'welcome/finish.dart';
-
-const homeStyles = ['默认模式', '沉浸模式'];
-const tabLabels = ['今日', '课程表'];
 
 enum _Step { welcome, language, terms, settings, done }
 
@@ -81,7 +80,7 @@ class _WelcomeState extends State<Welcome> {
         if (!popped) back();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark,
+        value: systemBars(darkSurface: false),
         child: Theme(
           data: nexioTheme(),
           child: Scaffold(
@@ -138,36 +137,31 @@ class _Completion extends StatelessWidget {
           diameter: 0,
           buttonBottom: 0,
         ),
-        SafeArea(
-          top: false,
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(
-                        28,
-                        height * .41 + math.min(87, height * .12),
-                        28,
-                        12,
-                      ),
-                      child: Text(
-                        context.tr('设置已完成，开始安排你的课程吧。'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xff666675),
-                          fontSize: 14,
-                        ),
-                      ),
+        _SetupPanel(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    28,
+                    height * .41 + math.min(87, height * .12),
+                    28,
+                    12,
+                  ),
+                  child: Text(
+                    context.tr('设置已完成，开始安排你的课程吧。'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0x66000000),
+                      letterSpacing: 0,
+                      height: 20 / 14,
+                      fontSize: 14,
                     ),
                   ),
-                  footer,
-                ],
+                ),
               ),
-            ),
+              footer,
+            ],
           ),
         ),
       ],

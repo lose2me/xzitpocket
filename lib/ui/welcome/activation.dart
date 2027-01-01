@@ -115,69 +115,62 @@ class _ActivationState extends State<_Activation>
                 ),
               ),
             if (p > 0)
-              SafeArea(
-                top: false,
-                bottom: false,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        final origin = Rect.fromCenter(
-                          center: Offset(
-                            box.maxWidth / 2,
-                            box.maxHeight - bottom - diameter / 2,
-                          ),
-                          width: diameter,
-                          height: diameter,
-                        );
-                        final target = Rect.fromLTWH(
-                          28,
-                          metrics.firstCardTop,
-                          math.max(0, box.maxWidth - 56),
-                          60,
-                        );
-                        final rect = Rect.lerp(origin, target, clock.card)!;
-                        return Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            IgnorePointer(
-                              ignoring: !widget.open || clock.card < .8,
-                              child: _SetupLayout(
-                                step: _Step.language,
-                                back: widget.back,
-                                footer: widget.footer,
-                                clock: clock,
-                                controller: _scroll,
-                                rows: [
-                                  for (int i = 0; i < languages.length; i++)
-                                    _LanguageRow(
-                                      index: i,
-                                      selected: selected == i,
-                                      source: selected == i
-                                          ? widget.selection
-                                          : null,
-                                      clock: clock,
-                                      distance:
-                                          origin.center.dy -
-                                          target.center.dy -
-                                          i * 68,
-                                    ),
-                                ],
-                              ),
-                            ),
-                            if (clock.card < 1)
-                              Positioned.fromRect(
-                                rect: rect,
-                                child: IgnorePointer(
-                                  child: _ExpandingButton(clock, selected == 0),
+              _SetupPanel(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final origin = Rect.fromCenter(
+                      center: Offset(
+                        box.maxWidth / 2,
+                        box.maxHeight - bottom - diameter / 2,
+                      ),
+                      width: diameter,
+                      height: diameter,
+                    );
+                    final target = Rect.fromLTWH(
+                      28,
+                      metrics.firstCardTop,
+                      math.max(0, box.maxWidth - 56),
+                      60,
+                    );
+                    final rect = Rect.lerp(origin, target, clock.card)!;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        IgnorePointer(
+                          ignoring: !widget.open || clock.card < .8,
+                          child: _SetupLayout(
+                            step: _Step.language,
+                            back: widget.back,
+                            footer: widget.footer,
+                            clock: clock,
+                            controller: _scroll,
+                            rows: [
+                              for (int i = 0; i < languages.length; i++)
+                                _LanguageRow(
+                                  index: i,
+                                  selected: selected == i,
+                                  source: selected == i
+                                      ? widget.selection
+                                      : null,
+                                  clock: clock,
+                                  distance:
+                                      origin.center.dy -
+                                      target.center.dy -
+                                      i * 68,
                                 ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
+                            ],
+                          ),
+                        ),
+                        if (clock.card < 1)
+                          Positioned.fromRect(
+                            rect: rect,
+                            child: IgnorePointer(
+                              child: _ExpandingButton(clock, selected == 0),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
           ],
@@ -225,7 +218,7 @@ class _ExpandingButton extends StatelessWidget {
             if (progress > .8)
               Opacity(
                 opacity: ((progress - .8) / .2).clamp(0.0, 1.0) * clock.page,
-                child: _LanguageLabel(0, selected),
+                child: _SetupRow.language(0, selected),
               ),
           ],
         ),
@@ -275,7 +268,7 @@ class _LanguageRow extends StatelessWidget {
           selected: selected,
           child: NexioPress(
             onTap: () => context.read.put('language', index),
-            child: _LanguageLabel(index, selected),
+            child: _SetupRow.language(index, selected),
           ),
         ),
       ],
@@ -302,32 +295,4 @@ class _LanguageRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LanguageLabel extends StatelessWidget {
-  const _LanguageLabel(this.index, this.selected);
-  final int index;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 60),
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            languages[index],
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w400,
-              height: 1.32,
-            ),
-          ),
-        ),
-        if (selected)
-          const NexioIcon(NexioSymbol.check, color: nexioBlue, size: 21),
-      ],
-    ),
-  );
 }
