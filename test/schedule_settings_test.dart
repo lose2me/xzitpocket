@@ -20,6 +20,108 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('current week uses teaching dates and confirms a numeric row', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final m = fixture();
+    addTearDown(m.dispose);
+    m.library.agenda.clear();
+    final term = m.schedule..start = monday.addDays(7).date;
+    await show(t, m, const ScheduleSettings());
+    expect(find.text('未开始'), findsOneWidget);
+    await tap(t, '当前周数');
+    expect(find.text('选择当前周次'), findsOneWidget);
+    final picker = find.byType(NexioNumberPicker);
+    final wheel = t.widget<NexioNumberPicker>(picker);
+    expect(wheel.itemHeight, 60);
+    expect(wheel.controller.value, 1);
+    expect(wheel.controller.max, term.weeks);
+    expect(
+      find.descendant(of: picker, matching: find.text('1')),
+      findsOneWidget,
+    );
+    await t.drag(picker, const Offset(0, -82));
+    await t.pumpAndSettle();
+    expect(wheel.controller.value, 2);
+    await tap(t, '确定');
+    expect(term.weekAt(monday), 2);
+    expect(find.text('第2周'), findsOneWidget);
+    await tap(t, '当前周数');
+    t.widget<NexioNumberPicker>(picker).controller.jumpToValue(4);
+    await tap(t, '确定');
+    expect(find.text('放假中'), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('week limits preserve longer imports in a wide centred dialog', (
+    t,
+  ) async {
+    setup(t, const Size(1024, 700));
+    final m = fixture();
+    addTearDown(m.dispose);
+    m.schedule.weeks = 46;
+    await show(t, m, const ScheduleSettings());
+    await tap(t, '本学期总周数');
+    expect(find.text('选择学期总周数'), findsOneWidget);
+    final picker = find.byType(NexioNumberPicker);
+    final wheel = t.widget<NexioNumberPicker>(picker);
+    expect(wheel.controller.value, 46);
+    expect(t.getCenter(picker).dy, closeTo(350, 24));
+    expect(t.getSize(picker).width, 420 - 48);
+    await tap(t, '确定');
+    expect(m.schedule.weeks, 46);
+    await tap(t, '本学期总周数');
+    t.widget<NexioNumberPicker>(picker).controller.jumpToValue(18);
+    await tap(t, '确定');
+    expect(m.schedule.weeks, 18);
+    await tap(t, '本学期总周数');
+    final current = t.widget<NexioNumberPicker>(picker).controller;
+    expect(current.max, 30);
+    current.jumpToValue(25);
+    await tap(t, '取消');
+    expect(m.schedule.weeks, 18);
+    await close(t);
+  });
+
+  testWidgets('section counts stay usable with large type in a short window', (
+    t,
+  ) async {
+    setup(t, const Size(600, 320));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, const ScheduleSettings(), scale: 1.8);
+    final original = List.of(m.schedule.routine.counts);
+    await tap(t, '课表节数');
+    final wheels = t.widgetList<NexioNumberPicker>(
+      find.byType(NexioNumberPicker),
+    );
+    expect(wheels.map((w) => w.itemHeight), [50, 50, 50]);
+    wheels.first.controller.jumpToValue(3);
+    await tap(t, '取消');
+    expect(m.schedule.routine.counts, original);
+    await close(t);
+  });
+
+  testWidgets('wide short screens scroll the dialog without moving the wheel', (
+    t,
+  ) async {
+    setup(t, const Size(920, 480));
+    final m = fixture(language: 4);
+    addTearDown(m.dispose);
+    await show(t, m, const ScheduleSettings(), scale: 1.6);
+    await tap(t, Strings.translate(4, '本学期总周数'));
+    expect(find.text('Select Total Weeks'), findsOneWidget);
+    final panel = find.descendant(
+      of: find.byType(DialogPanel),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(t.getSize(panel).height, 320);
+    await tap(t, Strings.translate(4, '确定'));
+    expect(m.schedule.weeks, 20);
+    await close(t);
+  });
+
   testWidgets(
     'a new semester keeps calendar and time rules but excludes lessons and week merges',
     (t) async {

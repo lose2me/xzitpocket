@@ -133,6 +133,12 @@ Future<bool> confirm(
     ) ??
     false;
 
+Future<T?> pickerDialog<T>(BuildContext context, String title, Widget child) =>
+    showCardOverlay<T>(
+      context,
+      (c) => DialogPanel(title: c.tr(title), children: [child]),
+    );
+
 class DialogPanel extends StatelessWidget {
   const DialogPanel({
     super.key,
@@ -156,8 +162,9 @@ class DialogPanel extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: heading.copyWith(
+              style: TextStyle(
                 fontSize: 18,
+                height: 1.5,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0,
                 color: context.ink,

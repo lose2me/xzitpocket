@@ -1,8 +1,15 @@
+import 'dart:math' as math;
 import 'routine_dialogs.dart';
 import 'catalog.dart';
 import 'holidays.dart';
 import 'kit.dart';
 import 'routines.dart';
+
+String settingsWeek(BuildContext context, int week) {
+  if (week < 1) return context.tr('未开始');
+  if (context.model.span.onBreak(week)) return context.tr('放假中');
+  return context.week(week);
+}
 
 class ScheduleSettings extends StatelessWidget {
   const ScheduleSettings({super.key, this.embedded = false, this.onEntered});
@@ -32,20 +39,9 @@ class ScheduleSettings extends StatelessWidget {
             ),
             NexioTile(
               context.tr('当前周数'),
-              detail: week < 1
-                  ? context.tr('未开学')
-                  : week > s.weeks
-                  ? context.tr('已结束')
-                  : context.week(week),
+              detail: settingsWeek(context, week),
               onTap: () async {
-                final w = await wheel(
-                  context,
-                  '当前周数',
-                  week,
-                  1,
-                  s.weeks,
-                  format: (v) => context.week(v),
-                );
+                final w = await wheel(context, '选择当前周次', week, 1, s.weeks);
                 if (w != null) {
                   s.setCurrentWeek(w, m.today);
                   m.changed();
@@ -58,11 +54,11 @@ class ScheduleSettings extends StatelessWidget {
               onTap: () async {
                 final w = await wheel(
                   context,
-                  '本学期总周数',
+                  '选择学期总周数',
                   s.weeks,
                   1,
-                  100,
-                  format: (v) => context.fmt('%d周', [v]),
+                  // An imported term can be longer than the usual 30 weeks.
+                  math.max(30, s.weeks),
                 );
                 if (w != null) {
                   s.weeks = w;

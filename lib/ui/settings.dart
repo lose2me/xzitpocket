@@ -127,18 +127,11 @@ class _SettingsState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final m = context.model;
     final s = m.schedule;
-    final week = s.weekAt(m.today);
-    final period = week < 1
-        ? '未开始'
-        : m.span.onBreak(week)
-        ? '放假中'
-        : null;
-    final summary = context
-        .fmt(period == null ? '%s 第%d周 / 共%d周' : '%s %s / 共%d周', [
-          s.start.iso.replaceAll('-', '/'),
-          period == null ? week : context.tr(period),
-          s.weeks,
-        ]);
+    final summary = context.fmt('%s %s / 共%d周', [
+      s.start.iso.replaceAll('-', '/'),
+      settingsWeek(context, s.weekAt(m.today)),
+      s.weeks,
+    ]);
     final groups = [
       [
         Destination(

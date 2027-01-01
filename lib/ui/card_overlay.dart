@@ -140,10 +140,9 @@ class GlassDialog extends StatelessWidget {
     final keyboard = MediaQuery.viewInsetsOf(context);
     final size = MediaQuery.sizeOf(context);
     final large = size.width >= 840 && size.height >= 480;
-    final bottom = alignment == Alignment.bottomCenter && !large;
-    final placement = large && alignment == Alignment.bottomCenter
-        ? Alignment.center
-        : alignment;
+    final expandedSheet = large && alignment == Alignment.bottomCenter;
+    final placement = expandedSheet ? Alignment.center : alignment;
+    final bottom = placement == Alignment.bottomCenter;
     // Compact panels keep a navigation-bar gap above the IME. SafeArea
     // already supplies it while the keyboard is hidden.
     final outside = bottom
@@ -177,7 +176,10 @@ class GlassDialog extends StatelessWidget {
         child: Align(
           alignment: placement,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
+            constraints: BoxConstraints(
+              maxWidth: maxWidth,
+              maxHeight: expandedSheet ? size.height * 2 / 3 : double.infinity,
+            ),
             child: anchor == null
                 ? PanelMotion(
                     animation: animation,

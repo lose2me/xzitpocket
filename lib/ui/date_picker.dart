@@ -7,15 +7,15 @@ Future<DateTime?> pickDate(
   DateTime initial, {
   String? help,
   bool annual = false,
-}) => sheet<DateTime>(
+}) => pickerDialog<DateTime>(
   context,
-  _DateSheet(initial, help ?? '选择日期', annual: annual),
+  help ?? '选择日期',
+  _DateSheet(initial, annual: annual),
 );
 
 class _DateSheet extends StatefulWidget {
-  const _DateSheet(this.initial, this.title, {required this.annual});
+  const _DateSheet(this.initial, {required this.annual});
   final DateTime initial;
-  final String title;
   final bool annual;
 
   @override
@@ -43,14 +43,6 @@ class _DateSheetState extends State<_DateSheet> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 3, bottom: 10),
-          child: Text(
-            context.tr(widget.title),
-            style: heading,
-            textAlign: TextAlign.center,
-          ),
-        ),
         DateWheels(
           controller: date,
           showYear: !widget.annual,
