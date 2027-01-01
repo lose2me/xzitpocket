@@ -337,6 +337,38 @@ void main() {
     await close(t);
   });
 
+  for (final drag in [false, true]) {
+    testWidgets(
+      'a delayed sort preserves the pressed course and respects drag=$drag',
+      (t) async {
+        setup(t, const Size(360, 840));
+        final device = _DelayedSort();
+        final model = fixture(device: device);
+        addTearDown(model.dispose);
+        await show(t, model, const CourseManager());
+        final card = find.widgetWithText(CourseGroupCard, '早读');
+        final before = t.getRect(card);
+        final touch = await t.startGesture(before.center);
+        await t.pump(const Duration(milliseconds: 32));
+        device.requests.single.complete([2, 1, 0]);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 48));
+        expect(t.getRect(card).center, isNot(before.center));
+        if (drag) await touch.moveBy(const Offset(0, -56));
+        await touch.up();
+        await t.pumpAndSettle();
+        final detail = find.byType(CourseGroupDetail);
+        if (drag) {
+          expect(detail, findsNothing);
+        } else {
+          expect(detail, findsOneWidget);
+          expect(t.widget<CourseGroupDetail>(detail).group.name, '早读');
+        }
+        await close(t);
+      },
+    );
+  }
+
   testWidgets('only the latest name order applies and edits reuse it', (
     t,
   ) async {

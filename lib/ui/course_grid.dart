@@ -114,6 +114,14 @@ class _CourseGridState extends State<CourseGrid>
   @override
   Widget build(BuildContext context) {
     final groups = previous ?? widget.groups;
+    const addKey = ValueKey(NewCourseCard);
+    final showAdd = widget.query == null;
+    // The platform can finish sorting while a card is pressed. Remap its
+    // existing element, including its gesture recognizer, to the new index.
+    late final positions = <Key, int>{
+      for (var i = 0; i < groups.length; i++) ValueKey(groups[i].name): i,
+      if (showAdd) addKey: groups.length,
+    };
     return SliverLayoutBuilder(
       builder: (c, box) {
         final scale = MediaQuery.textScalerOf(c).scale(14) / 14;
@@ -124,9 +132,10 @@ class _CourseGridState extends State<CourseGrid>
           crossAxisCount: columns,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childCount: groups.length + (widget.query == null ? 1 : 0),
+          childCount: groups.length + (showAdd ? 1 : 0),
+          findChildIndexCallback: (key) => positions[key],
           itemBuilder: (_, i) => i == groups.length
-              ? NewCourseCard(onTap: widget.onCreate)
+              ? NewCourseCard(key: addKey, onTap: widget.onCreate)
               : card(groups[i], groups[i].name == changing),
         );
       },
