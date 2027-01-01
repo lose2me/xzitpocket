@@ -223,7 +223,7 @@ class _TodayListState extends State<_TodayList> {
       controller: scroll,
       dragStartBehavior: DragStartBehavior.down,
       key: ValueKey(plan.date),
-      physics: bounce,
+      physics: MiuixBounce.fromDown,
       slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(16, 16 + widget.barHeight, 16, 12),

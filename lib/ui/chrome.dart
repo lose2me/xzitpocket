@@ -253,7 +253,7 @@ class WeekScrollView extends StatelessWidget {
           dragStartBehavior: DragStartBehavior.down,
           key: scrollKey,
           controller: controller,
-          physics: bounce,
+          physics: MiuixBounce.fromDown,
           padding: EdgeInsets.only(top: header, bottom: bottom),
           child: child,
         ),

@@ -85,7 +85,7 @@ class EditForm extends StatelessWidget {
   Widget build(BuildContext context) => SingleChildScrollView(
     dragStartBehavior: DragStartBehavior.down,
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-    physics: bounce,
+    physics: MiuixBounce.fromDown,
     padding: EdgeInsets.fromLTRB(
       16,
       6,

@@ -111,7 +111,7 @@ class PageShell extends StatelessWidget {
     return CustomScrollView(
       controller: scrollController,
       dragStartBehavior: DragStartBehavior.down,
-      physics: bounce,
+      physics: MiuixBounce.fromDown,
       slivers: [
         if (!embedded || actions.isNotEmpty || !large)
           _header(context, name)

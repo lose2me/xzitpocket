@@ -412,7 +412,7 @@ class _EditorState extends State<EntryEditor>
                   child: ListView(
                     controller: form,
                     dragStartBehavior: DragStartBehavior.down,
-                    physics: bounce,
+                    physics: MiuixBounce.fromDown,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: EdgeInsets.only(
