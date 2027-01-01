@@ -96,6 +96,11 @@ class WidgetPreview extends StatelessWidget {
         ? Color(custom)
         : dark
         ? Colors.white
+        : Colors.black;
+    final nameColor = hidden || custom != 0
+        ? ink
+        : dark
+        ? const Color(0xffeeeeee)
         : const Color(0xff1a1a1a);
     final width = kind.square ? height : wide;
     Widget day({bool tomorrow = false}) => _WidgetDay(
@@ -103,6 +108,7 @@ class WidgetPreview extends StatelessWidget {
       tomorrow: tomorrow,
       scale: style.real('scale', 1).clamp(.8, 1.5),
       ink: ink,
+      nameColor: nameColor,
       opacity: opacity,
       dark: dark,
     );
@@ -140,9 +146,14 @@ class WidgetPreview extends StatelessWidget {
                       SizedBox(
                         height: height,
                         child: Padding(
-                          padding: EdgeInsets.all(
-                            kind == WidgetKind.upcoming ? 14 : 9,
-                          ),
+                          padding: switch (kind) {
+                            WidgetKind.schedule => const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 9,
+                            ),
+                            WidgetKind.upcoming => const EdgeInsets.all(14),
+                            _ => const EdgeInsets.all(9),
+                          },
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -173,6 +184,7 @@ class _WidgetDay extends StatelessWidget {
     required this.tomorrow,
     required this.scale,
     required this.ink,
+    required this.nameColor,
     required this.opacity,
     required this.dark,
   });
@@ -180,7 +192,7 @@ class _WidgetDay extends StatelessWidget {
   final bool tomorrow;
   final bool dark;
   final double scale, opacity;
-  final Color ink;
+  final Color ink, nameColor;
 
   @override
   Widget build(BuildContext context) {
@@ -195,15 +207,16 @@ class _WidgetDay extends StatelessWidget {
     final single = kind == WidgetKind.upcoming;
     final wide = kind == WidgetKind.schedule;
     final rows = single || scale > (wide ? 1.28 : 1.1) ? 1 : 2;
-    final muted = ink.withValues(alpha: ink.a * .46);
+    final timeColor = ink.withValues(alpha: ink.a * 8 / 15);
+    final info = ink.withValues(alpha: ink.a / 3);
     Widget heading(String text) => FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(
         text,
         style: TextStyle(
-          color: muted,
+          color: ink.withValues(alpha: ink.a * (single ? .6 : 7 / 15)),
           fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -212,9 +225,14 @@ class _WidgetDay extends StatelessWidget {
           !tomorrow && (kind == WidgetKind.compact ? e == _math : e != _math);
       final accent = Color(e.color);
       final base = dark ? const Color(0xff262626) : Colors.white;
-      final background =
-          (active ? Color.alphaBlend(const Color(0x1a2196f3), base) : base)
-              .withValues(alpha: opacity);
+      final activeColor = kind == WidgetKind.compact
+          ? dark
+                ? const Color(0xff1b2730)
+                : const Color(0xffe1edf7)
+          : Color.alphaBlend(const Color(0x1a2196f3), base);
+      final background = (active ? activeColor : base).withValues(
+        alpha: opacity,
+      );
       final time = e.start, end = e.end;
       final details = context.tr(
         wide
@@ -224,49 +242,58 @@ class _WidgetDay extends StatelessWidget {
             : e.info,
       );
       final caption = TextStyle(
-        color: muted,
+        color: info,
         fontSize: 12 * scale,
-        height: 1.08,
+        fontWeight: FontWeight.w500,
+        height: wide ? 1.18 : 1.08,
       );
       final title = context.tr(e.title);
       return DecoratedBox(
         decoration: ShapeDecoration(
           color: background,
           shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(wide ? 12 : 14),
           ),
         ),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8, vertical: wide ? 5 : 3),
+          padding: EdgeInsets.symmetric(
+            horizontal: wide ? 12 : 8,
+            vertical: wide ? 4 : 3,
+          ),
           child: Row(
             children: [
               if (wide) ...[
                 SizedBox(
-                  width: 42,
+                  width: 35,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      '$time\n$end',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12 * scale,
-                        color: muted,
-                        height: 1.16,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      TextSpan(
+                        style: caption.copyWith(height: 1.3),
+                        children: [
+                          TextSpan(
+                            text: time,
+                            style: TextStyle(color: timeColor),
+                          ),
+                          TextSpan(text: '\n$end'),
+                        ],
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 7),
+                const SizedBox(width: 10),
               ],
               Container(
                 width: 4,
-                margin: const EdgeInsets.symmetric(vertical: 3),
+                height: wide ? 32 : null,
+                margin: wide ? null : const EdgeInsets.symmetric(vertical: 3),
                 decoration: BoxDecoration(
                   color: accent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -280,9 +307,9 @@ class _WidgetDay extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14 * scale,
-                          fontWeight: FontWeight.w600,
-                          color: ink,
-                          height: 1.14,
+                          fontWeight: FontWeight.w500,
+                          color: nameColor,
+                          height: wide ? 1.28 : 1.14,
                         ),
                       ),
                     ),
@@ -296,7 +323,7 @@ class _WidgetDay extends StatelessWidget {
                             semanticsLabel: active
                                 ? "${context.tr('正在上课')} $time-$end"
                                 : null,
-                            style: caption,
+                            style: caption.copyWith(color: timeColor),
                           ),
                         ),
                       ),
@@ -313,7 +340,8 @@ class _WidgetDay extends StatelessWidget {
                   ],
                 ),
               ),
-              if (active && wide)
+              if (active && wide) ...[
+                const SizedBox(width: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 105),
                   child: FittedBox(
@@ -321,84 +349,112 @@ class _WidgetDay extends StatelessWidget {
                     child: Text(
                       context.tr('25分钟结束'),
                       style: TextStyle(
-                        color: accent,
-                        fontWeight: FontWeight.w600,
+                        color: dark ? const Color(0xff42a5f5) : accent,
+                        fontWeight: FontWeight.w500,
                         fontSize: 14 * scale,
                       ),
                     ),
                   ),
                 ),
+              ],
             ],
           ),
         ),
       );
     }
 
-    Widget next(_Lesson e) => FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: SizedBox(
-        width: 130,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              context.tr(e.title),
-              style: TextStyle(
-                fontSize: 17 * scale,
-                fontWeight: FontWeight.w600,
-                color: ink,
+    Widget next(_Lesson e) {
+      final style = TextStyle(
+        color: timeColor,
+        fontSize: 14 * scale,
+        fontWeight: FontWeight.w500,
+        height: 1.2,
+      );
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: WidgetPreview.height - 28,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                context.tr(e.title),
+                style: TextStyle(
+                  fontSize: 17 * scale,
+                  fontWeight: FontWeight.w500,
+                  height: 1.25,
+                  color: nameColor,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            for (final (icon, detail) in [
-              (Icons.schedule_rounded, '${e.start} - ${e.end}'),
-              (Icons.location_on_rounded, e.room),
-            ])
-              Row(
-                children: [
-                  Icon(icon, size: 13, color: muted),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      detail,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: muted, fontSize: 12 * scale),
+              const SizedBox(height: 4),
+              for (final (icon, detail) in [
+                (Icons.access_time_filled_rounded, '${e.start} - ${e.end}'),
+                (Icons.location_on_rounded, e.room),
+              ]) ...[
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Icon(
+                      icon,
+                      size: 12,
+                      color: ink.withValues(alpha: ink.a * .20),
                     ),
-                  ),
-                ],
-              ),
-          ],
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        detail,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: style,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Flexible(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: heading(label),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: single ? 0 : 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: heading(label),
+                ),
               ),
-            ),
-            if (kind != WidgetKind.pair) heading(context.week(10)),
-          ],
+              if (kind != WidgetKind.pair) heading(context.week(10)),
+            ],
+          ),
         ),
         if (single) ...[
           Expanded(child: next(_math)),
           Row(
             children: [
-              Flexible(child: heading(context.tr('还剩 2 节课'))),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    context.tr('还剩 2 节课'),
+                    style: TextStyle(color: info, fontSize: 12),
+                  ),
+                ),
+              ),
               for (final e in _today)
                 Container(
-                  width: 6,
-                  height: 6,
+                  width: 7,
+                  height: 7,
                   margin: const EdgeInsets.only(left: 4),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -409,7 +465,7 @@ class _WidgetDay extends StatelessWidget {
           ),
         ] else
           for (final e in items.take(rows)) ...[
-            const SizedBox(height: 7),
+            SizedBox(height: wide ? 8 : 7),
             Expanded(child: row(e)),
           ],
       ],

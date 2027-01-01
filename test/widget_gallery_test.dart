@@ -178,6 +178,61 @@ void main() {
     },
   );
 
+  testWidgets(
+    'the schedule preview uses the Android clock, title and countdown columns',
+    (t) async {
+      setup(t, const Size(390, 830));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const WidgetsPage());
+      await t.pumpAndSettle();
+      final gallery = find.byKey(const ValueKey('widget-gallery'));
+      final card = t.getRect(
+        find.descendant(of: gallery, matching: find.byType(NexioCard)).first,
+      );
+      final time = find.text('08:00\n09:35');
+      expect(card.width, closeTo(340, .1));
+      expect(t.getTopLeft(time).dx - card.left, closeTo(23, .5));
+      expect(t.getTopLeft(find.text('高等数学')).dx - card.left, closeTo(82, .5));
+      expect(
+        card.right - t.getTopRight(find.text('25分钟结束')).dx,
+        closeTo(23, .5),
+      );
+      expect(
+        t.getTopLeft(find.text('大学英语')).dx,
+        t.getTopLeft(find.text('高等数学')).dx,
+      );
+      expect(
+        t.getTopLeft(find.text('25分钟结束')).dx,
+        greaterThan(t.getTopRight(find.text('大学英语')).dx),
+      );
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'the next course preview separates time, location and remaining count',
+    (t) async {
+      setup(t, const Size(390, 830));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const WidgetPreview(WidgetKind.upcoming, {'theme': 1}));
+      final time = find.text('08:00 - 09:35');
+      final room = find.text('A301');
+      final count = find.text('还剩 2 节课');
+      final style = t.widget<Text>(time).style!;
+      expect(style.fontSize, 14);
+      expect(style.fontWeight, FontWeight.w500);
+      expect(t.widget<Text>(room).style, style);
+      expect(t.widget<Text>(count).style!.fontSize, 12);
+      expect(t.widget<Text>(count).style!.color!.a, lessThan(style.color!.a));
+      expect(t.getTopLeft(room).dx, t.getTopLeft(time).dx);
+      expect(t.getTopLeft(time).dx - t.getTopLeft(count).dx, greaterThan(16));
+      expect(t.getTopLeft(room).dy, greaterThan(t.getTopLeft(time).dy));
+      await close(t);
+    },
+  );
+
   testWidgets('desktop preview switches ink and photo with system brightness', (
     t,
   ) async {
