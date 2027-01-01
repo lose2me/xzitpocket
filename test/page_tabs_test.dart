@@ -255,7 +255,7 @@ void main() {
       expect(find.text('选择课表').hitTestable(), findsOneWidget);
       await t.dragFrom(const Offset(150, 512), const Offset(0, -410));
       await t.pumpAndSettle();
-      final action = find.text('导出文本');
+      final action = find.text('同步到日历');
       expect(action.hitTestable(), findsOneWidget);
       final before = t.getCenter(action).dy;
       expect(find.text('导入').hitTestable(), findsOneWidget);
@@ -270,6 +270,37 @@ void main() {
       await t.tap(find.text('导出'));
       await t.pumpAndSettle();
       expect(t.getCenter(action).dy, closeTo(before, 1));
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'supplementary transfer tools expand only on the selected tab and follow search results',
+    (t) async {
+      setup(t, const Size(360, 780));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(t, model, const TransferPage());
+      await t.pumpAndSettle();
+      final tools = find.byTooltip('其他操作').hitTestable();
+      expect(find.text('粘贴课表数据'), findsNothing);
+      await t.tap(tools);
+      await t.pumpAndSettle();
+      expect(find.text('粘贴课表数据').hitTestable(), findsOneWidget);
+      await t.tap(find.text('导出').hitTestable());
+      await t.pumpAndSettle();
+      expect(find.text('导出文本'), findsNothing);
+      await t.tap(tools);
+      await t.pumpAndSettle();
+      for (final label in ['复制课表数据', '日历提醒', '同步日程与考试', '导出文本']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      await t.tap(tools);
+      await t.pumpAndSettle();
+      expect(find.text('同步日程与考试'), findsNothing);
+      await show(t, model, const TransferPage(exportFirst: true, tools: true));
+      await t.pumpAndSettle();
+      expect(find.text('同步日程与考试'), findsOneWidget);
       await close(t);
     },
   );

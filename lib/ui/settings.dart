@@ -167,8 +167,11 @@ class _SettingsState extends State<SettingsPage> {
         Destination(
           '导入导出',
           SettingsSymbol.transfer,
-          (e) =>
-              TransferPage(embedded: e, exportFirst: target?.export ?? false),
+          (e) => TransferPage(
+            embedded: e,
+            exportFirst: target?.export ?? false,
+            tools: target?.section == '其他操作',
+          ),
         ),
         Destination(
           '备份与同步',

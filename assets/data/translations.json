@@ -12089,11 +12089,11 @@
     "選択したフォルダーは解散され、中の時間割は「すべての時間割」に戻ります。時間割自体は削除されません。",
     "The selected folders will be disbanded and their schedules moved back to All Schedules; the schedules will not be deleted."
   ],
-  "选择 WakeUp 导出的课表文件，日历文件请用 ICS 导入": [
-    "選取 WakeUp 匯出的課表檔案，行事曆檔案請用 ICS 匯入",
-    "選擇 WakeUp 導出的課表文件，日曆文件請用 ICS 導入",
-    "WakeUp から書き出した時間割を選択。カレンダーは ICS で読み込めます",
-    "Choose a WakeUp timetable export. For calendars, use ICS import."
+  "选择 WakeUp 导出的课表文件": [
+    "選取 WakeUp 匯出的課表檔案",
+    "選擇 WakeUp 導出的課表文件",
+    "WakeUp から書き出した時間割を選択",
+    "Choose a WakeUp timetable export"
   ],
   "选择「%s」的粘贴范围": [
     "選擇「%s」的貼上範圍",

@@ -23,20 +23,24 @@ class TransferPage extends StatefulWidget {
     super.key,
     this.embedded = false,
     this.exportFirst = false,
+    this.tools = false,
   });
-  final bool embedded, exportFirst;
+  final bool embedded, exportFirst, tools;
   @override
   State<TransferPage> createState() => _TransferState();
 }
 
 class _TransferState extends State<TransferPage> with Operation {
   late int tab = widget.exportFirst ? 1 : 0;
+  late int? toolsPage = widget.tools ? tab : null;
 
   @override
   void didUpdateWidget(TransferPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.exportFirst != widget.exportFirst) {
+    if (oldWidget.exportFirst != widget.exportFirst ||
+        oldWidget.tools != widget.tools) {
       tab = widget.exportFirst ? 1 : 0;
+      toolsPage = widget.tools ? tab : null;
     }
   }
 
@@ -112,16 +116,50 @@ class _TransferState extends State<TransferPage> with Operation {
           onTap: callback,
           enabled: !busy,
         );
+    Widget section(int index, String name) {
+      final expanded = toolsPage == index;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(child: NexioSection(context.tr(name))),
+          Semantics(
+            expanded: expanded,
+            child: PageAction(
+              expanded ? NexioSymbol.close : NexioSymbol.more,
+              '其他操作',
+              () => setState(() => toolsPage = expanded ? null : index),
+              size: 20,
+              color: context.actionColor,
+            ),
+          ),
+        ],
+      );
+    }
+
     return PageShell(
       '导入导出',
       embedded: widget.embedded,
+      contentTop: 0,
       tabs: PageTabs(
         const ['导入', '导出'],
         tab,
         (v) => setState(() => tab = v),
         (page) => [
           if (page == 0) ...[
-            NexioSection(context.tr('导入方式')),
+            section(page, '导入方式'),
+            NexioCardExpand(
+              visible: toolsPage == page,
+              builder: (_) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  NexioCard(
+                    children: [tile('粘贴课表数据', '支持 JSON、ICS 和纯文本', paste)],
+                  ),
+                  const Note('文件在本机解析。口令仅发送至对应的 Nexio 或星链服务。'),
+                  gap,
+                ],
+              ),
+            ),
             NexioCard(
               children: [
                 tile(
@@ -147,7 +185,7 @@ class _TransferState extends State<TransferPage> with Operation {
                 tile('分享口令导入', '输入好友分享的口令导入课表', () => code()),
                 tile(
                   'WakeUp 课表文件导入',
-                  '选择 WakeUp 导出的课表文件，日历文件请用 ICS 导入',
+                  '选择 WakeUp 导出的课表文件',
                   () => file(wakeUp: true),
                 ),
                 tile('星链课表分享码导入', '输入星链课表分享码即可获取', () => code(star: true)),
@@ -158,12 +196,10 @@ class _TransferState extends State<TransferPage> with Operation {
               children: [
                 tile('JSON 文件导入', '支持拾光课程表/Nexio课程表', file),
                 tile('ICS 文件导入', '从日程文件导入课程', file),
-                tile('粘贴课表数据', '支持 JSON、ICS 和纯文本', paste),
               ],
             ),
-            const Note('文件在本机解析。口令仅发送至对应的 Nexio 或星链服务。'),
           ] else ...[
-            NexioSection(context.tr('导出课表')),
+            section(page, '导出课表'),
             NexioCard(
               children: [
                 OptionTile<Schedule>(
@@ -174,6 +210,37 @@ class _TransferState extends State<TransferPage> with Operation {
                   literalOptions: true,
                 ),
               ],
+            ),
+            NexioCardExpand(
+              visible: toolsPage == page,
+              builder: (_) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  gap,
+                  NexioCard(
+                    children: [
+                      tile(
+                        '复制课表数据',
+                        '复制为 JSON 格式',
+                        () => output(s, FileFormat.json, clipboard: true),
+                      ),
+                      OptionTile<int>('日历提醒', alarm ?? -1, {
+                        -1: '不提醒',
+                        0: '准时',
+                        for (final v in [5, 10, 15, 20, 30, 60])
+                          v: context.fmt('提前 %d 分钟', [v]),
+                      }, (v) => setState(() => alarm = v < 0 ? null : v)),
+                      const AgendaCalendarTile(),
+                      tile(
+                        '导出文本',
+                        '仅包含节次时间和课程基本信息',
+                        () => output(s, FileFormat.text),
+                      ),
+                    ],
+                  ),
+                  const Note('导出的文件可能包含教师、教室和课程备注，请在分享前检查内容。'),
+                ],
+              ),
             ),
             NexioSection(context.tr('导出格式')),
             NexioCard(
@@ -211,31 +278,8 @@ class _TransferState extends State<TransferPage> with Operation {
                     () => showWatchSheet(context, s),
                   ),
                 ],
-                const AgendaCalendarTile(),
               ],
             ),
-            NexioSection(context.tr('其他操作')),
-            NexioCard(
-              children: [
-                tile(
-                  '复制课表数据',
-                  '复制为 JSON 格式',
-                  () => output(s, FileFormat.json, clipboard: true),
-                ),
-                OptionTile<int>('日历提醒', alarm ?? -1, {
-                  -1: '不提醒',
-                  0: '准时',
-                  for (final v in [5, 10, 15, 20, 30, 60])
-                    v: context.fmt('提前 %d 分钟', [v]),
-                }, (v) => setState(() => alarm = v < 0 ? null : v)),
-                tile(
-                  '导出文本',
-                  '仅包含节次时间和课程基本信息',
-                  () => output(s, FileFormat.text),
-                ),
-              ],
-            ),
-            const Note('导出的文件可能包含教师、教室和课程备注，请在分享前检查内容。'),
           ],
         ],
         busy: busy,
