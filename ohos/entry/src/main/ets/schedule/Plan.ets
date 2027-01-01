@@ -10,6 +10,7 @@ export interface Lesson {
   color: number;
   agenda?: boolean;
   course?: boolean;
+  section?: string;
 }
 
 export interface DisplayLabels {
@@ -17,6 +18,14 @@ export interface DisplayLabels {
   tomorrow?: string;
   empty?: string;
   inClass?: string;
+  nextDay?: string;
+  tomorrowTitle?: string;
+  more?: string;
+  noMore?: string;
+  done?: string;
+  emptyToday?: string;
+  emptyTomorrow?: string;
+  ends?: string;
 }
 
 export interface FaceAppearance {
@@ -33,6 +42,8 @@ export interface DisplayOptions {
   labels?: DisplayLabels;
   tomorrowAt?: number[];
   weekTitles?: Record<string, string>;
+  weekdays?: string[];
+  emptyDays?: Record<string, string>;
   theme?: number;
   opacity?: number;
   scale?: number;

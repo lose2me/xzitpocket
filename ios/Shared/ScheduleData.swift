@@ -12,6 +12,12 @@ struct Lesson: Codable, Hashable {
   let color: Int
   var agenda: Bool?
   var course: Bool?
+  var section: String?
+
+  func details(wide: Bool, showTeacher: Bool) -> String {
+    [wide ? section ?? "" : "", compactRoom, showTeacher ? teacher : ""]
+      .filter { !$0.isEmpty }.joined(separator: "｜")
+  }
 
   func inClass(at date: Date) -> Bool {
     course == true && beginDate <= date && date < endDate
@@ -49,14 +55,38 @@ struct Preferences: Codable {
   var opacity: Double?
   var tomorrowAt: [Int64]?
   var weekTitles: [String: String]?
+  var weekdays: [String]?
+  var emptyDays: [String: String]?
 
-  func weekTitle(at date: Date) -> String? {
-    guard let weekTitles else { return nil }
-    let current = Calendar(identifier: .gregorian)
-    let key = String(format: "%04d-%02d-%02d", current.component(.year, from: date),
-      current.component(.month, from: date), current.component(.day, from: date))
-    return weekTitles[key]
+  static func dayKey(_ date: Date) -> String {
+    let calendar = Calendar(identifier: .gregorian)
+    return String(format: "%04d-%02d-%02d", calendar.component(.year, from: date),
+      calendar.component(.month, from: date), calendar.component(.day, from: date))
   }
+
+  func weekTitle(at date: Date) -> String? { weekTitles?[Self.dayKey(date)] }
+
+  func heading(at date: Date, face: ScheduleFace, tomorrow: Bool) -> String {
+    let index = (Calendar.current.component(.weekday, from: date) + 5) % 7
+    let weekday = weekdays.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+      ?? date.formatted(.dateTime.weekday(.abbreviated))
+    let next = labels?["nextDay"] ?? String(localized: "明日")
+    switch face {
+    case .compact: return weekday
+    case .upcoming: return tomorrow ? next : weekday
+    case .schedule, .pair:
+      let future = face == .schedule ? labels?["tomorrowTitle"] ?? next : next
+      let today = labels?["today"] ?? String(localized: "今日")
+      return "\(tomorrow ? future : today) / \(weekday)"
+    }
+  }
+
+  func remaining(_ count: Int) -> String {
+    if count <= 1 { return labels?["noMore"] ?? String(localized: "没有其他课程") }
+    return (labels?["more"] ?? String(localized: "还有%d节课"))
+      .replacingOccurrences(of: "%d", with: String(count - 1))
+  }
+
   var ink: Int?
   var thumbnail: String?
 
@@ -86,8 +116,11 @@ struct Preferences: Codable {
     return transitions.contains { $0 >= start && $0 <= instant } ? 1 : 0
   }
 
-  var backgroundOpacity: Double { min(1, max(0, opacity ?? 0.95)) }
-  var rowOpacity: Double { min(0.08, 0.08 * backgroundOpacity / 0.95) }
+  var backgroundOpacity: Double { min(1, max(0, opacity ?? 1)) }
+  func rowOpacity(active: Bool) -> Double {
+    if thumbnail != nil { return backgroundOpacity * 0.6 }
+    return active ? backgroundOpacity * 0.1 : backgroundOpacity
+  }
 }
 
 enum ScheduleFace: String {
@@ -134,7 +167,7 @@ struct Snapshot: Codable {
     var anchors = Set(transitions)
     anchors.insert(tomorrow)
     var changes = anchors
-    for item in events where widget.agenda != false || item.agenda != true {
+    for item in events where widget.agenda == true || item.agenda != true {
       for date in [item.beginDate, item.endDate] where date > now && date < horizon {
         changes.insert(date)
       }
@@ -166,6 +199,15 @@ struct Snapshot: Codable {
     return (dates, reload)
   }
 
+  func emptyMessage(for target: Date, tomorrow: Bool) -> String {
+    if let hint = widget.emptyDays?[Preferences.dayKey(target)] { return hint }
+    let done = !tomorrow && events.contains {
+      $0.course == true && Calendar.current.isDate(target, inSameDayAs: $0.beginDate)
+    }
+    let key = done ? "done" : (tomorrow ? "emptyTomorrow" : "emptyToday")
+    return widget.labels?[key] ?? widget.labels?["empty"] ?? String(localized: "暂无安排")
+  }
+
   func visible(
     at instant: Date, offset: Int, unfinishedOnly: Bool = false, calendar: Calendar = .current
   )
@@ -175,7 +217,7 @@ struct Snapshot: Codable {
     let visible = events.filter { item in
       let startsOnDay = calendar.isDate(target, inSameDayAs: item.beginDate)
       let carry = offset == 0 && item.beginDate <= instant && item.endDate > instant
-      return (startsOnDay || carry) && (widget.agenda != false || item.agenda != true)
+      return (startsOnDay || carry) && (widget.agenda == true || item.agenda != true)
         && ((!unfinishedOnly && widget.hideFinished == false) || item.endDate > instant)
     }.sorted { $0.begin < $1.begin }
     return visible

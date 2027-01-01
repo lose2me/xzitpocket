@@ -15,3 +15,5 @@
 "小尺寸" = "Compact classes";
 "紧凑显示今天的课程和日程。" = "Show today’s schedule in a small space.";
 "查看下一项课程、日程或考试。" = "See your next class, event or exam.";
+"还有%d节课" = "%d more classes";
+"没有其他课程" = "No other classes";

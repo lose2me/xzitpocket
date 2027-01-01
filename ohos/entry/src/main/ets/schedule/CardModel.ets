@@ -2,21 +2,27 @@ import { DisplayData, DisplayOptions, Lesson } from './Plan';
 
 export interface Tile {
   name: string;
-  detail: string;
+  start: string;
+  finish: string;
+  info: string;
+  status: string;
   accent: string;
 }
 
 export interface CardData {
   twoDays: boolean;
-  compact: boolean;
+  overview: boolean;
+  narrow: boolean;
   advance: boolean;
   today: string;
   tomorrow: string;
   empty: string;
   first: Tile[];
-  firstTotal: number;
+  remaining: string;
+  dots: string[];
+  week: string;
+  emptyTomorrow: string;
   second: Tile[];
-  secondTotal: number;
   theme: number;
   scale: number;
   alpha: number;
@@ -31,34 +37,56 @@ export interface CardProjection {
   refreshMinutes: number;
 }
 
-function dateLabel(d: Date): string {
-  return (d.getMonth() + 1) + '/' + d.getDate();
+function dayKey(date: Date): string {
+  return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2, '0') +
+    '-' + String(date.getDate()).padStart(2, '0');
+}
+
+function heading(date: Date, options: DisplayOptions, face: string, tomorrow: boolean): string {
+  const labels = options.labels;
+  const next = labels?.nextDay ?? labels?.tomorrow ?? '明天';
+  const today = labels?.today ?? '今日';
+  const day = options.weekdays?.[(date.getDay() + 6) % 7];
+  if (!day) {
+    const prefix = tomorrow ? labels?.tomorrow ?? '明日' : today;
+    return prefix + ' ' + (date.getMonth() + 1) + '/' + date.getDate();
+  }
+  if (face === 'compact') return day;
+  if (face === 'upcoming') return tomorrow ? next : day;
+  const future = face === 'schedule' ? labels?.tomorrowTitle ?? next : next;
+  return (tomorrow ? future : today) + ' / ' + day;
 }
 
 interface DayItems {
   rows: Tile[];
   total: number;
+  dots: string[];
+  finished: boolean;
 }
 
-function dayCards(events: Lesson[], options: DisplayOptions, date: Date, now: number,
-  today: boolean, nextOnly: boolean): DayItems {
-  const items: DayItems = { rows: [], total: 0 };
-  const capacity = nextOnly ? 1 : 5;
-  const day = date.toDateString();
+function dayCards(events: Lesson[], options: DisplayOptions, now: number, face: string): DayItems {
+  const items: DayItems = { rows: [], total: 0, dots: [], finished: false };
+  const overview = face === 'upcoming';
+  const capacity = overview ? 1 : 5;
   for (const event of events) {
-    if (event.end <= now && (nextOnly || options.hideFinished !== false)) continue;
-    const same = new Date(event.begin).toDateString() === day;
-    if (!same && !(today && event.begin <= now && event.end > now)) continue;
+    if (event.end <= now && (overview || options.hideFinished !== false)) {
+      if (event.course) items.finished = true;
+      continue;
+    }
     items.total++;
-    if (items.rows.length >= capacity) continue;
     const active = event.course === true && event.begin <= now && now < event.end;
-    const teacher = options.teacher === false ? '' : event.teacher;
-    const fields = [active ? (options.labels?.inClass ?? '正在上课') : '',
-      event.start + '–' + event.finish, event.compactRoom.trim(), teacher.trim()];
+    const color = '#' + (event.color >>> 0).toString(16).padStart(8, '0');
+    if (overview && items.dots.length < 8 && !(items.total === 1 && active)) items.dots.push(color);
+    if (items.rows.length >= capacity) continue;
+    const fields = [face === 'schedule' ? event.section ?? '' : '', event.compactRoom.trim(),
+      (options.teacher === false || overview) ? '' : event.teacher.trim()];
     items.rows.push({
       name: event.compactTitle,
-      detail: fields.filter((s: string) => s.length > 0).join(' '),
-      accent: '#' + (event.color >>> 0).toString(16).padStart(8, '0')
+      start: event.start,
+      finish: event.finish,
+      info: fields.filter((s: string) => s.length > 0).join('｜'),
+      status: active ? event.finish + ' ' + (options.labels?.ends ?? '下课') : '',
+      accent: color
     });
   }
   return items;
@@ -68,8 +96,6 @@ function dayCards(events: Lesson[], options: DisplayOptions, date: Date, now: nu
 // Only the regular list and single upcoming event advance after the summary.
 export function projectCard(data: DisplayData, name: string, now: Date, dark: boolean = false): CardProjection {
   const options = data.widget;
-  const events = data.events.filter((e: Lesson) => !e.agenda || options.agenda !== false)
-    .sort((a: Lesson, b: Lesson) => a.begin - b.begin);
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const nextOnly = name === 'TodayWidget';
@@ -83,6 +109,10 @@ export function projectCard(data: DisplayData, name: string, now: Date, dark: bo
   const changes: number[] = nextOnly || name === 'ScheduleWidget' ? (options.tomorrowAt ?? []) : [];
   const advance = changes.some((at: number) => at >= midnight && at <= nowMs);
 
+  const afterNext = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2).getTime();
+  const events = data.events.filter((e: Lesson) => e.begin < afterNext &&
+    (e.begin >= midnight || e.end > nowMs) && (!e.agenda || options.agenda === true))
+    .sort((a: Lesson, b: Lesson) => a.begin - b.begin);
   let boundary = next.getTime();
   for (const time of changes) {
     if (time > nowMs) boundary = Math.min(boundary, time);
@@ -93,24 +123,32 @@ export function projectCard(data: DisplayData, name: string, now: Date, dark: bo
       boundary = Math.min(boundary, event.end);
     }
   }
-  const tomorrow = (options.labels?.tomorrow ?? '明日') + ' ' + dateLabel(next);
-  const first = dayCards(events, options, advance ? next : now, nowMs, !advance, nextOnly);
-  const second: DayItems = pair ? dayCards(events, options, next, nowMs, false, false) : { rows: [], total: 0 };
+  const tomorrow = next.getTime();
+  const first = dayCards(events.filter((e: Lesson) => advance ? e.begin >= tomorrow : e.begin < tomorrow),
+    options, nowMs, face);
+  const second = pair ? dayCards(events.filter((e: Lesson) => e.begin >= tomorrow), options, nowMs, face) : null;
   const target = advance ? next : now;
-  const key = target.getFullYear() + '-' + String(target.getMonth()+1).padStart(2, '0') +
-    '-' + String(target.getDate()).padStart(2, '0');
-  const week = pair ? '' : options.weekTitles?.[key] ?? '';
+  const key = dayKey(target);
+  const labels = options.labels;
+  const emptyNext = options.emptyDays?.[dayKey(next)] ?? labels?.emptyTomorrow ?? labels?.empty ?? '明日无课';
+  const emptyToday = first.finished ? labels?.done ?? '今日课程已上完' : labels?.emptyToday ?? labels?.empty ?? '今日无课';
   const result: CardData = {
-    twoDays: pair, compact: nextOnly, advance: advance,
-    today: (advance ? tomorrow : (options.labels?.today ?? '今日') + ' ' + dateLabel(now)) + (week ? ' ' + week : ''),
-    tomorrow: tomorrow, empty: options.labels?.empty ?? '暂无安排',
-    first: first.rows, firstTotal: first.total, second: second.rows, secondTotal: second.total,
+    twoDays: pair, overview: nextOnly, narrow: pair || face === 'compact', advance: advance,
+    today: heading(target, options, face, advance),
+    tomorrow: heading(next, options, face, true),
+    week: pair ? '' : options.weekTitles?.[key] ?? '',
+    empty: advance ? emptyNext : options.emptyDays?.[key] ?? emptyToday,
+    emptyTomorrow: emptyNext,
+    first: first.rows, second: second?.rows ?? [],
+    remaining: first.total > 1 ? (labels?.more ?? '还有%d节课').replace('%d', String(first.total - 1)) :
+      labels?.noMore ?? '没有其他课程',
+    dots: first.dots,
     theme: style?.theme ?? options.theme ?? 0,
     image: hidden ? '' : photo,
     hiddenPhoto: hidden,
     ink: hidden ? '#FFFFFF' : ink === 0 ? '' : '#' + (ink >>> 0).toString(16).padStart(8, '0'),
     scale: Math.max(0.8, Math.min(1.5, style?.scale ?? options.scale ?? 1)),
-    alpha: Math.max(0, Math.min(1, style?.opacity ?? options.opacity ?? 0.95))
+    alpha: Math.max(0, Math.min(1, style?.opacity ?? options.opacity ?? 1))
   };
   return { content: result, refreshMinutes: Math.max(5, Math.ceil((boundary - nowMs) / 60000)) };
 }

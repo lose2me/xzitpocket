@@ -149,7 +149,7 @@ final class RunnerTests: XCTestCase {
     let saved = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(configured))
     XCTAssertEqual(saved.thumbnails, [name])
     XCTAssertEqual(saved.appearance(.pair).theme, 2)
-    XCTAssertEqual(saved.appearance(.pair).rowOpacity, 0)
+    XCTAssertEqual(saved.appearance(.pair).rowOpacity(active: false), 0)
     XCTAssertEqual(saved.appearance(.pair).labels?["today"], "Today")
     XCTAssertEqual(saved.appearance(.schedule).scale, 1)
     XCTAssertEqual(saved.appearance(.compact).theme, 1)
@@ -175,11 +175,11 @@ final class RunnerTests: XCTestCase {
   }
 
   func testTransparentWidgetClearsEverySurface() {
-    XCTAssertEqual(Preferences().backgroundOpacity, 0.95)
-    XCTAssertEqual(Preferences(opacity: 0).rowOpacity, 0)
+    XCTAssertEqual(Preferences().backgroundOpacity, 1)
+    XCTAssertEqual(Preferences(opacity: 0).rowOpacity(active: false), 0)
     XCTAssertEqual(Preferences(opacity: -0.1).backgroundOpacity, 0)
     XCTAssertEqual(Preferences(opacity: 2).backgroundOpacity, 1)
-    XCTAssertEqual(Preferences(opacity: 0.475).rowOpacity, 0.04, accuracy: 0.001)
+    XCTAssertEqual(Preferences(opacity: 0.5).rowOpacity(active: true), 0.05, accuracy: 0.001)
   }
 
   func testCalendarUpdatesSkipUnmarkedEvents() throws {
@@ -282,6 +282,37 @@ final class RunnerTests: XCTestCase {
     let third = ScheduleServices()
     XCTAssertTrue(third.handle(URL(string: "nexio-schedule://tomorrow")!))
     XCTAssertEqual(third.takePage(), "tomorrow")
+  }
+
+  func testWidgetHeadingsAndMetadataUseTheSameDayAsTheLessons() throws {
+    let calendar = Calendar(identifier: .gregorian)
+    let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 27)))
+    let monday = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: day))
+    var prefs = Preferences(
+      labels: [
+        "today": "Today", "tomorrowTitle": "Tomorrow", "nextDay": "Next", "more": "%d more",
+        "noMore": "Last", "done": "Done", "emptyToday": "Free", "emptyTomorrow": "Free tomorrow"
+      ], weekdays: ["M", "T", "W", "Th", "F", "Sa", "Su"])
+    XCTAssertEqual(prefs.heading(at: day, face: .schedule, tomorrow: false), "Today / Su")
+    XCTAssertEqual(prefs.heading(at: day, face: .compact, tomorrow: false), "Su")
+    XCTAssertEqual(prefs.heading(at: monday, face: .schedule, tomorrow: true), "Tomorrow / M")
+    XCTAssertEqual(prefs.heading(at: monday, face: .pair, tomorrow: true), "Next / M")
+    XCTAssertEqual(prefs.heading(at: monday, face: .upcoming, tomorrow: true), "Next")
+    XCTAssertEqual(prefs.remaining(5), "4 more")
+    XCTAssertEqual(prefs.remaining(1), "Last")
+    let start = day.timeIntervalSince1970 * 1000
+    let item = Lesson(
+      compactTitle: "A", compactRoom: "A102", teacher: "Lin", start: "00:00", finish: "00:45",
+      begin: start, end: start + 2_700_000, color: 0xff34_82ff, course: true, section: "P1")
+    XCTAssertEqual(item.details(wide: true, showTeacher: true), "P1｜A102｜Lin")
+    XCTAssertEqual(item.details(wide: false, showTeacher: false), "A102")
+    let empty = Snapshot(events: [], widget: prefs)
+    XCTAssertEqual(empty.emptyMessage(for: day, tomorrow: false), "Free")
+    XCTAssertEqual(empty.emptyMessage(for: monday, tomorrow: true), "Free tomorrow")
+    let today = Snapshot(events: [item], widget: prefs)
+    XCTAssertEqual(today.emptyMessage(for: day, tomorrow: false), "Done")
+    prefs.emptyDays = ["2026-12-27": "Holiday"]
+    XCTAssertEqual(Snapshot(events: [], widget: prefs).emptyMessage(for: day, tomorrow: false), "Holiday")
   }
 
   func testWidgetFamiliesAgreeWithTheSchedulePreview() throws {
@@ -392,6 +423,8 @@ final class RunnerTests: XCTestCase {
       end: now.addingTimeInterval(1800).timeIntervalSince1970 * 1000, color: 0xff34_82ff,
       agenda: true)
     var view = Snapshot(events: [item], widget: Preferences())
+    XCTAssertTrue(view.visible(at: now, offset: 0, calendar: cal).isEmpty)
+    view.widget.agenda = true
     XCTAssertEqual(view.visible(at: now, offset: 0, calendar: cal), [item])
     XCTAssertTrue(view.visible(at: now, offset: 1, calendar: cal).isEmpty)
     XCTAssertTrue(view.visible(at: now.addingTimeInterval(1800), offset: 0, calendar: cal).isEmpty)

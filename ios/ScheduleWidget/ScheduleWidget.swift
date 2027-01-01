@@ -46,86 +46,146 @@ struct Provider: TimelineProvider {
 @available(iOSApplicationExtension 16.0, *)
 private struct LessonBackground: View {
   @Environment(\.widgetRenderingMode) private var renderingMode
-  let opacity: Double
+  let color: Color
 
   var body: some View {
-    if renderingMode == .fullColor {
-      RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(opacity))
-    }
+    if renderingMode == .fullColor { RoundedRectangle(cornerRadius: 12).fill(color) }
   }
 }
 
 struct DayColumn: View {
   let entry: ScheduleEntry
+  let face: ScheduleFace
   let offset: Int
-  let limit: Int
   let prefs: Preferences
-  var nextOnly = false
-  var paired = false
+  @Environment(\.colorScheme) private var scheme
+
+  private var scale: CGFloat { min(1.5, max(0.8, prefs.scale ?? 1)) }
+  private var ink: Color? { prefs.ink.flatMap { $0 == 0 ? nil : Color(argb: $0) } }
+  private var secondary: Color { ink ?? .secondary }
+  private var activeColor: Color { ink ?? Color(argb: 0xff21_96f3) }
 
   var body: some View {
     let target = Calendar.current.date(byAdding: .day, value: offset, to: entry.date) ?? entry.date
-    let events = entry.data.visible(at: entry.date, offset: offset, unfinishedOnly: nextOnly)
-    let scale = min(1.5, max(0.8, prefs.scale ?? 1))
-    let ink = prefs.ink.flatMap { $0 == 0 ? nil : Color(argb: $0) }
-    let muted = ink?.opacity(0.68) ?? .secondary
-    VStack(alignment: .leading, spacing: 5) {
-      HStack(spacing: 5) {
-        Text(
-          offset == 0
-            ? prefs.labels?["today"] ?? String(localized: "今日")
-            : prefs.labels?["tomorrow"] ?? String(localized: "明日")
-        )
-        .bold().lineLimit(1).minimumScaleFactor(0.7)
-        Text(target, format: .dateTime.month(.twoDigits).day(.twoDigits)).foregroundColor(muted)
-        if events.count > limit {
-          Text("+\(events.count-limit)").foregroundColor(ink ?? .blue)
-        } else if !paired, let title = prefs.weekTitle(at: target) {
-          Text(title).foregroundColor(muted)
-        }
-      }.font(.caption).lineLimit(1).minimumScaleFactor(0.7)
-      if events.isEmpty {
-        Text(prefs.labels?["empty"] ?? String(localized: "暂无安排")).font(.callout).foregroundColor(
-          muted)
-      }
-      ForEach(Array(events.prefix(limit).enumerated()), id: \.offset) { _, item in
-        HStack(spacing: 6) {
-          Capsule().fill(item.accent).frame(width: 3)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(item.compactTitle).font(.system(size: 15 * scale, weight: .semibold)).lineLimit(1)
-              .minimumScaleFactor(0.75)
-            if item.inClass(at: entry.date), nextOnly,
-              #available(iOSApplicationExtension 16.0, *)
-            {
-              HStack(spacing: 4) {
-                Text(prefs.labels?["inClass"] ?? "").lineLimit(1)
-                Text(timerInterval: item.beginDate...item.endDate, countsDown: true)
-                  .monospacedDigit().frame(maxWidth: 64, alignment: .leading)
-              }.font(.caption).minimumScaleFactor(0.72)
-            }
-            Text(
-              [
-                item.inClass(at: entry.date) && !nextOnly ? prefs.labels?["inClass"] ?? "" : "",
-                "\(item.start)–\(item.finish)", item.compactRoom,
-                prefs.teacher == false ? "" : item.teacher,
-              ]
-              .filter { !$0.isEmpty }.joined(separator: " ")
-            )
-            .font(.system(size: 12 * scale)).lineLimit(2).foregroundColor(muted)
-          }.frame(maxWidth: .infinity, alignment: .leading)
-        }.padding(5).frame(maxHeight: .infinity)
-          .background {
-            if #available(iOSApplicationExtension 16.0, *) {
-              LessonBackground(opacity: prefs.rowOpacity)
-            } else {
-              RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(prefs.rowOpacity))
+    let events = entry.data.visible(at: entry.date, offset: offset, unfinishedOnly: face == .upcoming)
+    GeometryReader { bounds in
+      let size = bounds.size
+      let wide = size.width >= 226 * min(1.15, scale)
+      let capacity = max(1, min(5, Int((size.height - 20 * scale) / (49 * scale))))
+      VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 4) {
+          Text(prefs.heading(at: target, face: face, tomorrow: offset == 1))
+          Spacer(minLength: 0)
+          if face != .pair, let week = prefs.weekTitle(at: target) { Text(week) }
+        }.font(.system(size: 14 * scale, weight: .bold))
+          .foregroundColor(secondary).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 3)
+        if let first = events.first {
+          if face == .upcoming {
+            overview(first, events: events, width: size.width)
+          } else {
+            ForEach(Array(events.prefix(capacity).enumerated()), id: \.offset) { _, item in
+              row(item, wide: wide, timer: size.width >= 274 * scale)
             }
           }
-          .privacySensitive()
+        } else {
+          Text(entry.data.emptyMessage(for: target, tomorrow: offset == 1))
+            .font(.system(size: 14 * scale)).foregroundColor(secondary).minimumScaleFactor(0.75)
+            .lineLimit(2).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+      }.foregroundColor(ink ?? .primary).frame(width: size.width, height: size.height)
+    }
+  }
+
+  @ViewBuilder private func countdown(_ item: Lesson) -> some View {
+    if #available(iOSApplicationExtension 16.0, *) {
+      Text(timerInterval: item.beginDate...item.endDate, countsDown: true)
+        .monospacedDigit().font(.system(size: 13 * scale, weight: .semibold))
+        .foregroundColor(activeColor).frame(width: 60 * scale, alignment: .trailing)
+        .minimumScaleFactor(0.75).lineLimit(1)
+    } else {
+      Text(item.finish).font(.caption.bold()).foregroundColor(activeColor)
+    }
+  }
+
+  private func row(_ item: Lesson, wide: Bool, timer: Bool) -> some View {
+    let active = item.inClass(at: entry.date)
+    let light = scheme == .light
+    let surface = light ? Color.white : Color(argb: 0xff26_2626)
+    let highlight = prefs.thumbnail == nil ? Color(argb: 0xff21_96f3)
+      : Color(argb: light ? 0xffd6_ecfd : 0xff25_3b4c)
+    let fill = (active ? highlight : surface).opacity(prefs.rowOpacity(active: active))
+    let info = item.details(wide: wide, showTeacher: prefs.teacher != false)
+    return HStack(spacing: 8) {
+      if wide {
+        VStack(alignment: .leading, spacing: 1) {
+          Text(item.start)
+          Text(item.finish).opacity(0.7)
+        }.font(.system(size: 12 * scale, weight: .medium)).foregroundColor(secondary)
+          .monospacedDigit().fixedSize(horizontal: true, vertical: false)
+      }
+      Capsule().fill(item.accent).frame(width: 4).padding(.vertical, 6)
+      VStack(alignment: .leading, spacing: 1) {
+        Text(item.compactTitle).font(.system(size: 14 * scale, weight: .medium))
+        if !wide {
+          Text("\(item.start)-\(item.finish)").font(.system(size: 12 * scale)).foregroundColor(secondary)
+        }
+        if !info.isEmpty {
+          Text(info).font(.system(size: 12 * scale)).foregroundColor(secondary)
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading)
+      if active && timer { countdown(item) }
+    }.lineLimit(1).minimumScaleFactor(0.72)
+      .padding(.horizontal, wide ? 10 : 6).padding(.vertical, 2)
+      .frame(maxHeight: .infinity)
+      .background {
+        if #available(iOSApplicationExtension 16.0, *) {
+          LessonBackground(color: fill)
+        } else {
+          RoundedRectangle(cornerRadius: 12).fill(fill)
+        }
+      }
+      .privacySensitive()
+  }
+
+  private func detail(_ text: String, icon: String, size: CGFloat) -> some View {
+    HStack(spacing: 6) {
+      Image(systemName: icon).font(.system(size: 12))
+      Text(text).font(.system(size: size, weight: .medium))
+    }.foregroundColor(secondary)
+  }
+
+  private func overview(_ first: Lesson, events: [Lesson], width: CGFloat) -> some View {
+    let detailSize = min(14 * scale, (width - 24) / 6)
+    let active = first.inClass(at: entry.date)
+    let next = events.dropFirst(active ? 1 : 0).prefix(8)
+    return VStack(alignment: .leading, spacing: 3) {
+      Spacer(minLength: 0).frame(maxHeight: 7)
+      HStack(spacing: 4) {
+        Text(first.compactTitle).font(.system(size: 17 * scale, weight: .semibold))
+        if active && width >= 274 * scale {
+          Spacer(minLength: 0)
+          countdown(first)
+        }
+      }.padding(.bottom, 3)
+      detail("\(first.start)-\(first.finish)", icon: "clock.fill", size: detailSize)
+      if !first.compactRoom.isEmpty {
+        detail(first.compactRoom, icon: "location.circle.fill", size: detailSize)
       }
       Spacer(minLength: 0)
-    }.foregroundColor(ink ?? .primary)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      HStack(spacing: 4) {
+        Text(prefs.remaining(events.count)).font(.system(size: 12 * scale))
+          .foregroundColor(secondary).layoutPriority(1)
+        if !next.isEmpty {
+          HStack(spacing: 4) {
+            ForEach(Array(next.enumerated()), id: \.offset) { _, item in
+              Circle().fill(item.accent).frame(maxWidth: 7 * scale, maxHeight: 7 * scale)
+            }
+          }.frame(maxWidth: CGFloat(next.count) * 11 * scale, maxHeight: 7 * scale)
+        }
+      }
+    }.lineLimit(1).minimumScaleFactor(0.7)
+      .padding(.horizontal, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+      .privacySensitive()
   }
 }
 
@@ -144,7 +204,8 @@ struct ScheduleView: View {
   }
   @ViewBuilder private var background: some View {
     let opacity = prefs.backgroundOpacity
-    let color = palette == .dark ? Color.black : Color.white
+    let color = palette == .dark ? Color(argb: 0xff1a_1a1a)
+      : face == .upcoming ? Color.white : Color(argb: 0xfff7_f7f7)
     if let name = prefs.thumbnail,
       let file = Snapshot.url?.deletingLastPathComponent().appendingPathComponent(name),
       let picture = UIImage(contentsOfFile: file.path)
@@ -160,15 +221,12 @@ struct ScheduleView: View {
   }
   var body: some View {
     let wide = family != .systemSmall && face == .pair
-    let isLarge = family == .systemLarge || family == .systemExtraLarge
     let offset = face.offset(at: entry.date, preferences: entry.data.widget)
     let main = HStack(alignment: .top, spacing: 9) {
-      DayColumn(
-        entry: entry, offset: offset, limit: face == .upcoming ? 1 : (isLarge ? 5 : 2),
-        prefs: prefs, nextOnly: face == .upcoming, paired: wide)
+      DayColumn(entry: entry, face: face, offset: offset, prefs: prefs)
       if wide, let destination = URL(string: "nexio-schedule://tomorrow") {
         Link(destination: destination) {
-          DayColumn(entry: entry, offset: 1, limit: isLarge ? 5 : 2, prefs: prefs, paired: true)
+          DayColumn(entry: entry, face: face, offset: 1, prefs: prefs)
         }.buttonStyle(.plain)
       }
     }.environment(\.colorScheme, palette)

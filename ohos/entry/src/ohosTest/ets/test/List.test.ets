@@ -62,9 +62,56 @@ export default function testsuite(): void {
           weekTitles: { '2026-12-31': '第2周', '2027-01-01': '放假中' }
         }
       };
-      expect(projectCard(data, 'ScheduleWidget', new Date(at(31, 20))).content.today.endsWith(' 第2周')).assertTrue();
-      expect(projectCard(data, 'ScheduleWidget', new Date(at(31, 21))).content.today.endsWith(' 放假中')).assertTrue();
-      expect(projectCard(data, 'TodayTomorrowWidget', new Date(at(31, 20))).content.today.endsWith(' 第2周')).assertFalse();
+      expect(projectCard(data, 'ScheduleWidget', new Date(at(31, 20))).content.week).assertEqual('第2周');
+      expect(projectCard(data, 'ScheduleWidget', new Date(at(31, 21))).content.week).assertEqual('放假中');
+      expect(projectCard(data, 'TodayTomorrowWidget', new Date(at(31, 20))).content.week).assertEqual('');
+    });
+
+    it('headingsAndEmptyStatesUseTheDisplayedDate', 0, () => {
+      const data: DisplayData = {
+        events: [], widget: {
+          weekdays: ['M', 'T', 'W', 'Th', 'F', 'Sa', 'Su'],
+          labels: { today: 'Today', nextDay: 'Tomorrow', emptyToday: 'Free', done: 'Done' },
+          emptyDays: { '2026-12-28': 'Holiday' }, tomorrowAt: [at(27, 21)]
+        }
+      };
+      const sunday = new Date(at(27, 20));
+      const pair = projectCard(data, 'TodayTomorrowWidget', sunday).content;
+      expect(pair.today).assertEqual('Today / Su');
+      expect(pair.tomorrow).assertEqual('Tomorrow / M');
+      expect(pair.empty).assertEqual('Free');
+      expect(pair.emptyTomorrow).assertEqual('Holiday');
+      expect(projectCard(data, 'CompactWidget', sunday).content.today).assertEqual('Su');
+      const later = projectCard(data, 'TodayWidget', new Date(at(27, 21))).content;
+      expect(later.today).assertEqual('Tomorrow');
+      expect(later.empty).assertEqual('Holiday');
+      data.events.push(lesson('Course', 27, 14));
+      expect(projectCard(data, 'TodayWidget', sunday).content.empty).assertEqual('Done');
+    });
+
+    it('overviewExcludesTheActiveDotAndWideRowsKeepTheirPeriod', 0, () => {
+      const first = lesson('English', 22, 9);
+      first.section = 'P1';
+      const second = lesson('Math', 22, 10);
+      second.color = 0xFF00AA11;
+      const data: DisplayData = {
+        events: [second, first], widget: { labels: { more: '%d more', noMore: 'Last', ends: 'End' } }
+      };
+      const now = new Date(at(22, 9));
+      const before = projectCard(data, 'TodayWidget', new Date(at(22, 8))).content;
+      expect(before.dots.length).assertEqual(2);
+      const current = projectCard(data, 'TodayWidget', now).content;
+      expect(current.dots.length).assertEqual(1);
+      expect(current.dots[0]).assertEqual('#ff00aa11');
+      expect(current.remaining).assertEqual('1 more');
+      expect(current.first[0].info).assertEqual('A102');
+      const row = projectCard(data, 'ScheduleWidget', now).content.first[0];
+      expect(row.info).assertEqual('P1｜A102｜Lin');
+      expect(row.status).assertEqual('09:50 End');
+      expect(projectCard(data, 'CompactWidget', now).content.first[0].info).assertEqual('A102｜Lin');
+      const end = projectCard(data, 'TodayWidget', new Date(at(22, 10))).content;
+      expect(end.remaining).assertEqual('Last');
+      expect(end.dots.length).assertEqual(0);
     });
 
     it('diagnosticSharesOnlyATextFile', 0, async () => {
@@ -120,7 +167,7 @@ export default function testsuite(): void {
     it('midnightKeepsOnlyTheActiveOvernightItem', 0, () => {
       const night = lesson('Night', 31, 23, true);
       night.end = at(32, 0, 15);
-      const data: DisplayData = { events: [night, lesson('Old', 31, 13)], widget: { hideFinished: false } };
+      const data: DisplayData = { events: [night, lesson('Old', 31, 13)], widget: { hideFinished: false, agenda: true } };
       const active = projectCard(data, 'ScheduleWidget', new Date(at(32, 0, 3)));
       expect(active.content.first.length).assertEqual(1);
       expect(active.content.first[0].name).assertEqual('Night');
@@ -137,7 +184,10 @@ export default function testsuite(): void {
       const card = projectCard(data, 'TodayWidget', new Date(at(22, 8))).content;
       expect(card.first.length).assertEqual(1);
       expect(card.first[0].name).assertEqual('Course');
-      expect(card.first[0].detail).assertEqual('09:00–09:50 A102');
+      expect(card.first[0].start).assertEqual('09:00');
+      expect(card.first[0].finish).assertEqual('09:50');
+      expect(card.first[0].info).assertEqual('A102');
+      expect(JSON.stringify(card).includes('Lin')).assertFalse();
       expect(card.first[0].accent).assertEqual('#ff3482ff');
       expect(data.events[0].compactTitle).assertEqual('Later');
     });
@@ -147,19 +197,24 @@ export default function testsuite(): void {
         events: [lesson('Class', 22, 9), lesson('Exam', 22, 10, true), lesson('Lab', 22, 14)],
         widget: { hideFinished: false, labels: { inClass: 'Live' } }
       };
+      const regular = projectCard(data, 'TodayWidget', new Date(at(22, 9, 50)));
+      expect(regular.content.first[0].name).assertEqual('Lab');
+      data.widget.agenda = true;
       const before = projectCard(data, 'ScheduleWidget', new Date(at(22, 8, 45)));
       expect(before.refreshMinutes).assertEqual(15);
-      expect(before.content.first[0].detail.startsWith('Live')).assertFalse();
+      expect(before.content.first[0].status).assertEqual('');
       const active = projectCard(data, 'TodayWidget', new Date(at(22, 9)));
-      expect(active.content.first[0].detail.startsWith('Live ')).assertTrue();
+      expect(active.content.first[0].status).assertEqual('09:50 下课');
       expect(active.content.first.length).assertEqual(1);
-      expect(active.content.firstTotal).assertEqual(3);
+      expect(active.content.remaining).assertEqual('还有2节课');
+      expect(active.content.dots.length).assertEqual(2);
       expect(active.refreshMinutes).assertEqual(50);
       const ended = projectCard(data, 'TodayWidget', new Date(at(22, 9, 50)));
       expect(ended.content.first[0].name).assertEqual('Exam');
-      expect(ended.content.firstTotal).assertEqual(2);
+      expect(ended.content.remaining).assertEqual('还有1节课');
+      expect(ended.content.dots.length).assertEqual(2);
       const duringExam = projectCard(data, 'ScheduleWidget', new Date(at(22, 10, 3)));
-      expect(duringExam.content.first.some((item: Tile) => item.detail.startsWith('Live'))).assertFalse();
+      expect(duringExam.content.first.some((item: Tile) => item.status.length > 0)).assertFalse();
     });
 
     it('refreshFollowsSummaryAndSystemMinimum', 0, () => {
