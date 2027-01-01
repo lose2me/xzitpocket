@@ -222,24 +222,86 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  Widget launcher() => Scaffold(
+    body: Builder(
+      builder: (c) => TextButton(
+        onPressed: () => AppearancePage.open(c, 1),
+        child: const Text('open'),
+      ),
+    ),
+  );
+
+  testWidgets(
+    'editor toolbar and tools follow the preview in both directions',
+    (t) async {
+      setup(t, const Size(360, 780));
+      t.view.padding = t.view.viewPadding = const FakeViewPadding(
+        top: 68,
+        bottom: 48,
+      );
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, launcher());
+      final tool = find.byKey(const ValueKey('自定义'));
+      final preview = find.byKey(const ValueKey('appearance-preview'));
+      final filter = find.ancestor(
+        of: tool,
+        matching: find.byType(ImageFiltered),
+      );
+      const curve = Cubic(.3, .5, .2, 1);
+      void motion(double remaining) {
+        expect(t.getCenter(tool).dy, closeTo(700 + 80 * remaining, .1));
+        expect(
+          t.getCenter(find.text('取消')).dx,
+          closeTo(62 - 59 * remaining, .1),
+        );
+        expect(t.widget<ImageFiltered>(filter).enabled, remaining > 0);
+      }
+
+      await t.tap(find.text('open'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 95));
+      motion(1 - curve.transform(.25));
+      await t.pumpAndSettle();
+      motion(0);
+      expect(t.getBottomRight(preview).dy, lessThan(t.getTopLeft(tool).dy));
+      expect(t.getBottomRight(tool).dy, lessThan(780 - 48));
+      await t.tap(find.text('取消'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 125));
+      motion(curve.transform(.25));
+      await t.pumpAndSettle();
+      expect(tool, findsNothing);
+      await close(t);
+    },
+  );
+
+  testWidgets('reduced motion opens the editor directly at 75% when it fits', (
+    t,
+  ) async {
+    setup(t, const Size(390, 844));
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, launcher());
+    await t.tap(find.text('open'));
+    await t.pump();
+    final preview = find.byKey(const ValueKey('appearance-preview'));
+    expect(t.getTopLeft(preview).dx, closeTo(390 * .125, .1));
+    expect(t.getTopLeft(preview).dy, closeTo(844 * .145 - 50 / 7, .1));
+    expect(t.getCenter(find.text('取消')).dx, closeTo(62, .1));
+    await close(t);
+  });
+
   testWidgets(
     'preview shares the real home panes, cancelling and applying are separate',
     (t) async {
       setup(t, const Size(360, 780));
       final m = fixture();
       addTearDown(m.dispose);
-      await show(
-        t,
-        m,
-        Scaffold(
-          body: Builder(
-            builder: (c) => TextButton(
-              onPressed: () => AppearancePage.open(c, 1),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      );
+      await show(t, m, launcher());
       for (final save in [false, true]) {
         await tap(t, find.text('open'));
         expect(find.byType(Home), findsOneWidget);

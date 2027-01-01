@@ -9,7 +9,7 @@ import 'kit.dart';
 import 'wallpaper.dart';
 import 'appearance_tools.dart';
 
-const _ease = Cubic(.2, .8, .2, 1);
+const _ease = Cubic(.3, .5, .2, 1);
 
 class AppearancePage extends StatefulWidget {
   const AppearancePage({
@@ -28,11 +28,8 @@ class AppearancePage extends StatefulWidget {
       PageRouteBuilder(
         transitionDuration: Duration(milliseconds: reduced ? 0 : 380),
         reverseTransitionDuration: Duration(milliseconds: reduced ? 0 : 500),
-        pageBuilder: (_, animation, _) => AppearancePage(
-          week: week,
-          tab: tab,
-          entrance: animation.drive(CurveTween(curve: _ease)),
-        ),
+        pageBuilder: (_, animation, _) =>
+            AppearancePage(week: week, tab: tab, entrance: animation),
       ),
     );
   }
@@ -42,6 +39,11 @@ class AppearancePage extends StatefulWidget {
 }
 
 class _AppearanceState extends State<AppearancePage> {
+  late final progress = CurvedAnimation(
+    parent: widget.entrance,
+    curve: _ease,
+    reverseCurve: _ease.flipped,
+  );
   late Json draft = {...context.read.style};
   late int tab = context.read.comparing ? 1 : widget.tab;
   AppearancePanel? panel;
@@ -86,6 +88,7 @@ class _AppearanceState extends State<AppearancePage> {
 
   @override
   void dispose() {
+    progress.dispose();
     photos.dispose();
     super.dispose();
   }
@@ -222,17 +225,29 @@ class _AppearanceState extends State<AppearancePage> {
     final opened = panel != null;
     final left = safe.left + (w < 330 ? 10 : 20);
     final top = safe.top + (h < 500 ? 4 : 16);
-    final bottom = safe.bottom + (h < 500 ? 4 : 10);
+    // The original preview moves towards the screen centre as it enlarges
+    // from 65% to 75%. Leave the tool row above the system navigation bar.
+    const scale = .75;
+    const offsetFactor = (1 - scale) / (1 - .65);
+    final normalTop =
+        area.height * (1 - scale) / 2 +
+        (area.height * .028 - 10) * offsetFactor;
+    final gapBelow = area.height * (1 - scale) - normalTop;
+    final bottom = math.max(safe.bottom + 4, (gapBelow - 40) / 3);
     final controlWidth = (w * .42).clamp(292.0, 400.0);
-    final start = opened && !side ? math.max(8.0, safe.top - 24) : top + 20;
     final end = opened && !side ? area.height : area.height - bottom - 64;
+    final start = opened && !side
+        ? math.max(8.0, normalTop - 90 * offsetFactor)
+        : h < 500
+        ? top + 20
+        : math.max(top, math.min(normalTop, end - area.height * scale));
     final availableW = w - (opened && side ? controlWidth + 20 : 0);
     final fit = math
         .min(
-          .75,
+          scale,
           math.min((availableW - 12) / area.width, (end - start) / area.height),
         )
-        .clamp(.12, .75);
+        .clamp(.12, scale);
     final centerX = safe.left + availableW / 2;
     final target = Rect.fromLTWH(
       centerX - area.width * fit / 2,
@@ -255,18 +270,21 @@ class _AppearanceState extends State<AppearancePage> {
           duration: motion,
           curve: _ease,
           builder: (context, rect, _) => AnimatedBuilder(
-            animation: widget.entrance,
+            animation: progress,
             child: child,
             builder: (_, child) {
-              final progress = widget.entrance.value;
-              final frame = Rect.lerp(Offset.zero & area, rect, progress)!;
+              final frame = Rect.lerp(
+                Offset.zero & area,
+                rect,
+                progress.value,
+              )!;
               return Transform.translate(
                 offset: frame.topLeft,
                 child: Transform.scale(
                   scale: frame.width / area.width,
                   alignment: Alignment.topLeft,
                   child: ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(29 * progress),
+                    borderRadius: BorderRadius.circular(29 * progress.value),
                     child: child,
                   ),
                 ),
@@ -276,28 +294,38 @@ class _AppearanceState extends State<AppearancePage> {
         ),
         IgnorePointer(
           ignoring: opened,
-          child: FadeTransition(
-            opacity: widget.entrance,
-            child: AnimatedOpacity(
-              opacity: opened ? 0 : 1,
-              duration: motion,
-              child: Stack(
-                children: [
-                  Positioned(
-                    top: top,
-                    left: left,
-                    right: safe.right + (w < 330 ? 10 : 20),
-                    child: toolbar(w),
+          child: AnimatedOpacity(
+            opacity: opened ? 0 : 1,
+            duration: motion,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ScaleTransition(
+                  scale: progress.drive(Tween(begin: 1.5, end: 1.0)),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        left,
+                        top,
+                        safe.right + (w < 330 ? 10 : 20),
+                        0,
+                      ),
+                      child: toolbar(w),
+                    ),
                   ),
-                  Positioned(
-                    bottom: bottom,
-                    left: safe.left + 6,
-                    right: safe.right + 6,
-                    height: 56,
+                ),
+                Positioned(
+                  bottom: bottom,
+                  left: safe.left + 6,
+                  right: safe.right + 6,
+                  height: 56,
+                  child: AppearanceToolTransition(
+                    progress: progress,
                     child: tools(),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

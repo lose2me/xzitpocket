@@ -1,5 +1,35 @@
+import 'dart:ui' as ui;
+
 import 'kit.dart';
 import 'wallpaper.dart';
+
+class AppearanceToolTransition extends AnimatedWidget {
+  const AppearanceToolTransition({
+    super.key,
+    required Animation<double> progress,
+    required this.child,
+  }) : super(listenable: progress);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (listenable as Animation<double>).value;
+    final remaining = 1 - progress;
+    final blur = 8 * remaining;
+    return Transform.translate(
+      offset: Offset(0, 80 * remaining),
+      child: Opacity(
+        opacity: progress,
+        child: ImageFiltered(
+          enabled: blur > .01,
+          imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
 
 Widget appearanceAction(
   BuildContext context,
