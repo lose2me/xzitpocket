@@ -359,7 +359,7 @@ class WeekBoardState extends State<WeekBoard>
           axes: axes,
           entries: entries,
         );
-        final WeekGridLayout(:rail, :letter, :cellWidth, :layers) = layout;
+        final WeekGridLayout(:rail, :cellWidth, :layers) = layout;
         final bottom = math.max(
           175.0,
           MediaQuery.paddingOf(context).bottom + 110,
@@ -426,7 +426,6 @@ class WeekBoardState extends State<WeekBoard>
                     axis: axis,
                     rail: rail,
                     columns: dates.length,
-                    letter: letter,
                     chrome: chrome,
                     style: style,
                     wide: wide,

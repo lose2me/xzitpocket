@@ -29,11 +29,6 @@ class WeekGridLayout {
   bool get wide => isWide(width);
   double get rail => firstColumn(wide);
   double get cellWidth => (width - rail - endInset(wide)) / dates.length;
-  double get letter => wide
-      ? 15
-      : cellWidth < 39
-      ? 12
-      : 14;
   double left(int day) => rail + cellWidth * day;
   int _dayAt(double x) => ((x - rail) / cellWidth).floor();
 

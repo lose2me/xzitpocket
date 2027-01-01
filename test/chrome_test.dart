@@ -80,6 +80,25 @@ void main() {
     final ink = dark ? const Color(0xff161616) : Colors.white;
     final expected = dark ? Brightness.dark : Brightness.light;
     testWidgets(
+      'stale wallpaper brightness cannot override the app theme (dark = $dark)',
+      (t) async {
+        setup(t, const Size(360, 780));
+        final model = fixture(dark: dark);
+        addTearDown(model.dispose);
+        model.style.addAll({'wallpaper': '', 'wallLuma': dark ? .9 : .1});
+        await show(t, model, const Home());
+        await t.pumpAndSettle();
+        final page = t.element(find.byType(Home));
+        expect(ScheduleChrome(page, model.style).dark, dark);
+        expect(
+          bars(t).statusBarIconBrightness,
+          dark ? Brightness.light : Brightness.dark,
+        );
+        await close(t);
+      },
+    );
+
+    testWidgets(
       'wallpaper leaves the date and live outline at the schedule accent (dark = $dark)',
       (t) async {
         setup(t, const Size(360, 780));

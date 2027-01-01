@@ -37,6 +37,39 @@ void main() {
       )
       .first;
 
+  for (final width in [300.0, 390.0, 800.0]) {
+    testWidgets(
+      'a long custom section name leaves both times legible at $width',
+      (t) async {
+        setup(t, Size(width, 1000));
+        final m = emptyWeek();
+        m.schedule.routine = Routine({
+          'sectionNames': {'morning_1': '第一节高等数学实验课'},
+        });
+        await show(t, m, const Home());
+        await t.pumpAndSettle();
+        Finder label(String text) => find
+            .descendant(
+              of: find.byType(SectionGuides),
+              matching: find.text(text),
+            )
+            .first;
+        TextStyle style(String text) => t.widget<Text>(label(text)).style!;
+        expect(style('第一节高等数学实验课').fontSize, 11);
+        expect(style('第一节高等数学实验课').fontWeight, FontWeight.w500);
+        expect(style('2').fontSize, 14);
+        expect(style('08:00').fontSize, 10);
+        expect(style('08:45').height, 1.2);
+        double height(String text) =>
+            t.getBottomLeft(label(text)).dy - t.getTopLeft(label(text)).dy;
+        expect(height('08:00'), closeTo(height('08:55'), .1));
+        expect(height('08:45'), closeTo(height('09:40'), .1));
+        expect(t.takeException(), isNull);
+        await close(t);
+      },
+    );
+  }
+
   testWidgets('the visible week animates only its edits and can undo removal', (
     t,
   ) async {

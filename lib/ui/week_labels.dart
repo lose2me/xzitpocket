@@ -15,8 +15,9 @@ Widget _smallText(String str, double size, Color color, {bool bold = false}) =>
         maxLines: 1,
         style: TextStyle(
           fontSize: size,
-          height: 1.14,
-          fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+          height: 1.2,
+          letterSpacing: 0,
+          fontWeight: bold ? FontWeight.w500 : FontWeight.w400,
           color: color,
         ),
       ),
@@ -177,14 +178,13 @@ class SectionGuides extends StatelessWidget {
     required this.axis,
     required this.rail,
     required this.columns,
-    required this.letter,
     required this.chrome,
     required this.style,
     required this.wide,
     required this.minute,
   });
   final GridAxis axis;
-  final double rail, letter;
+  final double rail;
   final int columns;
   final ScheduleChrome chrome;
   final Json style;
@@ -204,6 +204,7 @@ class SectionGuides extends StatelessWidget {
       Span span,
       String name, {
       bool extra = false,
+      bool named = false,
     }) {
       final active =
           !extra &&
@@ -211,11 +212,18 @@ class SectionGuides extends StatelessWidget {
           minutes >= span.start &&
           minutes < span.end;
       final c = active ? context.scheduleAccent : labelColor;
-      final timeColor = active ? c : chrome.actions;
+      final timeStyle = TextStyle(
+        fontSize: 10,
+        height: 1.2,
+        letterSpacing: 0,
+        color: active ? c : chrome.actions,
+      );
+      final width = rail - inset;
       return Positioned(
-        top: top + 2,
+        // Optically center the three baselines within a period.
+        top: top + 2.5,
         height: height - 4,
-        width: rail - inset,
+        width: width,
         left: inset,
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -223,9 +231,18 @@ class SectionGuides extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (name.isNotEmpty)
-                _smallText(name, extra ? 11 : letter, c, bold: active || extra),
-              _smallText(hm(span.start), letter - 4, timeColor),
-              _smallText(hm(span.end), letter - 4, timeColor),
+                // A long custom label must not also shrink both clock times.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: width),
+                  child: _smallText(
+                    name,
+                    named || extra ? 11 : 14,
+                    c,
+                    bold: active || named || extra,
+                  ),
+                ),
+              Text(hm(span.start), style: timeStyle),
+              Text(hm(span.end), style: timeStyle),
             ],
           ),
         ),
@@ -264,7 +281,13 @@ class SectionGuides extends StatelessWidget {
             ),
           ),
         for (int i = 0; i < lessons.length; i++)
-          marker(axis.tops[i], axis.row, lessons[i].span, lessons[i].label),
+          marker(
+            axis.tops[i],
+            axis.row,
+            lessons[i].span,
+            lessons[i].label,
+            named: lessons[i].name.isNotEmpty,
+          ),
         for (final r in axis.layout.gaps.values)
           if (r.label.isNotEmpty)
             marker(r.top, r.height, r.span, context.tr(r.label), extra: true),
