@@ -28,12 +28,25 @@ class Files(TestCase):
                      'ohos/local.properties','android/key.properties','ios/key.p12'):
             self.put(path)
         self.put('ohos/AppScope/app.json5', json.dumps({'app':{'bundleName':dev.BASE_ID}}))
-        self.put('android/app/build.gradle.kts','applicationIdSuffix = ".flutter"')
+        gradle = 'android/app/build.gradle.kts'
+        self.put(gradle, f'namespace = "{dev.BASE_ID}"\napplicationId = "{dev.BASE_ID}"\n'
+                         'debug { applicationIdSuffix = ".flutter" }')
+        kotlin = 'android/app/src/main/kotlin/MainActivity.kt'
+        self.put(kotlin, f'package {dev.BASE_ID}\nimport {dev.BASE_ID}.wearable.BandLink\n'
+                         f'val channel = "{dev.BASE_ID}/device"')
         pbx='ios/Runner.xcodeproj/project.pbxproj'
         self.put(pbx, f'PRODUCT_BUNDLE_IDENTIFIER = {dev.APP}; group.{dev.APP}')
         with patch.object(dev,'ROOT',self.root), redirect_stdout(io.StringIO()):
             a,h,i=[device_tests.stage(p) for p in dev.ALL]
-        self.assertIn('".verification"', (a/'android/app/build.gradle.kts').read_text())
+        build = (a/gradle).read_text()
+        self.assertIn(f'namespace = "{device_tests.BUNDLE}"', build)
+        self.assertIn(f'applicationId = "{device_tests.BUNDLE}"', build)
+        self.assertNotIn('applicationIdSuffix', build)
+        staged = (a/kotlin).read_text()
+        self.assertIn(f'package {device_tests.BUNDLE}\n', staged)
+        self.assertIn(f'import {device_tests.BUNDLE}.wearable.BandLink', staged)
+        self.assertIn(f'"{dev.BASE_ID}/device"', staged)
+        self.assertNotIn(device_tests.BUNDLE, (self.root/kotlin).read_text())
         self.assertIn(device_tests.BUNDLE,(h/'ohos/AppScope/app.json5').read_text())
         self.assertIn('group.'+device_tests.BUNDLE,(i/pbx).read_text())
         self.assertIn(dev.APP,(self.root/pbx).read_text())

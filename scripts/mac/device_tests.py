@@ -18,6 +18,21 @@ def replace_once(path, old, new):
     path.write_text(data.replace(old, new))
 
 
+def stage_android(app):
+    # Flutter starts the built APK but resolves the package to stop and
+    # uninstall from the source namespace. A debug suffix alone misses that.
+    gradle = app / 'build.gradle.kts'
+    for field in ('namespace', 'applicationId'):
+        replace_once(gradle, f'{field} = "{dev.BASE_ID}"', f'{field} = "{BUNDLE}"')
+    replace_once(gradle, 'applicationIdSuffix = ".flutter"', '')
+
+    # Relative manifest entries and generated resources follow the namespace.
+    # Keep wire names such as MethodChannel identifiers unchanged.
+    package = re.compile(r'^(package|import) ' + re.escape(dev.BASE_ID) + r'\b', re.M)
+    for path in (app / 'src').rglob('*.kt'):
+        path.write_text(package.sub(r'\1 ' + BUNDLE, path.read_text()))
+
+
 def stage(platform):
     host = 'ohos' if platform == 'harmony' else platform
     directory = dev.stage_sources('integration-' + host, (host, 'integration_test'), [
@@ -41,8 +56,7 @@ def stage(platform):
         dev.require(f'PRODUCT_BUNDLE_IDENTIFIER = {dev.APP};' in text, '未找到 iOS 调试标识')
         path.write_text(text.replace(dev.APP, BUNDLE))
     else:
-        replace_once(directory / 'android/app/build.gradle.kts',
-                     'applicationIdSuffix = ".flutter"', 'applicationIdSuffix = ".verification"')
+        stage_android(directory / 'android/app')
     tests = sorted((directory / 'integration_test').glob('*_test.dart'))
     dev.require(tests, '没有找到设备测试')
     imports = [f"import '{path.name}' as suite{i};" for i, path in enumerate(tests)]
