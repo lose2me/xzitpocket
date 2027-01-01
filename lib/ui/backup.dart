@@ -241,33 +241,40 @@ class _BackupState extends State<BackupPage> with Operation {
         ? Archive(Library(schedules: [s]), single: true)
         : Archive(m.library);
     if (exportOnly) {
-      if (!await m.device.exportText(
+      final exported = await m.device.exportText(
         backupName(m.clock(), archive),
         archive.encode(),
-      )) {
-        return;
-      }
-    } else {
-      final store = localTarget;
-      final saved = await destination.save(archive, local: store, cloud: dav);
-      if (!mounted) return;
-      setState(() {
-        if (saved.local != null) {
-          localFiles.insert(0, (saved.local!, store!));
-          folderUnavailable = false;
-        }
-        if (saved.cloud != null) {
-          _remoteRevision++;
-          remoteFiles.insert(0, saved.cloud!);
-        }
-      });
-      if (saved.cloud != null) await server.recordOperation(m.clock());
-      if (destination == BackupDestination.both) {
-        if (saved.cloud == null) throw const FormatException('本机备份成功，云端备份失败');
-        if (saved.local == null) throw const FormatException('云端备份成功，本机备份失败');
-      }
+      );
+      if (mounted && exported) context.toast('导出成功');
+      return;
     }
-    if (mounted) context.toast('备份成功');
+    final store = localTarget;
+    final saved = await destination.save(archive, local: store, cloud: dav);
+    if (!mounted) return;
+    setState(() {
+      if (saved.local?.name case final name?) {
+        localFiles.insert(0, (name, store!));
+        folderUnavailable = false;
+      }
+      if (saved.cloud?.name case final name?) {
+        _remoteRevision++;
+        remoteFiles.insert(0, name);
+      }
+    });
+    if (saved.cloud?.name != null) await server.recordOperation(m.clock());
+    if (!mounted) return;
+    String status(BackupWrite write, String ok, String failed) {
+      final error = write.error;
+      return error == null
+          ? context.tr(ok)
+          : context.fmt(failed, [context.tr(messageFor(error))]);
+    }
+
+    final messages = [
+      if (saved.local case final local?) status(local, '本机：备份成功', '本机：备份失败 %s'),
+      if (saved.cloud case final cloud?) status(cloud, '云端：备份成功', '云端：备份失败 %s'),
+    ];
+    context.toast(messages.join('\n'), longDuration: true);
   }
 
   Future<void> restore(Archive archive, {String? remote}) async {
@@ -317,6 +324,7 @@ class _BackupState extends State<BackupPage> with Operation {
         await server.recordOperation(context.read.clock());
       }
       await refresh();
+      if (mounted) context.toast('删除成功');
     }
   }
 
@@ -340,15 +348,7 @@ class _BackupState extends State<BackupPage> with Operation {
     final current = m.library.schedules.contains(target) ? target! : m.schedule;
     final all = [...localFiles, for (final name in remoteFiles) (name, dav!)]
       ..sort((a, b) => Backups.newestFirst(a.$1, b.$1));
-    final path = folder == null ? downloads?.label : null;
     final hint = switch (destination) {
-      BackupDestination.local when path != null => context.fmt('将保存到 %s', [
-        path,
-      ]),
-      BackupDestination.both when path != null => context.fmt(
-        '将同时保存到 %s 和 WebDAV',
-        [path],
-      ),
       BackupDestination.local => '将写入本机存储',
       BackupDestination.cloud => '将上传到 WebDAV',
       BackupDestination.both => '将同时写入本机和 WebDAV',

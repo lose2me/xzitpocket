@@ -16,6 +16,7 @@
 		9A0123FF1ED2DC5600515820 /* LocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0123FF1ED2DC5600515810 /* LocalStore.swift */; };
 		FA57ACFF1E33DC57CD515820 /* WeatherLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA57ACFF1E33DC57CD515810 /* WeatherLocation.swift */; };
 		FA58BCFF1E33DC57CD515820 /* BackupFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA58BCFF1E33DC57CD515810 /* BackupFolder.swift */; };
+		227366E515A002C3AB123920 /* ToastPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 227366E515A002C3AB123910 /* ToastPresenter.swift */; };
 		9B08ACFF1E33DC57CD515820 /* SystemCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B08ACFF1E33DC57CD515810 /* SystemCalendar.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -72,6 +73,7 @@
 		9A0123FF1ED2DC5600515810 /* LocalStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LocalStore.swift; sourceTree = "<group>"; };
 		FA57ACFF1E33DC57CD515810 /* WeatherLocation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WeatherLocation.swift; sourceTree = "<group>"; };
 		FA58BCFF1E33DC57CD515810 /* BackupFolder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackupFolder.swift; sourceTree = "<group>"; };
+		227366E515A002C3AB123910 /* ToastPresenter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ToastPresenter.swift; sourceTree = "<group>"; };
 		9B08ACFF1E33DC57CD515810 /* SystemCalendar.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SystemCalendar.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
@@ -178,6 +180,7 @@
 				9A0123FF1ED2DC5600515810 /* LocalStore.swift */,
 				FA57ACFF1E33DC57CD515810 /* WeatherLocation.swift */,
 				FA58BCFF1E33DC57CD515810 /* BackupFolder.swift */,
+				227366E515A002C3AB123910 /* ToastPresenter.swift */,
 				9B08ACFF1E33DC57CD515810 /* SystemCalendar.swift */,
 				FB5000000010A3CF00000001,
 				FB5000000010A3CF00000031,
@@ -358,6 +361,7 @@
 				9A0123FF1ED2DC5600515820 /* LocalStore.swift in Sources */,
 				FA57ACFF1E33DC57CD515820 /* WeatherLocation.swift in Sources */,
 				FA58BCFF1E33DC57CD515820 /* BackupFolder.swift in Sources */,
+				227366E515A002C3AB123920 /* ToastPresenter.swift in Sources */,
 				9B08ACFF1E33DC57CD515820 /* SystemCalendar.swift in Sources */,
 				FB5000000010A3CF00000002,
 				FB5000000010A3CF00000033,

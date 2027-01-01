@@ -58,7 +58,7 @@ Future<void> showEvents(
     case EntryAction.copy:
       if (course == null) return;
       onCopy?.call(event);
-      context.toast('已复制', brief: true);
+      context.toast('已复制');
   }
 }
 
@@ -95,7 +95,7 @@ Future<String?> showEmptySlot(
     m.upsert(copy);
     return copy.id;
   } on FormatException catch (e) {
-    context.toast(e.message, brief: true);
+    context.toast(e.message);
     return null;
   }
 }
@@ -115,7 +115,7 @@ String? moveEntry(BuildContext context, Occurrence event, Slot slot) {
     if (m.prefs.flag('haptic', true)) HapticFeedback.selectionClick();
     return moved.id;
   } on FormatException catch (e) {
-    context.toast(e.message, brief: true);
+    context.toast(e.message);
     return null;
   }
 }

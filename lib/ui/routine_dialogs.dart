@@ -52,7 +52,7 @@ class _AddRoutineState extends State<_AddRoutine> {
       'effectiveDay': selected.day,
     }..remove('routines');
     if (widget.routine.plans.any((p) => samePlanDate(p, plan))) {
-      context.toast('该日期已有作息，请换一个生效日期', brief: true);
+      context.toast('该日期已有作息，请换一个生效日期');
       return;
     }
     Navigator.pop(context, plan);

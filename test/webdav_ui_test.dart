@@ -228,18 +228,50 @@ void main() {
     await close(t);
   });
 
+  Future<void> verifiedAccount() async {
+    initialize();
+    profile.edit((
+      server: 'https://dav.example/dav/',
+      path: 'NexioSchedule/backups',
+      user: 'login',
+      password: 'secret',
+    ));
+    profile.setVerified(true);
+    await profile.save();
+  }
+
+  for (final cloudFails in [false, true]) {
+    testWidgets(
+      'backup reports both destinations when ${cloudFails ? "both fail" : "only local fails"}',
+      (t) async {
+        await verifiedAccount();
+        // This host has a working WebDAV account but no local directory.
+        final model = AppModel(
+          device: vault,
+          preferences: {'onboarded': true, 'backupDestination': 'both'},
+        );
+        addTearDown(model.dispose);
+        setup(t, const Size(460, 1100));
+        await show(t, model, BackupPage(transport: net));
+        await t.pumpAndSettle();
+        expect(find.text('将同时写入本机和 WebDAV'), findsOneWidget);
+        if (cloudFails) net.answer = (_) => throw NetworkStatus(503);
+        await tap(t, find.text('立即备份'));
+        expect(
+          net.requests.where((r) => r.method == 'PUT'),
+          hasLength(cloudFails ? 0 : 1),
+        );
+        final cloud = cloudFails ? '云端：备份失败 服务返回 503' : '云端：备份成功';
+        expect(find.text('本机：备份失败 无法读写文件，请检查权限和可用空间\n$cloud'), findsOneWidget);
+        await close(t);
+      },
+    );
+  }
+
   testWidgets(
     'a verified profile reopens from protected storage only when visiting backups',
     (t) async {
-      initialize();
-      profile.edit((
-        server: 'https://dav.example/dav/',
-        path: 'NexioSchedule/backups',
-        user: 'login',
-        password: 'secret',
-      ));
-      profile.setVerified(true);
-      await profile.save();
+      await verifiedAccount();
       final next = AppModel(device: vault, preferences: {'onboarded': true});
       addTearDown(next.dispose);
       net.answer = (_) => listing;

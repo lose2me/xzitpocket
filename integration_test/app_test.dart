@@ -33,6 +33,14 @@ void prepareInput(WidgetTester tester) {
 /// on a developer's own phone and must not mutate any existing timetable.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('the host accepts short and multiline status messages', (
+    _,
+  ) async {
+    const device = Device();
+    await device.toast('短提示');
+    await device.toast('第一行\n第二行', longDuration: true);
+  });
   testWidgets('course names use Chinese collation and stable numeric runs', (
     tester,
   ) async {

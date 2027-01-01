@@ -192,20 +192,25 @@ void main() {
           cloud = (await FolderBackups.choose(right))!;
       final library = Library();
       final data = Archive(library);
-      Future<({String? local, String? cloud})> mirror() =>
+      Future<({BackupWrite? local, BackupWrite? cloud})> mirror() =>
           BackupDestination.both.save(data, local: disk, cloud: cloud);
       final saved = await mirror();
-      expect(left.entries[saved.local], right.entries[saved.cloud]);
+      expect(
+        left.entries[saved.local!.name!],
+        right.entries[saved.cloud!.name!],
+      );
       right.revoked = true;
       final justDisk = await mirror();
-      expect(justDisk.local, isNotNull);
-      expect(justDisk.cloud, isNull);
+      expect(justDisk.local!.name, isNotNull);
+      expect(justDisk.cloud!.error, isA<PlatformException>());
       left.revoked = true;
-      await expectLater(mirror(), throwsA(isA<PlatformException>()));
+      final neither = await mirror();
+      expect(neither.local!.error, isA<PlatformException>());
+      expect(neither.cloud!.error, isA<PlatformException>());
       right.revoked = false;
       final justCloud = await mirror();
-      expect(justCloud.cloud, isNotNull);
-      expect(justCloud.local, isNull);
+      expect(justCloud.cloud!.name, isNotNull);
+      expect(justCloud.local!.error, isA<PlatformException>());
       await expectLater(
         BackupDestination.both.save(
           Archive(library, single: true),
@@ -256,13 +261,15 @@ void main() {
     }
 
     expect(host.public, isEmpty);
-    expect(find.textContaining('Download/Neixo_Schedule'), findsWidgets);
+    expect(find.text('将写入本机存储'), findsOneWidget);
+    expect(find.textContaining('Download/Neixo_Schedule'), findsOneWidget);
     await tap('备份到');
     expect(find.text('云端'), findsOneWidget);
     expect(find.text('两者都'), findsOneWidget);
     expect(find.text('选择其他位置'), findsNothing);
     await tap('本机');
     await tap('立即备份');
+    expect(find.text('本机：备份成功'), findsOneWidget);
     expect(host.public, hasLength(1));
     expect(host.entries, isEmpty);
     await tap('备份文件夹');

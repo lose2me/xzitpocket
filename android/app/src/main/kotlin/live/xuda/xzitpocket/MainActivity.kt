@@ -89,7 +89,12 @@ class MainActivity : FlutterActivity() {
         try {
             when (call.method) {
                 "toast" -> {
-                    Toast.makeText(this, call.arguments as String, Toast.LENGTH_SHORT).show()
+                    val duration = if (call.argument<Boolean>("longDuration") == true) {
+                        Toast.LENGTH_LONG
+                    } else {
+                        Toast.LENGTH_SHORT
+                    }
+                    Toast.makeText(this, call.argument<String>("message"), duration).show()
                     result.success(null)
                 }
                 "hideFromRecents" -> result.success(recents.access(call.arguments as? Boolean))

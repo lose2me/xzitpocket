@@ -12,6 +12,7 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
   private var completion: FlutterResult?
   private var photo = false
   private var selectingFolder = false
+  private lazy var toasts = ToastPresenter()
   private let backupFolder = BackupFolder()
   private var export: URL?
   private let channel: FlutterMethodChannel
@@ -77,6 +78,13 @@ final class DeviceBridge: NSObject, UIDocumentPickerDelegate, PHPickerViewContro
 
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    case "toast":
+      if let args = call.arguments as? [String: Any], let message = args["message"] as? String,
+        let controller
+      {
+        toasts.show(message, longDuration: args["longDuration"] as? Bool == true, in: controller)
+      }
+      result(nil)
     case "readSecret":
       guard let name = call.arguments as? String else { result(nil); return }
       perform(result) { try SecretStore.read("secret." + name) }

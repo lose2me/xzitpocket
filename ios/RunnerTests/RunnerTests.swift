@@ -8,6 +8,32 @@ import XCTest
 
 final class RunnerTests: XCTestCase {
   @MainActor
+  func testStatusBubblesStayReadableAndDoNotBlockSmallWindows() async throws {
+    let presenter = ToastPresenter()
+    let page = UIViewController()
+    let host = try XCTUnwrap(page.view)
+    host.frame = CGRect(x: 0, y: 0, width: 844, height: 390)
+    presenter.show("已复制", longDuration: false, in: page)
+    presenter.show("本机：备份成功\n云端：备份失败", longDuration: true, in: page)
+    let stack = try XCTUnwrap(host.subviews.compactMap { $0 as? UIStackView }.first)
+    XCTAssertFalse(stack.isUserInteractionEnabled)
+    for size in [CGSize(width: 844, height: 390), CGSize(width: 240, height: 480)] {
+      host.frame.size = size
+      host.layoutIfNeeded()
+      XCTAssertEqual(stack.arrangedSubviews.count, 2)
+      XCTAssertGreaterThan(stack.bounds.height, 70)
+      XCTAssertGreaterThanOrEqual(stack.frame.minX, 12)
+      XCTAssertLessThanOrEqual(stack.frame.maxX, size.width - 12)
+      XCTAssertLessThan(stack.frame.maxY, size.height)
+      XCTAssertGreaterThan(stack.arrangedSubviews[0].bounds.height, stack.arrangedSubviews[1].bounds.height)
+    }
+    try await Task.sleep(nanoseconds: 2_600_000_000)
+    XCTAssertEqual(stack.arrangedSubviews.count, 1)
+    try await Task.sleep(nanoseconds: 1_500_000_000)
+    XCTAssertNil(stack.superview)
+  }
+
+  @MainActor
   func testCardShareSheetUsesAnAnchorOnIPad() throws {
     let host = UIViewController()
     host.view.frame = CGRect(x: 0, y: 0, width: 640, height: 780)

@@ -61,10 +61,11 @@ extension AppContext on BuildContext {
       style.flag('cardGlass', true) &&
       glass != GlassMaterial.solid;
 
-  void toast(String message, {bool brief = false}) {
+  void toast(String message, {bool longDuration = false}) {
     if (!mounted) return;
-    if (brief && Device.android) {
-      read.device.call<void>('toast', tr(message));
+    final text = tr(message);
+    if (Device.android || Device.ios || Device.harmony) {
+      read.device.toast(text, longDuration: longDuration);
       return;
     }
     ScaffoldMessenger.of(this)
@@ -72,8 +73,8 @@ extension AppContext on BuildContext {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text(tr(message)),
-          duration: const Duration(seconds: 2),
+          content: Text(text),
+          duration: Duration(milliseconds: longDuration ? 3500 : 2000),
         ),
       );
   }

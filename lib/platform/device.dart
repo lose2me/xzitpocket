@@ -15,6 +15,10 @@ class Device {
 
   Future<T?> call<T>(String method, [Object? args]) =>
       _channel.invokeMethod<T>(method, args);
+
+  Future<void> toast(String message, {bool longDuration = false}) =>
+      call<void>('toast', {'message': message, 'longDuration': longDuration});
+
   Future<List<int>> chineseRanks(List<String> words) async =>
       (await call<List>('chineseRanks', words))!.cast<int>();
 

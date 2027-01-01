@@ -87,7 +87,7 @@ class _RemindersState extends State<RemindersPage>
   void repost() => perform(() async {
     final sent = await m.repostLive();
     if (!mounted) return;
-    context.toast(sent == 0 ? '当前没有正在生效的课中提醒' : '已重新发送课中提醒', brief: true);
+    context.toast(sent == 0 ? '当前没有正在生效的课中提醒' : '已重新发送课中提醒');
   });
 
   void test() => perform(() async {
@@ -111,7 +111,6 @@ class _RemindersState extends State<RemindersPage>
           : Device.android
           ? '已发送实时活动测试通知'
           : '已发送测试提醒',
-      brief: true,
     );
   });
   @override

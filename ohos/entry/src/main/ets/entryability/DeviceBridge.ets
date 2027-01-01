@@ -1,5 +1,6 @@
 import { MethodChannel, MethodCall, MethodCallHandler, MethodResult } from '@ohos/flutter_ohos';
 import { bundleManager, common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
@@ -161,6 +162,15 @@ export class DeviceBridge implements MethodCallHandler {
             'sdk_level': 0, 'app_version': app.versionName, 'build': app.versionCode
           };
           result.success(profile);
+          break;
+        }
+        case 'toast': {
+          const host = await window.getLastWindow(this.context);
+          host.getUIContext().getPromptAction().showToast({
+            message: call.argument('message') as string,
+            duration: call.argument('longDuration') ? 3500 : 2000
+          });
+          result.success(null);
           break;
         }
         case 'openLink': {

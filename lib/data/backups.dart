@@ -78,6 +78,8 @@ abstract class Backups {
   }
 }
 
+typedef BackupWrite = ({String? name, Exception? error});
+
 enum BackupDestination {
   local,
   cloud,
@@ -87,7 +89,7 @@ enum BackupDestination {
 
   /// Start both writes against the same snapshot before yielding. A failed
   /// provider must not prevent the other one from saving a usable copy.
-  Future<({String? local, String? cloud})> save(
+  Future<({BackupWrite? local, BackupWrite? cloud})> save(
     Archive data, {
     Backups? local,
     Backups? cloud,
@@ -95,22 +97,18 @@ enum BackupDestination {
     if (usesCloud && data.single) {
       throw ArgumentError('Invalid backup mode');
     }
-    Exception? failure;
-    Future<String?> write(Backups? store) async {
+    Future<BackupWrite> write(Backups? store) async {
       try {
         if (store == null) throw const FormatException('无法读写文件，请检查权限和可用空间');
-        return await store.create(data);
-      } on Exception catch (e) {
-        failure ??= e;
-        return null;
+        return (name: await store.create(data), error: null);
+      } on Exception catch (error) {
+        return (name: null, error: error);
       }
     }
 
     final disk = this != BackupDestination.cloud ? write(local) : null;
     final remote = usesCloud ? write(cloud) : null;
-    final files = (local: await disk, cloud: await remote);
-    if (files.local == null && files.cloud == null) throw failure!;
-    return files;
+    return (local: await disk, cloud: await remote);
   }
 }
 
