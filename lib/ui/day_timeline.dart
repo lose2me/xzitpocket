@@ -110,14 +110,18 @@ class _DayTimelineState extends State<DayTimeline> {
   double get focus => (touches.values.first.dy + touches.values.last.dy) / 2;
   double get contentHeight => hour * 24 + 20;
 
+  void anchorPinch() {
+    pinchStart = math.max(10, distance);
+    oldHour = hour;
+    anchor = (scroll.offset + focus - topInset) / hour;
+  }
+
   void begin(PointerDownEvent event) {
     touches[event.pointer] = event.localPosition;
     if (touches.length == 2 && scroll.hasClients) {
       setState(() {
         selected = null;
-        pinchStart = math.max(10, distance);
-        oldHour = hour;
-        anchor = (scroll.offset + focus - topInset) / hour;
+        anchorPinch();
         expanded = false;
       });
     }
@@ -125,24 +129,31 @@ class _DayTimelineState extends State<DayTimeline> {
 
   void end(PointerEvent event) {
     touches.remove(event.pointer);
-    if (touches.length < 2 && pinchStart > 0) {
-      setState(() => pinchStart = 0);
-      savedHour = hour;
-      final m = context.read;
-      m.style['dayHourHeight'] = hour;
-      m.changed(sync: false);
+    if (pinchStart == 0) return;
+    if (touches.length >= 2) {
+      // After a third finger leaves, the remaining pair can be different.
+      if (touches.length == 2) anchorPinch();
+      return;
     }
+    setState(() => pinchStart = 0);
+    if (hour == savedHour) return;
+    savedHour = hour;
+    final m = context.read;
+    m.style['dayHourHeight'] = hour;
+    m.changed(sync: false);
   }
 
   void move(PointerMoveEvent event) {
     if (!touches.containsKey(event.pointer)) return;
     touches[event.pointer] = event.localPosition;
     if (touches.length != 2 || pinchStart == 0 || !scroll.hasClients) return;
-    setState(() => hour = (oldHour * distance / pinchStart).clamp(42, 156));
+    final next = (oldHour * (distance / pinchStart)).clamp(42.0, 156.0);
+    if (hour != next) setState(() => hour = next);
     // maxScrollExtent still describes the previous scale. At the new
     // scale the bottom padding leaves half the viewport after midnight.
     final end = math.max(0.0, topInset + contentHeight - viewport / 2);
-    scroll.jumpTo((topInset + anchor * hour - focus).clamp(0.0, end));
+    final offset = (topInset + anchor * hour - focus).clamp(0.0, end);
+    if (scroll.offset != offset) scroll.jumpTo(offset);
   }
 
   void add(Slot slot) {

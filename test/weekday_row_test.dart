@@ -62,6 +62,28 @@ void main() {
     await close(t);
   });
 
+  testWidgets('the time rule fills its pane on whole physical pixels', (
+    t,
+  ) async {
+    setup(t, const Size(720, 1560));
+    t.view.devicePixelRatio = 2;
+    final model = fixture();
+    addTearDown(model.dispose);
+    await show(
+      t,
+      model,
+      const Stack(
+        children: [TimelineNow(visible: true, rail: 36, minute: 325, y: 390)],
+      ),
+    );
+    final rule = find.descendant(
+      of: find.byType(TimelineNow),
+      matching: find.byType(ColoredBox),
+    );
+    expect(t.getRect(rule), const Rect.fromLTRB(36, 389.5, 360, 391));
+    await close(t);
+  });
+
   testWidgets('the clock reverses its fade and respects reduced motion', (
     t,
   ) async {

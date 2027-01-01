@@ -75,6 +75,61 @@ void main() {
     },
   );
 
+  testWidgets('a replacement finger does not jump across hours mid-pinch', (
+    t,
+  ) async {
+    setup(t, const Size(390, 844));
+    final m = data()..style['dayTimeline'] = true;
+    await show(t, m, TodayBody(date: day, now: day.at(700)));
+    final axis = find.byType(TimelineAxis);
+    final center = t.getCenter(find.byKey(const ValueKey('day-timeline')));
+    double scale() => t.widget<TimelineAxis>(axis).hour;
+    double at(double y) => (y - t.getTopLeft(axis).dy) / scale();
+    final left = await t.startGesture(center - const Offset(50, 0));
+    final right = await t.startGesture(center + const Offset(50, 0));
+    await t.pump();
+    await right.moveBy(const Offset(30, 0));
+    await t.pump();
+    final before = scale();
+    expect(before, closeTo(93.6, .01));
+    final third = await t.startGesture(center + const Offset(150, 60));
+    await right.cancel();
+    await t.pump();
+    final focus = center.dy + 30;
+    final expected = at(focus);
+    await third.moveBy(const Offset(1, 0));
+    await t.pump();
+    expect(scale(), inExclusiveRange(before, before + 1));
+    expect(at(focus), closeTo(expected, .01));
+    await third.up();
+    await left.up();
+    await t.pumpAndSettle();
+    expect(m.style['dayHourHeight'], scale());
+    await close(t);
+  });
+
+  testWidgets('a two-finger pan does not save a zoom preference', (t) async {
+    setup(t, const Size(390, 844));
+    final m = data()..style['dayTimeline'] = true;
+    await show(t, m, TodayBody(date: day, now: day.at(700)));
+    final view = find.byKey(const ValueKey('day-timeline'));
+    final scroll = t.widget<SingleChildScrollView>(view).controller!;
+    final before = scroll.offset;
+    final center = t.getCenter(view);
+    final a = await t.startGesture(center - const Offset(75, 0));
+    final b = await t.startGesture(center + const Offset(75, 0));
+    await t.pump();
+    await a.moveBy(const Offset(0, -36));
+    await b.moveBy(const Offset(0, -36));
+    await t.pump();
+    await b.up();
+    await a.up();
+    await t.pumpAndSettle();
+    expect(scroll.offset, closeTo(before + 36, .01));
+    expect(m.style.containsKey('dayHourHeight'), isFalse);
+    await close(t);
+  });
+
   for (final size in const [Size(390, 844), Size(800, 1000)]) {
     testWidgets(
       'a late pinch keeps the focal time during zoom, release and re-entry at $size',
