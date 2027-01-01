@@ -55,16 +55,20 @@ class Routine {
       _lessons(forDate(date ?? DateTime.now()), weekday ?? date?.weekday);
 
   static Span? _time(String value) {
+    if (value.isEmpty) return null;
     final span = Span.parse(value, overnight: true);
-    if (span == null && value.isNotEmpty || span?.duration == 1440) {
+    if (span == null || span.duration == 1440) {
       throw const FormatException('请检查上下课时间');
     }
     return span;
   }
 
   List<Lesson> _lessons(Json source, int? weekday) {
+    final quick = source.flag('quickTimeEnabled');
+    final duration = source.integer('classDuration', 45).clamp(1, 240);
+    final longBreak = source.flag('longBreakEnabled', !quick);
     final names = object(source['sectionNames']),
-        slots = source.flag('quickTimeEnabled')
+        slots = quick
             ? const <String, dynamic>{}
             : object(source['sectionTimes']);
     final overrides = weekday == null
@@ -74,14 +78,10 @@ class Routine {
     final amount = counts;
     for (int i = 0; i < 3; i++) {
       final p = periodKeys[i], cap = p[0].toUpperCase() + p.substring(1);
-      final large = source.flag(
-        'longBreak${cap}Enabled',
-        source.flag('longBreakEnabled', !source.flag('quickTimeEnabled')),
-      );
+      final large = source.flag('longBreak${cap}Enabled', longBreak);
       var next =
-          source.integer('${p}StartHour', [8, 14, 18][i]) * 60 +
+          source.integer('${p}StartHour', const [8, 14, 18][i]) * 60 +
           source.integer('${p}StartMinute', i == 2 ? 30 : 0);
-      final duration = source.integer('classDuration', 45).clamp(1, 240);
       final longAfter = large && amount[i] > 1
           ? source.integer('longBreak${cap}Section', 2).clamp(1, amount[i] - 1)
           : 0;

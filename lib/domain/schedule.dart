@@ -21,8 +21,10 @@ class Holiday {
   final Json additional;
   bool get workday => follow != null || additional.integer('type') == 1;
 
-  bool covers(DateTime date) =>
-      date.daysFrom(start) >= 0 && date.daysFrom(end) <= 0;
+  late final _first = start.dayKey, _last = end.dayKey;
+  bool covers(DateTime date) => _covers(date.dayKey);
+  bool _covers(int key) => key >= _first && key <= _last;
+
   factory Holiday.fromJson(Json j) {
     final start = parseDate(j['date']);
     final end = switch (j['endDate']) {
@@ -192,6 +194,7 @@ class Schedule {
   }
 
   bool isPause(DateTime day) {
+    if (rules.isEmpty) return false;
     final raw = (day.daysFrom(start.monday) / 7).floor() + 1;
     return rules.any(
       (r) =>
@@ -219,10 +222,11 @@ class Schedule {
   }
 
   Holiday? holidayOn(DateTime day) {
-    if (!options.flag('holidays', true)) return null;
+    if (holidays.isEmpty || !options.flag('holidays', true)) return null;
+    final key = day.dayKey;
     Holiday? found;
     for (final h in holidays) {
-      if (h.covers(day) && (found == null || h.custom || !found.custom)) {
+      if (h._covers(key) && (found == null || h.custom || !found.custom)) {
         found = h;
       }
     }
@@ -257,14 +261,14 @@ class Schedule {
     final target = holiday?.follow ?? date;
     final week = weekAt(target);
     final rest = holiday != null && !holiday.workday;
-    final next = holidayOn(date.addDays(1));
+    final next = holidays.isEmpty ? null : holidayOn(date.addDays(1));
     final nextRest = next != null && !next.workday;
-    final endRule = object(options['after']);
-    final beforeRule = object(options['before']);
+    late final endRule = object(options['after']);
+    late final beforeRule = object(options['before']);
     final resume = rest && !nextRest && endRule.flag('enabled');
     final paused = isPause(target) || rest && !resume;
     if (week >= 1 && week <= weeks && (!paused || preview)) {
-      final lessons = routine.lessons(date, target.weekday);
+      late final lessons = routine.lessons(date, target.weekday);
       for (final c in courses) {
         if (c.day != target.weekday) continue;
         final inactive = !c.weeks.contains(week);

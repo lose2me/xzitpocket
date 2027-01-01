@@ -13,6 +13,35 @@ import 'package:xzitpocket/ui/routines.dart';
 import 'support.dart';
 
 void main() {
+  test(
+    'holiday ranges compare local calendar days including the final night',
+    () {
+      final last = DateTime(2028, 1, 1);
+      final holiday = Holiday(DateTime(2027, 12, 31, 12), last, '跨年');
+      final custom = Holiday(last, last, '自定义');
+      final schedule = Schedule(holidays: [holiday, custom]);
+      expect(schedule.holidayOn(DateTime(2027, 12, 30, 23, 59)), isNull);
+      expect(schedule.holidayOn(DateTime(2027, 12, 31)), same(holiday));
+      expect(holiday.covers(last.at(1439)), isTrue);
+      expect(schedule.holidayOn(last.at(1439)), same(custom));
+      expect(schedule.holidayOn(last.addDays(1)), isNull);
+      schedule.holidays.remove(custom);
+      expect(schedule.holidayOn(last), same(holiday));
+      schedule.options['holidays'] = false;
+      expect(schedule.holidayOn(last), isNull);
+    },
+  );
+
+  test(
+    'trimming short labels and truncating long ones preserve whole runes',
+    () {
+      expect(limited(' 早读 ', 2), '早读');
+      expect(limited(' 早🌅课 ', 2), '早🌅');
+      expect(limited('🌅', 1), '🌅');
+      expect(limited('   '), isEmpty);
+    },
+  );
+
   final first = monday.date;
   final friday = first.addDays(4);
   final saturday = first.addDays(5);

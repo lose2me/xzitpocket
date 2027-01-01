@@ -96,16 +96,21 @@ extension ReadValues on Json {
 String digits(int n) => n.toString().padLeft(2, '0');
 String hm(int minutes) =>
     '${digits(minutes % 1440 ~/ 60)}:${digits(minutes % 60)}';
+
+final _clockPattern = RegExp(r'^([0-9]{1,2}):([0-9]{2})$');
 int? parseHm(String? text) {
   if (text == null) return null;
-  final match = RegExp(r'^([0-9]{1,2}):([0-9]{2})$').firstMatch(text.trim());
+  final match = _clockPattern.firstMatch(text.trim());
   if (match == null) return null;
   final h = int.parse(match[1]!), m = int.parse(match[2]!);
   return h < 24 && m < 60 ? h * 60 + m : null;
 }
 
-String limited(String s, [int n = 50]) =>
-    String.fromCharCodes(s.trim().runes.take(n));
+String limited(String s, [int n = 50]) {
+  final text = s.trim();
+  return text.length <= n ? text : String.fromCharCodes(text.runes.take(n));
+}
+
 DateTime? parseDate(Object? text) {
   if (text is! String) return null;
   final match = RegExp(
@@ -120,6 +125,9 @@ DateTime? parseDate(Object? text) {
 }
 
 extension CivilDate on DateTime {
+  /// For ordering calendar dates only. Durations still use [daysFrom].
+  int get dayKey => year * 10000 + month * 100 + day;
+
   bool sameDate(DateTime other) =>
       year == other.year && month == other.month && day == other.day;
   DateTime get date => DateTime(year, month, day);
