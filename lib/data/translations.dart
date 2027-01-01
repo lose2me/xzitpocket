@@ -5,19 +5,16 @@ import '../domain/values.dart';
 
 class Translations {
   Translations._();
-  static Future<void>? _loading;
   static ByteData? _table;
   static final _languages = List<Messages?>.filled(4, null);
 
-  static Future<void> load() => _loading ??= _load();
+  static Future<void> load() async {
+    _table ??= await rootBundle.load('assets/data/translations.json');
+  }
 
   static Json _decode(ByteData data) =>
       utf8.decoder.fuse(json.decoder).convert(Uint8List.sublistView(data))
           as Json;
-
-  static Future<void> _load() async {
-    _table = await rootBundle.load('assets/data/translations.json');
-  }
 
   // Simplified Chinese uses the keys directly. Keep the compact asset and
   // materialize a translation map only when the user chooses its language.
