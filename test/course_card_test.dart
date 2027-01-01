@@ -216,32 +216,55 @@ void main() {
     },
   );
 
+  AppModel overlappingExam() {
+    final m = fixture();
+    final speaking = lesson.copy(name: '英语口语', custom: const Span(275, 375));
+    m.schedule.courses
+      ..clear()
+      ..add(speaking);
+    m.library.agenda
+      ..clear()
+      ..add(
+        Agenda(
+          title: '高等数学',
+          date: day,
+          span: const Span(295, 405),
+          seat: '15',
+          color: 0xffff6248,
+          room: 'A101',
+        ),
+      );
+    return m;
+  }
+
+  Finder tile(String title) => find.byWidgetPredicate(
+    (w) => w is ScheduleCard && w.block.first.title == title,
+  );
+
+  testWidgets('a partially covered exam keeps its seat at 135% in landscape', (
+    t,
+  ) async {
+    setup(t, const Size(780, 360));
+    final m = overlappingExam();
+    addTearDown(m.dispose);
+    await show(t, m, const Home(), scale: 1.35);
+    final exam = tile('高等数学');
+    final exposed = t.getBottomLeft(tile('英语口语')).dy;
+    final finish = find.descendant(of: exam, matching: find.text('06:45'));
+    final seat = find.descendant(of: exam, matching: find.text('座位 15'));
+    expect(seat, findsOneWidget);
+    expect(t.getTopLeft(seat).dy, greaterThanOrEqualTo(exposed));
+    expect(t.getBottomLeft(seat).dy, lessThan(t.getTopLeft(finish).dy));
+    await close(t);
+  });
+
   testWidgets(
     'overlap preserves the exam seat and finish time below the earlier course',
     (t) async {
       setup(t, const Size(360, 780));
-      final m = fixture();
+      final m = overlappingExam();
       addTearDown(m.dispose);
-      final speaking = lesson.copy(name: '英语口语', custom: const Span(275, 375));
-      m.schedule.courses
-        ..clear()
-        ..add(speaking);
-      m.library.agenda
-        ..clear()
-        ..add(
-          Agenda(
-            title: '高等数学',
-            date: day,
-            span: const Span(295, 405),
-            seat: '15',
-            color: 0xffff6248,
-            room: 'A101',
-          ),
-        );
       await show(t, m, const Home());
-      Finder tile(String title) => find.byWidgetPredicate(
-        (w) => w is ScheduleCard && w.block.first.title == title,
-      );
       final exam = tile('高等数学');
       final exposed = t.getBottomLeft(tile('英语口语')).dy;
       final label = find.descendant(

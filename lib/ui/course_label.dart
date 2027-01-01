@@ -184,8 +184,12 @@ class CourseLabel extends StatelessWidget {
           maxLines: lines.title,
           overflow: TextOverflow.ellipsis,
         );
+        // Prioritize the seat over the room when only one line remains
+        // below an overlapping lesson.
+        final exposedSeat =
+            seat.isNotEmpty && block.visibleHeight < block.height / 2;
         Widget info(int index) {
-          final value = details[index];
+          final value = exposedSeat && lines.count == 1 ? seat : details[index];
           final infoMax = lines.detail(index);
           final text = Text(
             value,
@@ -198,18 +202,25 @@ class CourseLabel extends StatelessWidget {
           );
           // Room codes and exam seats should not lose an isolated final digit.
           final shortSeat = value == seat && seat.length <= 8;
-          return shortSeat || _roomCode.hasMatch(value)
+          final label = shortSeat || _roomCode.hasMatch(value)
               ? FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: alignment,
                   child: text,
                 )
               : text;
+          if (!exposedSeat || !shortSeat) return label;
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.max(9, block.visibleHeight - bottom - 1),
+            ),
+            child: label,
+          );
         }
 
         // Keep the seat just above the end time when an earlier class
         // covers the middle of the exam. The card keeps its full height.
-        final contentAlignment = seat.isNotEmpty && block.centerCovered
+        final contentAlignment = exposedSeat
             ? Alignment(alignment.x, 1)
             : alignment;
         return Stack(

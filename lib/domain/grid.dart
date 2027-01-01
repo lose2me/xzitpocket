@@ -100,8 +100,8 @@ class Block {
   final List<Occurrence> items;
   final double top, bottom;
   bool get muted => first.inactive || first.cancelled;
-  bool _centerCovered = false;
-  bool get centerCovered => _centerCovered;
+  double _covered = 0;
+  double get visibleHeight => height - _covered;
   final _hidden = <Occurrence>[];
   List<Occurrence>? _chain;
   bool get alternatives =>
@@ -434,7 +434,7 @@ class GridAxis {
     final normal = <Block>[], muted = <Block>[];
     var activeEnd = 0.0;
     for (final block in blocks(entries)) {
-      block._centerCovered = activeEnd > block.top + block.height / 2;
+      block._covered = (activeEnd - block.top).clamp(0.0, block.height);
       if (!block.muted) activeEnd = math.max(activeEnd, block.bottom);
       (block.muted ? muted : normal).add(block);
     }
