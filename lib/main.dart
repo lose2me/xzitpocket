@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'platform/device.dart' show Device;
 import 'ui/kit.dart';
+import 'ui/window_corners.dart';
 import 'ui/app_theme.dart';
 import 'ui/chrome.dart';
 import 'ui/onboarding.dart';
@@ -83,6 +85,29 @@ class _NexioAppState extends State<NexioApp> with WidgetsBindingObserver {
     unawaited(widget.model.refreshAccent());
   }
 
+  BorderRadius _corners = NexioPageSlide.defaultCorners;
+  (Size, double)? _window;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!Device.android) return;
+    final window = (
+      MediaQuery.sizeOf(context),
+      MediaQuery.devicePixelRatioOf(context),
+    );
+    if (_window == window) return;
+    _window = window;
+    final device = widget.model.device;
+    // Keep the platform query out of first frame construction and navigation.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final px = await device.windowCorners();
+      if (!mounted || window != _window) return;
+      final next = WindowCorners.fromPixels(px, window.$2);
+      if (_corners != next) setState(() => _corners = next);
+    });
+  }
+
   @override
   void didChangeLocales(List<Locale>? locales) {
     final m = widget.model;
@@ -110,7 +135,10 @@ class _NexioAppState extends State<NexioApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => ModelScope(
     model: widget.model,
-    child: Builder(builder: _application),
+    child: WindowCorners(
+      corners: _corners,
+      child: Builder(builder: _application),
+    ),
   );
 
   Widget _application(BuildContext context) {

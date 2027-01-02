@@ -33,6 +33,8 @@ class Device {
   Future<List<int>> chineseRanks(List<String> words) async =>
       (await call<List>('chineseRanks', words))!.cast<int>();
 
+  Future<List<int>?> windowCorners() => call<List<int>>('windowCorners');
+
   Future<String?> load({bool previous = false}) =>
       call<String>('load', previous);
   Future<void> save(String contents) => call<void>('save', contents);

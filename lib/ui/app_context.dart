@@ -10,6 +10,7 @@ import '../data/model.dart';
 import '../platform/device.dart';
 import '../domain/values.dart';
 import 'locale.dart';
+import 'page_morph.dart';
 
 // Flutter OH exposes this internal enum from Material. Upstream omits it.
 // ignore: deprecated_member_use, undefined_hidden_name
@@ -99,14 +100,9 @@ extension AppContext on BuildContext {
   }
 
   Future<T?> push<T>(Widget page) => Navigator.of(this).push<T>(
-    MaterialPageRoute(
-      builder: (context) {
-        final route = ModalRoute.of(context)!;
-        return GlassMotion(
-          motion: Listenable.merge([route.animation, route.secondaryAnimation]),
-          child: page,
-        );
-      },
+    SlideRoute(
+      animate: !MediaQuery.disableAnimationsOf(this),
+      builder: (_) => page,
     ),
   );
 }

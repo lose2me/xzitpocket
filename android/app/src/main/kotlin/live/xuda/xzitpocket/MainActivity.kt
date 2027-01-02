@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.RoundedCorner
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -86,6 +87,24 @@ class MainActivity : FlutterActivity() {
 
     private fun wearable(call: MethodCall): WearableLink =
         if (call.argument<Boolean>("band") == true) band else watch
+
+    // Android 12 reports the four physical radii separately. When not
+    // fullscreen, a window corner need not coincide with the panel edge.
+    private fun windowCorners(): IntArray? {
+        if (Build.VERSION.SDK_INT < 31) return null
+        val window = windowManager.currentWindowMetrics
+        val full = windowManager.maximumWindowMetrics.bounds
+        val bounds = window.bounds
+        if (bounds.width() < full.width() * .95f || bounds.height() < full.height() * .95f) return null
+        val insets = window.windowInsets
+        fun radius(corner: Int) = insets.getRoundedCorner(corner)?.radius ?: 0
+        return intArrayOf(
+            radius(RoundedCorner.POSITION_TOP_LEFT),
+            radius(RoundedCorner.POSITION_TOP_RIGHT),
+            radius(RoundedCorner.POSITION_BOTTOM_RIGHT),
+            radius(RoundedCorner.POSITION_BOTTOM_LEFT),
+        ).takeIf { corners -> corners.any { it > 0 } }
+    }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         try {
@@ -225,6 +244,7 @@ class MainActivity : FlutterActivity() {
                 "addWidget" ->
                     result.success(CourseWidgets.pin(this, (call.arguments as Number).toInt()))
                 "status" -> async(result) { ReminderAccess.status(applicationContext) }
+                "windowCorners" -> result.success(windowCorners())
                 "androidApi" -> result.success(Build.VERSION.SDK_INT)
                 "permission" -> {
                     startActivity(ReminderAccess.page(this, call.arguments as String))

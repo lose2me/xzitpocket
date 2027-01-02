@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'adaptive.dart';
 import 'kit.dart';
 import 'page_morph.dart';
+import 'window_corners.dart';
 
 /// One panel tree for a phone, book fold or tablet. Both editors and list
 /// positions survive changes of width without moving to another route.
@@ -211,6 +212,7 @@ class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
             ignoring: widget.detail == null || swiping,
             child: NexioPageSlide(
               progress: position,
+              corners: WindowCorners.of(context),
               child: RepaintBoundary(
                 child: AnimatedSwitcher(
                   key: switcherKey,

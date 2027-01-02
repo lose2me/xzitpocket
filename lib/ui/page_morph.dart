@@ -1,5 +1,10 @@
 import 'dart:ui' as ui;
-import 'kit.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:nexio_ui/nexio_ui.dart'
+    show NexioPageSlide, NexioMorphTransition;
+import 'package:soft_glass/soft_glass.dart' show GlassMotion;
+import 'window_corners.dart';
 
 const pageReturnDuration = Duration(milliseconds: 490);
 
@@ -43,6 +48,21 @@ abstract class HomeRoute<T> extends MaterialPageRoute<T> {
   @override
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
+  // MaterialApp owns the first route. For subsequent routes Flutter
+  // does not delegate between equal builders or unrelated result types.
+  @override
+  DelegatedTransitionBuilder get delegatedTransition => _behind;
+
+  static Widget? _behind(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> next,
+    bool allowSnapshotting,
+    Widget? child,
+  ) => child == null
+      ? null
+      : NexioPageSlide.behind(progress: next, child: child);
+
   Widget transition(
     BuildContext context,
     Animation<double> motion,
@@ -60,17 +80,58 @@ abstract class HomeRoute<T> extends MaterialPageRoute<T> {
     child: child,
     builder: (c, gesture, page) {
       final interactive = gesture && isCurrent;
-      return super.buildTransitions(
-        c,
-        interactive ? animation : kAlwaysCompleteAnimation,
-        secondaryAnimation,
-        transition(
+      return NexioPageSlide.behind(
+        progress: secondaryAnimation,
+        child: super.buildTransitions(
           c,
-          animate && !interactive ? animation : kAlwaysCompleteAnimation,
-          page!,
+          interactive ? animation : kAlwaysCompleteAnimation,
+          kAlwaysDismissedAnimation,
+          transition(
+            c,
+            animate && !interactive ? animation : kAlwaysCompleteAnimation,
+            page!,
+          ),
         ),
       );
     },
+  );
+}
+
+/// Normal secondary pages share the panel motion. The platform gesture
+/// remains in charge of interactive back, as it does on the custom routes.
+class SlideRoute<T> extends HomeRoute<T> {
+  SlideRoute({required super.builder, required super.animate})
+    : super(
+        enter: NexioPageSlide.enterDuration,
+        exit: NexioPageSlide.exitDuration,
+      );
+
+  @override
+  bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => true;
+
+  @override
+  Simulation? createSimulation({required bool forward}) =>
+      animate ? NexioPageSlide.flight(animation!.value, open: forward) : null;
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) => GlassMotion(
+    motion: Listenable.merge([animation, secondaryAnimation]),
+    child: super.buildPage(context, animation, secondaryAnimation),
+  );
+
+  @override
+  Widget transition(
+    BuildContext context,
+    Animation<double> motion,
+    Widget child,
+  ) => NexioPageSlide(
+    progress: motion,
+    corners: WindowCorners.of(context),
+    child: child,
   );
 }
 
