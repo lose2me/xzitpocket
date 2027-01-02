@@ -1,11 +1,14 @@
 package live.xuda.xzitpocket
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.RoundedCorner
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
@@ -13,7 +16,9 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
+import io.flutter.embedding.android.AndroidTouchProcessor
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -52,6 +57,26 @@ class MainActivity : FlutterActivity() {
         // Overlap the first SQLite read with Flutter engine startup.
         snapshots = SnapshotReader(worker) { store.load(it) }
         super.onCreate(savedInstanceState)
+        alignFingerInput()
+    }
+
+    // FlutterView requests unbuffered dispatch on every touch. Let Android
+    // batch finger moves for vsync, keeping Flutter's normal packet format.
+    // Flutter's gesture arena and semantics own clicks. This listener only
+    // forwards raw events to the same processor as FlutterView.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun alignFingerInput() {
+        val view = checkNotNull(findViewById<FlutterView>(FLUTTER_VIEW_ID))
+        val input = AndroidTouchProcessor(checkNotNull(flutterEngine).renderer, false)
+        var batch = false
+        view.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                batch = event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) &&
+                    event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER &&
+                    view.display.refreshRate < 90f
+            }
+            batch && input.onTouchEvent(event)
+        }
     }
 
     override fun onResume() {

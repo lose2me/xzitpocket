@@ -4,6 +4,7 @@ import '../domain/day.dart';
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
 import 'actions.dart';
+import 'drag_frames.dart';
 import 'schedule_card.dart';
 import 'editor.dart';
 import 'pending_card.dart';
@@ -45,6 +46,7 @@ class _DayTimelineState extends State<DayTimeline> {
     }
   }
 
+  final frames = DragFrames();
   final touches = <int, Offset>{};
   Slot? selected;
   late double hour, savedHour;
@@ -118,6 +120,7 @@ class _DayTimelineState extends State<DayTimeline> {
   }
 
   void begin(PointerDownEvent event) {
+    frames.request(context, event);
     touches[event.pointer] = event.localPosition;
     if (touches.length == 2 && scroll.hasClients) {
       setState(() {
@@ -146,6 +149,7 @@ class _DayTimelineState extends State<DayTimeline> {
 
   void move(PointerMoveEvent event) {
     if (!touches.containsKey(event.pointer)) return;
+    frames.request(context, event);
     touches[event.pointer] = event.localPosition;
     if (touches.length != 2 || pinchStart == 0 || !scroll.hasClients) return;
     final next = (oldHour * (distance / pinchStart)).clamp(42.0, 156.0);

@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart' show VelocityTracker;
 import '../domain/grid.dart';
 import '../domain/schedule.dart';
 import 'actions.dart';
+import 'drag_frames.dart';
 import 'board.dart';
 import 'week_scroll.dart';
 import 'quick_actions.dart';
@@ -42,6 +43,7 @@ class WeekPager extends StatefulWidget {
 }
 
 class _WeekPagerState extends State<WeekPager> {
+  final frames = DragFrames();
   final boards = <int, GlobalKey<WeekBoardState>>{};
   final target = ValueNotifier<CourseDrop?>(null);
   Timer? dwell;
@@ -320,7 +322,9 @@ class _WeekPagerState extends State<WeekPager> {
       pages.clear();
     }
     return Listener(
+      onPointerDown: (e) => frames.request(context, e),
       onPointerMove: (e) {
+        frames.request(context, e);
         if (held == null) return;
         (velocity ??= VelocityTracker.withKind(
           e.kind,
