@@ -164,7 +164,7 @@ class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
         ? NexioMorphTransition.openDuration
         : const Duration(milliseconds: 210);
     final padding = MediaQuery.viewPaddingOf(context);
-    return Stack(
+    final panels = Stack(
       fit: StackFit.expand,
       children: [
         Positioned(
@@ -250,6 +250,7 @@ class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
           ),
       ],
     );
+    return GlassMotion(motion: position, child: panels);
   }
 
   Widget _transition(Widget child, Animation<double> animation) {

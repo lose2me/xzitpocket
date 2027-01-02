@@ -92,7 +92,6 @@ class _UpdatesState extends State<UpdatesPage> {
         ],
         bottom: UpdateAction(updates),
         floatingBottom: true,
-        bottomGlass: false,
         maxWidth: 472,
         children: [
           FutureBuilder<List<ReleaseHistory>>(

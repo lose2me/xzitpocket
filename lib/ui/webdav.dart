@@ -143,16 +143,13 @@ class _WebDavPageState extends State<WebDavPage> {
       ],
       floatingBottom: true,
       contentBottom: 72,
-      bottom: NexioButton(
+      bottom: pageButton(
+        context,
         context.tr(switch (task) {
           _Task.download => '读取备份…',
           _Task.restore => '恢复中…',
           _ => '立即恢复',
         }),
-        color: enabled ? null : Color.lerp(context.accent, context.bg, .14),
-        foregroundColor: Theme.of(
-          context,
-        ).colorScheme.onPrimary.withValues(alpha: enabled ? 1 : .45),
         onPressed: enabled ? () => run(_Task.download) : null,
       ),
       children: [

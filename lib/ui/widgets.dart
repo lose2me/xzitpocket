@@ -54,12 +54,10 @@ class _WidgetsState extends State<WidgetsPage> {
         MediaQuery.sizeOf(context).height -
             MediaQuery.viewPaddingOf(context).vertical <
         320;
-    final add = NexioButton(
+    final add = pageButton(
+      context,
       context.tr('添加到桌面'),
-      onPressed: context.withHaptic(
-        Haptic.tap,
-        () => WidgetGuide.current.open(context),
-      ),
+      onPressed: () => WidgetGuide.current.open(context),
     );
     return PageShell(
       '桌面小部件',

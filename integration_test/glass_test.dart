@@ -2,12 +2,123 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:xzitpocket/ui/app_theme.dart';
 import 'package:xzitpocket/ui/kit.dart';
 
 /// Exercise the actual rendering engine: widget tests alone miss a flipped
 /// texture, a full-screen sample offset or a lost blur pass on OpenGLES.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  const action = RepaintBoundary(
+    child: SoftGlass(
+      control: GlassControl.action,
+      tint: Color(0xb02172fa),
+      child: SizedBox(width: double.infinity, height: 48),
+    ),
+  );
+
+  Widget page(Widget body) => ColoredBox(
+    color: Colors.white,
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: body,
+      ),
+    ),
+  );
+
+  Future<void> checkEdges(
+    WidgetTester tester,
+    GlobalKey key, {
+    double shift = 0,
+  }) async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(key),
+    );
+    final dpr = tester.view.devicePixelRatio;
+    final image = await boundary.toImage(pixelRatio: dpr);
+    try {
+      final raw = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      final start = 32 + shift * (boundary.size.width - 64);
+      for (final dx in [start + 24, boundary.size.width - 56]) {
+        final i = ((image.height ~/ 2) * image.width + (dx * dpr).round()) * 4;
+        expect(
+          raw.getUint8(i + 2) - raw.getUint8(i),
+          greaterThan(75),
+          reason: 'page displacement $shift at $dx',
+        );
+      }
+    } finally {
+      image.dispose();
+    }
+  }
+
+  testWidgets(
+    'a retained page keeps the whole action tinted after sliding in',
+    (tester) async {
+      await SoftGlass.preload();
+      final key = GlobalKey();
+      final shift = ValueNotifier(1.0);
+      addTearDown(shift.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RepaintBoundary(
+            key: key,
+            child: page(
+              GlassMotion(
+                motion: shift,
+                child: ValueListenableBuilder(
+                  valueListenable: shift,
+                  builder: (_, x, child) => FractionalTranslation(
+                    translation: Offset(x, 0),
+                    child: child,
+                  ),
+                  child: action,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final x in [.25, 0.0]) {
+        shift.value = x;
+        await tester.pump();
+        await checkEdges(tester, key, shift: x);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'a retained page action follows nested push and return transitions',
+    (tester) async {
+      await SoftGlass.preload();
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppThemes.build(const {}, Brightness.light),
+          builder: (_, child) => RepaintBoundary(key: key, child: child),
+          home: const Text('first'),
+        ),
+      );
+      final visit = tester.element(find.text('first')).push<void>(page(action));
+      await tester.pumpAndSettle();
+      await checkEdges(tester, key);
+      final next = tester
+          .element(find.byType(SoftGlass))
+          .push<void>(const Text('third'));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.text('third'))).pop();
+      await tester.pumpAndSettle();
+      await next;
+      await checkEdges(tester, key);
+      Navigator.of(tester.element(find.byType(SoftGlass))).pop();
+      await tester.pumpAndSettle();
+      await visit;
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('capsule neck joins only nearby edges and mixes both tints', (
     tester,
   ) async {

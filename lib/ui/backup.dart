@@ -357,12 +357,10 @@ class _BackupState extends State<BackupPage> with Operation {
       '备份与同步',
       embedded: widget.embedded,
       floatingBottom: true,
-      bottom: NexioButton(
+      bottom: pageButton(
+        context,
         context.tr(busy ? '处理中…' : '立即备份'),
-        onPressed: context.withHaptic(
-          Haptic.tap,
-          busy ? null : () => perform(save),
-        ),
+        onPressed: busy ? null : () => perform(save),
       ),
       children: [
         BackupStatus(

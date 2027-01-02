@@ -51,6 +51,39 @@ Future<void> press(WidgetTester t, String label) async {
 }
 
 void main() {
+  testWidgets('the add action carries its own glass as the label is pressed', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, const WidgetsPage());
+    await t.pumpAndSettle();
+    final action = find.widgetWithText(NexioButton, '添加到桌面');
+    final glass = find.descendant(of: action, matching: find.byType(SoftGlass));
+    final label = find.text('添加到桌面');
+    expect(glass, findsOneWidget);
+    expect(t.widget<SoftGlass>(glass).control, GlassControl.action);
+    expect(t.getRect(glass), t.getRect(action));
+    final down = await t.startGesture(t.getCenter(label));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 90));
+    expect(t.getTopLeft(glass).dx, lessThan(t.getTopLeft(action).dx));
+    expect(t.getCenter(glass).dx, closeTo(t.getCenter(label).dx, .1));
+    expect(t.widget<SoftGlass>(glass).pressLight!.progress, greaterThan(.7));
+    final fixed = t.getRect(action);
+    await down.moveBy(const Offset(60, 12));
+    await t.pump();
+    expect(t.getCenter(glass).dx, greaterThan(fixed.center.dx));
+    expect(t.getRect(action), fixed);
+    await down.cancel();
+    await t.pumpAndSettle();
+    expect(t.getRect(glass), t.getRect(action));
+    expect(t.widget<SoftGlass>(glass).pressLight, isNull);
+    expect(find.text('完成'), findsNothing);
+    await close(t);
+  });
+
   testWidgets(
     'the guide shares the action backdrop only within its own route',
     (t) async {

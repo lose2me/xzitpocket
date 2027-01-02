@@ -164,7 +164,8 @@ class _RemindersState extends State<RemindersPage>
       '课程提醒',
       embedded: widget.embedded,
       floatingBottom: true,
-      bottom: NexioButton(
+      bottom: pageButton(
+        context,
         context.tr(
           style == NotificationStyle.xiaomi
               ? '测试小米超级岛'

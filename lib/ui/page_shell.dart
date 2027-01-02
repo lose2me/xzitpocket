@@ -8,6 +8,39 @@ import 'preference_controls.dart';
 part 'page_header.dart';
 part 'page_tabs.dart';
 
+/// The bottom action stays in its original hit box while its surface moves.
+NexioButton pageButton(
+  BuildContext context,
+  String text, {
+  required VoidCallback? onPressed,
+}) => NexioButton(
+  text,
+  onPressed: context.withHaptic(Haptic.tap, onPressed),
+  fontWeight: FontWeight.w500,
+  surfaceBuilder: _actionSurface,
+);
+
+Widget _actionSurface(
+  BuildContext context,
+  Color fill,
+  NexioButtonLight? light,
+  Widget child,
+) {
+  final material = context.glass;
+  return SoftGlass(
+    backdropGroupKey: BackdropGroup.of(context)?.backdropKey,
+    material: material,
+    radius: 25,
+    control: GlassControl.action,
+    tint: material == GlassMaterial.solid
+        ? fill
+        : fill.withValues(alpha: context.dark ? .55 : .65),
+    trackPointer: false,
+    pressLight: light,
+    child: child,
+  );
+}
+
 class PageShell extends StatelessWidget {
   const PageShell(
     this.title, {
@@ -17,7 +50,6 @@ class PageShell extends StatelessWidget {
     this.actions = const [],
     this.bottom,
     this.floatingBottom = false,
-    this.bottomGlass = true,
     this.embedded = false,
     this.inPanel = false,
     this.maxWidth = 840,
@@ -47,7 +79,7 @@ class PageShell extends StatelessWidget {
   final Widget? bottom, contentSliver, pinnedSliver, background, foreground;
   final ScrollController? scrollController;
   final bool literalTitle;
-  final bool embedded, large, close, inPanel, floatingBottom, bottomGlass;
+  final bool embedded, large, close, inPanel, floatingBottom;
   final double maxWidth, backgroundOffset;
   final double? contentTop, contentBottom;
 
@@ -251,33 +283,14 @@ class PageShell extends StatelessWidget {
                 margin,
                 _actionTopGap,
                 margin,
-                MediaQuery.viewPaddingOf(context).bottom + 18,
+                MediaQuery.viewPaddingOf(context).bottom + 20,
               ),
               child: Center(
                 heightFactor: 1,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: tablet ? 768 : 510),
-                  child: floatingBottom && bottomGlass
-                      ? Stack(
-                          children: [
-                            Positioned.fill(
-                              child: SoftGlass(
-                                backdropGroupKey: BackdropGroup.of(
-                                  context,
-                                )?.backdropKey,
-                                radius: 28,
-                                material: context.glass,
-                                blur: 10,
-                                shadow: false,
-                                trackPointer: false,
-                                tint: context.bg.withValues(alpha: .26),
-                                child: const SizedBox.expand(),
-                              ),
-                            ),
-                            bottom!,
-                          ],
-                        )
-                      : bottom!,
+                  // Keep slide and press updates local to the floating action.
+                  child: RepaintBoundary(child: bottom!),
                 ),
               ),
             ),

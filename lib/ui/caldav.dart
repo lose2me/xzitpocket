@@ -186,12 +186,9 @@ class _CalDavState extends State<CalDavPage> {
       ],
       floatingBottom: true,
       contentBottom: 72,
-      bottom: NexioButton(
+      bottom: pageButton(
+        context,
         context.tr(task == _Task.read ? '正在导入…' : '开始导入'),
-        color: active ? null : Color.lerp(context.accent, context.bg, .14),
-        foregroundColor: Theme.of(
-          context,
-        ).colorScheme.onPrimary.withValues(alpha: active ? 1 : .45),
         onPressed: active ? importCalendar : null,
       ),
       children: [

@@ -246,16 +246,10 @@ class _FeedbackFormState extends State<FeedbackForm> {
       floatingBottom: true,
       bottom: ValueListenableBuilder(
         valueListenable: text,
-        builder: (c, v, _) => NexioButton(
+        builder: (c, v, _) => pageButton(
+          c,
           c.tr(busy ? '提交中…' : '提交'),
-          color: v.text.trim().length < 5 || busy
-              ? Color.lerp(c.accent, c.bg, .14)
-              : null,
-          foregroundColor: Theme.of(c).colorScheme.onPrimary,
-          onPressed: c.withHaptic(
-            Haptic.tap,
-            v.text.trim().length >= 5 && !busy ? send : null,
-          ),
+          onPressed: v.text.trim().length >= 5 && !busy ? send : null,
         ),
       ),
       children: [
