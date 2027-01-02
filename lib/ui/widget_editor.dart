@@ -39,7 +39,7 @@ class WidgetEditor extends StatefulWidget {
 }
 
 class _EditorState extends State<WidgetEditor> {
-  final photos = WallpaperDraft();
+  final photos = WallpaperDraft(previewOf: WidgetWallpaper.previewOf);
   Json get settings => object(context.read.prefs['widget']);
   late Json draft = widget.kind.appearance(settings);
   bool panel = false, busy = false;
@@ -69,6 +69,7 @@ class _EditorState extends State<WidgetEditor> {
   }
 
   void clear() => setState(() {
+    photos.discardPreview();
     if (draft.flag('wallAutoTheme')) draft['theme'] = 0;
     draft.removeWhere((key, _) => key.startsWith('wall') || key == 'image');
   });

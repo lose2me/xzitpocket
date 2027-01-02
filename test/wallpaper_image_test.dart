@@ -1,11 +1,25 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/local_images.dart';
 import 'package:xzitpocket/domain/values.dart';
+import 'package:xzitpocket/platform/device.dart';
+import 'package:xzitpocket/ui/wallpaper.dart';
 import 'package:xzitpocket/ui/wallpaper_image.dart';
+import 'package:xzitpocket/ui/widget_wallpaper.dart';
+import 'support.dart';
+
+class _PhotoPicker extends Device {
+  _PhotoPicker(this.source);
+  final File source;
+
+  @override
+  Future<Uint8List?> pickImage({bool fromFiles = false}) =>
+      source.readAsBytes();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,6 +67,65 @@ void main() {
       stream.removeListener(listener);
       await provider.evict();
     }
+  }
+
+  for (final widget in [false, true]) {
+    test(
+      'changing photos releases only the discarded preview (widget=$widget)',
+      () async {
+        await createPhoto(280, 140);
+        final model = fixture(device: _PhotoPicker(photo))
+          ..files = photo.parent;
+        addTearDown(model.dispose);
+        final preview = widget
+            ? WidgetWallpaper.previewOf
+            : WallpaperImage.previewOf;
+        final draft = widget
+            ? WallpaperDraft(previewOf: preview)
+            : WallpaperDraft();
+
+        Future<ResizeImageKey> view(Json style) async {
+          final file = File('${photo.parent.path}/${style.str('wallpaper')}');
+          final image = preview(file);
+          final key = await image.obtainKey(ImageConfiguration.empty);
+          final stream = image.resolve(ImageConfiguration.empty);
+          final ready = Completer<ImageInfo>();
+          final listener = ImageStreamListener(
+            (info, _) => ready.complete(info),
+            onError: ready.completeError,
+          );
+          stream.addListener(listener);
+          (await ready.future).dispose();
+          stream.removeListener(listener);
+          expect(imageCache.containsKey(key), isTrue);
+          return key;
+        }
+
+        final first = await view((await draft.pick(model))!);
+        final next = (await draft.pick(model))!;
+        final second = await view(next);
+        expect(imageCache.containsKey(first), isFalse);
+        // A failed replacement leaves the visible draft intact. Clearing it
+        // should release its cache entry while the editor stays open.
+        final original = await photo.readAsBytes();
+        await photo.writeAsBytes([]);
+        await expectLater(draft.pick(model), throwsFormatException);
+        expect(imageCache.containsKey(second), isTrue);
+        draft.discardPreview();
+        await photo.writeAsBytes(original);
+        expect(imageCache.containsKey(second), isFalse);
+
+        final finalStyle = (await draft.pick(model))!;
+        final retained = await view(finalStyle);
+        final saved = File(
+          '${photo.parent.path}/${finalStyle.str('wallpaper')}',
+        );
+        draft.retain(finalStyle);
+        draft.dispose();
+        expect(await saved.readAsBytes(), original);
+        expect(imageCache.containsKey(retained), isFalse);
+      },
+    );
   }
 
   for (final portrait in [true, false]) {

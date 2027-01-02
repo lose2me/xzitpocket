@@ -97,6 +97,13 @@ class WidgetWallpaper extends StatelessWidget {
   final Json style;
   final bool editing;
 
+  static ResizeImage previewOf(File file) => ResizeImage(
+    FileImage(file),
+    width: 1536,
+    height: 1536,
+    policy: ResizeImagePolicy.fit,
+  );
+
   @override
   Widget build(BuildContext context) {
     final name = style.str(editing ? 'wallpaper' : 'image');
@@ -104,12 +111,7 @@ class WidgetWallpaper extends StatelessWidget {
     if (name.isEmpty || dir == null) return const SizedBox.shrink();
     final file = File('${dir.path}/$name');
     final image = Image(
-      image: ResizeImage(
-        FileImage(file),
-        width: 1536,
-        height: 1536,
-        policy: ResizeImagePolicy.fit,
-      ),
+      image: previewOf(file),
       fit: BoxFit.cover,
       excludeFromSemantics: true,
       errorBuilder: (_, _, _) => const SizedBox.shrink(),

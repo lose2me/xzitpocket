@@ -56,6 +56,10 @@ Future<({double aspect, double luma})> inspectWallpaper(Uint8List data) async {
 /// Owns files created by one editing session until Apply transfers them
 /// to the snapshot. Cancelling also cleans up a pending photo picker.
 class WallpaperDraft {
+  WallpaperDraft({this.previewOf = WallpaperImage.previewOf});
+
+  final ImageProvider Function(File) previewOf;
+  (String, ImageProvider)? _preview;
   final _created = <String, File>{};
   bool _closed = false;
 
@@ -65,6 +69,10 @@ class WallpaperDraft {
     final info = await inspectWallpaper(bytes);
     final name = 'wallpaper-${newId()}.img';
     await save(model.files!, name, bytes);
+    final photo = _created[name];
+    if (photo == null) return null;
+    discardPreview();
+    _preview = (name, previewOf(photo));
     return {
       'wallpaper': name,
       'wallLuma': info.luma,
@@ -95,8 +103,19 @@ class WallpaperDraft {
     _created.remove(style.str('image'));
   }
 
+  // One editor shows one draft. A committed photo keeps its file and has
+  // a separate cache key for the full background or rendered widget.
+  void discardPreview() {
+    if (_preview case (final name, final image)) {
+      image.evict().ignore();
+      _created.remove(name)?.delete().ignore();
+      _preview = null;
+    }
+  }
+
   void dispose() {
     _closed = true;
+    discardPreview();
     for (final file in _created.values) {
       file.delete().ignore();
     }

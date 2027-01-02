@@ -11,12 +11,18 @@ class WallpaperImage extends FileImage {
   final double aspect;
   static const limit = 1920;
 
+  static ResizeImage previewOf(File source) => _fit(FileImage(source));
+
   static ResizeImage provider(
     File source,
     double aspect, {
     bool preview = false,
-  }) => ResizeImage(
-    preview || aspect <= 0 ? FileImage(source) : WallpaperImage(source, aspect),
+  }) => preview || aspect <= 0
+      ? previewOf(source)
+      : _fit(WallpaperImage(source, aspect));
+
+  static ResizeImage _fit(FileImage source) => ResizeImage(
+    source,
     width: limit,
     height: limit,
     policy: ResizeImagePolicy.fit,

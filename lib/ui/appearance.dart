@@ -57,14 +57,18 @@ class _AppearanceState extends State<AppearancePage> {
 
   void change(Json update) => setState(() => draft = {...draft, ...update});
   void select(AppearancePanel? value) => setState(() => panel = value);
-  void reset() => setState(
-    () => draft = {
-      for (final key in ['timeline', 'dayTimeline'])
-        if (draft.containsKey(key)) key: draft[key],
-    },
-  );
+  void reset() {
+    photos.discardPreview();
+    setState(() {
+      draft = {
+        for (final key in ['timeline', 'dayTimeline'])
+          if (draft.containsKey(key)) key: draft[key],
+      };
+    });
+  }
 
   void clearImage() {
+    photos.discardPreview();
     setState(() {
       draft = {
         ...draft,
