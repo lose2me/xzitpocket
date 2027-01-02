@@ -65,6 +65,18 @@ def stage(platform):
     return directory
 
 
+def android_result(output):
+    # JUnit includes unmet assumptions in its "OK" total. AndroidJUnitRunner
+    # reports them separately (-4), like ignored tests (-3).
+    codes = re.findall(r'^INSTRUMENTATION_STATUS_CODE: (-?\d+)$', output, re.M)
+    passed = codes.count('0')
+    skipped = codes.count('-3') + codes.count('-4')
+    ok = re.search(r'^OK \((\d+) tests?\)$', output, re.M)
+    if not ok or not passed or passed + codes.count('-4') != int(ok[1]):
+        raise RuntimeError('Android 原生设备测试结果不完整或未通过\n' + output)
+    return f'Android 原生设备测试通过 {passed} 项，跳过 {skipped} 项'
+
+
 def android_instrumentation(directory, serial):
     """Use uniquely named local calendar events and temporary notifications."""
     dev.require(re.fullmatch('emulator-[0-9]+', serial), '仅在 Android 模拟器上运行设备测试')
@@ -80,10 +92,9 @@ def android_instrumentation(directory, serial):
             grants.append('POST_NOTIFICATIONS')
         for permission in grants:
             dev.run(*adb, 'shell', 'pm', 'grant', BUNDLE, 'android.permission.' + permission)
-        output = dev.read(*adb, 'shell', 'am', 'instrument', '-w',
+        output = dev.read(*adb, 'shell', 'am', 'instrument', '-w', '-r',
                           BUNDLE + '.test/androidx.test.runner.AndroidJUnitRunner', timeout=150)
-        print(output)
-        dev.require(re.search(r'OK \([1-9]\d* tests?\)', output), 'Android 原生设备测试未通过')
+        print(android_result(output))
     finally:
         for name in (BUNDLE + '.test', BUNDLE):
             dev.read(*adb, 'uninstall', name, optional=True)

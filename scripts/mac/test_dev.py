@@ -90,6 +90,19 @@ class Files(TestCase):
         with self.assertRaises(RuntimeError):
             device_tests.android_instrumentation(self.root,'device-5555')
 
+    def test_android_counts_completed_tests_separately_from_skips(self):
+        def status(code):
+            return f'INSTRUMENTATION_STATUS_CODE: {code}\n'
+
+        partial = status(1) + status(0) + status(-3) + status(1) + status(-4)
+        result = device_tests.android_result(partial + 'OK (2 tests)\n')
+        self.assertIn('通过 1 项', result)
+        self.assertIn('跳过 2 项', result)
+        for output in (status(1), status(0) + status(-2) + 'FAILURES!!!',
+                       status(-4) + 'OK (1 test)', status(0) + 'OK (2 tests)'):
+            with self.assertRaises(RuntimeError):
+                device_tests.android_result(output)
+
     def test_network_retry_preserves_git_config_then_uses_pinned_cache(self):
         self.put('bin/flutter')
         offline = dev.sp.CalledProcessError(69, 'flutter pub get')
