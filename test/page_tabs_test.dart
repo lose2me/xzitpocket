@@ -62,7 +62,7 @@ void main() {
         await t.pumpAndSettle();
         controller.jumpTo(40);
         await t.pumpAndSettle();
-        expect(controller.offset, closeTo(45 * factor, .01));
+        expect(controller.offset, closeTo(43.5 * factor, .01));
       }
       await close(t);
     });
@@ -86,7 +86,7 @@ void main() {
         scale: scale,
       );
       await t.pumpAndSettle();
-      final travel = 45 * scale;
+      final travel = 43.5 * scale;
       expect(controller.position.maxScrollExtent, closeTo(travel, .01));
       controller.jumpTo(.38 * travel);
       await t.pumpAndSettle();
@@ -120,10 +120,10 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      for (final distance in [45.0, 55.0, 57.0, 0.0]) {
+      for (final distance in [43.5, 53.5, 55.5, 0.0]) {
         controller.jumpTo(distance);
         await t.pumpAndSettle();
-        expect(glass(t), distance > 55 ? 1 : 0, reason: 'at $distance');
+        expect(glass(t), distance > 53.5 ? 1 : 0, reason: 'at $distance');
       }
       await t.flingFrom(const Offset(160, 635), const Offset(0, -140), 1000);
       await t.pumpAndSettle();
@@ -161,7 +161,7 @@ void main() {
       );
       scroll.outerController.jumpTo(34);
       await t.pumpAndSettle();
-      expect(scroll.outerController.offset, closeTo(45, .01));
+      expect(scroll.outerController.offset, closeTo(43.5, .01));
       expect(glass(t), 0);
       await t.dragFrom(const Offset(145, 447), const Offset(0, -150));
       await t.pumpAndSettle();

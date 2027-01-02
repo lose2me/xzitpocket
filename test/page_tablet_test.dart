@@ -30,13 +30,16 @@ void main() {
         final bar = t.widget<SliverAppBar>(find.byType(SliverAppBar));
         final tablet = w >= 600;
         expect(t.element(find.byType(PageShell)), same(page));
-        expect(bar.expandedHeight, PageShell.toolbarHeight + (tablet ? 0 : 45));
+        expect(
+          bar.expandedHeight,
+          PageShell.toolbarHeight + (tablet ? 0 : 43.5),
+        );
         final first = t.getRect(find.byKey(item));
         final extra = w > 840 ? (w - 840) / 2 : 0;
         expect(first.left, closeTo(extra + (tablet ? 20 : 16), .01));
         expect(
           first.top,
-          closeTo(PageShell.toolbarHeight + (tablet ? 24 : 57), .01),
+          closeTo(PageShell.toolbarHeight + (tablet ? 24 : 55.5), .01),
         );
         if (tablet) {
           expect(t.getCenter(find.text('桌面小部件')).dx, closeTo(w / 2, 1));

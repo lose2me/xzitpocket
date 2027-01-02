@@ -77,10 +77,7 @@ class _SettingsState extends State<SettingsPage> {
     }
   }
 
-  // The Android search slot travels 43.5 dp at the default 30 sp title size.
-  double get titleTravel => PageShell.tabletLayout(context)
-      ? 0.0
-      : MediaQuery.textScalerOf(context).scale(pageTitle.fontSize!) * 1.45;
+  double get titleTravel => PageShell.largeTitleExtent(context);
 
   void _focus() {
     if (!focus.hasFocus || searching) return;
@@ -380,7 +377,6 @@ class _SettingsState extends State<SettingsPage> {
           '设置',
           inPanel: wide,
           embedded: hosted,
-          collapseExtent: m.comparing ? null : titleTravel,
           backgroundOffset: searching ? listOffset : 0,
           scrollController: scroll,
           pinnedSliver: m.comparing

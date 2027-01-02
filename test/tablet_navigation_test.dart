@@ -109,18 +109,14 @@ void main() {
       expect(find.text('作息方案'), findsNothing);
       expect(find.text('上课时间'), findsOneWidget);
 
-      double firstCard(String title) => t
-          .getTopLeft(
-            find.ancestor(
-              of: find.text(title),
-              matching: find.byType(NexioCard),
-            ),
-          )
-          .dy;
-      final panelTop = firstCard('开始上课日期');
+      Rect firstCard(String title) => t.getRect(
+        find.ancestor(of: find.text(title), matching: find.byType(NexioCard)),
+      );
+      final panel = firstCard('开始上课日期');
+      expect(panel.height, closeTo(339, .1));
       await t.tap(find.text('AI 功能'));
       await t.pumpAndSettle();
-      expect(firstCard('MCP 服务'), panelTop);
+      expect(firstCard('MCP 服务').top, panel.top);
 
       await t.tap(find.byTooltip('收起侧栏'));
       await t.pumpAndSettle();

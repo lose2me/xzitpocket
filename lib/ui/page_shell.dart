@@ -59,7 +59,6 @@ class PageShell extends StatelessWidget {
     this.literalTitle = false,
     this.contentSliver,
     this.pinnedSliver,
-    this.collapseExtent,
     this.backgroundOffset = 0,
     this.scrollController,
     this.background,
@@ -87,17 +86,15 @@ class PageShell extends StatelessWidget {
   /// system navigation. A taller bottom action takes precedence.
   final double? contentBottom;
 
-  /// An explicit title travel keeps short pages scrollable to the compact bar.
-  final double? collapseExtent;
+  // The reference measures its 30 sp title at 43.5 dp. Share this extent
+  // with search so folding and snapping land on the same baseline.
+  static double largeTitleExtent(BuildContext context) => tabletLayout(context)
+      ? 0.0
+      : MediaQuery.textScalerOf(context).scale(pageTitle.fontSize!) * 1.45;
 
   double _titleTravel(BuildContext context) {
-    if (!_expands(context) || (embedded && actions.isEmpty && tabs == null)) {
-      return 0;
-    }
-    // The Android bar reserves 45 dp for a 30 sp heading. Scale the heading
-    // independently so nonlinear system scaling keeps the actions in place.
-    final size = MediaQuery.textScalerOf(context).scale(pageTitle.fontSize!);
-    final travel = collapseExtent ?? size * 1.5;
+    if (!large || (embedded && actions.isEmpty && tabs == null)) return 0;
+    final travel = largeTitleExtent(context);
     if (embedded && actions.isEmpty) {
       return (travel + 23 - toolbarHeight).clamp(0.0, travel);
     }

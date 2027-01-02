@@ -20,14 +20,24 @@ class ScheduleSettings extends StatelessWidget {
     final m = context.model;
     final s = m.schedule;
     final week = s.weekAt(m.today);
+    // A single 17 sp label plus the two vertical insets is 56.5 dp on
+    // Android. Leave the minimum flexible when large text wraps.
+    Widget row(String label, {String? detail, required VoidCallback onTap}) =>
+        NexioTile(
+          context.tr(label),
+          height: 56.5,
+          detail: detail,
+          onTap: onTap,
+        );
+
     return PageShell(
       '课表管理',
       embedded: embedded,
       children: [
         NexioCard(
           children: [
-            NexioTile(
-              context.tr('开始上课日期'),
+            row(
+              '开始上课日期',
               detail: s.start.iso.replaceAll('-', '/'),
               onTap: () async {
                 final d = await pickDate(context, s.start, help: '开始上课日期');
@@ -37,8 +47,8 @@ class ScheduleSettings extends StatelessWidget {
                 }
               },
             ),
-            NexioTile(
-              context.tr('当前周数'),
+            row(
+              '当前周数',
               detail: settingsWeek(context, week),
               onTap: () async {
                 final w = await wheel(context, '选择当前周次', week, 1, s.weeks);
@@ -48,8 +58,8 @@ class ScheduleSettings extends StatelessWidget {
                 }
               },
             ),
-            NexioTile(
-              context.tr('本学期总周数'),
+            row(
+              '本学期总周数',
               detail: context.fmt('共%d周', [s.weeks]),
               onTap: () async {
                 final w = await wheel(
@@ -66,8 +76,8 @@ class ScheduleSettings extends StatelessWidget {
                 }
               },
             ),
-            NexioTile(
-              context.tr('课表节数'),
+            row(
+              '课表节数',
               detail: context.fmt('上%d 下%d 晚%d', [
                 s.routine.counts[0],
                 s.routine.counts[1],
@@ -75,15 +85,12 @@ class ScheduleSettings extends StatelessWidget {
               ]),
               onTap: () => sectionCounts(context),
             ),
-            NexioTile(
-              context.tr('上课时间'),
+            row(
+              '上课时间',
               detail: planName(context, s.routine.forDate(m.today)),
               onTap: () => context.push(const RoutinesPage()),
             ),
-            NexioTile(
-              context.tr('节假日与调休'),
-              onTap: () => context.push(const HolidaysPage()),
-            ),
+            row('节假日与调休', onTap: () => context.push(const HolidaysPage())),
           ],
         ),
         gap,

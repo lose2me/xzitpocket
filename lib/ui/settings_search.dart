@@ -136,7 +136,7 @@ class _Hit extends StatelessWidget {
     return NexioPress(
       onTap: open,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 11),
         child: Row(
           children: [
             if (icon != null) ...[
