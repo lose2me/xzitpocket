@@ -48,7 +48,8 @@ String _date(BuildContext context, Json plan) => context.fmt('%d月%d日起', [
 ]);
 
 class RoutinesPage extends StatelessWidget {
-  const RoutinesPage({super.key});
+  const RoutinesPage({super.key, this.embedded = false});
+  final bool embedded;
   Future<void> _edit(BuildContext context, int? index, [Rect? anchor]) async {
     final m = context.read;
     final s = m.schedule;
@@ -108,6 +109,7 @@ class RoutinesPage extends StatelessWidget {
     final current = r.forDate(m.today);
     return PageShell(
       '上课时间',
+      embedded: embedded,
       children: [
         NexioSection(context.tr('作息方案'), top: 8),
         NexioCard(

@@ -9,6 +9,7 @@ import 'package:xzitpocket/data/webdav_settings.dart';
 import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/ui/backup.dart';
 import 'package:xzitpocket/ui/kit.dart';
+import 'package:xzitpocket/ui/settings.dart';
 import 'package:xzitpocket/ui/webdav.dart';
 import 'support.dart';
 import 'support_webdav.dart';
@@ -203,6 +204,30 @@ void main() {
       expect(find.textContaining('云端 0 份'), findsOneWidget);
       expect(find.text('断开连接'), findsNothing);
       expect(find.textContaining('2026/12/21'), findsNothing);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'changing the left category during WebDAV setup saves the draft once',
+    (t) async {
+      initialize();
+      setup(t, const Size(1120, 920));
+      await show(t, app, const SettingsPage());
+      await t.pumpAndSettle();
+      await tap(t, find.text('备份与同步'));
+      await tap(t, find.text('WebDAV 云同步'));
+      final username = find.byWidgetPredicate(
+        (w) => w is EntryField && w.label == '用户名',
+      );
+      await t.enterText(
+        find.descendant(of: username, matching: find.byType(TextField)),
+        'draft-user',
+      );
+      await tap(t, find.text('课程提醒').hitTestable());
+      expect(find.byType(WebDavPage), findsNothing);
+      expect(vault.writes, 1);
+      expect(vault.record, contains('draft-user'));
       await close(t);
     },
   );

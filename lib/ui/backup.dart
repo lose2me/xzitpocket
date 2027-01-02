@@ -22,7 +22,13 @@ extension on BackupDestination {
 }
 
 class BackupPage extends StatefulWidget {
-  const BackupPage({super.key, this.embedded = false, this.transport});
+  const BackupPage({
+    super.key,
+    this.embedded = false,
+    this.transport,
+    this.onDraftError,
+  });
+  final ValueChanged<String>? onDraftError;
   final bool embedded;
   final Network? transport;
   @override
@@ -35,9 +41,11 @@ class _BackupState extends State<BackupPage> with Operation {
   late final server = WebDavSettings(context.read.secrets);
   NetworkScope _scope = NetworkScope();
   int _remoteRevision = 0;
+  bool _editing = false;
 
   @override
   void dispose() {
+    if (_editing) saveWebDavDraft(server, widget.onDraftError);
     _scope.close();
     super.dispose();
   }
@@ -198,10 +206,12 @@ class _BackupState extends State<BackupPage> with Operation {
 
   Future<bool> connect() async {
     final previous = context.read.schedule;
+    _editing = true;
     await context.push<void>(
       WebDavPage(settings: server, transport: widget.transport),
     );
     if (!mounted) return false;
+    _editing = false;
     await server.save();
     if (!mounted) return false;
     loadAccount();

@@ -1,5 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xzitpocket/ui/ai.dart';
+import 'package:xzitpocket/ui/ai/import.dart';
+import 'package:xzitpocket/ui/about/license.dart';
+import 'package:xzitpocket/ui/about/privacy.dart';
+import 'package:xzitpocket/ui/feedback/form.dart';
+import 'package:xzitpocket/ui/feedback/history.dart';
+import 'package:xzitpocket/ui/holidays.dart';
+import 'package:xzitpocket/ui/mcp.dart';
+import 'package:xzitpocket/ui/routines.dart';
+import 'package:xzitpocket/ui/settings_topics.dart';
+import 'package:xzitpocket/ui/webdav.dart';
 import 'package:xzitpocket/ui/empty_state.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/settings.dart';
@@ -7,6 +16,7 @@ import 'package:xzitpocket/ui/settings_icon.dart';
 import 'package:xzitpocket/ui/settings_search.dart';
 import 'package:xzitpocket/ui/transfer.dart';
 import 'support.dart';
+import 'support_webdav.dart';
 
 void main() {
   setUpAll(() async {
@@ -68,7 +78,20 @@ void main() {
         full,
         containsAll(['应用内反馈', '前往GitHub反馈', '查看开发进度', '加入频道', '加入交流群']),
       );
-      expect(full, containsAll(['自动检查更新', '更新通道', '下载源', '更新提醒', '更新日志']));
+      expect(
+        full,
+        containsAll(['检查更新', '自动检查更新', '更新通道', '下载源', '更新提醒', '更新日志', '备份文件夹']),
+      );
+      expect(full, isNot(contains('前往应用商店更新')));
+      expect(
+        SettingTopic.forPage(
+          SettingsSymbol.update,
+          androidApi: 36,
+          weather: false,
+          store: true,
+        ).map((item) => item.title),
+        contains('前往应用商店更新'),
+      );
       for (final removed in ['AI 教务导入', '学校适配', '日志上报']) {
         expect(full, isNot(contains(removed)));
       }
@@ -91,6 +114,189 @@ void main() {
     await t.enterText(field, text);
     await t.pumpAndSettle();
   }
+
+  testWidgets('phone and tablet search open the named child page directly', (
+    t,
+  ) async {
+    for (final width in [390.0, 1060.0]) {
+      await start(t, Size(width, 880));
+      for (final (query, label, page) in [
+        ('课程时间', '上课时间', RoutinesPage),
+        ('节假日与调休', '节假日与调休', HolidaysPage),
+        ('MCP', 'MCP 服务', McpPage),
+        ('开源协议', '开源协议', OpenSourcePage),
+        ('隐私政策', '隐私政策', PrivacyPage),
+        ('应用内反馈', '应用内反馈', FeedbackForm),
+        ('我的反馈', '我的反馈', FeedbackHistory),
+        ('开发进度', '查看开发进度', FeedbackHistory),
+      ]) {
+        await type(t, query);
+        final row = find.descendant(
+          of: find.byType(SettingsResults),
+          matching: find.text(label),
+        );
+        await t.tap(row);
+        await t.pumpAndSettle();
+        final target = find.byType(page);
+        expect(target, findsOneWidget, reason: query);
+        if (page == FeedbackHistory) {
+          expect(t.widget<FeedbackHistory>(target).roadmap, query == '开发进度');
+        }
+        final fullscreen = page == OpenSourcePage || page == PrivacyPage;
+        if (width > 840 && !fullscreen) {
+          expect(t.getTopLeft(target).dx, greaterThan(360));
+          expect(
+            t
+                .widget<PageShell>(
+                  find.descendant(of: target, matching: find.byType(PageShell)),
+                )
+                .embedded,
+            isTrue,
+          );
+        } else {
+          expect(t.getTopLeft(target).dx, closeTo(0, .01));
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+        }
+        expect(t.widget<TextField>(field).controller!.text, query);
+      }
+      await close(t);
+    }
+  });
+
+  testWidgets(
+    'WebDAV search reads and persists the same protected account as backup',
+    (t) async {
+      setup(t, const Size(390, 850));
+      final device = BackupVault();
+      final model = fixture(device: device);
+      addTearDown(model.dispose);
+      await show(t, model, const SettingsPage());
+      await t.pumpAndSettle();
+      await type(t, '应用密码');
+      for (final first in [true, false]) {
+        await t.tap(find.text('备份与同步/备份/WebDAV 云同步'));
+        await t.pumpAndSettle();
+        expect(find.byType(WebDavPage), findsOneWidget);
+        final username = find.byWidgetPredicate(
+          (w) => w is EntryField && w.label == '用户名',
+        );
+        if (first) {
+          await t.enterText(
+            find.descendant(of: username, matching: find.byType(TextField)),
+            'test-account',
+          );
+          FocusManager.instance.primaryFocus?.unfocus();
+          await t.pumpAndSettle();
+        } else {
+          expect(
+            t.widget<EntryField>(username).controller.text,
+            'test-account',
+          );
+        }
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        expect(device.writes, 1);
+      }
+      device.record = '{incomplete';
+      await t.tap(find.text('备份与同步/备份/WebDAV 云同步'));
+      await t.pumpAndSettle();
+      expect(find.byType(WebDavPage), findsNothing);
+      expect(find.text('文件内容不符合格式，请检查后重试'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(device.writes, 1);
+      await close(t);
+    },
+  );
+
+  testWidgets('a reminder subsetting points to the appearance sheet', (
+    t,
+  ) async {
+    await start(t, const Size(360, 780));
+    await type(t, '精简方式');
+    await t.tap(find.text('课程提醒/精简方式'));
+    await t.pumpAndSettle();
+    final entry = find.text('通知外观').hitTestable();
+    expect(entry, findsOneWidget);
+    await t.tap(entry);
+    await t.pumpAndSettle();
+    expect(find.text('精简范围'), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('description matches keep whole phrases in each language', (
+    t,
+  ) async {
+    setup(t, const Size(390, 850));
+    final model = fixture();
+    addTearDown(model.dispose);
+    for (final (language, query, target) in [
+      (0, '明天课程', '次日课程提醒'),
+      (0, '课前提醒', '课程提醒'),
+      (0, '课程时间', '上课时间'),
+      (0, '检查更新', '检查更新'),
+      (0, '备份文件夹', '备份文件夹'),
+      (4, '  PERIODS AND course times ', '上课时间'),
+      (4, 'abbreviated courses and classrooms', '查看精简预览'),
+      for (final language in [1, 2, 3])
+        (language, Strings.translate(language, '管理课表的节数与课程时间'), '上课时间'),
+    ]) {
+      model.prefs['language'] = language;
+      await show(
+        t,
+        model,
+        Scaffold(
+          body: SettingsResults(
+            query: query,
+            androidApi: 35,
+            pages: const {
+              SettingsSymbol.schedule: '课表管理',
+              SettingsSymbol.reminders: '课程提醒',
+              SettingsSymbol.update: '更新',
+              SettingsSymbol.backup: '备份与同步',
+            },
+            onOpen: (_, _) {},
+          ),
+        ),
+      );
+      expect(
+        find.text(Strings.translate(language, target)),
+        findsOneWidget,
+        reason: query,
+      );
+    }
+    await close(t);
+  });
+
+  testWidgets(
+    'a matching title takes priority over earlier description-only groups',
+    (t) async {
+      setup(t, const Size(390, 850));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(
+        t,
+        model,
+        Scaffold(
+          body: SettingsResults(
+            query: '设置',
+            androidApi: 35,
+            pages: const {
+              SettingsSymbol.reminders: '课程提醒',
+              SettingsSymbol.update: '更新',
+            },
+            onOpen: (_, _) {},
+          ),
+        ),
+      );
+      expect(
+        t.getTopLeft(find.text('更新设置')).dy,
+        lessThan(t.getTopLeft(find.text('下节课提醒')).dy),
+      );
+      await close(t);
+    },
+  );
 
   testWidgets(
     'entering search folds the title smoothly and cancel leaves it folded',
@@ -234,10 +440,19 @@ void main() {
         await t.tap(find.text(path));
         await t.pumpAndSettle();
         expect(
-          i == 0 ? find.byType(AiPage) : find.byType(TransferPage),
+          i == 0 ? find.byType(AiImportPage) : find.byType(TransferPage),
           findsOneWidget,
         );
-        expect(find.text('AI 文本导入').hitTestable(), findsOneWidget);
+        final content = i == 0
+            ? find.descendant(
+                of: find.byType(AiImportPage),
+                matching: find.byType(TextField),
+              )
+            : find.descendant(
+                of: find.byType(TransferPage),
+                matching: find.text('AI 文本导入'),
+              );
+        expect(content.hitTestable(), findsOneWidget, reason: path);
         await t.binding.handlePopRoute();
         await t.pumpAndSettle();
         expect(t.widget<TextField>(field).controller!.text, '  ai  ');

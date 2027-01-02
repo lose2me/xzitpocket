@@ -11,7 +11,7 @@ import 'package:xzitpocket/domain/course_groups.dart';
 import 'package:xzitpocket/domain/schedule.dart';
 import 'package:xzitpocket/main.dart';
 import 'package:xzitpocket/platform/device.dart';
-import 'package:xzitpocket/ui/backup.dart';
+import 'package:xzitpocket/ui/webdav.dart';
 import 'package:xzitpocket/ui/editor.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
@@ -103,18 +103,21 @@ void main() {
 
       await typeQuery(' WebDaV ');
       expect(find.text('课程提醒'), findsNothing);
-      expect(find.text('备份与同步/其他操作/WebDAV 云同步'), findsOneWidget);
+      expect(find.text('备份与同步/备份/WebDAV 云同步'), findsOneWidget);
       await tester.tap(find.text('WebDAV 云同步'));
       await tester.pumpAndSettle();
-      expect(
-        find
-            .descendant(
-              of: find.byType(BackupPage),
-              matching: find.text('WebDAV 云同步'),
-            )
-            .hitTestable(),
-        findsOneWidget,
-      );
+      final editor = find.byType(WebDavPage);
+      expect(editor, findsOneWidget);
+      final address = find
+          .descendant(of: editor, matching: find.byType(TextField))
+          .first;
+      expect(address.hitTestable(), findsOneWidget);
+      if (split) {
+        expect(
+          tester.getTopLeft(editor).dx,
+          greaterThan(tester.getTopRight(search).dx),
+        );
+      }
       if (!split) {
         expect(search.hitTestable(), findsNothing);
         if (Platform.isIOS) {

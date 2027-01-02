@@ -248,6 +248,27 @@ void main() {
   );
 
   testWidgets(
+    'empty search history opens the composer without sending a request',
+    (t) async {
+      api.reply = (_) => {'records': []};
+      var opened = false;
+      await display(
+        t,
+        FeedbackHistory(
+          client: client,
+          embedded: true,
+          onWrite: () => opened = true,
+        ),
+      );
+      await t.tap(find.text('写反馈'));
+      await t.pumpAndSettle();
+      expect(opened, isTrue);
+      expect(api.requests.single.method, 'GET');
+      await close(t);
+    },
+  );
+
+  testWidgets(
     'history shows replies, supports cancellation and removes only after server success',
     (t) async {
       api.reply = (r) => r.method == 'GET'
@@ -367,7 +388,7 @@ void main() {
     },
   );
 
-  testWidgets('settings search reaches the feedback panel on a tablet', (
+  testWidgets('settings search opens the feedback form in the tablet pane', (
     t,
   ) async {
     await display(t, const SettingsPage(), size: const Size(1194, 834));
@@ -375,8 +396,11 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('问题反馈/反馈与建议/应用内反馈'));
     await t.pumpAndSettle();
-    expect(find.byType(ContactPage), findsOneWidget);
-    expect(find.text('加入交流群'), findsOneWidget);
+    final form = find.byType(FeedbackForm);
+    expect(form, findsOneWidget);
+    expect(t.getTopLeft(form).dx, greaterThan(400));
+    expect(find.byType(ContactPage), findsNothing);
+    expect(find.text('提交'), findsOneWidget);
     await close(t);
   });
 }

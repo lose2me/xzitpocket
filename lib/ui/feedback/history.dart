@@ -9,9 +9,12 @@ class FeedbackHistory extends StatefulWidget {
     super.key,
     required this.client,
     this.roadmap = false,
+    this.embedded = false,
+    this.onWrite,
   });
   final FeedbackClient client;
-  final bool roadmap;
+  final bool roadmap, embedded;
+  final VoidCallback? onWrite;
   @override
   State<FeedbackHistory> createState() => _HistoryState();
 }
@@ -38,6 +41,7 @@ class _HistoryState extends State<FeedbackHistory> {
     final kind = kinds[filter];
     return PageShell(
       roadmap ? '开发进度' : '我的反馈',
+      embedded: widget.embedded,
       scrollController: scroll,
       pinnedSliver: roadmap
           ? FeedbackFilter(const ['全部', '新功能', 'Bug 修复'], filter, choose)
@@ -60,7 +64,7 @@ class _HistoryState extends State<FeedbackHistory> {
                   flat: true,
                   onPressed: context.withHaptic(
                     Haptic.tap,
-                    () => Navigator.maybePop(context),
+                    widget.onWrite ?? () => Navigator.maybePop(context),
                   ),
                 ),
               )

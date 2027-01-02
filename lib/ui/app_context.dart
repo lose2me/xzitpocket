@@ -23,12 +23,12 @@ export '../domain/values.dart';
 export '../platform/device.dart' show Haptic;
 export 'locale.dart';
 
-Rect? entryAnchor(BuildContext? context) {
+Rect? entryAnchor(BuildContext? context, {RenderObject? ancestor}) {
   final box = context?.findRenderObject();
   if (box is! RenderBox || !box.attached || !box.hasSize || box.size.isEmpty) {
     return null;
   }
-  final rect = box.localToGlobal(Offset.zero) & box.size;
+  final rect = box.localToGlobal(Offset.zero, ancestor: ancestor) & box.size;
   return rect.isFinite ? rect : null;
 }
 
@@ -99,12 +99,13 @@ extension AppContext on BuildContext {
     if (!await read.device.openLink(Uri.parse(url))) toast('无法打开链接');
   }
 
-  Future<T?> push<T>(Widget page) => Navigator.of(this).push<T>(
-    SlideRoute(
-      animate: !MediaQuery.disableAnimationsOf(this),
-      builder: (_) => page,
-    ),
-  );
+  Future<T?> push<T>(Widget page, {bool fullscreen = false}) =>
+      Navigator.of(this, rootNavigator: fullscreen).push<T>(
+        SlideRoute(
+          animate: !MediaQuery.disableAnimationsOf(this),
+          builder: (_) => page,
+        ),
+      );
 }
 
 const gap = SizedBox(height: 12);

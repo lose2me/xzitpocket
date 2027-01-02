@@ -9,10 +9,11 @@ class TabletNavigation extends StatelessWidget {
     required this.layout,
     required this.frame,
     required this.tab,
+    required this.settingsOpen,
+    required this.reveal,
     required this.position,
     required this.onSelected,
     required this.settings,
-    required this.source,
     required this.catalog,
     required this.courses,
     required this.away,
@@ -21,10 +22,11 @@ class TabletNavigation extends StatelessWidget {
   final TabletLayout layout;
   final NexioTabletFrame frame;
   final int tab;
+  final bool settingsOpen;
+  final Animation<double>? reveal;
   final Animation<double> position;
   final ValueChanged<int> onSelected;
   final VoidCallback settings, catalog, courses;
-  final NexioMorphBackdrop source;
   final bool away;
 
   @override
@@ -45,7 +47,14 @@ class TabletNavigation extends StatelessWidget {
       ],
     ];
     final slot = layout.tabWidth(away);
-    final index = layout.comparing ? 0 : tab;
+    final index = settingsOpen
+        ? items.length
+        : layout.comparing
+        ? 0
+        : tab;
+    final page = layout.comparing
+        ? const AlwaysStoppedAnimation(0.0)
+        : position;
     final progress = frame.shape;
     final side = 1 - progress;
     final narrow = layout.size.height < 360;
@@ -101,19 +110,15 @@ class TabletNavigation extends StatelessWidget {
     final destinations = [...items, gear];
     Widget tabs(bool top) => NexioBar(
       indicatorKey: const ValueKey('nav-selection'),
-      position: layout.comparing ? null : position,
+      position: reveal == null ? page : _Selection(page, reveal!, items.length),
       direction: top ? Axis.horizontal : Axis.vertical,
       index: index,
       onSelected: select,
       thickness: top ? 48 : inner,
       itemExtent: top ? slot + 8 / destinations.length : 52,
       items: destinations,
-      itemBuilder: (_, item, _) {
-        final child = top
-            ? Center(child: _TabText(item.label, ink))
-            : label(item);
-        return item == gear ? source.source(child) : child;
-      },
+      itemBuilder: (_, item, _) =>
+          top ? Center(child: _TabText(item.label, ink)) : label(item),
     );
 
     Widget topBar() => Row(
@@ -249,6 +254,16 @@ class TabletNavigation extends StatelessWidget {
       ),
     );
   }
+}
+
+// A direct trip from Today to Settings must not show the week in between.
+class _Selection extends CompoundAnimation<double> {
+  _Selection(Animation<double> page, Animation<double> reveal, this.end)
+    : super(first: page, next: reveal);
+  final int end;
+
+  @override
+  double get value => first.value + (end - first.value) * next.value;
 }
 
 class _TabText extends StatelessWidget {

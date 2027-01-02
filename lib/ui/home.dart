@@ -163,6 +163,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   bool splitView = false, routeVisible = false;
   bool sidebarOpen = false;
+  bool tabletSettings = false;
 
   @override
   void didUpdateWidget(Home oldWidget) {
@@ -188,6 +189,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final state = WidgetsBinding.instance.lifecycleState;
     if (widget.preview == null &&
         routeVisible &&
+        !tabletSettings &&
         (state == null || state == AppLifecycleState.resumed) &&
         (tab == 0 || splitView) &&
         date == context.read.today) {
@@ -282,13 +284,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (context.read.comparing) i = 1;
     context.read.trace(i == 0 ? LogAction.today : LogAction.week);
 
-    if (tab == i && i == 1 && day == null) jump(context.read.currentWeek);
+    if (!tabletSettings && tab == i && i == 1 && day == null) {
+      jump(context.read.currentWeek);
+    }
     setState(() {
       if (day != null) {
         date = day;
-      } else if (tab == i && i == 0) {
+      } else if (!tabletSettings && tab == i && i == 0) {
         date = now.date;
       }
+      tabletSettings = false;
       tab = i;
     });
     if (i == 0) refreshVisibleWeather();
@@ -321,8 +326,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   String weekName(int i) => context.week(i);
 
   Future<void> settings() async {
-    if (ModalRoute.isCurrentOf(context) == false) return;
+    if (tabletSettings || ModalRoute.isCurrentOf(context) == false) return;
     context.read.trace(LogAction.settings);
+    if (TabletLayout.of(context).tablet) {
+      setState(() => tabletSettings = true);
+      return;
+    }
     final before = schedule.start;
     final source = entryAnchor(gear.origin);
     if (source == null) {
@@ -524,7 +533,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final base = ScheduleChrome(context, style);
     final themed = wallpaper || tab == 1 || splitView;
     final dark = hidden || (wallpaper ? base.dark : context.dark);
-    var theme = Theme.of(context);
+    final appTheme = Theme.of(context);
+    var theme = appTheme;
     if (dark != context.dark) {
       _alternateThemes.update(m.prefs);
       theme = dark ? _alternateThemes.dark : _alternateThemes.light;
@@ -539,6 +549,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           final hinge = verticalHinge(context);
           final away = tab == 1 ? week != m.currentWeek : date != m.today;
           return Scaffold(
+            // The Settings scaffold handles the IME. Shrinking the whole
+            // workspace would change rail mode while a text field is active.
+            resizeToAvoidBottomInset: !tabletSettings,
             backgroundColor: hidden
                 ? Colors.black
                 : themed
@@ -548,6 +561,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               context,
               HomeScene(
                 tab: tab,
+                settingsOpen: tabletSettings,
+                settingsPage: (start) => Theme(
+                  data: appTheme,
+                  child: SettingsPage(
+                    railInset: start,
+                    onExit: () => changeTab(tab),
+                  ),
+                ),
                 week: week,
                 away: away,
                 style: style,
@@ -577,9 +598,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       return ExcludeSemantics(child: IgnorePointer(child: body));
     }
     return PopScope(
-      canPop: !sidebarOpen && tab == m.startTab,
+      canPop: !tabletSettings && !sidebarOpen && tab == m.startTab,
       onPopInvokedWithResult: (popped, result) {
-        if (popped || menus.any((menu) => menu.isOpen)) return;
+        if (popped || tabletSettings || menus.any((menu) => menu.isOpen)) {
+          return;
+        }
         if (sidebarOpen) {
           m.put('tabletNav', TabletMode.rail.index);
         } else {
@@ -588,7 +611,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: systemBars(
-          darkSurface: hidden || (themed ? base.dark : context.dark),
+          darkSurface: tabletSettings
+              ? context.dark
+              : hidden || (themed ? base.dark : context.dark),
         ),
         child: gear.behind(body, dark: context.dark),
       ),

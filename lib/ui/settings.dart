@@ -1,26 +1,39 @@
-import 'kit.dart';
-import 'list_detail.dart';
-import 'settings_icon.dart';
+import '../data/appreciations.dart';
+import '../data/feedback.dart';
 import '../platform/device.dart';
 import 'about/about.dart';
+import 'about/license.dart';
+import 'about/privacy.dart';
 import 'about/support.dart';
-import '../data/appreciations.dart';
-import 'preferences.dart';
+import 'adaptive.dart';
 import 'ai.dart';
-import 'feedback/contact.dart';
-import 'transfer.dart';
+import 'ai/import.dart';
 import 'backup.dart';
+import 'feedback/contact.dart';
+import 'feedback/form.dart';
+import 'feedback/history.dart';
+import 'holidays.dart';
+import 'kit.dart';
+import 'list_detail.dart';
+import 'mcp.dart';
+import 'preferences.dart';
 import 'reminders.dart';
-import 'widgets.dart';
-import 'settings_search.dart';
-import 'updates/updates.dart';
-import 'updates/preferences.dart';
-import 'updates/history.dart';
+import 'routines.dart';
 import 'schedule_settings.dart';
+import 'settings_icon.dart';
+import 'settings_search.dart';
+import 'settings_topics.dart';
+import 'tablet_layout.dart';
+import 'transfer.dart';
+import 'updates/history.dart';
+import 'updates/preferences.dart';
+import 'updates/updates.dart';
+import 'webdav.dart';
+import 'widgets.dart';
 
 export 'about/about.dart' show AboutPage;
-export 'schedule_settings.dart' show ScheduleSettings;
 export 'preferences.dart' show Preferences;
+export 'schedule_settings.dart' show ScheduleSettings;
 
 class Destination {
   const Destination(this.name, this.icon, this.builder, {this.subtitle});
@@ -31,12 +44,18 @@ class Destination {
 }
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.onExit, this.railInset});
+
+  /// The tablet's third tab shares the rail with the schedule.
+  final VoidCallback? onExit;
+  final double? railInset;
   @override
   State<SettingsPage> createState() => _SettingsState();
 }
 
 class _SettingsState extends State<SettingsPage> {
+  var pane = GlobalKey<NavigatorState>();
+  bool nested = false;
   int selected = 0;
   int androidApi = 0;
   bool detailOpen = false;
@@ -97,6 +116,7 @@ class _SettingsState extends State<SettingsPage> {
     search.clear();
     scroll.jumpTo(0);
     setState(() {
+      clearStack();
       selected = 0;
       searching = false;
       detailOpen = false;
@@ -104,10 +124,89 @@ class _SettingsState extends State<SettingsPage> {
     });
   }
 
+  void clearStack() {
+    if (!nested) return;
+    // Choosing another item on the left replaces the stack in one frame.
+    pane = GlobalKey<NavigatorState>();
+    nested = false;
+  }
+
+  void closeDetail() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      detailOpen = false;
+      target = null;
+    });
+  }
+
+  // Keep the same Navigator across width changes. A subpage and its draft
+  // can move from the right pane to a phone-sized window without a new route.
+  Widget detailStack(bool wide, Widget child) => Builder(
+    builder: (context) {
+      // Read insets below the Settings scaffold, which already made room for
+      // the keyboard. Passing the window insets back in would subtract it twice.
+      final media = MediaQuery.of(context);
+      final hinge = verticalHinge(context);
+      final area = Rect.fromLTRB(
+        hinge?.right ?? 0,
+        0,
+        media.size.width,
+        media.size.height,
+      );
+      return MediaQuery(
+        data: hinge == null
+            ? media
+            : media.removeDisplayFeatures(area).copyWith(size: area.size),
+        child: NotificationListener<NavigationNotification>(
+          onNotification: (_) {
+            final pushed = pane.currentState?.canPop() ?? false;
+            if (pushed != nested) {
+              setState(() {
+                nested = pushed;
+                if (pushed) detailOpen = true;
+              });
+            }
+            return true;
+          },
+          // A modal route only owns this pane. Keep its semantics barrier
+          // from discarding the category list and search field to the left.
+          child: Semantics(
+            container: true,
+            child: Navigator(
+              key: pane,
+              pages: [
+                MaterialPage<void>(
+                  child: PopScope(
+                    canPop: wide,
+                    onPopInvokedWithResult: (popped, _) {
+                      if (!popped && !wide) closeDetail();
+                    },
+                    child: child,
+                  ),
+                ),
+              ],
+              onDidRemovePage: (_) {},
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
   void open(int index, SettingsSymbol symbol, [SettingTopic? item]) {
     context.read.trace(symbol.action);
     focus.unfocus();
+    final document = switch (item?.target) {
+      SettingsTarget.license => const OpenSourcePage(),
+      SettingsTarget.privacy => const PrivacyPage(),
+      _ => null,
+    };
+    if (document != null) {
+      context.push(document);
+      return;
+    }
     setState(() {
+      clearStack();
       selected = index;
       target = item;
       request++;
@@ -133,12 +232,18 @@ class _SettingsState extends State<SettingsPage> {
       settingsWeek(context, s.weekAt(m.today)),
       s.weeks,
     ]);
+    final route = target?.target ?? SettingsTarget.page;
+    final focusTitle = target?.focus;
     final groups = [
       [
         Destination(
           '课表管理',
           SettingsSymbol.schedule,
-          (e) => ScheduleSettings(embedded: e, onEntered: returnToList),
+          (e) => switch (route) {
+            SettingsTarget.routines => RoutinesPage(embedded: e),
+            SettingsTarget.holidays => HolidaysPage(embedded: e),
+            _ => ScheduleSettings(embedded: e, onEntered: returnToList),
+          },
           subtitle: summary,
         ),
       ],
@@ -159,7 +264,14 @@ class _SettingsState extends State<SettingsPage> {
         Destination(
           'AI 功能',
           SettingsSymbol.assistant,
-          (e) => AiPage(embedded: e),
+          (e) => switch (route) {
+            SettingsTarget.aiImport => AiImportPage(
+              embedded: e,
+              onImported: closeDetail,
+            ),
+            SettingsTarget.mcp => McpPage(embedded: e),
+            _ => AiPage(embedded: e),
+          },
         ),
       ],
       [
@@ -173,14 +285,16 @@ class _SettingsState extends State<SettingsPage> {
           SettingsSymbol.transfer,
           (e) => TransferPage(
             embedded: e,
-            exportFirst: target?.export ?? false,
+            exportFirst: route == SettingsTarget.export,
             tools: target?.section == '其他操作',
           ),
         ),
         Destination(
           '备份与同步',
           SettingsSymbol.backup,
-          (e) => BackupPage(embedded: e),
+          (e) => route == SettingsTarget.webDav
+              ? StoredWebDavPage(embedded: e, onFailure: context.toast)
+              : BackupPage(embedded: e, onDraftError: context.toast),
         ),
       ],
       [
@@ -188,16 +302,17 @@ class _SettingsState extends State<SettingsPage> {
           Destination(
             '更新',
             SettingsSymbol.update,
-            (e) => target?.section == '更新设置' || target?.title == '更新设置'
+            (e) => route == SettingsTarget.updatePreferences
                 ? UpdatePreferences(m.updates, embedded: e)
                 : UpdatesPage(m.updates, embedded: e),
           ),
         Destination(
           '关于应用',
           SettingsSymbol.about,
-          (e) => target?.title == '更新日志'
-              ? ChangeHistoryPage(embedded: e)
-              : AboutPage(embedded: e),
+          (e) => switch (route) {
+            SettingsTarget.history => ChangeHistoryPage(embedded: e),
+            _ => AboutPage(embedded: e),
+          },
         ),
         Destination(
           '捐赠支持',
@@ -210,24 +325,53 @@ class _SettingsState extends State<SettingsPage> {
         Destination(
           '问题反馈',
           SettingsSymbol.feedback,
-          (e) => ContactPage(embedded: e),
+          (e) => switch (route) {
+            SettingsTarget.feedback => FeedbackForm(
+              client: FeedbackClient(m.session),
+              embedded: e,
+            ),
+            SettingsTarget.roadmap || SettingsTarget.feedbackHistory => Builder(
+              builder: (pane) {
+                final client = FeedbackClient(m.session);
+                return FeedbackHistory(
+                  client: client,
+                  embedded: e,
+                  roadmap: route == SettingsTarget.roadmap,
+                  onWrite: () => pane.push(FeedbackForm(client: client)),
+                );
+              },
+            ),
+            _ => ContactPage(embedded: e),
+          },
         ),
       ],
     ];
     final all = groups.expand((g) => g).toList();
+    final hosted = widget.railInset != null;
+    final layout = TabletLayout.of(context);
+    final overlay =
+        hosted && layout.overlay && layout.mode == TabletMode.expanded;
+    final selectionColor = hosted
+        ? context.ink.withValues(alpha: .10)
+        : context.accent.withValues(alpha: .09);
     return Scaffold(
       body: ListDetail(
         showDetail: detailOpen,
+        railInset: widget.railInset,
+        onExit: widget.onExit,
         detailKey: const ValueKey('settings-content'),
         onCancel: searching && !detailOpen ? cancelSearch : null,
-        onClose: () {
-          FocusScope.of(context).unfocus();
-          setState(() => detailOpen = false);
-        },
-        detail: (wide) => KeyedSubtree(
-          key: ValueKey(selected),
-          child: NexioPreferenceFocus(
-            title: target == null ? null : context.tr(target!.title),
+        onClose: closeDetail,
+        onNestedBack: overlay
+            ? () => m.put('tabletNav', TabletMode.rail.index)
+            : nested
+            ? () => pane.currentState!.maybePop()
+            : null,
+        detail: (wide) => detailStack(
+          wide,
+          NexioPreferenceFocus(
+            key: ValueKey((selected, route)),
+            title: focusTitle == null ? null : context.tr(focusTitle),
             request: request,
             child: all[selected].builder(wide),
           ),
@@ -235,12 +379,14 @@ class _SettingsState extends State<SettingsPage> {
         list: (wide) => PageShell(
           '设置',
           inPanel: wide,
+          embedded: hosted,
           collapseExtent: m.comparing ? null : titleTravel,
           backgroundOffset: searching ? listOffset : 0,
           scrollController: scroll,
           pinnedSliver: m.comparing
               ? null
               : SettingsSearchHeader(
+                  inPane: hosted,
                   expanded: searching,
                   controller: search,
                   focus: focus,
@@ -255,13 +401,14 @@ class _SettingsState extends State<SettingsPage> {
             AnimatedSwitcher(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
-                  : const Duration(milliseconds: 180),
+                  : const Duration(milliseconds: 150),
               layoutBuilder: (current, previous) => Stack(
                 alignment: Alignment.topCenter,
                 children: [...previous, ?current],
               ),
               child: searching
                   ? SettingsResults(
+                      inPane: hosted,
                       query: search.text,
                       androidApi: androidApi,
                       pages: {for (final d in all) d.icon: d.name},
@@ -281,7 +428,7 @@ class _SettingsState extends State<SettingsPage> {
                               for (final d in group)
                                 ColoredBox(
                                   color: wide && d == all[selected]
-                                      ? context.accent.withValues(alpha: .09)
+                                      ? selectionColor
                                       : Colors.transparent,
                                   child: NexioTile(
                                     context.tr(d.name),

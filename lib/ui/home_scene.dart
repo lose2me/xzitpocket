@@ -5,6 +5,7 @@ import 'chrome.dart';
 import 'drag_preview.dart';
 import 'home_motion.dart';
 import 'kit.dart';
+import 'page_morph.dart';
 import 'tablet_layout.dart';
 import 'tablet_navigation.dart';
 import 'wallpaper.dart';
@@ -25,6 +26,8 @@ class HomeScene extends StatelessWidget {
     required this.gear,
     required this.onSelected,
     required this.openSettings,
+    required this.settingsOpen,
+    required this.settingsPage,
     required this.buildToday,
     required this.buildWeek,
     required this.buildHeader,
@@ -37,6 +40,8 @@ class HomeScene extends StatelessWidget {
   final NexioMorphBackdrop gear;
   final ValueChanged<int> onSelected;
   final VoidCallback openSettings;
+  final bool settingsOpen;
+  final Widget Function(double? start) settingsPage;
   final Widget Function({required bool wide, required double barHeight})
   buildToday;
   final Widget Function(double barHeight) buildWeek;
@@ -94,6 +99,48 @@ class HomeScene extends StatelessWidget {
     );
   }
 
+  // The settings pages have their own toolbar. Reserve its full height
+  // below the dock, even when the schedule can share the navigation row.
+  Widget _settingsPane(
+    TabletLayout layout,
+    EdgeInsets padding,
+    double height,
+    ValueListenable<NexioTabletFrame> motion,
+    Animation<double> reveal,
+  ) {
+    final rail = layout.contentStart;
+    final top = layout.top ? padding.top + 56 : 0.0;
+    return ValueListenableBuilder(
+      key: const ValueKey('tablet-settings'),
+      valueListenable: motion,
+      builder: (context, frame, child) {
+        final dy = layout.tablet
+            ? frame.shape * 56 - (layout.top ? 56 : 0)
+            : 0.0;
+        return Positioned(
+          left: rail + layout.contentOffset(frame),
+          width: layout.size.width - rail,
+          top: top + dy,
+          height: height - top,
+          child: child!,
+        );
+      },
+      child: ExcludeFocus(
+        excluding: !settingsOpen,
+        child: IgnorePointer(
+          ignoring: !settingsOpen,
+          child: AnimatedBuilder(
+            animation: reveal,
+            builder: (_, child) => PaneFade(reveal.value, child: child!),
+            child: RepaintBoundary(
+              child: settingsPage(layout.tablet ? padding.left + rail : null),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: _layout);
 
@@ -108,6 +155,7 @@ class HomeScene extends StatelessWidget {
     final bottom = floatingBarBottom(padding);
     final navWidth = (w * .21).clamp(67.0, 98.0);
     final docked = tablet && layout.topInset > 0;
+    final showReturn = away && !settingsOpen;
     final sceneTop = docked ? layout.topInset + padding.top : 0.0;
     final controlsTop = docked ? 0.0 : padding.top;
     final barHeight = ScheduleHeader.extent(layout.compact) + controlsTop;
@@ -129,10 +177,11 @@ class HomeScene extends StatelessWidget {
       builder: (context, motion) {
         return HomeMotion(
           tab: tab,
+          settingsOpen: settingsOpen,
           wide: layout.wide,
           width: w,
           onSwipe: layout.wide || split || layout.comparing ? null : onSelected,
-          builder: (position, wrapHeader) {
+          builder: (position, reveal, wrapHeader) {
             Widget pane(int page) {
               final day = page == 0;
               final left = day ? rail : weekStart;
@@ -159,6 +208,8 @@ class HomeScene extends StatelessWidget {
                   child: HomePane(
                     page: page,
                     active: tab,
+                    reveal: reveal,
+                    settingsOpen: settingsOpen,
                     position: position,
                     wide: layout.wide,
                     split: split,
@@ -215,6 +266,14 @@ class HomeScene extends StatelessWidget {
                   children: [
                     if (!layout.comparing) pane(1 - tab),
                     pane(tab),
+                    if (reveal != null)
+                      _settingsPane(
+                        layout,
+                        padding,
+                        constraints.maxHeight,
+                        motion,
+                        reveal,
+                      ),
                     if (tablet && layout.overlay && layout.canExpand)
                       Positioned.fill(
                         child: ValueListenableBuilder(
@@ -240,25 +299,26 @@ class HomeScene extends StatelessWidget {
                         key: const ValueKey('tablet-navigation'),
                         valueListenable: motion,
                         builder: (context, frame, _) {
-                          final bounds = layout.panel(frame, away);
+                          final bounds = layout.panel(frame, showReturn);
                           return Positioned.fromRect(
                             rect: bounds.shift(Offset(0, padding.top)),
                             child: TabletNavigation(
                               layout: layout,
                               frame: frame,
                               tab: tab,
+                              settingsOpen: settingsOpen,
+                              reveal: reveal,
                               position: position,
                               onSelected: onSelected,
                               settings: openSettings,
-                              source: gear,
                               catalog: () => CatalogRoute.open(context),
                               courses: () => CourseManager.open(context),
-                              away: away,
+                              away: showReturn,
                             ),
                           );
                         },
                       ),
-                    if (!layout.wide && !immersive)
+                    if (!settingsOpen && !layout.wide && !immersive)
                       Positioned(
                         key: const ValueKey('phone-navigation'),
                         bottom: bottom,
@@ -268,7 +328,7 @@ class HomeScene extends StatelessWidget {
                           child: _phoneBar(context, position, navWidth),
                         ),
                       ),
-                    if (immersive && !layout.comparing)
+                    if (!settingsOpen && immersive && !layout.comparing)
                       Positioned(
                         key: const ValueKey('immersive-navigation'),
                         right: 14,
@@ -283,7 +343,10 @@ class HomeScene extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (!tablet && !layout.comparing && !preview)
+                    if (!settingsOpen &&
+                        !tablet &&
+                        !layout.comparing &&
+                        !preview)
                       Positioned(
                         key: const ValueKey('return-to-now'),
                         left: split && tab == 1 ? weekStart : 0,

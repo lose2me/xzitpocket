@@ -1055,6 +1055,12 @@
     "授業中",
     "In class"
   ],
+  "上课中展示距离下课时间与课程状态": [
+    "上課中展示距離下課時間與課程狀態",
+    "上課中展示距離下課時間與課程狀態",
+    "授業中に授業終了までの時間と授業状況を表示します",
+    "Shows time until class ends and class status during class"
+  ],
   "上课勿扰": [
     "上課勿擾",
     "上課勿擾",
@@ -6304,6 +6310,18 @@
     "提交失敗，請重試",
     "送信できませんでした。もう一度お試しください",
     "Submission failed. Please try again."
+  ],
+  "提供下节上课时间、地点等信息，和上课勿扰等操作建议": [
+    "提供下節上課時間、地點等資訊，和上課勿擾等操作建議",
+    "提供下節上課時間、地點等資訊，和上課勿擾等操作建議",
+    "次の授業の時刻や場所などの情報と、授業中のおやすみモードなどの操作提案を表示します",
+    "Shows next class time, location, and suggestions like in-class Do Not Disturb"
+  ],
+  "提供明天课程、首节时间、地点等信息，和定闹钟等操作建议": [
+    "提供明天課程、首節時間、地點等資訊，和設鬧鐘等操作建議",
+    "提供明天課程、首節時間、地點等資訊，和設鬧鐘等操作建議",
+    "明日の授業、最初の時限の時刻と場所などの情報と、アラーム設定などの提案を表示します",
+    "Shows tomorrow's classes, first period time and location, with suggestions like setting an alarm"
   ],
   "提供的能力": [
     "提供的能力",

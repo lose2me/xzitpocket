@@ -10,7 +10,8 @@ import 'empty_state.dart';
 import 'entry_time.dart' show SectionPicker;
 
 class HolidaysPage extends StatefulWidget {
-  const HolidaysPage({super.key});
+  const HolidaysPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   State<HolidaysPage> createState() => _HolidaysState();
 }
@@ -224,6 +225,7 @@ class _HolidaysState extends State<HolidaysPage> with Operation {
     final model = context.model;
     return PageShell(
       '节假日与调休',
+      embedded: widget.embedded,
       actions: [
         PageAction(
           NexioSymbol.update,

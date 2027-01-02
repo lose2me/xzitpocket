@@ -11,7 +11,8 @@ import 'mcp/guide.dart';
 import 'operation.dart';
 
 class McpPage extends StatefulWidget {
-  const McpPage({super.key});
+  const McpPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   State<McpPage> createState() => _McpState();
 }
@@ -117,6 +118,7 @@ class _McpState extends State<McpPage> with Operation {
     final editable = service == null && !busy;
     return PageShell(
       'MCP 服务',
+      embedded: widget.embedded,
       contentBottom: 60,
       children: [
         NexioSection(context.tr('本地 MCP'), top: 7),

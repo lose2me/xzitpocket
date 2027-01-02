@@ -50,7 +50,7 @@ class _AboutState extends State<AboutPage> {
       return;
     }
     final model = context.read;
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
     await model.revoke();
     if (exit && model.saveError == null) await SystemNavigator.pop();
   }
@@ -94,12 +94,14 @@ class _AboutState extends State<AboutPage> {
             NexioTile(
               context.tr('开源协议'),
               detail: 'AGPL-3.0',
-              onTap: () => context.push(const OpenSourcePage()),
+              onTap: () =>
+                  context.push(const OpenSourcePage(), fullscreen: true),
             ),
             LayoutBuilder(
               builder: (c, box) => NexioTile(
                 context.tr('隐私政策'),
-                onTap: () => context.push(const PrivacyPage()),
+                onTap: () =>
+                    context.push(const PrivacyPage(), fullscreen: true),
                 chevron: true,
                 trailing: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: box.maxWidth * .40),

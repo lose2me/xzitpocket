@@ -14,6 +14,9 @@ class ListDetail extends StatelessWidget {
     required this.showDetail,
     required this.onClose,
     this.onCancel,
+    this.onNestedBack,
+    this.onExit,
+    this.railInset,
     this.detailKey,
     this.detailOrigin,
   });
@@ -21,30 +24,45 @@ class ListDetail extends StatelessWidget {
   final bool showDetail;
   final VoidCallback onClose;
   final VoidCallback? onCancel;
+
+  /// A subpage owns Back, including the iOS leading-edge gesture.
+  final VoidCallback? onNestedBack, onExit;
+  final double? railInset;
   final Key? detailKey;
   final Rect? detailOrigin;
 
   @override
   Widget build(BuildContext context) {
-    final hinge = verticalHinge(context);
+    final hinge = verticalHinge(context)?.shift(Offset(-(railInset ?? 0), 0));
     return singlePanel(
       context,
       LayoutBuilder(
         builder: (c, box) {
-          final wide = box.maxWidth >= 840 || hinge != null;
-          final width = wide
-              ? hinge?.left ?? (box.maxWidth * .38).clamp(320.0, 435.0)
-              : box.maxWidth;
+          // The main rail already consumes part of a tablet window. Keep
+          // space for both the search input and an editable detail column.
+          final preferred = railInset == null
+              ? null
+              : MediaQuery.sizeOf(context).width * .39;
+          final wide =
+              box.maxWidth >= (preferred == null ? 840 : 640) || hinge != null;
+          final width = !wide
+              ? box.maxWidth
+              : hinge?.left ??
+                    preferred?.clamp(300.0, box.maxWidth - 340) ??
+                    (box.maxWidth * .38).clamp(320.0, 435.0);
           final single = showDetail && !wide && onCancel == null;
+          final handleBack =
+              onNestedBack ?? onCancel ?? (single ? onClose : onExit);
           return PopScope(
-            canPop: onCancel == null && !single,
+            canPop: handleBack == null,
             onPopInvokedWithResult: (popped, _) {
-              if (!popped) (onCancel ?? (single ? onClose : null))?.call();
+              if (!popped) handleBack?.call();
             },
             child: _Panels(
               width: width,
               start: wide ? hinge?.right ?? width + 1 : 0,
               single: single,
+              nested: onNestedBack != null,
               onClose: onClose,
               list: list(wide),
               detail: single || wide ? detail(wide) : null,
@@ -64,6 +82,7 @@ class _Panels extends StatefulWidget {
     required this.width,
     required this.start,
     required this.single,
+    required this.nested,
     required this.onClose,
     required this.list,
     required this.detail,
@@ -71,7 +90,7 @@ class _Panels extends StatefulWidget {
     required this.detailOrigin,
   });
   final double width, start;
-  final bool single;
+  final bool single, nested;
   final VoidCallback onClose;
   final Widget list;
   final Widget? detail;
@@ -229,7 +248,7 @@ class _PanelsState extends State<_Panels> with SingleTickerProviderStateMixin {
             ),
           ),
         ),
-        if (ios && single)
+        if (ios && single && !widget.nested)
           PositionedDirectional(
             start: 0,
             top: 0,

@@ -88,6 +88,43 @@ void main() {
     });
   }
 
+  testWidgets('history flip starts at the card in the local settings pane', (
+    t,
+  ) async {
+    setup(t, const Size(1120, 780));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(
+      t,
+      m,
+      Row(
+        children: [
+          const SizedBox(width: 420),
+          Expanded(
+            child: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => UpdatesPage(ctrl, embedded: true),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('更新日志'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 160));
+    final flip = t.widget<NexioFlipTransition>(
+      find.byType(NexioFlipTransition),
+    );
+    expect(flip.anchor.center.dx, closeTo(350, 1));
+    expect(flip.anchor.left, greaterThan(0));
+    expect(flip.anchor.right, lessThan(700));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.byType(ChangeHistoryPage)).dx, closeTo(420, .5));
+    await close(t);
+  });
+
   testWidgets(
     'flip the version card, collapse the latest changes and return without losing the update state',
     (t) async {

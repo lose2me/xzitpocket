@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../data/dav.dart';
 import '../data/network.dart';
 import '../data/webdav_settings.dart';
@@ -7,8 +8,78 @@ import 'operation.dart';
 
 enum _Task { probe, download, restore }
 
+// Replacing a whole detail pane removes its routes without popping them.
+void saveWebDavDraft(WebDavSettings settings, ValueChanged<String>? report) {
+  unawaited(
+    settings.save().catchError((Object error) {
+      report?.call(messageFor(error));
+    }),
+  );
+}
+
+/// Search enters the editor without loading the backup directory. A normal
+/// entry from BackupPage uses the settings already owned by that page.
+class StoredWebDavPage extends StatefulWidget {
+  const StoredWebDavPage({
+    super.key,
+    required this.embedded,
+    required this.onFailure,
+  });
+  final bool embedded;
+  final ValueChanged<String> onFailure;
+
+  @override
+  State<StoredWebDavPage> createState() => _StoredWebDavState();
+}
+
+class _StoredWebDavState extends State<StoredWebDavPage> {
+  late final WebDavSettings settings;
+  late final Future<void> load;
+
+  @override
+  void initState() {
+    super.initState();
+    final model = context.read;
+    settings = WebDavSettings(model.secrets);
+    load = settings.load();
+  }
+
+  @override
+  void dispose() {
+    saveWebDavDraft(settings, widget.onFailure);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: load,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.done &&
+          !snapshot.hasError) {
+        return WebDavPage(settings: settings, embedded: widget.embedded);
+      }
+      return PageShell(
+        'WebDAV 云同步',
+        embedded: widget.embedded,
+        children: [
+          if (snapshot.error case final error?)
+            Text(context.tr(messageFor(error)))
+          else
+            const Center(child: CircularProgressIndicator()),
+        ],
+      );
+    },
+  );
+}
+
 class WebDavPage extends StatefulWidget {
-  const WebDavPage({super.key, required this.settings, this.transport});
+  const WebDavPage({
+    super.key,
+    required this.settings,
+    this.transport,
+    this.embedded = false,
+  });
+  final bool embedded;
   final WebDavSettings settings;
   final Network? transport;
 
@@ -133,6 +204,7 @@ class _WebDavPageState extends State<WebDavPage> {
           ]);
     return PageShell(
       'WebDAV 云同步',
+      embedded: widget.embedded,
       actions: [
         PageAction(
           connected ? NexioSymbol.ok : NexioSymbol.play,

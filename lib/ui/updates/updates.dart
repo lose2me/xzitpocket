@@ -48,7 +48,7 @@ class _UpdatesState extends State<UpdatesPage> {
 
   void openLog() {
     context.haptic(Haptic.tap);
-    final origin = entryAnchor(source.origin);
+    final origin = _cardRect(source);
     final animate = origin != null && !MediaQuery.disableAnimationsOf(context);
     final route = _LogRoute(source, origin, animate);
     final nav = Navigator.of(context);
@@ -171,6 +171,17 @@ class _ReleaseNotes extends StatelessWidget {
   }
 }
 
+// The flip uses route coordinates. In a two-pane window its origin is
+// the right-hand Navigator's overlay, not the edge of the display.
+Rect? _cardRect(NexioMorphBackdrop source) {
+  final card = source.origin;
+  if (card == null) return null;
+  return entryAnchor(
+    card,
+    ancestor: Overlay.of(card).context.findRenderObject(),
+  );
+}
+
 class _LogRoute extends HomeRoute<void> {
   _LogRoute(this.source, this.origin, bool motion)
     : image = motion ? source.capture() : null,
@@ -193,7 +204,7 @@ class _LogRoute extends HomeRoute<void> {
     if (image == null) return child;
     return NexioFlipTransition(
       animation: motion,
-      anchor: entryAnchor(source.origin) ?? origin!,
+      anchor: _cardRect(source) ?? origin!,
       front: image!,
       child: child,
     );

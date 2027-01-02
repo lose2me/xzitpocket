@@ -29,7 +29,8 @@ class _FieldLimit extends TextInputFormatter {
 }
 
 class FeedbackForm extends StatefulWidget {
-  const FeedbackForm({super.key, required this.client});
+  const FeedbackForm({super.key, required this.client, this.embedded = false});
+  final bool embedded;
   final FeedbackClient client;
   @override
   State<FeedbackForm> createState() => _FeedbackFormState();
@@ -156,6 +157,7 @@ class _FeedbackFormState extends State<FeedbackForm> {
     if (id != null) {
       return PageShell(
         '应用内反馈',
+        embedded: widget.embedded,
         children: [
           NexioCard(
             padding: const EdgeInsets.all(12),
@@ -235,6 +237,7 @@ class _FeedbackFormState extends State<FeedbackForm> {
     }
     return PageShell(
       '应用内反馈',
+      embedded: widget.embedded,
       pinnedSliver: FeedbackFilter(
         [for (final k in FeedbackKind.values) k.label],
         kind.index,

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/settings.dart';
+import 'package:xzitpocket/ui/tablet_navigation.dart';
 import 'support.dart';
 import 'support_ai.dart';
 
@@ -16,7 +17,42 @@ void main() {
   final transition = find.byKey(const ValueKey('settings-morph'));
   final page = find.byType(SettingsPage);
 
-  for (final size in const [Size(360, 780), Size(1220, 840)]) {
+  testWidgets('tablet settings stays attached to its tab when rotated', (
+    t,
+  ) async {
+    setup(t, const Size(1220, 840));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, const Home());
+    final rail = find.byType(TabletNavigation);
+    final marker = find.byKey(const ValueKey('nav-selection'));
+    final start = t.getCenter(marker);
+    final end = t.getCenter(button);
+    await t.tap(button);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 48));
+    expect(transition, findsNothing);
+    expect(t.getCenter(marker).dy, inExclusiveRange(start.dy, end.dy));
+    await t.pumpAndSettle();
+    final state = t.state(page);
+    t.view.physicalSize = const Size(780, 360);
+    await t.pumpAndSettle();
+    expect(t.state(page), same(state));
+    expect(
+      t.getTopLeft(page).dx,
+      greaterThanOrEqualTo(t.getTopRight(rail).dx - .01),
+    );
+    await t.binding.handlePopRoute();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 72));
+    expect(page, findsOneWidget);
+    await t.pumpAndSettle();
+    expect(page, findsNothing);
+    expect(rail, findsOneWidget);
+    await close(t);
+  });
+
+  for (final size in const [Size(360, 780), Size(390, 844)]) {
     testWidgets(
       'settings opens from its visible button and returns after rotation $size',
       (t) async {

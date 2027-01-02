@@ -1,4 +1,9 @@
-import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+import 'dart:ui'
+    show
+        DisplayFeature,
+        DisplayFeatureState,
+        DisplayFeatureType,
+        SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/settings.dart';
@@ -57,6 +62,248 @@ void main() {
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(week, findsOneWidget);
+      await close(t);
+    },
+  );
+  Finder destination(String label) =>
+      find.descendant(of: rail, matching: find.bySemanticsLabel(label));
+
+  testWidgets(
+    'the Settings tab keeps the rail beside the list and the right stack',
+    (t) async {
+      setup(t, const Size(1280, 800));
+      final model = fixture()..put('tabletNav', 1);
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      final selected = find.byKey(const ValueKey('nav-selection'));
+      final start = t.getCenter(selected);
+      final gear = destination('设置');
+      final finish = t.getCenter(gear);
+      await t.tap(gear);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 75));
+      expect(t.getCenter(selected).dy, inExclusiveRange(start.dy, finish.dy));
+      await t.pumpAndSettle();
+      expect((t.getCenter(selected) - finish).distance, lessThan(.5));
+      expect(week, findsNothing);
+      expect(today, findsNothing);
+      final settings = find.byType(SettingsPage);
+      final field = find.byKey(const ValueKey('settings-search'));
+      final divider = find.descendant(
+        of: settings,
+        matching: find.byType(VerticalDivider),
+      );
+      expect(t.getTopLeft(settings).dx, closeTo(1280 * .22, .1));
+      expect(t.getTopRight(rail).dx, lessThanOrEqualTo(t.getTopLeft(field).dx));
+      expect(t.getTopLeft(divider).dx, closeTo(1280 * .61, .5));
+      expect(find.byTooltip('返回'), findsNothing);
+      await t.tap(find.text('上课时间'));
+      await t.pumpAndSettle();
+      expect(
+        t.getTopLeft(find.text('作息方案')).dx,
+        greaterThan(t.getTopRight(divider).dx),
+      );
+      expect(destination('课程表'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('作息方案'), findsNothing);
+      expect(find.text('上课时间'), findsOneWidget);
+
+      double firstCard(String title) => t
+          .getTopLeft(
+            find.ancestor(
+              of: find.text(title),
+              matching: find.byType(NexioCard),
+            ),
+          )
+          .dy;
+      final panelTop = firstCard('开始上课日期');
+      await t.tap(find.text('AI 功能'));
+      await t.pumpAndSettle();
+      expect(firstCard('MCP 服务'), panelTop);
+
+      await t.tap(find.byTooltip('收起侧栏'));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(settings).dx, closeTo(96, .01));
+      await t.tap(find.byTooltip('展开侧栏'));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('切换到顶部导航'));
+      await t.pumpAndSettle();
+      expect(
+        t.getBottomLeft(rail).dy,
+        lessThanOrEqualTo(t.getTopLeft(settings).dy),
+      );
+      expect(t.getTopLeft(settings).dx, 0);
+      await t.tap(destination('今日'));
+      await t.pumpAndSettle();
+      expect(settings, findsNothing);
+      expect(today, findsOneWidget);
+      expect(rail, findsOneWidget);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'narrowing the Settings tab keeps the search and a nested editor',
+    (t) async {
+      setup(t, const Size(1194, 834));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      await t.tap(destination('设置'));
+      await t.pumpAndSettle();
+      final field = find.byKey(const ValueKey('settings-search'));
+      await t.enterText(
+        find.descendant(of: field, matching: find.byType(TextField)),
+        '课程时间',
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('上课时间').first);
+      await t.pumpAndSettle();
+      expect(find.text('作息方案'), findsOneWidget);
+      t.view.physicalSize = const Size(390, 820);
+      await t.pumpAndSettle();
+      expect(rail, findsNothing);
+      expect(find.text('作息方案'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('作息方案'), findsNothing);
+      expect(find.text('课程时间').hitTestable(), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('课程时间'), findsNothing);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsNothing);
+      expect(week, findsOneWidget);
+      await close(t);
+    },
+  );
+
+  testWidgets('reversing a tablet Settings switch preserves the source week', (
+    t,
+  ) async {
+    setup(t, const Size(950, 735));
+    final model = fixture();
+    addTearDown(model.dispose);
+    await show(t, model, const Home());
+    final state = t.state(find.byType(WeekPager));
+    await t.tap(destination('设置'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(destination('课程表'));
+    await t.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsNothing);
+    expect(t.state(find.byType(WeekPager)), same(state));
+    await close(t);
+  });
+
+  testWidgets(
+    'settings keeps the physical divider after the rail takes space',
+    (t) async {
+      setup(t, const Size(780, 730));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(
+        t,
+        model,
+        const Home(),
+        features: const [
+          DisplayFeature(
+            bounds: Rect.fromLTWH(345, 0, 30, 730),
+            type: DisplayFeatureType.hinge,
+            state: DisplayFeatureState.postureFlat,
+          ),
+        ],
+      );
+      await t.tap(destination('设置'));
+      await t.pumpAndSettle();
+      final field = find.byKey(const ValueKey('settings-search'));
+      expect(t.getTopRight(field).dx, lessThanOrEqualTo(345));
+      expect(
+        t.getTopLeft(field).dx,
+        greaterThanOrEqualTo(t.getTopRight(rail).dx),
+      );
+      expect(t.getTopLeft(find.text('上课时间')).dx, greaterThanOrEqualTo(375));
+      await t.tap(find.text('上课时间'));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(find.text('作息方案')).dx, greaterThanOrEqualTo(375));
+      expect(t.getTopRight(field).dx, lessThanOrEqualTo(345));
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'the keyboard resizes the settings editor without moving the navigation or hiding the list',
+    (t) async {
+      setup(t, const Size(1280, 800));
+      final model = fixture()
+        ..put('tabletNav', 1)
+        ..put('tabletSplit', false);
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      await t.tap(destination('设置'));
+      await t.pumpAndSettle();
+      final field = find.byKey(const ValueKey('settings-search'));
+      final input = find.descendant(
+        of: field,
+        matching: find.byType(TextField),
+      );
+      final originalRail = t.getRect(rail);
+      await t.tap(input);
+      await t.pumpAndSettle();
+      final original = t.getRect(field);
+      for (final ime in [160.0, 444.0, 560.0, 0.0]) {
+        await show(t, model, const Home(), keyboard: ime);
+        await t.pumpAndSettle();
+        expect(t.getRect(rail), originalRail, reason: 'height $ime');
+        expect(t.getRect(field), original);
+        expect(input.hitTestable(), findsOneWidget);
+        final cell = find.text('开始上课日期');
+        expect(cell, findsOneWidget, reason: 'height $ime');
+        expect(cell.hitTestable(), findsOneWidget, reason: 'height $ime');
+      }
+      await t.enterText(input, '课程时间');
+      await t.pumpAndSettle();
+      expect(find.text('上课时间').hitTestable(), findsNWidgets(2));
+      final results = find.ancestor(
+        of: find.text('课表管理/上课时间'),
+        matching: find.byType(NexioCard),
+      );
+      expect(
+        t.getTopLeft(results).dy - t.getBottomLeft(field).dy,
+        closeTo(34, .1),
+      );
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'accessibility can reach the list and keyboard while a detail route is active',
+    (t) async {
+      setup(t, const Size(1280, 800));
+      final model = fixture()..put('tabletNav', 1);
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      await t.tap(destination('设置'));
+      await t.pumpAndSettle();
+      for (final label in ['上课时间', '作息方案']) {
+        expect(find.semantics.byLabel(RegExp(label)), findsOne);
+        expect(find.semantics.byLabel(RegExp('课程提醒')), findsOne);
+        expect(
+          find.semantics.byPredicate((n) => n.flagsCollection.isTextField),
+          findsOne,
+        );
+        if (label == '上课时间') {
+          await t.tap(find.text(label));
+          await t.pumpAndSettle();
+        }
+      }
+      await t.tap(find.byKey(const ValueKey('settings-search')));
+      await t.pumpAndSettle();
+      await show(t, model, const Home(), keyboard: 444);
+      await t.pumpAndSettle();
+      expect(find.semantics.byAction(SemanticsAction.setText), findsOne);
       await close(t);
     },
   );

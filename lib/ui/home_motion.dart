@@ -11,17 +11,19 @@ class HomeMotion extends StatefulWidget {
     super.key,
     required this.tab,
     required this.wide,
+    required this.settingsOpen,
     required this.builder,
     required this.width,
     this.onSwipe,
   });
 
   final int tab;
-  final bool wide;
+  final bool wide, settingsOpen;
   final double width;
   final ValueChanged<int>? onSwipe;
   final Widget Function(
     Animation<double> position,
+    Animation<double>? reveal,
     Widget Function(Widget) wrapHeader,
   )
   builder;
@@ -30,8 +32,7 @@ class HomeMotion extends StatefulWidget {
   State<HomeMotion> createState() => _HomeMotionState();
 }
 
-class _HomeMotionState extends State<HomeMotion>
-    with SingleTickerProviderStateMixin {
+class _HomeMotionState extends State<HomeMotion> with TickerProviderStateMixin {
   late final position = AnimationController(
     value: widget.tab.toDouble(),
     vsync: this,
@@ -39,11 +40,34 @@ class _HomeMotionState extends State<HomeMotion>
   );
   bool reduce = false;
 
+  // Settings is a third tab on tablets, never an intermediate stop during
+  // a Today/Week swipe. Keep its clock independent and allocate it on demand.
+  AnimationController? reveal;
+
+  void _settings() {
+    if (reveal == null && !widget.settingsOpen) return;
+    final controller = reveal ??= AnimationController(
+      vsync: this,
+      duration: PaneFade.duration,
+      debugLabel: 'Tablet settings',
+    );
+    if (reduce) {
+      controller.value = widget.settingsOpen ? 1 : 0;
+    } else if (widget.settingsOpen) {
+      controller.animateTo(1, curve: Curves.fastOutSlowIn);
+    } else {
+      controller.animateBack(0, curve: Curves.fastOutSlowIn).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     reduce = MediaQuery.disableAnimationsOf(context);
     if (reduce) position.value = widget.tab.toDouble();
+    if (reduce || widget.settingsOpen && reveal == null) _settings();
   }
 
   double? startX;
@@ -53,6 +77,7 @@ class _HomeMotionState extends State<HomeMotion>
   @override
   void didUpdateWidget(HomeMotion oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.settingsOpen != oldWidget.settingsOpen) _settings();
     final target = widget.tab.toDouble();
     if (widget.wide != oldWidget.wide ||
         reduce ||
@@ -158,13 +183,17 @@ class _HomeMotionState extends State<HomeMotion>
 
   @override
   void dispose() {
+    reveal?.dispose();
     position.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      widget.builder(position.view, wrapHeader);
+  Widget build(BuildContext context) => widget.builder(
+    position.view,
+    widget.settingsOpen || (reveal?.value ?? 0) > 0 ? reveal!.view : null,
+    wrapHeader,
+  );
 }
 
 /// A mounted but hidden page keeps its vertical scroll and selected week.
@@ -174,6 +203,8 @@ class HomePane extends StatefulWidget {
     super.key,
     required this.page,
     required this.active,
+    required this.reveal,
+    required this.settingsOpen,
     required this.position,
     required this.wide,
     required this.split,
@@ -182,7 +213,8 @@ class HomePane extends StatefulWidget {
 
   final int page, active;
   final Animation<double> position;
-  final bool wide, split;
+  final bool wide, split, settingsOpen;
+  final Animation<double>? reveal;
   final Widget child;
 
   @override
@@ -213,10 +245,12 @@ class _HomePaneState extends State<HomePane> {
   @override
   Widget build(BuildContext context) {
     final HomePane(:page, :active, :split, :wide, :position, :child) = widget;
-    final enabled = active == page || split;
+    final enabled = !widget.settingsOpen && (active == page || split);
     if (!_ready) return const SizedBox.expand();
     return AnimatedBuilder(
-      animation: position,
+      animation: widget.reveal == null
+          ? position
+          : Listenable.merge([position, widget.reveal]),
       child: ExcludeFocus(
         excluding: !enabled,
         child: ExcludeSemantics(
@@ -230,13 +264,16 @@ class _HomePaneState extends State<HomePane> {
       builder: (context, child) {
         final offset = page - position.value;
         final visibility = 1.0 - offset.abs();
-        final hidden = !enabled && visibility == 0;
+        final cover = widget.reveal?.value ?? 0;
+        final hidden = cover == 1 || !split && visibility == 0;
         Widget view;
-        if (split) {
-          // Both panels are useful and interactive, even when unfocused.
-          view = Transform.scale(scale: .98 + .02 * visibility, child: child);
-        } else if (wide) {
-          view = PaneFade(visibility, child: child!);
+        if (wide) {
+          view = PaneFade(
+            (split ? 1.0 : visibility) * (1 - cover),
+            child: split
+                ? Transform.scale(scale: .98 + .02 * visibility, child: child)
+                : child!,
+          );
         } else {
           view = FractionalTranslation(
             translation: Offset(offset, 0),

@@ -15,7 +15,10 @@ PlainPreview _parse(_Input data) =>
     PlainSchedule.preview(data.$1, data.$2, unnamed: data.$3);
 
 class AiImportPage extends StatefulWidget {
-  const AiImportPage({super.key});
+  const AiImportPage({super.key, this.embedded = false, this.onImported});
+  final bool embedded;
+  final VoidCallback? onImported;
+
   @override
   State<AiImportPage> createState() => _AiImportState();
 }
@@ -127,7 +130,11 @@ class _AiImportState extends State<AiImportPage>
             result.schedule.courseCount,
           ]),
     );
-    Navigator.pop(context);
+    if (widget.onImported case final done?) {
+      done();
+    } else {
+      Navigator.pop(context);
+    }
   });
 
   Widget input() => ListenableBuilder(
@@ -325,6 +332,7 @@ class _AiImportState extends State<AiImportPage>
   @override
   Widget build(BuildContext context) => PageShell(
     'AI 文本导入',
+    embedded: widget.embedded,
     contentTop: 0,
     contentSliver: SliverMainAxisGroup(
       slivers: [

@@ -230,7 +230,7 @@ class _AiState extends State<AiPage> {
     return PageShell(
       'AI 功能',
       embedded: widget.embedded,
-      contentTop: widget.embedded ? 0 : 10,
+      contentTop: widget.embedded ? null : 10,
       children: [
         NexioCard(
           children: [
