@@ -185,7 +185,6 @@ class _CourseManagerState extends State<CourseManager> {
                   ),
                 ),
               ),
-            const SliverToBoxAdapter(child: SizedBox(height: 4)),
             if (all.isEmpty && query == null)
               SliverToBoxAdapter(
                 child: PageEmptyState.courses(

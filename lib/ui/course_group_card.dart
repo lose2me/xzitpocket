@@ -2,7 +2,7 @@ import '../domain/course_groups.dart';
 import 'app_theme.dart';
 import 'kit.dart';
 
-const _meta = TextStyle(fontSize: 13, height: 18 / 13);
+const _meta = TextStyle(fontSize: 13, height: 19 / 13);
 
 class CourseGroupCard extends StatelessWidget {
   const CourseGroupCard(this.group, {super.key, this.selected = false});
@@ -46,8 +46,6 @@ class CourseGroupCard extends StatelessWidget {
       ),
       child: Text(
         text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: ink.withValues(alpha: count ? .75 : .85),
           fontSize: count ? 11 : 11.5,

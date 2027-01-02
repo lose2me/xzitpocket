@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show DisplayFeature, DisplayFeatureType, DisplayFeatureState;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/data/archive.dart';
 import 'package:xzitpocket/data/transfer.dart';
@@ -368,6 +369,48 @@ void main() {
       },
     );
   }
+
+  testWidgets('grid uses the shared page inset once below the title', (
+    t,
+  ) async {
+    setup(t, const Size(360, 780));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, const CourseManager());
+    final bar = t.getBottomLeft(find.byType(AppBar)).dy;
+    final first = t.getTopLeft(find.byType(CourseGroupCard).first).dy;
+    expect(first - bar, 12);
+  });
+
+  testWidgets(
+    'the custom end time stays readable as the two-column grid narrows',
+    (t) async {
+      setup(t, const Size(360, 840));
+      final m = fixture();
+      addTearDown(m.dispose);
+      await show(t, m, const CourseManager(), scale: 1.35);
+      final first = find.byType(CourseGroupCard).first;
+      final time = find.textContaining('07:25');
+      expect(t.getSize(first).width, 158);
+      expect(t.renderObject<RenderParagraph>(time).didExceedMaxLines, isFalse);
+      t.view.physicalSize = const Size(320, 840);
+      await t.pumpAndSettle();
+      expect(t.getSize(first).width, 288);
+      expect(t.renderObject<RenderParagraph>(time).didExceedMaxLines, isFalse);
+    },
+  );
+
+  testWidgets('wide phones keep two columns before tablet layout', (t) async {
+    setup(t, const Size(430, 932));
+    final m = fixture();
+    addTearDown(m.dispose);
+    await show(t, m, const CourseManager());
+    final first = find.byType(CourseGroupCard).first;
+    expect(t.getSize(first).width, 193);
+    t.view.physicalSize = const Size(600, 900);
+    await t.pumpAndSettle();
+    expect(t.getSize(first).width, 131);
+  });
 
   testWidgets('only the latest name order applies and edits reuse it', (
     t,

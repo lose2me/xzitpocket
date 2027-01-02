@@ -124,14 +124,16 @@ class _CourseGridState extends State<CourseGrid>
     };
     return SliverLayoutBuilder(
       builder: (c, box) {
-        final scale = MediaQuery.textScalerOf(c).scale(14) / 14;
-        final columns = (box.crossAxisExtent / (scale > 1.32 ? 193 : 136))
+        // Allow eight em for the time label inside the two card insets.
+        const gap = 12.0;
+        final minWidth = 2 * 14 + 8 * MediaQuery.textScalerOf(c).scale(12);
+        final columns = ((box.crossAxisExtent + gap) / (minWidth + gap))
             .floor()
-            .clamp(1, 4);
+            .clamp(1, PageShell.tabletLayout(c) ? 4 : 2);
         return SliverMasonryGrid.count(
           crossAxisCount: columns,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
+          mainAxisSpacing: gap,
+          crossAxisSpacing: gap,
           childCount: groups.length + (showAdd ? 1 : 0),
           findChildIndexCallback: (key) => positions[key],
           itemBuilder: (_, i) => i == groups.length
