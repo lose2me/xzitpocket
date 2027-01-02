@@ -16,29 +16,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the menu opens the manager with numbered groups in order', (
-    t,
-  ) async {
-    for (final size in [const Size(390, 844), const Size(1194, 834)]) {
-      setup(t, size);
-      final model = fixture();
-      for (final name in ['体育10', '体育2']) {
-        model.schedule.saveGroup(name: name, color: 0xff009688);
+  testWidgets(
+    'the menu and sidebar open the manager with numbered groups in order',
+    (t) async {
+      for (final size in [const Size(390, 844), const Size(1194, 834)]) {
+        setup(t, size);
+        final model = fixture();
+        for (final name in ['体育10', '体育2']) {
+          model.schedule.saveGroup(name: name, color: 0xff009688);
+        }
+        await show(t, model, const Home());
+        await tap(t, size.width < 600 ? menu : find.byTooltip('展开侧栏'));
+        await tap(t, find.text('课程管理'));
+        final cards = t.widgetList<CourseGroupCard>(
+          find.byType(CourseGroupCard),
+        );
+        expect(cards.map((c) => c.group.name).take(2), ['体育2', '体育10']);
+        await close(t);
+        model.dispose();
       }
-      await show(t, model, const Home());
-      await tap(t, menu);
-      await tap(t, find.text('课程管理'));
-      final cards = t.widgetList<CourseGroupCard>(find.byType(CourseGroupCard));
-      expect(cards.map((c) => c.group.name).take(2), ['体育2', '体育10']);
-      await close(t);
-      model.dispose();
-    }
-  });
+    },
+  );
 
   testWidgets(
-    'the second panel opens from the trigger, on phones and tablets',
+    'the second panel opens from the trigger on phones and short tablet windows',
     (t) async {
-      for (final size in [const Size(360, 780), const Size(1194, 834)]) {
+      for (final size in [const Size(360, 780), const Size(1194, 410)]) {
         setup(t, size);
         final m = fixture();
         await show(t, m, const Home());
@@ -59,7 +62,7 @@ void main() {
         await tap(t, find.text('时间轴视图'));
         expect(m.style.flag('timeline'), isTrue);
         expect(m.style.flag('dayTimeline'), isFalse);
-        await tap(t, find.text('今日'));
+        await tap(t, find.bySemanticsLabel('今日'));
         await tap(t, menu);
         if (size.width > 1000) {
           expect(t.getTopRight(find.text('切换视图')).dx, lessThan(500));

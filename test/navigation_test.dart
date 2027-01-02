@@ -478,7 +478,7 @@ void main() {
     final model = fixture();
     await show(t, model, const Home());
     final y = t.getCenter(pill).dy;
-    await t.tap(find.text('今日'));
+    await t.tap(find.bySemanticsLabel('今日'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 115));
     final yMid = t.getCenter(pill).dy;
@@ -524,7 +524,7 @@ void main() {
     final model = fixture();
     await show(t, model, const Home());
     for (final tab in ['今日', '课程表']) {
-      await t.tap(find.text(tab));
+      await t.tap(find.bySemanticsLabel(tab));
       await t.pumpAndSettle();
       expect(
         t.getTopRight(page(0)).dx,
@@ -553,7 +553,9 @@ void main() {
         for (final target in [0, 1]) {
           final start = t.getCenter(pill);
           final label = target == 0 ? '今日' : '课程表';
-          await t.tap(find.descendant(of: nav, matching: find.text(label)));
+          await t.tap(
+            find.descendant(of: nav, matching: find.bySemanticsLabel(label)),
+          );
           await t.pump();
           await t.pump(const Duration(milliseconds: 155));
           expect(t.element(nav), same(bar));

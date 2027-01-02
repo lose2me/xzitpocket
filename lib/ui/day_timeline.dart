@@ -9,7 +9,7 @@ import 'schedule_card.dart';
 import 'editor.dart';
 import 'pending_card.dart';
 import 'kit.dart';
-import 'tablet_navigation.dart';
+import 'tablet_layout.dart';
 import 'timeline_axis.dart';
 import 'day_pager.dart';
 
@@ -203,7 +203,7 @@ class _DayTimelineState extends State<DayTimeline> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, viewport) =>
-                          _timeline(viewport, bottom, pinned, content),
+                          _timeline(viewport, bottom, compact, content),
                     ),
                   ),
                   if (pinned) _summary(header, space * .6),
@@ -264,11 +264,13 @@ class _DayTimelineState extends State<DayTimeline> {
   Widget _timeline(
     BoxConstraints box,
     double bottom,
-    bool pinned,
+    bool compact,
     Widget content,
   ) {
     final usable = math.max(0.0, box.maxHeight - bottom);
-    center = pinned ? math.min(box.maxHeight / 2, usable - 10) : usable / 2;
+    // A full timeline is centered in its viewport, including on the
+    // right of a tablet. Only a floating summary takes over the top.
+    center = compact ? usable / 2 : math.min(box.maxHeight / 2, usable - 10);
     // Only a short viewport needs extra travel to keep midnight clear of
     // the floating summary. A tall side pane starts directly at midnight.
     topInset = usable < DayTimeline.compactHeight && plan.current ? center : 0;

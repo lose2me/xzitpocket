@@ -409,6 +409,7 @@ class ScheduleHeader extends StatelessWidget {
     required this.chrome,
     required this.isWeek,
     required this.center,
+    required this.tablet,
     required this.actions,
     this.onTap,
     this.leading,
@@ -416,7 +417,7 @@ class ScheduleHeader extends StatelessWidget {
   });
   final String title;
   final ScheduleChrome chrome;
-  final bool isWeek, center, compact;
+  final bool isWeek, center, compact, tablet;
   static double extent(bool compact) => compact ? 47 : 52;
   final List<Widget> actions;
   final VoidCallback? onTap;
@@ -439,6 +440,8 @@ class ScheduleHeader extends StatelessWidget {
                 ? inset
                 : compact
                 ? 16
+                : tablet
+                ? 46
                 : 30,
             right: center ? inset : trailing,
             child: Align(

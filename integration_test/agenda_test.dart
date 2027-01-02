@@ -359,7 +359,7 @@ void main() {
       expect(inWeek(find.byType(AgendaStripe)), findsOneWidget);
       final today = find.descendant(
         of: find.byType(NexioBar),
-        matching: find.text('今日'),
+        matching: find.bySemanticsLabel('今日'),
       );
       await t.tap(today);
       await t.pumpAndSettle();

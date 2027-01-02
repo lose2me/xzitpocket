@@ -334,7 +334,7 @@ void main() {
     await tester.drag(weekPages, const Offset(-1000, 0));
     await settle();
     expect(find.text('第1周'), findsNothing);
-    await tap(find.text('课程表'));
+    await tap(find.bySemanticsLabel('课程表'));
     expect(find.text('第1周'), findsOneWidget);
     final dock = find.byKey(const ValueKey('phone-navigation'));
     if (dock.evaluate().isNotEmpty) {
@@ -353,7 +353,7 @@ void main() {
       expect(find.text('第1周'), findsOneWidget);
       expect(now, findsNothing);
     }
-    await tap(find.text('今日'));
+    await tap(find.bySemanticsLabel('今日'));
     await tap(press('添加'));
     final editor = find.byType(EntryEditor);
     final name = find

@@ -1,9 +1,11 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xzitpocket/ui/home.dart';
+import 'package:xzitpocket/ui/settings.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/day_pager.dart';
 import 'package:xzitpocket/ui/week_pager.dart';
+import 'package:xzitpocket/ui/tablet_layout.dart';
 import 'package:xzitpocket/ui/tablet_navigation.dart';
 import 'support.dart';
 
@@ -16,6 +18,296 @@ void main() {
   final today = find.byKey(const ValueKey('home-page-0'));
   final week = find.byKey(const ValueKey('home-page-1'));
 
+  Future<void> checkLabels(WidgetTester t) async {
+    await t.pump();
+    final context = t.element(rail);
+    final labels = [
+      for (final title in ['今日', '课程表', '设置'])
+        find.descendant(of: rail, matching: find.text(context.tr(title))),
+    ];
+    for (int tick = 0; tick < 40; tick++) {
+      await t.pump(const Duration(milliseconds: 8));
+      final boxes = labels.map(t.getRect).toList();
+      for (int i = 1; i < boxes.length; i++) {
+        expect(
+          boxes[i - 1].overlaps(boxes[i]),
+          isFalse,
+          reason: 'frame $tick, $boxes',
+        );
+      }
+    }
+    await t.pumpAndSettle();
+  }
+
+  testWidgets(
+    'system back dismisses the portrait rail before leaving the current tab',
+    (t) async {
+      setup(t, const Size(800, 1280));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      await t.tap(find.bySemanticsLabel('今日'));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('展开侧栏'));
+      await t.pumpAndSettle();
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(model.prefs['tabletNav'], 0);
+      expect(today, findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(week, findsOneWidget);
+      await close(t);
+    },
+  );
+  for (final docked in [false, true]) {
+    testWidgets(
+      'sliding to Settings honours cancel and keeps the previous page, docked $docked',
+      (t) async {
+        setup(t, const Size(900, 1100));
+        final model = fixture()..put('tabletNav', docked ? 2 : 0);
+        addTearDown(model.dispose);
+        await show(t, model, const Home());
+        final gear = find.descendant(
+          of: rail,
+          matching: find.bySemanticsLabel('设置'),
+        );
+        final label = find.descendant(
+          of: rail,
+          matching: find.bySemanticsLabel('课程表'),
+        );
+        final marker = find.byKey(const ValueKey('nav-selection'));
+        for (final cancelled in [true, false]) {
+          final start = t.getCenter(label);
+          final delta = t.getCenter(gear) - start;
+          final gesture = await t.startGesture(start);
+          await gesture.moveBy(delta * .5);
+          await t.pump(const Duration(milliseconds: 32));
+          await gesture.moveBy(delta * .5);
+          await t.pump(const Duration(milliseconds: 32));
+          expect(find.byType(SettingsPage), findsNothing);
+          if (cancelled) {
+            await gesture.cancel();
+            await t.pumpAndSettle();
+            expect(find.byType(SettingsPage), findsNothing);
+            expect((t.getCenter(marker) - start).distance, lessThan(.1));
+          } else {
+            await gesture.up();
+            await t.pumpAndSettle();
+            expect(find.byType(SettingsPage), findsOneWidget);
+            await t.binding.handlePopRoute();
+            await t.pumpAndSettle();
+            expect(find.byType(SettingsPage), findsNothing);
+            expect((t.getCenter(marker) - start).distance, lessThan(.1));
+            expect(week, findsOneWidget);
+          }
+        }
+        await close(t);
+      },
+    );
+  }
+  testWidgets(
+    'folding mid expansion docks above the narrow leaf without crossing the hinge',
+    (t) async {
+      setup(t, const Size(850, 740));
+      final model = fixture();
+      addTearDown(model.dispose);
+      final folded = ValueNotifier(false);
+      addTearDown(folded.dispose);
+      await show(
+        t,
+        model,
+        ValueListenableBuilder(
+          valueListenable: folded,
+          child: const Home(),
+          builder: (context, narrow, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              displayFeatures: narrow
+                  ? const [
+                      DisplayFeature(
+                        bounds: Rect.fromLTWH(280, 0, 22, 740),
+                        type: DisplayFeatureType.hinge,
+                        state: DisplayFeatureState.postureFlat,
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: child!,
+          ),
+        ),
+      );
+      await t.tap(find.byTooltip('展开侧栏'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 120));
+      expect(t.getSize(rail).width, inExclusiveRange(96, 212));
+      folded.value = true;
+      await t.pump();
+      expect(t.takeException(), isNull);
+      expect(t.getTopRight(rail).dx, lessThanOrEqualTo(280));
+      expect(t.getTopRight(today).dx, lessThanOrEqualTo(280));
+      expect(t.getTopLeft(week).dx, greaterThanOrEqualTo(302));
+      expect(model.prefs['tabletNav'], 1);
+      folded.value = false;
+      await t.pumpAndSettle();
+      expect(t.getSize(rail).width, 212);
+      expect(model.prefs['tabletNav'], 1);
+      await close(t);
+    },
+  );
+  testWidgets(
+    'large type stays separated in both directions above a short table',
+    (t) async {
+      setup(t, const Size(920, 460));
+      final model = fixture(language: 4)..put('tabletNav', 1);
+      addTearDown(model.dispose);
+      await show(t, model, const Home(), scale: 1.55);
+      for (final action in ['切换到顶部导航', '切换到侧栏']) {
+        await t.tap(find.byTooltip(t.element(rail).tr(action)));
+        await checkLabels(t);
+      }
+      await close(t);
+    },
+  );
+  testWidgets('tablet title and direct tools share the top row at 800 dp', (
+    t,
+  ) async {
+    setup(t, const Size(800, 1280));
+    final model = fixture()..put('tabletNav', 2);
+    addTearDown(model.dispose);
+    await show(t, model, const Home());
+    Finder tool(String title) =>
+        find.byWidgetPredicate((w) => w is NexioPress && w.label == title);
+    expect(t.getTopLeft(week).dy, 0);
+    expect(t.getTopLeft(find.text('第1周')).dx, 46);
+    expect(find.byType(NexioMorphMenu), findsNothing);
+    expect(tool('切换课表'), findsNothing);
+    expect(t.getTopRight(find.text('第1周')).dx, lessThan(t.getTopLeft(rail).dx));
+    expect(t.getTopRight(rail).dx, lessThan(t.getTopLeft(tool('课表外观')).dx));
+    await t.tap(tool('时间轴视图'));
+    await t.pumpAndSettle();
+    expect(model.style.flag('timeline'), isTrue);
+    expect(model.style.flag('dayTimeline'), isFalse);
+    await t.tap(tool('周视图'));
+    await t.pumpAndSettle();
+    expect(model.style.flag('timeline'), isFalse);
+    await t.tap(find.byTooltip('切换到侧栏'));
+    await t.pumpAndSettle();
+    expect(find.text('切换课表'), findsOneWidget);
+    await t.tap(find.byTooltip('切换到顶部导航'));
+    await t.pumpAndSettle();
+    t.view.physicalSize = const Size(680, 960);
+    await t.pumpAndSettle();
+    expect(
+      t.getTopLeft(week).dy,
+      greaterThanOrEqualTo(t.getBottomLeft(rail).dy),
+    );
+    await close(t);
+  });
+  testWidgets(
+    'portrait sidebar overlays Today without reflow and dismisses outside',
+    (t) async {
+      setup(t, const Size(800, 1280));
+      final model = fixture();
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      await t.tap(find.bySemanticsLabel('今日'));
+      await t.pumpAndSettle();
+      final area = t.getRect(today);
+      final pager = t.state(find.byType(DayPager));
+      expect(area.left, 96);
+      await t.tap(find.byTooltip('展开侧栏'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 80));
+      expect(t.getSize(rail).width, inExclusiveRange(96, 212));
+      expect(t.getRect(today), area);
+      await t.pumpAndSettle();
+      expect(t.getSize(rail).width, 212);
+      for (final title in ['今日', '课程表', '设置', '课程管理', '切换课表']) {
+        final label = find.descendant(of: rail, matching: find.text(title));
+        expect(t.getTopLeft(label).dx, 79, reason: title);
+        expect(
+          find.descendant(of: rail, matching: find.bySemanticsLabel(title)),
+          findsOneWidget,
+          reason: title,
+        );
+      }
+      expect(t.getRect(today), area);
+      await t.tapAt(const Offset(700, 480));
+      await t.pumpAndSettle();
+      expect(t.getSize(rail).width, 96);
+      expect(t.getRect(today), area);
+      expect(t.state(find.byType(DayPager)), same(pager));
+      expect(model.prefs['tabletNav'], 0);
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'landscape sizes the page once and follows the panel during a dock reversal',
+    (t) async {
+      setup(t, const Size(1280, 800));
+      final model = fixture()..put('tabletSplit', false);
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      final state = t.state(find.byType(WeekPager));
+      await t.tap(find.byTooltip('展开侧栏'));
+      await t.pump();
+      final width = t.getSize(week).width;
+      expect(width, closeTo(1280 * .78, .01));
+      for (final ms in [32, 40, 90, 150]) {
+        await t.pump(Duration(milliseconds: ms));
+        expect(t.getSize(week).width, width);
+        expect(t.getTopLeft(week).dx, closeTo(t.getTopRight(rail).dx, .01));
+      }
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('切换到顶部导航'));
+      await t.pump();
+      expect(t.getTopLeft(week).dx, closeTo(1280 * .22, .01));
+      await t.pump(const Duration(milliseconds: 85));
+      final mid = t.getRect(rail);
+      expect(mid.left, inExclusiveRange(0, 450));
+      expect(mid.height, inExclusiveRange(48, 800));
+      expect(t.getTopLeft(week).dx, inExclusiveRange(0, 1280 * .22));
+      await t.tap(find.byTooltip('切换到侧栏'));
+      await t.pump();
+      expect(t.getRect(rail).left, closeTo(mid.left, .01));
+      expect(t.getRect(rail).height, closeTo(mid.height, .01));
+      await t.pumpAndSettle();
+      expect(t.getSize(rail).width, 1280 * .22);
+      expect(t.state(find.byType(WeekPager)), same(state));
+      await t.tap(find.byTooltip('切换到顶部导航'));
+      await checkLabels(t);
+      expect(t.getSize(rail).height, 48);
+      expect(t.getCenter(rail).dx, 640);
+      expect(
+        find.descendant(of: rail, matching: find.text('设置')),
+        findsOneWidget,
+      );
+      await close(t);
+    },
+  );
+
+  testWidgets(
+    'the rail backdrop continues under the taskbar but its back action stays above it',
+    (t) async {
+      setup(t, const Size(1280, 800));
+      const system = FakeViewPadding(top: 24, bottom: 56);
+      t.view.padding = system;
+      t.view.viewPadding = system;
+      final model = fixture()..put('tabletSplit', false);
+      addTearDown(model.dispose);
+      await show(t, model, const Home());
+      expect(t.getBottomLeft(rail).dy, 800);
+      await t.drag(weekPages, const Offset(-810, 0));
+      await t.pumpAndSettle();
+      final back = find.descendant(of: rail, matching: find.byTooltip('回到本周'));
+      expect(t.getBottomLeft(back).dy, lessThanOrEqualTo(744));
+      await t.tap(back);
+      await t.pumpAndSettle();
+      expect(find.text('第1周'), findsOneWidget);
+      await close(t);
+    },
+  );
   testWidgets(
     'rail, top and side by side retain the visible week across resize',
     (t) async {
@@ -29,7 +321,11 @@ void main() {
         await t.pumpAndSettle();
       }
 
-      expect(t.getSize(rail).width, 88);
+      expect(t.getSize(rail).width, 96);
+      final compactToday = find.byTooltip('今日');
+      final compactWeek = find.byTooltip('课程表');
+      expect(t.getCenter(compactToday), const Offset(54, 88));
+      expect(t.getCenter(compactWeek), const Offset(54, 140));
       expect(t.getTopRight(today).dx, lessThanOrEqualTo(t.getTopLeft(week).dx));
       final pager = t.widget<PageView>(weekPages).controller;
       await t.drag(weekPages, const Offset(-500, 0));
@@ -43,9 +339,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 70));
       expect(t.widget(find.byType(DayPager)), same(dayWidget));
       expect(t.widget(find.byType(WeekPager)), same(weekWidget));
-      expect(t.getSize(rail).width, inExclusiveRange(88, 292));
+      expect(t.getSize(rail).width, inExclusiveRange(96, 1280 * .22));
       await t.pumpAndSettle();
-      expect(t.getSize(rail).width, 292);
+      expect(t.getSize(rail).width, 1280 * .22);
       expect(m.prefs['tabletNav'], 1);
       await tap(find.text('切换到单页'));
       expect(m.prefs['tabletSplit'], isFalse);
@@ -111,7 +407,7 @@ void main() {
       expect(t.getTopRight(today).dx, lessThanOrEqualTo(345));
       expect(t.getTopLeft(week).dx, greaterThanOrEqualTo(375));
       expect(t.widget<TabletNavigation>(rail).layout.mode, TabletMode.rail);
-      await t.tap(find.text('今日'));
+      await t.tap(find.bySemanticsLabel('今日'));
       await t.pumpAndSettle();
       expect(t.getTopRight(today).dx, lessThanOrEqualTo(345));
       expect(t.getTopLeft(week).dx, greaterThanOrEqualTo(375));

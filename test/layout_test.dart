@@ -47,7 +47,7 @@ void main() {
         m.style['timeline'] = true;
         m.changed();
         await tester.pumpAndSettle();
-        await tester.tap(find.text('今日').last);
+        await tester.tap(find.bySemanticsLabel('今日').last);
         await tester.pumpAndSettle();
         expect(find.textContaining('期中考试'), findsWidgets);
         await show(tester, m, const SettingsPage());

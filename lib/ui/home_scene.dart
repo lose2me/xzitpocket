@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'adaptive.dart';
 import 'catalog_route.dart';
@@ -6,12 +5,13 @@ import 'chrome.dart';
 import 'drag_preview.dart';
 import 'home_motion.dart';
 import 'kit.dart';
+import 'tablet_layout.dart';
 import 'tablet_navigation.dart';
 import 'wallpaper.dart';
 import 'course_manager.dart';
 
 /// Layout of the two pagers and their shared navigation. The page widgets are
-/// created outside the rail animation so its ticks only change their bounds.
+/// measured at their target size once. Only their position follows the rail.
 class HomeScene extends StatelessWidget {
   const HomeScene({
     super.key,
@@ -111,25 +111,22 @@ class HomeScene extends StatelessWidget {
     final sceneTop = docked ? layout.topInset + padding.top : 0.0;
     final controlsTop = docked ? 0.0 : padding.top;
     final barHeight = ScheduleHeader.extent(layout.compact) + controlsTop;
-    final desired = tablet ? layout.rail : 0.0;
+    final rail = layout.contentStart;
+    final divider = layout.divider(rail);
+    final weekStart = split ? divider + (layout.hinge?.width ?? 0) : rail;
     final today = layout.comparing
         ? null
         : buildToday(wide: layout.wide, barHeight: barHeight);
     final grid = buildWeek(barHeight);
 
-    return TweenAnimationBuilder<double>(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 290),
-      tween: Tween(begin: desired, end: desired),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, _) {
-        final rail = !tablet || layout.top
-            ? 0.0
-            : value.clamp(88.0, math.max(88.0, layout.maxRail)).toDouble();
-        final divider = layout.divider(rail);
-        final weekStart = split ? divider + (layout.hinge?.width ?? 0) : rail;
-
+    return NexioTabletMotion(
+      // A narrow hinge forces a new pose. Never slide through the fold
+      // using bounds from the previous, wider display.
+      enabled: tablet && (layout.canDock || layout.canExpand),
+      expanded: tablet && layout.mode != TabletMode.rail && layout.canExpand,
+      docked: tablet && layout.top,
+      itemCount: layout.comparing ? 2 : 5,
+      builder: (context, motion) {
         return HomeMotion(
           tab: tab,
           wide: layout.wide,
@@ -141,12 +138,23 @@ class HomeScene extends StatelessWidget {
               final left = day ? rail : weekStart;
               final right = split && day ? w - divider : 0.0;
               final header = buildHeader(page, layout, w - left - right);
-              return Positioned(
+              return ValueListenableBuilder(
                 key: ValueKey(page),
-                left: left,
-                right: right,
-                top: sceneTop,
-                bottom: 0,
+                valueListenable: motion,
+                builder: (context, frame, child) {
+                  final fixed = layout.hinge != null && !day;
+                  final dx = fixed ? 0.0 : layout.contentOffset(frame);
+                  final dy = tablet
+                      ? frame.shape * layout.dockInset - layout.topInset
+                      : 0.0;
+                  return Positioned(
+                    left: left + dx,
+                    width: w - left - right,
+                    top: sceneTop + dy,
+                    height: constraints.maxHeight - sceneTop,
+                    child: child!,
+                  );
+                },
                 child: ClipRect(
                   child: HomePane(
                     page: page,
@@ -207,25 +215,48 @@ class HomeScene extends StatelessWidget {
                   children: [
                     if (!layout.comparing) pane(1 - tab),
                     pane(tab),
-                    if (tablet)
-                      Positioned(
-                        key: const ValueKey('tablet-navigation'),
-                        left: 0,
-                        top: padding.top,
-                        width: layout.top ? layout.room : rail,
-                        bottom: layout.top ? null : padding.bottom,
-                        child: TabletNavigation(
-                          layout: layout,
-                          rail: rail,
-                          tab: tab,
-                          position: position,
-                          onSelected: onSelected,
-                          settings: openSettings,
-                          source: gear,
-                          catalog: () => CatalogRoute.open(context),
-                          courses: () => CourseManager.open(context),
-                          away: away,
+                    if (tablet && layout.overlay && layout.canExpand)
+                      Positioned.fill(
+                        child: ValueListenableBuilder(
+                          valueListenable: motion,
+                          builder: (context, frame, _) {
+                            final alpha = frame.expansion * (1 - frame.shape);
+                            if (alpha == 0) return const SizedBox.shrink();
+                            return ModalBarrier(
+                              color: Colors.black.withValues(
+                                alpha: .12 * alpha,
+                              ),
+                              semanticsLabel: context.tr('收起侧栏'),
+                              onDismiss: () => context.model.put(
+                                'tabletNav',
+                                TabletMode.rail.index,
+                              ),
+                            );
+                          },
                         ),
+                      ),
+                    if (tablet)
+                      ValueListenableBuilder(
+                        key: const ValueKey('tablet-navigation'),
+                        valueListenable: motion,
+                        builder: (context, frame, _) {
+                          final bounds = layout.panel(frame, away);
+                          return Positioned.fromRect(
+                            rect: bounds.shift(Offset(0, padding.top)),
+                            child: TabletNavigation(
+                              layout: layout,
+                              frame: frame,
+                              tab: tab,
+                              position: position,
+                              onSelected: onSelected,
+                              settings: openSettings,
+                              source: gear,
+                              catalog: () => CatalogRoute.open(context),
+                              courses: () => CourseManager.open(context),
+                              away: away,
+                            ),
+                          );
+                        },
                       ),
                     if (!layout.wide && !immersive)
                       Positioned(

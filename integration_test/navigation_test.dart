@@ -64,10 +64,29 @@ void main() {
   });
 
   testWidgets(
-    'a cancelled menu slide keeps the view and a release changes it once',
+    'view controls ignore a cancellation and switch only on release',
     (t) async {
       final model = await timetable(t);
-      await t.tap(find.byType(NexioMorphMenu).hitTestable());
+      final menu = find.byType(NexioMorphMenu).hitTestable();
+      if (menu.evaluate().isEmpty) {
+        final button = find.descendant(
+          of: find.byKey(const ValueKey('home-page-1')),
+          matching: find.byWidgetPredicate(
+            (w) => w is NexioPress && w.label == '时间轴视图',
+          ),
+        );
+        final gesture = await t.startGesture(t.getCenter(button));
+        await gesture.cancel();
+        await t.pumpAndSettle();
+        expect(model.style.flag('timeline'), isFalse);
+        await t.tap(button);
+        await t.pumpAndSettle();
+        expect(model.style.flag('timeline'), isTrue);
+        expect(model.style.flag('dayTimeline'), isFalse);
+        await t.pumpWidget(const SizedBox.shrink());
+        return;
+      }
+      await t.tap(menu);
       await t.pumpAndSettle();
       await t.tap(find.text('切换视图'));
       await t.pumpAndSettle();
@@ -140,7 +159,7 @@ void main() {
           await t.tap(
             find.descendant(
               of: bar,
-              matching: find.text(target == 0 ? '今日' : '课程表'),
+              matching: find.bySemanticsLabel(target == 0 ? '今日' : '课程表'),
             ),
           );
           await finishTab(target);
@@ -176,7 +195,9 @@ void main() {
       // Rapid reversals should settle on the last tab without leaving the
       // indicator on the other page (upstream #52).
       for (final name in ['今日', '课程表', '今日', '课程表']) {
-        await t.tap(find.descendant(of: bar, matching: find.text(name)));
+        await t.tap(
+          find.descendant(of: bar, matching: find.bySemanticsLabel(name)),
+        );
         await t.pump(const Duration(milliseconds: 46));
       }
       await finishTab(1);

@@ -10,7 +10,7 @@ import 'kit.dart';
 import 'app_theme.dart';
 import 'adaptive.dart';
 import 'home_scene.dart';
-import 'tablet_navigation.dart';
+import 'tablet_layout.dart';
 import 'appearance.dart';
 import 'actions.dart';
 import 'card_origins.dart';
@@ -162,6 +162,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   bool splitView = false, routeVisible = false;
+  bool sidebarOpen = false;
 
   @override
   void didUpdateWidget(Home oldWidget) {
@@ -199,9 +200,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     super.didChangeDependencies();
     final m = context.model;
     if (m.comparing) tab = 1;
-    final alongside = TabletLayout.of(context).split;
-    final firstVisible = !splitView && alongside;
-    splitView = alongside;
+    final layout = TabletLayout.of(context);
+    sidebarOpen =
+        layout.tablet && layout.overlay && layout.mode == TabletMode.expanded;
+    final firstVisible = !splitView && layout.split;
+    splitView = layout.split;
     if (widget.preview != null) return;
     final returning = !routeVisible;
     routeVisible = ModalRoute.isCurrentOf(context) != false;
@@ -354,7 +357,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     Json style,
   ) {
     final wide = layout.tablet;
-    final floating = wide && layout.floating;
     final isWeek = page == 1;
     final chrome = ScheduleChrome(
       context,
@@ -378,9 +380,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         : schedule.weekAt(now.date) < 1
         ? context.tr('学期未开始')
         : weekName(week);
-    final center = isWeek && !floating && width >= (wide ? 440 : 320);
-    final tools = wide && width >= 296 && !context.model.comparing;
-    final appearance = tools && width >= 520;
+    final center = isWeek && !wide && width >= 320;
+    final tools = wide && width >= 296 && !layout.comparing;
+    // Management lives in the expanded rail. Keep the overflow menu where
+    // a short window, hinge or narrow pane makes those controls unreachable.
+    final toolbar = tools && layout.canExpand && width >= (isWeek ? 340 : 390);
+    final appearance = tools && (toolbar || width >= 520);
     final mode = isWeek ? 'timeline' : 'dayTimeline';
     final isTimeline = style.flag(mode);
     final header = ScheduleHeader(
@@ -389,12 +394,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       isWeek: isWeek,
       compact: layout.compact,
       center: center,
+      tablet: wide && width >= 390,
       onTap: () => pick(page),
       leading: center && context.model.prefs.flag('weather', true)
           ? WeatherBadge(now: now, compact: true, color: chrome.ink)
           : null,
       actions: [
-        if (isWeek && !context.model.comparing)
+        if (isWeek && !layout.comparing && !toolbar)
           glyph(
             NexioSymbol.convertFile,
             '切换课表',
@@ -417,11 +423,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ),
         if (tools)
           glyph(
-            isTimeline ? NexioSymbol.gridView : NexioSymbol.months,
+            NexioSymbol.gridView,
             isTimeline ? (isWeek ? '周视图' : '日视图') : '时间轴视图',
             () => ScheduleMenu.selectView(context.read, isWeek, !isTimeline),
           ),
-        if (!layout.split || tab == page)
+        if (!toolbar && (!layout.split || tab == page))
           ScheduleMenu(
             controller: menus[page],
             preview: widget.preview?.style,
@@ -571,10 +577,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       return ExcludeSemantics(child: IgnorePointer(child: body));
     }
     return PopScope(
-      canPop: tab == m.startTab,
+      canPop: !sidebarOpen && tab == m.startTab,
       onPopInvokedWithResult: (popped, result) {
         if (popped || menus.any((menu) => menu.isOpen)) return;
-        changeTab(m.startTab);
+        if (sidebarOpen) {
+          m.put('tabletNav', TabletMode.rail.index);
+        } else {
+          changeTab(m.startTab);
+        }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: systemBars(

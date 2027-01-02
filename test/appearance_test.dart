@@ -215,8 +215,9 @@ void main() {
     },
   );
 
-  Finder press(String text) =>
-      find.byWidgetPredicate((w) => w is NexioPress && w.label == text);
+  Finder press(String text) => find
+      .byWidgetPredicate((w) => w is NexioPress && w.label == text)
+      .hitTestable();
   Future<void> tap(WidgetTester t, Finder target) async {
     await t.tap(target.first);
     await t.pumpAndSettle();

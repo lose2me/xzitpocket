@@ -116,8 +116,8 @@ void main() {
         model.put('shift', true);
         await show(t, model, const Home(), scale: 1.3);
         expect(find.byType(ShiftBoard), findsWidgets);
-        expect(find.text('今日'), findsNothing);
-        expect(find.text('排班课表'), findsOneWidget);
+        expect(find.bySemanticsLabel('今日'), findsNothing);
+        expect(find.bySemanticsLabel('排班课表'), findsOneWidget);
         expect(find.text('早班'), findsOneWidget);
         expect(find.text('晚班'), findsNWidgets(2));
         await t.tap(find.text('早班'));
@@ -139,7 +139,7 @@ void main() {
         await t.pumpAndSettle();
         expect(model.comparing, isFalse);
         expect(model.library.shifts, {other.name});
-        expect(find.text('今日'), findsOneWidget);
+        expect(find.bySemanticsLabel('今日'), findsOneWidget);
         expect(find.byType(ShiftBoard), findsNothing);
         expect(model.schedule.courses.single.last, 3);
         await close(t);

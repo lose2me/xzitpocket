@@ -92,12 +92,12 @@ void main() {
         setup(t, size);
         final model = fixture();
         await show(t, model, const Home());
-        final anchor = t.getCenter(find.text('课程表').last);
+        final anchor = t.getCenter(find.byTooltip('课程表').last);
         await t.drag(weekPages, Offset(-size.width * .64, 0));
         await t.pumpAndSettle();
-        expect(t.getCenter(find.text('课程表').last), anchor);
-        expect(t.getCenter(find.byTooltip('回到今天')).dx, lessThan(80));
-        await t.tap(find.byTooltip('回到今天'));
+        expect(t.getCenter(find.byTooltip('课程表').last), anchor);
+        expect(t.getCenter(find.byTooltip('回到本周')).dx, lessThan(80));
+        await t.tap(find.byTooltip('回到本周'));
         await t.pumpAndSettle();
         expect(find.text('第1周'), findsOneWidget);
         await close(t);
@@ -172,6 +172,31 @@ void main() {
       expect(scroll().offset, closeTo(moved, .01));
       await resize(712, 1280);
       expect(scroll().offset, closeTo(moved, .01));
+    },
+  );
+  testWidgets(
+    'landscape timeline centers on the same instant with or without a taskbar',
+    (t) async {
+      setup(t, const Size(1168, 800));
+      final time = monday.date.at(325);
+      final model = AppModel(persistent: false, clock: () => time)
+        ..style['dayTimeline'] = true;
+      addTearDown(model.dispose);
+      await show(
+        t,
+        model,
+        TodayBody(date: monday.date, now: time, barHeight: 76, bottom: 20),
+      );
+      final view = find.byKey(const ValueKey('day-timeline'));
+      for (final bottom in [0.0, 56.0, 24.0]) {
+        t.view.padding = FakeViewPadding(bottom: bottom);
+        t.view.viewPadding = FakeViewPadding(bottom: bottom);
+        await t.pumpAndSettle();
+        expect(
+          t.getCenter(find.text('05:25')).dy,
+          closeTo(t.getCenter(view).dy, .5),
+        );
+      }
     },
   );
   for (final minute in [5, 873, 1438]) {

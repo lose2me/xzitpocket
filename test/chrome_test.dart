@@ -201,13 +201,15 @@ void main() {
         void header() {
           final title = t.widget<Text>(find.text('第1周').first);
           expect(title.style?.color, ink);
-          for (final symbol in [NexioSymbol.convertFile, NexioSymbol.more]) {
+          final week = find.byKey(const ValueKey('home-page-1'));
+          for (final symbol in [NexioSymbol.background, NexioSymbol.gridView]) {
             final icon = t
-                .widgetList<NexioIcon>(find.byType(NexioIcon))
+                .widgetList<NexioIcon>(
+                  find.descendant(of: week, matching: find.byType(NexioIcon)),
+                )
                 .firstWhere((e) => e.symbol == symbol);
             expect(icon.color, ink);
           }
-          final week = find.byKey(const ValueKey('home-page-1'));
           final today = find.byKey(const ValueKey('home-page-0'));
           final buttons = t
               .widgetList<ScheduleGlyph>(

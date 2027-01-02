@@ -53,7 +53,7 @@ class TodayBody extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final timeline = style.flag('dayTimeline');
-          // Two phone-width panes still fit beside the 88 dp tablet rail
+          // Two phone-width panes still fit beside the 96 dp tablet rail
           // in portrait. Measure the pane after the rail or hinge is removed.
           const minPaneWidth = 336.0;
           final split =
