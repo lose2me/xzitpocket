@@ -286,8 +286,9 @@ final class Course extends CourseRecord {
       }
     }
     final custom = byTime
-        ? Span.parse(
-            "${j.str('customStartTime')}-${j.str('customEndTime')}",
+        ? Span.fromClocks(
+            j.str('customStartTime'),
+            j.str('customEndTime'),
             overnight: true,
           )
         : null;

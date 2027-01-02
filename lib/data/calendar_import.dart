@@ -223,7 +223,7 @@ class _WeekBucket {
       first: key.first == 0 ? 1 : key.first,
       last: key.last == 0 ? 1 : key.last,
       custom: key.first == 0
-          ? Span.parse('${key.start}-${key.end}', overnight: true)
+          ? Span.fromClocks(key.start, key.end, overnight: true)
           : null,
       weeks: weeks,
       color: color,

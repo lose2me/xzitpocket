@@ -226,9 +226,7 @@ class ShareFormat {
     final slots = <int, Span>{};
     for (final item in objects(data['timeSlots'])) {
       final n = item.integer('number');
-      final span = Span.parse(
-        "${item.str('startTime')}-${item.str('endTime')}",
-      );
+      final span = Span.fromClocks(item.str('startTime'), item.str('endTime'));
       if (n < 1 || span == null || slots.containsKey(n)) {
         throw const FormatException('拾光节次无效');
       }

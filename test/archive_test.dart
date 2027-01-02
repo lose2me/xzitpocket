@@ -41,6 +41,26 @@ void main() {
       });
     }
   }
+  test('restored records stay independent from the input document', () {
+    final course = Course(name: '数学', day: 1, weeks: [1, 3]);
+    final data = Library(
+      schedules: [
+        Schedule(courses: [course]),
+      ],
+    ).toJson();
+    final raw = jsonDecode(jsonEncode(data)) as Map<String, dynamic>;
+    final term = raw['schedules'][0];
+    final row = term['courses'][0];
+    final library = Library.fromJson(raw);
+    expect(raw, data);
+    term['courses'].add(null);
+    expect(() => Library.fromJson(raw), throwsFormatException);
+    row.clear();
+    term.clear();
+    expect(library.active.courses.single.name, '数学');
+    expect(library.active.courses.single.weeks, {1, 3});
+  });
+
   test('PR 96 and #42: restore same name and section without overwrites', () {
     final c = Course(name: '数学', day: 1, weeks: [1, 3]);
     final s = Schedule(courses: [c, c]);

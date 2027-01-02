@@ -49,8 +49,9 @@ class ScheduleEdit {
         args.containsKey('start_section') || args.containsKey('end_section');
     if (hasTime && numbered) throw const FormatException('请在节次与自定义时间中选择一种');
     final custom = hasTime
-        ? Span.parse(
-            "${args.str('start_time')}-${args.str('end_time')}",
+        ? Span.fromClocks(
+            args.str('start_time'),
+            args.str('end_time'),
             overnight: true,
           )
         : numbered

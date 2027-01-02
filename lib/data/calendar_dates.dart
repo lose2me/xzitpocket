@@ -182,8 +182,9 @@ class _CalendarSeries {
       _CalendarTime.parse(raw, zone, zones);
   late final start = _parse(fields.str('DTSTART'), zone);
   late final duration = _length();
-  late final custom = Span.parse(
-    "${fields.str('X-NEXIO-CUSTOM-START')}-${fields.str('X-NEXIO-CUSTOM-END')}",
+  late final custom = Span.fromClocks(
+    fields.str('X-NEXIO-CUSTOM-START'),
+    fields.str('X-NEXIO-CUSTOM-END'),
     overnight: true,
   );
 

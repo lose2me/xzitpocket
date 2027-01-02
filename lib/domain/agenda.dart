@@ -41,8 +41,9 @@ class Agenda {
 
   factory Agenda.fromJson(Json j) {
     final date = parseDate(j['date']);
-    final time = Span.parse(
-      "${j.str('startTime')}-${j.str('endTime')}",
+    final time = Span.fromClocks(
+      j.str('startTime'),
+      j.str('endTime'),
       overnight: j['exam'] == null,
     );
     if (date == null || time == null || j.str('title').trim().isEmpty) {

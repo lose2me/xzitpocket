@@ -36,13 +36,14 @@ Json object(Object? value) =>
 List<Json> objects(Object? value) =>
     value is List ? value.whereType<Map>().map(object).toList() : [];
 
-/// A damaged array in a backup must not turn into a partial restore.
+/// Rows are read by the model factories. Validate the entire list before
+/// importing it, reusing the typed maps already produced by jsonDecode.
 List<Json> records(Object? value) {
   if (value == null) return [];
   if (value is! List || value.any((item) => item is! Map)) {
     throw const FormatException('备份中的记录列表已损坏');
   }
-  return value.map(object).toList();
+  return value.map((item) => item is Json ? item : object(item)).toList();
 }
 
 List<String> strings(Object? value) {
@@ -97,13 +98,26 @@ String digits(int n) => n.toString().padLeft(2, '0');
 String hm(int minutes) =>
     '${digits(minutes % 1440 ~/ 60)}:${digits(minutes % 60)}';
 
-final _clockPattern = RegExp(r'^([0-9]{1,2}):([0-9]{2})$');
+// Clock fields use ASCII digits. int.tryParse also accepts signs and spaces.
+int? _decimal(String text, int start, int end) {
+  var value = 0;
+  for (var i = start; i < end; i++) {
+    final digit = text.codeUnitAt(i) - 0x30;
+    if (digit < 0 || digit > 9) return null;
+    value = value * 10 + digit;
+  }
+  return value;
+}
+
 int? parseHm(String? text) {
   if (text == null) return null;
-  final match = _clockPattern.firstMatch(text.trim());
-  if (match == null) return null;
-  final h = int.parse(match[1]!), m = int.parse(match[2]!);
-  return h < 24 && m < 60 ? h * 60 + m : null;
+  final value = text.trim();
+  final colon = value.length - 3;
+  if ((colon != 1 && colon != 2) || value[colon] != ':') return null;
+  final hour = _decimal(value, 0, colon);
+  final minute = _decimal(value, colon + 1, value.length);
+  if (hour == null || hour >= 24 || minute == null || minute >= 60) return null;
+  return hour * 60 + minute;
 }
 
 String limited(String s, [int n = 50]) {
@@ -113,15 +127,21 @@ String limited(String s, [int n = 50]) {
 
 DateTime? parseDate(Object? text) {
   if (text is! String) return null;
-  final match = RegExp(
-    r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$',
-  ).firstMatch(text.trim());
-  if (match == null) return null;
-  final y = int.parse(match[1]!),
-      m = int.parse(match[2]!),
-      d = int.parse(match[3]!);
+  // Local dates use yyyy-MM-dd. Earlier exports also use / and single digits.
+  final value = text.trim();
+  if (value.length < 8 || value.length > 10) return null;
+  bool separator(int i) => value[i] == '-' || value[i] == '/';
+  final monthEnd = separator(6) ? 6 : 7;
+  final dayLength = value.length - monthEnd - 1;
+  if (!separator(4) || !separator(monthEnd) || dayLength < 1 || dayLength > 2) {
+    return null;
+  }
+  final y = _decimal(value, 0, 4);
+  final m = _decimal(value, 5, monthEnd);
+  final d = _decimal(value, monthEnd + 1, value.length);
+  if (y == null || y < 1000 || m == null || d == null) return null;
   final date = DateTime(y, m, d);
-  return y >= 1000 && date.month == m && date.day == d ? date : null;
+  return date.month == m && date.day == d ? date : null;
 }
 
 extension CivilDate on DateTime {
@@ -152,7 +172,11 @@ class Span {
   static Span? parse(String text, {bool overnight = false}) {
     final parts = text.split('-');
     if (parts.length != 2) return null;
-    final s = parseHm(parts.first), e = parseHm(parts.last);
+    return fromClocks(parts.first, parts.last, overnight: overnight);
+  }
+
+  static Span? fromClocks(String start, String end, {bool overnight = false}) {
+    final s = parseHm(start), e = parseHm(end);
     if (s == null || e == null || !overnight && e <= s) return null;
     return Span(s, e <= s ? e + 1440 : e);
   }
