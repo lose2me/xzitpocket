@@ -257,13 +257,19 @@ void main() {
       await t.pumpAndSettle();
       expect(m.schedule.courses, hasLength(1));
 
-      final pane = t.getRect(
-        find.byWidgetPredicate((w) => w is WeekBoard && w.week == 1),
-      );
-      final width = (pane.right - bounds.center.dx) / 6.5;
-      await t.longPressAt(
-        Offset(bounds.center.dx + width * 3, bounds.top + bounds.height * .25),
-      );
+      // Aim at the visible Thursday header. The right edge of the board
+      // includes the page inset, which differs on phones and tablets.
+      double column(String date) => t
+          .getCenter(
+            find.descendant(
+              of: find.byKey(const ValueKey('weekday-row')),
+              matching: find.text(date),
+            ),
+          )
+          .dx;
+      expect(bounds.center.dx, closeTo(column('12/21'), 1));
+      final thursday = column('12/24');
+      await t.longPressAt(Offset(thursday, bounds.top + bounds.height * .25));
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('粘贴'));
       await t.pumpAndSettle();
@@ -276,7 +282,7 @@ void main() {
       expect(copy.weekNotes, {1: '课堂展示'});
       expect(t.getRect(original), bounds);
       final pasted = find.byKey(ValueKey('drag-${copy.id}-2026-12-24'));
-      expect(t.getCenter(pasted).dx, closeTo(bounds.center.dx + width * 3, 1));
+      expect(t.getCenter(pasted).dx, closeTo(thursday, 1));
       await t.longPress(pasted);
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('删除'));
