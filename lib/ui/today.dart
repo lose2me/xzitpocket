@@ -53,9 +53,12 @@ class TodayBody extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final timeline = style.flag('dayTimeline');
+          // Two phone-width panes still fit beside the 88 dp tablet rail
+          // in portrait. Measure the pane after the rail or hinge is removed.
+          const minPaneWidth = 336.0;
           final split =
-              box.maxWidth >= 740 &&
-              box.maxHeight - barHeight >= 300 &&
+              box.maxWidth >= 2 * minPaneWidth &&
+              box.maxHeight - barHeight >= DayTimeline.compactHeight &&
               (!timeline || plan.current);
           final summary = _DaySummary(
             // Move the same countdown and pager between the list and side pane.
@@ -67,12 +70,13 @@ class TodayBody extends StatelessWidget {
             weather: weather,
             preview: preview != null,
           );
+          final top = barHeight + (split ? 28 : 0);
           final list = timeline
               ? DayTimeline(
                   plan: plan,
                   active: active,
                   position: position,
-                  barHeight: barHeight,
+                  barHeight: top,
                   header: split ? null : summary,
                   bottom: bottom,
                   style: style,
@@ -82,7 +86,7 @@ class TodayBody extends StatelessWidget {
                   child: _TodayList(
                     active: active,
                     position: position,
-                    barHeight: barHeight,
+                    barHeight: top,
                     plan: plan,
                     style: style,
                     header: split ? null : summary,
@@ -90,25 +94,27 @@ class TodayBody extends StatelessWidget {
                   ),
                 );
           if (!split) return list;
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: NexioTopBarScroll(
-                  active: active,
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      12 + barHeight,
-                      4,
-                      bottom + MediaQuery.paddingOf(context).bottom,
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              spacing: 24,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: NexioTopBarScroll(
+                    active: active,
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.only(
+                        top: top,
+                        bottom: bottom + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      child: summary,
                     ),
-                    child: summary,
                   ),
                 ),
-              ),
-              Expanded(child: list),
-            ],
+                Expanded(child: list),
+              ],
+            ),
           );
         },
       ),
@@ -230,7 +236,9 @@ class _TodayListState extends State<_TodayList> {
       physics: MiuixBounce.fromDown,
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(16, 16 + widget.barHeight, 16, 12),
+          padding: header == null
+              ? EdgeInsets.only(top: widget.barHeight, bottom: 12)
+              : EdgeInsets.fromLTRB(16, 16 + widget.barHeight, 16, 12),
           sliver: SliverList.list(
             children: [
               ?header,

@@ -14,6 +14,8 @@ import 'timeline_axis.dart';
 import 'day_pager.dart';
 
 class DayTimeline extends StatefulWidget {
+  static const compactHeight = 300.0;
+
   const DayTimeline({
     super.key,
     required this.plan,
@@ -41,7 +43,9 @@ class _DayTimelineState extends State<DayTimeline> {
   )..addListener(remember);
 
   void remember() {
-    if (widget.active && (pinchStart > 0 || !scroll.position.outOfRange)) {
+    // Automatic placement after a resize is not a user-selected hour.
+    if (widget.active &&
+        (pinchStart > 0 || !alignOnLayout && !scroll.position.outOfRange)) {
       widget.position?.hour = (scroll.offset - topInset) / hour;
     }
   }
@@ -182,7 +186,7 @@ class _DayTimelineState extends State<DayTimeline> {
           final size = Size(box.maxWidth, space);
           if (outerSize != null && outerSize != size) alignOnLayout = true;
           outerSize = size;
-          final compact = space < 300;
+          final compact = space < DayTimeline.compactHeight;
           final header = widget.header;
           final pinned = !compact && header != null;
           // A taller header changes the viewport. Reuse the laid-out cards.
@@ -265,13 +269,16 @@ class _DayTimelineState extends State<DayTimeline> {
   ) {
     final usable = math.max(0.0, box.maxHeight - bottom);
     center = pinned ? math.min(box.maxHeight / 2, usable - 10) : usable / 2;
-    topInset = !pinned && plan.current ? center : 0;
+    // Only a short viewport needs extra travel to keep midnight clear of
+    // the floating summary. A tall side pane starts directly at midnight.
+    topInset = usable < DayTimeline.compactHeight && plan.current ? center : 0;
     viewport = usable;
     if (alignOnLayout) {
-      alignOnLayout = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !scroll.hasClients || pinchStart > 0) return;
-        scroll.jumpTo(initial().clamp(0.0, scroll.position.maxScrollExtent));
+        if (mounted && scroll.hasClients && pinchStart == 0) {
+          scroll.jumpTo(initial().clamp(0.0, scroll.position.maxScrollExtent));
+        }
+        alignOnLayout = false;
       });
     }
     return Listener(

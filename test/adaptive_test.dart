@@ -1,5 +1,6 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:xzitpocket/ui/day_pager.dart';
 import 'package:xzitpocket/ui/home.dart';
 import 'package:xzitpocket/ui/kit.dart';
 import 'package:xzitpocket/ui/settings.dart';
@@ -104,6 +105,75 @@ void main() {
       },
     );
   }
+  for (final width in [672.0, 712.0, 800.0]) {
+    testWidgets(
+      'portrait Today shares the row and starts at midnight at $width dp',
+      (t) async {
+        setup(t, Size(width, 1280));
+        final time = monday.date.at(325);
+        final m = AppModel(persistent: false, clock: () => time)
+          ..style['dayTimeline'] = true;
+        addTearDown(m.dispose);
+        await show(
+          t,
+          m,
+          TodayBody(date: monday.date, now: time, barHeight: 104, bottom: 20),
+        );
+        final view = find.byKey(const ValueKey('day-timeline'));
+        final box = t.getRect(view);
+        final title = find.byKey(const ValueKey('briefing-title'));
+        expect(box.left, width / 2 + 12);
+        expect(t.getRect(title).right, lessThan(box.left));
+        expect(
+          t.getCenter(find.text('05:25')).dy,
+          closeTo(box.top + 325 * 72 / 60, .5),
+        );
+        expect(t.widget<SingleChildScrollView>(view).controller!.offset, 0);
+      },
+    );
+  }
+  testWidgets(
+    'only manual timeline offsets survive a resize across the sidebar breakpoint',
+    (t) async {
+      setup(t, const Size(640, 850));
+      final time = monday.date.at(325);
+      final m = AppModel(persistent: false, clock: () => time)
+        ..style['dayTimeline'] = true;
+      addTearDown(m.dispose);
+      final position = DayPosition();
+      await show(
+        t,
+        m,
+        TodayBody(
+          date: monday.date,
+          now: time,
+          barHeight: 104,
+          bottom: 20,
+          position: position,
+        ),
+      );
+      final view = find.byKey(const ValueKey('day-timeline'));
+      ScrollController scroll() =>
+          t.widget<SingleChildScrollView>(view).controller!;
+      Future<void> resize(double width, double height) async {
+        t.view.physicalSize = Size(width, height);
+        await t.pumpAndSettle();
+      }
+
+      await resize(600, 940);
+      expect(position.hour, isNull);
+      await resize(712, 1280);
+      expect(scroll().offset, 0);
+      await t.drag(view, const Offset(0, -280));
+      await t.pumpAndSettle();
+      final moved = scroll().offset;
+      expect(moved, greaterThan(200));
+      await resize(640, 850);
+      expect(scroll().offset, closeTo(moved, .01));
+      await resize(712, 1280);
+      expect(scroll().offset, closeTo(moved, .01));
+    },
+  );
   for (final minute in [5, 873, 1438]) {
     testWidgets(
       'current time remains visible between summary and navigation at minute $minute',
