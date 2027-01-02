@@ -289,11 +289,17 @@ void main() {
   testWidgets('narrow pane and large text keep the form scrollable', (t) async {
     await start(t, size: const Size(320, 568), scale: 1.6);
     await t.scrollUntilVisible(
-      find.text('本机凭据'),
+      find.text('备份与恢复说明'),
       180,
       scrollable: find.byType(Scrollable).first,
     );
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -480));
     await t.pumpAndSettle();
+    final note = find.textContaining('可预览最新的云端备份');
+    expect(
+      t.getBottomLeft(note).dy,
+      lessThanOrEqualTo(t.getTopLeft(find.text('立即恢复')).dy),
+    );
     expect(t.takeException(), isNull);
     await close(t);
   });

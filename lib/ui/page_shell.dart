@@ -81,7 +81,11 @@ class PageShell extends StatelessWidget {
   final bool literalTitle;
   final bool embedded, large, close, inPanel, floatingBottom;
   final double maxWidth, backgroundOffset;
-  final double? contentTop, contentBottom;
+  final double? contentTop;
+
+  /// Minimum distance from the last row to the window edge, including
+  /// system navigation. A taller bottom action takes precedence.
+  final double? contentBottom;
 
   /// An explicit title travel keeps short pages scrollable to the compact bar.
   final double? collapseExtent;
@@ -143,12 +147,12 @@ class PageShell extends StatelessWidget {
         pinnedSliver != null ||
         children.firstOrNull is NexioSection;
     final top = contentTop ?? (ownSpacing ? 0.0 : 12.0);
+    final minBottom = contentBottom ?? (floatingBottom ? 120.0 : 0.0);
     final padding = EdgeInsets.fromLTRB(
       side,
       top + (tablet && pinnedSliver == null ? 12.0 : 0),
       side,
-      MediaQuery.paddingOf(context).bottom +
-          (contentBottom ?? (floatingBottom ? 84 : 12)),
+      math.max(MediaQuery.paddingOf(context).bottom + 12, minBottom),
     );
     final content =
         contentSliver ??

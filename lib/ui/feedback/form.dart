@@ -243,6 +243,7 @@ class _FeedbackFormState extends State<FeedbackForm> {
         },
       ),
       contentTop: 26,
+      contentBottom: 132,
       floatingBottom: true,
       bottom: ValueListenableBuilder(
         valueListenable: text,

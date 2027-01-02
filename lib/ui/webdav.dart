@@ -142,7 +142,6 @@ class _WebDavPageState extends State<WebDavPage> {
         ),
       ],
       floatingBottom: true,
-      contentBottom: 72,
       bottom: pageButton(
         context,
         context.tr(switch (task) {
@@ -219,7 +218,6 @@ class _WebDavPageState extends State<WebDavPage> {
             '① 下载并安装坚果云客户端\n② 登录后前往「设置 → 第三方应用管理」获取应用密码\n③ 将应用密码填入上方「应用密码」',
           ),
           ('备份与恢复说明', '在「备份与同步」中选择备份到本机、云端或两者。点「立即恢复」可预览最新的云端备份，确认后再恢复。'),
-          ('本机凭据', '账号和应用密码由系统在本机加密保存，不写入课表备份。修改地址会清空密码，断开连接会删除本机配置。'),
         ])
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 26, 16, 10),

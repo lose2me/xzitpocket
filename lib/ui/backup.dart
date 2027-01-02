@@ -330,9 +330,11 @@ class _BackupState extends State<BackupPage> with Operation {
 
   String folderSummary(bool harmony) {
     if (folderUnavailable) return context.tr('请重新选择备份文件夹');
-    if (folder case final selected?) return selected.label;
+    if (folder case final selected?) {
+      return "${context.tr('已授权')} ${selected.label}";
+    }
     if (downloads case final directory?) {
-      return context.fmt('默认保存到 %s，重装后需授权此文件夹才能自动读取', [directory.label]);
+      return context.fmt('未授权，备份仍保存到 %s，重装后需重新授权才能自动读取', [directory.label]);
     }
     return context.tr(
       harmony
@@ -440,7 +442,6 @@ class _BackupState extends State<BackupPage> with Operation {
             ),
           ],
         ),
-        const Note('备份文件是可读的 JSON 数据，请保存在可信的位置。壁纸文件和设备权限不会迁移。'),
       ],
     );
   }

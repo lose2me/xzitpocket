@@ -71,7 +71,13 @@ void main() {
         findsOneWidget,
       );
       final list = find.byType(CustomScrollView);
-      for (final key in ['设备标识', 'WebDAV 云同步', '问题反馈与日志']) {
+      for (final key in [
+        '备份文件是可读的 JSON 数据，请保存在可信的位置。壁纸文件和设备权限不会迁移。',
+        '设备标识',
+        'WebDAV 云同步',
+        'WebDAV 地址、目录、用户名和应用密码由系统在本机加密保存，不写入课表备份。验证后，打开备份页会读取云端备份列表。只有你主动备份时才会上传课表。修改地址会清空密码。断开连接可删除本机配置。',
+        '问题反馈与日志',
+      ]) {
         final heading = find.text(tr(key));
         await t.dragUntilVisible(heading, list, const Offset(0, -340));
         await t.pumpAndSettle();

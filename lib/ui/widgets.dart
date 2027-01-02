@@ -77,10 +77,6 @@ class _WidgetsState extends State<WidgetsPage> {
         ),
       ],
       bottom: compact ? null : add,
-      // The introduction reserves 120 dp including system navigation.
-      contentBottom: compact
-          ? null
-          : 120 - MediaQuery.paddingOf(context).bottom,
       children: [
         WidgetGallery(
           kind: kind,

@@ -92,6 +92,7 @@ class _UpdatesState extends State<UpdatesPage> {
         ],
         bottom: UpdateAction(updates),
         floatingBottom: true,
+        contentBottom: 130 + MediaQuery.viewPaddingOf(context).bottom,
         maxWidth: 472,
         children: [
           FutureBuilder<List<ReleaseHistory>>(
@@ -133,7 +134,6 @@ class _UpdatesState extends State<UpdatesPage> {
               ],
             ),
           ],
-          const SizedBox(height: 48),
         ],
       ),
     ),

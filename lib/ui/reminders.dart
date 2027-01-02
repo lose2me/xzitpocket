@@ -164,6 +164,7 @@ class _RemindersState extends State<RemindersPage>
       '课程提醒',
       embedded: widget.embedded,
       floatingBottom: true,
+      contentBottom: 132,
       bottom: pageButton(
         context,
         context.tr(

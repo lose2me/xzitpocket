@@ -659,11 +659,11 @@
     "WebDAV クラウド",
     "WebDAV cloud"
   ],
-  "WebDAV 地址、目录、用户名和应用密码由系统在本机加密保存，不写入课表备份。验证后，打开备份页会读取云端备份列表。只有你主动备份时才会上传课表。断开连接可删除本机配置。": [
-    "WebDAV 位址、目錄、使用者名稱與應用程式密碼由系統在本機加密儲存，不寫入課表備份。驗證後，開啟備份頁會讀取雲端備份清單。只有你主動備份時才會上傳課表。中斷連線可刪除本機設定。",
-    "WebDAV 地址、目錄、用戶名和應用程式密碼由系統在本機加密儲存，不會寫入課表備份。驗證後，開啟備份頁會讀取雲端備份列表。只有在你主動備份時才會上載課表。中斷連接可刪除本機設定。",
-    "WebDAV のアドレス、フォルダ、ユーザー名、アプリ用パスワードは端末で暗号化して保存し、時間割のバックアップには含めません。接続の確認後、バックアップ画面を開くとクラウドの一覧を取得します。時間割の送信はバックアップを実行したときだけです。接続を解除すると端末の設定を削除できます。",
-    "Your system encrypts the WebDAV address, folder, username and app password on this device. They are excluded from backups. After verification, the backup page loads the list of cloud backups when opened. Your schedule is uploaded only when you request a backup. Disconnect to remove the saved settings."
+  "WebDAV 地址、目录、用户名和应用密码由系统在本机加密保存，不写入课表备份。验证后，打开备份页会读取云端备份列表。只有你主动备份时才会上传课表。修改地址会清空密码。断开连接可删除本机配置。": [
+    "WebDAV 位址、目錄、使用者名稱與應用程式密碼由系統在本機加密儲存，不寫入課表備份。驗證後，開啟備份頁會讀取雲端備份清單。只有你主動備份時才會上傳課表。修改位址會清空密碼。中斷連線可刪除本機設定。",
+    "WebDAV 地址、目錄、用戶名和應用程式密碼由系統在本機加密儲存，不會寫入課表備份。驗證後，開啟備份頁會讀取雲端備份列表。只有在你主動備份時才會上載課表。修改地址會清空密碼。中斷連接可刪除本機設定。",
+    "WebDAV のアドレス、フォルダ、ユーザー名、アプリ用パスワードは端末で暗号化して保存し、時間割のバックアップには含めません。接続の確認後、バックアップ画面を開くとクラウドの一覧を取得します。時間割の送信はバックアップを実行したときだけです。アドレスを変更するとパスワードが消去されます。接続を解除すると端末の設定を削除できます。",
+    "Your system encrypts the WebDAV address, folder, username and app password on this device. They are excluded from backups. After verification, the backup page loads the list of cloud backups when opened. Your schedule is uploaded only when you request a backup. Changing the address clears the password. Disconnect to remove the saved settings."
   ],
   "hPa": [
     "hPa",
@@ -8021,6 +8021,12 @@
     "未許可",
     "Not granted"
   ],
+  "未授权，备份仍保存到 %s，重装后需重新授权才能自动读取": [
+    "未授權，備份仍儲存至 %s，重新安裝後請再次授權，才能自動讀取",
+    "未授權，備份仍儲存至 %s，重新安裝後請再次授權，才能自動讀取",
+    "フォルダへのアクセスは未許可です。バックアップは %s に保存されます。再インストール後に自動で読み込むには再度アクセスを許可してください。",
+    "Folder access not granted. Backups are still saved to %s. After reinstalling, grant access again to list them automatically."
+  ],
   "未排地点": [
     "未排地點",
     "未排地點",
@@ -8176,12 +8182,6 @@
     "本機 %s 份 / 雲端 %s 份",
     "端末 %s 件 / クラウド %s 件",
     "On device %s / Cloud %s"
-  ],
-  "本机凭据": [
-    "本機憑證",
-    "本機憑證",
-    "端末の認証情報",
-    "Credentials on this device"
   ],
   "本机助手": [
     "本機助手",
@@ -11609,12 +11609,6 @@
     "ユーザー名",
     "Username"
   ],
-  "账号和应用密码由系统在本机加密保存，不写入课表备份。修改地址会清空密码，断开连接会删除本机配置。": [
-    "帳號與應用程式密碼由系統在本機加密儲存，不寫入課表備份。修改位址會清空密碼，中斷連線會刪除本機設定。",
-    "帳戶和應用程式密碼由系統在本機加密儲存，不寫入課表備份。修改地址會清空密碼，中斷連接會刪除本機設定。",
-    "アカウントとアプリ用パスワードは端末で暗号化して保存し、時間割のバックアップには含めません。アドレスを変更するとパスワードを、接続を解除すると端末の設定を削除します。",
-    "Your system encrypts this account and app password on this device and excludes them from schedule backups. Changing the address clears the password. Disconnecting removes the saved settings."
-  ],
   "账号或密码错误，请检查账号与密码（部分服务需使用应用专用密码）": [
     "賬號或密碼錯誤，請檢查賬號與密碼（部分服務需使用應用專用密碼）",
     "賬號或密碼錯誤，請檢查賬號與密碼（部分服務需使用應用專用密碼）",
@@ -12886,12 +12880,6 @@
     "預設作息",
     "デフォルトの時間設定",
     "Default routine"
-  ],
-  "默认保存到 %s，重装后需授权此文件夹才能自动读取": [
-    "預設儲存至 %s，重新安裝後請授權此資料夾，才能自動讀取",
-    "預設儲存至 %s，重新安裝後請授權此資料夾，才能自動讀取",
-    "既定の保存先は %s です。再インストール後に自動で読み込むには、このフォルダへのアクセスを許可してください。",
-    "Backups go to %s by default. After reinstalling, grant access to this folder to see them in your history."
   ],
   "默认可读取当前课表的课程名、地点、上课时间和作息。日程与考试不对外开放。每次修改都要在这里确认。": [
     "預設可讀取當前課表的課程名、地點、上課時間和作息。日程與考試不對外開放。每次修改都要在這裡確認。",

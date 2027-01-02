@@ -185,7 +185,6 @@ class _CalDavState extends State<CalDavPage> {
         ),
       ],
       floatingBottom: true,
-      contentBottom: 72,
       bottom: pageButton(
         context,
         context.tr(task == _Task.read ? '正在导入…' : '开始导入'),

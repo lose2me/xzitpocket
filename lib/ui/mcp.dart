@@ -117,7 +117,7 @@ class _McpState extends State<McpPage> with Operation {
     final editable = service == null && !busy;
     return PageShell(
       'MCP 服务',
-      contentBottom: 84,
+      contentBottom: 60,
       children: [
         NexioSection(context.tr('本地 MCP'), top: 7),
         NexioCard(

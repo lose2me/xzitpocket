@@ -262,7 +262,10 @@ void main() {
 
     expect(host.public, isEmpty);
     expect(find.text('将写入本机存储'), findsOneWidget);
-    expect(find.textContaining('Download/Neixo_Schedule'), findsOneWidget);
+    expect(
+      find.text('未授权，备份仍保存到 Download/Neixo_Schedule，重装后需重新授权才能自动读取'),
+      findsOneWidget,
+    );
     await tap('备份到');
     expect(find.text('云端'), findsOneWidget);
     expect(find.text('两者都'), findsOneWidget);
@@ -326,7 +329,7 @@ void main() {
       await tap('备份文件夹');
       expect(host.actions, contains('choose'));
       expect(host.entries, isEmpty);
-      expect(find.text('Archive 1'), findsWidgets);
+      expect(find.text('已授权 Archive 1'), findsOneWidget);
       await tap('立即备份');
       expect(host.entries, hasLength(1));
       expect(find.textContaining('1 张课表 Archive 1'), findsOneWidget);

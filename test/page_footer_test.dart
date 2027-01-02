@@ -49,6 +49,42 @@ void main() {
   );
 
   for (final inset in [0.0, 24.0, 48.0]) {
+    testWidgets('page spacing counts the $inset system inset once', (t) async {
+      setup(t, const Size(360, 780));
+      t.view.padding = FakeViewPadding(bottom: inset);
+      t.view.viewPadding = FakeViewPadding(bottom: inset);
+      final model = fixture();
+      addTearDown(model.dispose);
+      const last = Key('last item');
+      for (final clearance in <double?>[null, 132, 60]) {
+        final hasAction = clearance != 60;
+        await show(
+          t,
+          model,
+          PageShell(
+            '测试',
+            key: ValueKey(clearance),
+            floatingBottom: hasAction,
+            contentBottom: clearance,
+            bottom: hasAction ? const SizedBox(height: 50) : null,
+            children: const [
+              SizedBox(height: 1020),
+              SizedBox(key: last, height: 48),
+            ],
+          ),
+        );
+        await t.pumpAndSettle();
+        await t.drag(find.byType(CustomScrollView), const Offset(0, -850));
+        await t.pumpAndSettle();
+        expect(
+          780 - t.getBottomLeft(find.byKey(last)).dy,
+          closeTo(clearance ?? 120, .01),
+          reason: 'requested $clearance',
+        );
+      }
+      await close(t);
+    });
+
     testWidgets(
       'wrapped actions clear the last row with a $inset bottom inset',
       (t) async {
@@ -65,7 +101,6 @@ void main() {
           PageShell(
             '桌面小部件',
             floatingBottom: true,
-            contentBottom: 120 - inset,
             bottom: NexioButton(
               'Add to Home Screen',
               key: action,
