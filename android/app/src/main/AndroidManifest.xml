@@ -21,6 +21,8 @@
         android:description="@string/permission_course_detail"
         android:protectionLevel="dangerous" />
     <application android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/nexio_schedule" android:roundIcon="@mipmap/nexio_schedule_round">

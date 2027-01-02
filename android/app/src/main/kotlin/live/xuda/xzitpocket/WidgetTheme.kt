@@ -39,33 +39,33 @@ internal class WidgetTheme(c: Context, snapshot: WidgetSnapshot, kind: Int) {
     val shadow = night && alpha < 128
     private val palette =
         if (config.optBoolean("monet") && Build.VERSION.SDK_INT >= 31)
-            SystemPalette(c, night)
+            SystemPalette(c, night).colors
         else null
-    private val panel = palette?.colors?.get("surfaceContainer") ?: when {
+    private val panel = palette?.get("surfaceContainer") ?: when {
         night -> 0xff1a1a1a.toInt()
         kind == 3 -> Color.WHITE
         else -> 0xfff7f7f7.toInt()
     }
     private val custom = style.optLong("ink").toInt().takeIf { it != 0 }
-    val text = custom ?: palette?.colors?.get("onSurface")
+    val text = custom ?: palette?.get("onSurface")
         ?: if (night) 0xffeeeeee.toInt() else 0xff1a1a1a.toInt()
     private val onPhoto = background != null
-    val heading = palette?.colors?.get("onSurface")?.takeIf { custom == null } ?: secondary(0x77)
+    val heading = palette?.get("onSurface")?.takeIf { custom == null } ?: secondary(0x77)
     val tint = secondary(0x55)
     val startColor = secondary(0x88)
     val emptyColor = secondary(0x99)
-    val accent = custom ?: palette?.colors?.get("primary")
+    val accent = custom ?: palette?.get("primary")
         ?: if (night) 0xff42a5f5.toInt() else 0xff2196f3.toInt()
 
     private fun secondary(opacity: Int): Int {
         if (custom != null || alpha < 128) return text
-        return palette?.colors?.get("onSurfaceVariant")
+        return palette?.get("onSurfaceVariant")
             ?: ((opacity shl 24) or if (night) 0xffffff else 0)
     }
 
     fun surface(views: RemoteViews, active: Boolean, mini: Boolean) {
         val fill = when {
-            palette != null -> palette.colors.getValue(if (active) "primaryContainer" else "surfaceContainerLow")
+            palette != null -> palette.getValue(if (active) "primaryContainer" else "surfaceContainerLow")
             active && onPhoto -> if (night) 0xff253b4c.toInt() else 0xffd6ecfd.toInt()
             active -> 0xff2196f3.toInt()
             night -> 0xff262626.toInt()
@@ -107,9 +107,15 @@ internal class WidgetTheme(c: Context, snapshot: WidgetSnapshot, kind: Int) {
             Configuration.UI_MODE_NIGHT_YES
     }
 
-    fun color(item: JSONObject): Int =
-        if (palette != null && item.has("courseTone")) palette.course(item.getInt("courseTone"))
-        else item.optLong("color", 0xff3482ff).toInt()
+    fun color(item: JSONObject): Int {
+        if (palette == null || !item.has("courseTone")) return item.optLong("color", 0xff3482ff).toInt()
+        val role = when (item.getInt("courseTone")) {
+            0 -> "primary"
+            1 -> "secondary"
+            else -> "tertiary"
+        }
+        return palette.getValue(role)
+    }
 
     fun backdrop(views: RemoteViews) {
         if (background != null) {

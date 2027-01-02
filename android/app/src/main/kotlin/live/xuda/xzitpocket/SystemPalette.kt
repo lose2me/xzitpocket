@@ -64,13 +64,4 @@ internal class SystemPalette(context: Context, private val dark: Boolean) {
                     "outlineVariant" to tone(color.system_neutral2_200, color.system_neutral2_700),
                 )
         }
-
-    fun course(index: Int) =
-        colors.getValue(
-            when (index) {
-                0 -> "primary"
-                1 -> "secondary"
-                else -> "tertiary"
-            }
-        )
 }

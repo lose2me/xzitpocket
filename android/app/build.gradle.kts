@@ -74,7 +74,7 @@ flutter {
 }
 dependencies {
     implementation(files("libs/xms-wearable-lib_1.4_release.aar"))
-    implementation("androidx.core:core:1.19.0")
+    implementation("androidx.core:core:1.20.0")
     implementation("androidx.activity:activity:1.13.1")
     testImplementation("junit:junit:4.13.2")
     // Flutter's integration_test exposes an older runner on debugRuntimeClasspath.

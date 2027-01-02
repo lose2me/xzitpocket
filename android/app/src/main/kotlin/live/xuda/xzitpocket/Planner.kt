@@ -18,6 +18,17 @@ internal fun JSONArray.records(): Sequence<JSONObject> =
 
 class ScheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Planner.TICK,
+            LiveClock.UPDATE,
+            FocusAction.TOGGLE,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> Unit
+            else -> return
+        }
         val pending = goAsync()
         Planner.request(context, intent) { pending.finish() }
     }

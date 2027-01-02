@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.service.notification.Condition
 import android.service.notification.ZenPolicy
+import androidx.annotation.RequiresApi
 
 // Don't override a manual dismissal when an overlapping class extends the deadline.
 internal fun focusTransition(previous: Long, until: Long, now: Long): Boolean =
@@ -35,6 +36,7 @@ internal object ClassFocus {
 
     // A private Zen rule keeps alarms and media audible while muting calls,
     // vibration and notification sounds. Never write the global ringer mode.
+    @RequiresApi(29)
     private fun silentPolicy(): ZenPolicy =
         ZenPolicy.Builder()
             .disallowAllSounds()

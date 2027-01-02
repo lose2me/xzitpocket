@@ -67,6 +67,25 @@ class WidgetIntegrationTest {
         }
     }
 
+    @Test
+    fun courseTonesUseTheRequestedPaletteOnlyWhenAvailable() {
+        val customColor = 0xff112233.toInt()
+        for (night in listOf(false, true)) {
+            val item = JSONObject().put("color", customColor).put("courseTone", 0)
+            val data = snapshot(night = night)
+            assertEquals(customColor, WidgetTheme(context, data, 0).color(item))
+            data.config.put("monet", true)
+            val theme = WidgetTheme(context, data, 0)
+            val palette = if (Build.VERSION.SDK_INT >= 31) SystemPalette(context, night).colors else null
+            for ((tone, role) in listOf("primary", "secondary", "tertiary").withIndex()) {
+                item.put("courseTone", tone)
+                assertEquals(palette?.get(role) ?: customColor, theme.color(item))
+            }
+            item.remove("courseTone")
+            assertEquals(customColor, theme.color(item))
+        }
+    }
+
     private fun lesson(title: String, minutes: Int, agenda: Boolean = false): JSONObject {
         val start = now + minutes * 60000L
         val date = java.time.Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault())
