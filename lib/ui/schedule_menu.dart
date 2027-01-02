@@ -50,6 +50,7 @@ class ScheduleMenu extends StatelessWidget {
           label: context.tr('更多'),
           haptics: model.prefs.flag('haptic', true),
           surfaceBuilder: glassMenuSurface,
+          isolateSubmenuBackdrop: true,
           group: model.comparing
               ? null
               : NexioMenuGroup(

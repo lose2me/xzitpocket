@@ -44,24 +44,16 @@ void main() {
         await show(t, m, const Home());
         final anchor = t.getTopRight(menu);
         await tap(t, menu);
-        final lens = t.widget<SoftGlass>(
-          find.byWidgetPredicate(
-            (w) => w is SoftGlass && w.control == GlassControl.menu,
-          ),
+        final surface = find.byWidgetPredicate(
+          (w) => w is SoftGlass && w.control == GlassControl.menu,
         );
+        final lens = t.widget<SoftGlass>(surface);
         expect(lens.menuProgress, 1);
         expect(lens.effectiveBlur, 12);
-        expect(
-          t.getTopRight(
-            find
-                .ancestor(
-                  of: find.text('切换视图'),
-                  matching: find.byType(SoftGlass),
-                )
-                .first,
-          ),
-          anchor,
-        );
+        final bounds = t.getRect(surface);
+        expect(bounds.topRight, anchor);
+        final label = t.getRect(find.text('切换视图'));
+        expect(bounds.intersect(label), label);
         await tap(t, find.text('切换视图'));
         expect(find.text('时间轴视图'), findsOneWidget);
         await tap(t, find.text('时间轴视图'));
