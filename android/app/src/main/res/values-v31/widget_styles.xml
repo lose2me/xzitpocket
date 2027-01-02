@@ -1,0 +1,7 @@
+<resources>
+    <style name="WidgetPhoto">
+        <item name="android:background">@drawable/widget_photo</item>
+        <item name="android:clipToOutline">true</item>
+        <item name="android:scaleType">centerCrop</item>
+    </style>
+</resources>

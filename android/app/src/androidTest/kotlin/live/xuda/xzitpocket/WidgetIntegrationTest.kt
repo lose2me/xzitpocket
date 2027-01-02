@@ -220,7 +220,8 @@ class WidgetIntegrationTest {
 
     @Test
     fun perFacePhotoThemeAndOuterPaddingAreAppliedOnTheLauncher() {
-        val source = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
+        val source = Bitmap.createBitmap(688, 320, Bitmap.Config.ARGB_8888)
+        source.eraseColor(Color.RED)
         val name = "widget-${java.util.UUID.randomUUID()}.png"
         val file = context.getFileStreamPath(name)
         try {
@@ -232,7 +233,26 @@ class WidgetIntegrationTest {
             val view = render(data, 0, 360)
             val picture = view.findViewById<ImageView>(R.id.widget_photo)
             assertEquals(View.VISIBLE, picture.visibility)
-            assertTrue(picture.clipToOutline)
+            if (Build.VERSION.SDK_INT >= 31) {
+                assertTrue(picture.clipToOutline)
+                picture.draw(Canvas()) // View assigns its background bounds at draw time.
+                val outline = android.graphics.Outline()
+                picture.outlineProvider.getOutline(picture, outline)
+                assertTrue(outline.canClip() && !outline.isEmpty)
+                assertEquals(20f * context.resources.displayMetrics.density, outline.radius, .5f)
+            } else {
+                // Software draw observes the mask sent to pre-Android 12 launchers.
+                val pixels = Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888)
+                picture.draw(Canvas(pixels))
+                val right = pixels.width - 1
+                val bottom = pixels.height - 1
+                for (x in listOf(0, right)) {
+                    for (y in listOf(0, bottom)) assertEquals(0, Color.alpha(pixels.getPixel(x, y)))
+                }
+                assertEquals(153, Color.alpha(pixels.getPixel(right / 2, 0)))
+                assertEquals(255, Color.red(pixels.getPixel(right / 2, bottom / 2)))
+                pixels.recycle()
+            }
             assertNotNull(picture.drawable)
             assertEquals(153, picture.imageAlpha)
             assertEquals(
@@ -243,6 +263,43 @@ class WidgetIntegrationTest {
                 View.GONE,
                 render(data, 1, 158).findViewById<View>(R.id.widget_photo).visibility,
             )
+        } finally {
+            file.delete()
+            source.recycle()
+        }
+    }
+
+    @Test
+    fun resizingPhotoKeepsTheCenterAndNeverEnlargesTheRemoteBitmap() {
+        val source = Bitmap.createBitmap(688, 320, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(source)
+        val paint = android.graphics.Paint()
+        canvas.drawColor(Color.RED)
+        paint.color = Color.GREEN
+        canvas.drawRect(0f, 0f, 184f, 320f, paint)
+        paint.color = Color.BLUE
+        canvas.drawRect(504f, 0f, 688f, 320f, paint)
+        val name = "widget-${java.util.UUID.randomUUID()}.png"
+        val file = context.getFileStreamPath(name)
+        try {
+            file.outputStream().use { source.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val data = snapshot()
+            data.config.put("image", name).put("opacity", 1.0)
+            fun check(width: Int, height: Int, left: Int, right: Int) {
+                val photo = render(data, 0, width, height).findViewById<ImageView>(R.id.widget_photo)
+                val bitmap = (photo.drawable as BitmapDrawable).bitmap
+                assertTrue(bitmap.byteCount <= source.byteCount)
+                val pixels = Bitmap.createBitmap(photo.width, photo.height, Bitmap.Config.ARGB_8888)
+                photo.draw(Canvas(pixels))
+                val y = photo.height / 2
+                assertEquals(left, pixels.getPixel(photo.width / 10, y))
+                assertEquals(Color.RED, pixels.getPixel(photo.width / 2, y))
+                assertEquals(right, pixels.getPixel(photo.width * 9 / 10, y))
+                pixels.recycle()
+            }
+            check(344, 160, Color.GREEN, Color.BLUE)
+            check(160, 160, Color.RED, Color.RED)
+            check(640, 220, Color.GREEN, Color.BLUE)
         } finally {
             file.delete()
             source.recycle()

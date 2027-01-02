@@ -49,7 +49,7 @@ internal class WidgetRenderer(
             0,
             px(layout.bottom),
         )
-        theme.backdrop(views)
+        theme.backdrop(views, width, height - layout.top - layout.bottom)
         val target = if (day.offset(kind, 0) == 1) "tomorrow" else "today"
         views.setOnClickPendingIntent(R.id.widget_root, CourseNotifications.open(c, target, id))
         views.setViewPadding(

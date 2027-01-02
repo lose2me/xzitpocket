@@ -1,4 +1,7 @@
 <resources>
+    <style name="WidgetPhoto">
+        <item name="android:scaleType">fitXY</item>
+    </style>
     <style name="WidgetWallpaper">
         <item name="android:textViewStyle">@style/WidgetWallpaperLabel</item>
     </style>

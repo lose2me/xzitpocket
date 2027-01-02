@@ -4,7 +4,13 @@ import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Shader
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
@@ -117,9 +123,29 @@ internal class WidgetTheme(c: Context, snapshot: WidgetSnapshot, kind: Int) {
         return palette.getValue(role)
     }
 
-    fun backdrop(views: RemoteViews) {
+    // Older launchers ignore the XML outline. Crop in source pixels so even
+    // tablet sizes fit in the original bitmap budget without an upscaled copy.
+    private fun Bitmap.roundedPhoto(widthDp: Int, heightDp: Int): Bitmap {
+        val targetWidth = widthDp.coerceAtLeast(1)
+        val targetHeight = heightDp.coerceAtLeast(1)
+        val scale = minOf(width.toFloat() / targetWidth, height.toFloat() / targetHeight)
+        val w = (targetWidth * scale).roundToInt().coerceAtLeast(1)
+        val h = (targetHeight * scale).roundToInt().coerceAtLeast(1)
+        val crop = Matrix()
+        crop.setTranslate((w - width) / 2f, (h - height) / 2f)
+        val photo = BitmapShader(this, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        photo.setLocalMatrix(crop)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { shader = photo }
+        val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val radius = 20f * scale
+        Canvas(result).drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), radius, radius, paint)
+        return result
+    }
+
+    fun backdrop(views: RemoteViews, width: Int, height: Int) {
         if (background != null) {
-            views.setImageViewBitmap(R.id.widget_photo, background)
+            val image = if (Build.VERSION.SDK_INT >= 31) background else background.roundedPhoto(width, height)
+            views.setImageViewBitmap(R.id.widget_photo, image)
         }
         views.setViewVisibility(
             R.id.widget_photo,
